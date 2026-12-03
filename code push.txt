@@ -1,3 +1,0 @@
-cd /d D:\Projectsbconnect_app
-npm run build
-npx wrangler deploy

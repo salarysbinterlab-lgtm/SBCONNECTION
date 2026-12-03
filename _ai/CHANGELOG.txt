@@ -1,0 +1,230 @@
+=====================================================================
+ CHANGELOG — บันทึกทุกการเปลี่ยนแปลงของแอป (ต่อท้ายอย่างเดียว ห้ามลบ/แก้รายการเก่า)
+ รูปแบบดูใน 00_READ_FIRST.txt · เพิ่มด้วยมือ: LOG_CHANGE.bat
+=====================================================================
+
+=== #0001 | 2026-12-02 14:15 | เพิ่ม | config ===
+โดย     : Claude (อนุมัติโดยผู้ใช้)
+ไฟล์    : config/ids.json, config/app.json, config/env.secret.example.txt
+อะไร    : ตั้งที่เก็บ ID ที่เดียวของระบบ v3 (Drive โฟลเดอร์หลัก, Sheet, Apps Script, Supabase, Cloudflare, GitHub)
+ทำไม    : ของเก่า ID กระจาย 3-4 ที่ และโฟลเดอร์เดียวมี 3 ชื่อ
+กระทบ   : DB=ไม่ · Apps Script=ใช่ (00_Config.gs สร้างจากไฟล์นี้) · Sheet=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : -
+
+=== #0002 | 2026-12-02 14:16 | เพิ่ม | drive ===
+โดย     : Claude (อนุมัติโดยผู้ใช้)
+ไฟล์    : Google Drive โฟลเดอร์หลัก SB CARE
+อะไร    : สร้างโฟลเดอร์ที่ขาด img_ui, img_mission, img_evidence, backup, exports · ย้ายรูปตกแต่งแอปเก่า 28 ไฟล์ (โลโก้ ไอคอนเมนู สไลด์ login toon รูปเกม) เข้า img_ui
+ทำไม    : ให้ครบตามโครง และเก็บรูปตกแต่งเดิมไว้อ้างอิงที่เดียว
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ไม่
+ย้อนกลับ : ลบโฟลเดอร์ใน Drive ได้ (ไม่มีอะไรอ้างอิง ID ของมัน)
+
+=== #0003 | 2026-12-02 14:17 | เพิ่ม | frontend ===
+โดย     : Claude (อนุมัติโดยผู้ใช้)
+ไฟล์    : frontend/img/ (brand icons menu login toon game)
+อะไร    : รูปตกแต่งจากแอปเก่า (public/) จัดชื่อใหม่ไว้ให้หน้าเว็บใช้ + โลโก้ headlogo จาก Drive เก่า
+ทำไม    : หน้าเว็บโหลดจากเว็บตัวเองเร็วและเสถียรกว่าโหลดจาก Drive
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : -
+
+=== #0004 | 2026-12-02 14:19 | ฐานข้อมูล | backend ===
+โดย     : Claude (อนุมัติโดยผู้ใช้ "นำเดินการแก้ไขได้เลย")
+ไฟล์    : backend/supabase/migrations/001-008, verify/v3_verify.sql, manual/900_CUTOVER_ARCHIVE_OLD.sql
+อะไร    : ฐาน v3 ใหม่ใน schema sbc (29 ตาราง) + api (ฟังก์ชัน) · นำเข้าข้อมูลจากแอปเก่า (พนักงาน แผนก ตำแหน่ง รหัสผ่าน แต้ม เช็คอิน เนื้อหา ปฏิทิน ไฟล์)
+ทำไม    : ตารางหลักเดิมซ้ำซ้อน (ชื่อแผนกเก็บเป็นข้อความ, log 4 ตาราง, รหัสผ่านอ่านออกได้) · แยก schema ทำให้แอปเก่ายังทำงานได้จนสลับ
+กระทบ   : DB=ใช่ (เพิ่ม schema sbc/api ไม่แตะ public) · Apps Script=ใช่ · Sheet=ใช่ · ต้อง deploy=ใช่
+ย้อนกลับ : drop schema api cascade; drop schema sbc cascade; (แอปเก่าไม่กระทบ)
+
+=== #0005 | 2026-12-02 14:21 | เพิ่ม | backend ===
+โดย     : Claude (อนุมัติโดยผู้ใช้)
+ไฟล์    : backend/apps_script/*.gs, appsscript.json
+อะไร    : Apps Script v3: อัปโหลดรูป (ตรวจ token+สิทธิ์ที่ฐาน), ลืมรหัสทางอีเมล, สร้างโฟลเดอร์+แท็บ Sheet, ซิงก์ Sheet↔ฐานทุก 10 นาที, รับ backup, health
+ทำไม    : แยกไฟล์ตามหน้าที่ (ของเก่า 150KB ไฟล์เดียว) · ไม่มี ID โฟลเดอร์ย่อยในโค้ด
+กระทบ   : DB=ไม่ · Apps Script=ใช่ · Sheet=ใช่ · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat --gas
+
+=== #0006 | 2026-12-02 14:23 | เพิ่ม | scripts ===
+โดย     : Claude (อนุมัติโดยผู้ใช้)
+ไฟล์    : PUSH.bat CHECK.bat BACKUP.bat ROLLBACK.bat LOG_CHANGE.bat DEV.bat, scripts/*.mjs, ci/deploy.yml (PUSH คัดลอกไป .github/workflows/)
+อะไร    : คำสั่งดันเดียวครบทุกระบบ (Supabase → Apps Script → Sheet/Drive → GitHub → Cloudflare → backup → บันทึก) + ตรวจค่าลับ/ID/CHANGELOG ก่อนดัน
+ทำไม    : ผู้ใช้ต้องการ .bat เดียวที่อัปเดตทุกอย่าง และบังคับจดการเปลี่ยนแปลงให้ AI อ่านต่อได้
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ไม่
+ย้อนกลับ : -
+
+=== #0007 | 2026-12-02 14:24 | เพิ่ม | ai ===
+โดย     : Claude (อนุมัติโดยผู้ใช้)
+ไฟล์    : _ai/00_READ_FIRST.txt APP_MAP.txt CHANGELOG.txt DECISIONS.txt TODO.txt
+อะไร    : ระบบบันทึกสำหรับ AI อ่านก่อนเริ่มงานและอัปเดตทุกครั้ง
+ทำไม    : ให้ทุกรอบทำงานต่อจากของเดิมได้ ไม่ต้องไล่ใหม่
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Sheet=ใช่ (แท็บ CHANGELOG) · ต้อง deploy=ไม่
+ย้อนกลับ : -
+
+=== #0008 | 2026-12-02 14:25 | ฐานข้อมูล | backend ===
+โดย     : Claude (อนุมัติโดยผู้ใช้)
+ไฟล์    : backend/supabase/migrations/002,003,005,007, verify/v3_verify.sql, config/env.secret.example.txt, scripts/push.mjs
+อะไร    : เข้าสู่ระบบแบบรหัสกลางครั้งแรก (เก็บเป็น hash เท่านั้น) + เสริมกันเจาะ: ตอบ error เดียวกันทุกกรณี, เทียบ bcrypt ทุกครั้งให้เวลาเท่ากัน, บอกล็อก/หมดอายุเฉพาะเมื่อรหัสถูก, ห้ามตั้งรหัสใหม่ซ้ำรหัสกลาง
+ทำไม    : ผู้ใช้ต้องการให้ login อ่านข้อมูลแบบเดิม (รหัสกลางครั้งแรก) และแข็งแรงไม่โดนเจาะ
+กระทบ   : DB=ใช่ · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ปิดรหัสกลาง: แอดมิน > ตั้งค่าระบบ > auth.first_password_enabled = false
+
+=== #0009 | 2026-12-02 14:30 | เพิ่ม | backend ===
+โดย     : Claude (อนุมัติโดยผู้ใช้)
+ไฟล์    : backend/supabase/migrations/009_social_chat_prefs.sql, push.mjs (008 รันท้ายสุดเสมอ)
+อะไร    : ทีมของฉัน + สถานะออนไลน์, ค้นหาคน, แชทข้อความล้วน (ห้องทีม/คุยสองคน), ตั้งค่าส่วนตัว (ธีม สี ภาษา), Spotlight, ค่าระบบสำหรับแอดมิน, ออกจากระบบทุกเครื่อง
+ทำไม    : ผู้ใช้ขอ My team + แชท + ตั้งค่ารวมที่เดียว
+กระทบ   : DB=ใช่ · Apps Script=ใช่ · Sheet=ใช่ (CHAT_YYYY_MM) · ต้อง deploy=ใช่
+ย้อนกลับ : ฟังก์ชันใหม่ไม่กระทบของเดิม · ตาราง chat_* ลบได้
+
+=== #0010 | 2026-12-02 14:35 | เพิ่ม | backend ===
+โดย     : Claude (อนุมัติโดยผู้ใช้)
+ไฟล์    : backend/apps_script/50_Sheet.gs
+อะไร    : แชททั้งหมดคัดลอกลง Sheet แท็บ CHAT_YYYY_MM ทุก 10 นาที แล้วฐานลบเฉพาะข้อความที่คัดลอกแล้วและเก่ากว่า 3 วัน
+ทำไม    : เก็บย้อนหลังใน Sheet ไม่ให้ฐานหนัก
+กระทบ   : DB=ใช่ · Apps Script=ใช่ · Sheet=ใช่ · ต้อง deploy=ใช่
+ย้อนกลับ : ตั้ง chat.keep_days ให้มากขึ้นในหน้าแอดมิน
+
+=== #0011 | 2026-12-02 14:40 | เพิ่ม | frontend ===
+โดย     : Claude (อนุมัติโดยผู้ใช้)
+ไฟล์    : frontend/index.html, js/app.js, js/core/*, js/views/*, css/app.css, manifest.webmanifest, sw.js
+อะไร    : หน้าเว็บพนักงานตามแบบภาพตัวอย่าง: แถบบนแบบเมนูดรอปดาวน์ แถบไอคอนซ้าย แบนเนอร์ การ์ดโปรไฟล์ แอปลัด ทีมของฉัน ฟีดข่าว สปอตไลต์ · มือถือ: หัวสีม่วง แท็บ ฟีด/สปอตไลต์ แถบล่าง 4 ปุ่ม · หน้า ข่าว ภารกิจ รางวัล อันดับ ทีม แชท แจ้งเตือน ประวัติ ปฏิทิน ตั้งค่า เพิ่มเติม · ปุ่มที่ยังไม่มีระบบแสดง "เร็วๆ นี้"
+ทำไม    : ผู้ใช้ส่งภาพตัวอย่างให้ทำตาม
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat --web
+
+=== #0012 | 2026-12-02 14:43 | เพิ่ม | frontend ===
+โดย     : Claude (อนุมัติโดยผู้ใช้)
+ไฟล์    : frontend/js/views/login.js
+อะไร    : หน้าเข้าสู่ระบบแบบเรียบ มืออาชีพ ไม่มีเอฟเฟกต์ (ตัดกระต่ายหมุนของเดิม) · ตั้งรหัสใหม่พร้อมตรวจเงื่อนไขทันที · ลืมรหัสส่งอีเมล · เตือน Caps Lock
+ทำไม    : ผู้ใช้ต้องการ login เรียบ สวย เสถียร
+กระทบ   : DB=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : -
+
+=== #0013 | 2026-12-02 14:45 | เพิ่ม | frontend ===
+โดย     : Claude (อนุมัติโดยผู้ใช้)
+ไฟล์    : frontend/admin.html, js/admin.js, js/admin/*
+อะไร    : ระบบแอดมินใช้หน้าตาเดียวกันแบบเรียบ: แดชบอร์ด พนักงาน/บัญชี ข่าว ภารกิจ ตรวจภารกิจ รางวัล การแลก ส่งแจ้งเตือน log สุขภาพระบบ ตั้งค่าระบบ (+รหัสกลาง) เมนูตามสิทธิ์
+ทำไม    : ผู้ใช้ขอหน้าแอดมินเรียบง่าย สะอาด
+กระทบ   : DB=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : -
+
+=== #0014 | 2026-12-02 14:50 | ตั้งค่า | frontend ===
+โดย     : Claude (อนุมัติโดยผู้ใช้)
+ไฟล์    : scripts/gen-config.mjs → frontend/_headers, scripts/check.mjs, PUSH_LIVE.bat
+อะไร    : ส่วนหัวความปลอดภัย (CSP ห้ามสคริปต์ภายนอก/inline, ห้ามฝังหน้าในเว็บอื่น ฯลฯ) สร้างจาก ids.json · เพิ่ม PUSH_LIVE.bat แยกการขึ้นเว็บจริง
+ทำไม    : กันโดนเจาะฝั่งหน้าเว็บ · แยกดันทดสอบกับดันจริงให้ชัด
+กระทบ   : DB=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : -
+
+=== #0015 | 2026-12-02 17:37 | ลบ | frontend ===
+โดย     : Claude (ผู้ใช้สั่ง)
+ไฟล์    : frontend/css/app.css (.profile-card .cover)
+อะไร    : เอารูปทรงตกแต่ง 3 สี (ชมพู ฟ้า เขียว) ออกจากหัวการ์ดโปรไฟล์ เหลือพื้นสีหลักไล่เฉดอย่างเดียว
+ทำไม    : ผู้ใช้ไม่ใช้รูปกระดาษ 3 สี
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ใส่ radial-gradient 3 ชั้นกลับใน .profile-card .cover
+
+=== #0016 | 2026-12-02 18:10 | แก้ไข | frontend ===
+โดย     : Claude (ผู้ใช้สั่ง)
+ไฟล์    : frontend/css/app.css, js/core/theme.js, js/views/{login,settings,home,inbox,chat,rewards,calendar}.js, index.html, admin.html, manifest.webmanifest, img/brand/{sb-logo-en,sb-logo-en-th,sb-icon-th,sbcare-full,sbcare-short}.png (ใหม่ จากโฟลเดอร์ logo\)
+อะไร    : เปลี่ยนโทนแอปตามโลโก้ SB Interlab 2025 — สีหลัก เขียวน้ำทะเล #00c3b3 + กรมท่าเข้ม #111821 (แถบบน, แบนเนอร์, หน้า login, แอปลัด, หัวมือถือ) · ค่าสีเริ่มต้นในตั้งค่า = "SB Interlab (ตามโลโก้)" (เอาตัวเลือก teal เก่าออก, ม่วงยังเลือกได้) · ตัวอักษรบนปุ่มสีหลักคำนวณอัตโนมัติ (สีอ่อน→ตัวกรมท่า, สีเข้ม→ตัวขาว) · ลิงก์/ตัวเลขใช้ --brand-text (เข้มขึ้นให้อ่านบนพื้นขาวได้) · ใส่โลโก้เต็ม TH/EN บนหน้า login และหน้าเกี่ยวกับ
+ทำไม    : ผู้ใช้ต้องการให้สีแอปเป็นสีเดียวกับโลโก้
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่ · ผู้ใช้ที่เคยเลือกสี teal เดิมจะกลับเป็นสี SB อัตโนมัติ
+ย้อนกลับ : --brand กลับ #6d3df5, DEFAULT_PREFS.accent='violet', --top #0c0a12
+
+=== #0017 | 2026-12-02 18:20 | เพิ่ม/ลบ | frontend+db ===
+โดย     : Claude (ผู้ใช้สั่ง)
+ไฟล์    : backend/supabase/migrations/010_notes.sql (ใหม่) · frontend/js/views/home.js, js/app.js, js/views/more.js, js/core/ui.js (navIc), css/app.css · ลบ frontend/img/login/, frontend/img/toon/
+อะไร    : 1) ตัดระบบ "โพสต์" ออก → แทนด้วย "โน้ต" แบบ Facebook: ข้อความสั้น ≤60 ตัว ขึ้นเป็นบับเบิลเหนือรูปโปรไฟล์ หายเองใน 24 ชม. คนละ 1 โน้ต (ตั้งใหม่=แทนของเดิม, ส่งว่าง=ลบ) แผนกเดียวกันขึ้นก่อน กดโน้ตเพื่อนแล้วไปแชทตอบได้ · api.note_set, api.notes_feed, ตาราง sbc.notes, event NOTE_SET/NOTE_CLEAR (ลง Sheet), ข้อความ E_NOTE_LONG · ปุ่ม + บนมือถือ "โพสต์ถึงทุกคน" → "เขียนโน้ต"
+         2) ตัดรูปพื้นหลัง/ตกแต่ง (กระต่าย 4 สี login slide + toon) ออกทั้งหมด รวมรูปพื้นหลังการ์ดภารกิจแนะนำ
+         3) ปุ่มเมนูใช้รูปไอคอนแบบแอปเดิม: หน้าแรก=sb-interlab-3d, ข่าว=menu/news, ภารกิจ=menu/missions, รางวัล=menu/transfer, อันดับ=menu/ranking, ประวัติแต้ม=menu/points (rail ซ้าย · เมนูสำรวจ · แอปลัด · หน้าเพิ่มเติม)
+ทำไม    : ผู้ใช้สั่ง — ไม่ใช้รูปพื้นหลังแล้ว, ปุ่ม nav ใช้รูปแบบเดิม, โพสต์เปลี่ยนเป็นโน้ต "คิดอะไรอยู่"
+กระทบ   : DB=ใช่ (010) · Apps Script=ไม่ · Sheet=log เพิ่ม 2 ประเภท · ต้อง deploy=ใช่
+ย้อนกลับ : drop table sbc.notes; drop function api.note_set, api.notes_feed · คืน composer ใน home.js
+
+=== #0018 | 2026-12-03 10:50 | แก้ไข/ตรวจ | ทั้งระบบ ===
+โดย     : Claude (ผู้ใช้สั่ง)
+ไฟล์    : config/ids.json, config/app.json (ชื่อ) · frontend: index.html, admin.html, 404.html, manifest, css/app.css, js/intro.js (ใหม่), js/core/theme.js, js/views/login.js, js/views/settings.js, js/app.js, .assetsignore (ใหม่)
+          backend: migrations/002 (ค่าเริ่มต้นชื่อ), 010_notes (เก็บกวาดโน้ต), 011_brand_sbcare (ใหม่), verify/v3_verify (20 ข้อ) · apps_script: 10_Core (header คีย์ใหม่), 20_Router, 40_Mail, 50_Sheet (เก็บกวาดชั่วโมงละครั้ง), 90_Setup, 00_Config (APP_NAME)
+          scripts/gen-config.mjs, scripts/push.mjs · ci/deploy.yml (actions v6) · .gitignore · _ai/DECISIONS (D14–D16), TODO
+อะไร    : 1) ชื่อแอปที่ผู้ใช้เห็น → SB CARE (หน้าเว็บ/แท็บ/แอปบนมือถือ/อีเมล/เมนู Sheet/deployment) ชื่อภายใน+ลิงก์ไม่เปลี่ยน
+         2) หน้าเข้าโหลดแบบแอปเดิม: วิดีโอโลโก้ SB CARE "เพราะเราใส่ใจ" (มือถือ, ครั้งแรกที่เปิด, ≤7 วิ, แตะข้าม, วิดีโอเล่นไม่ได้→GIF) · ไอคอนแอปใช้ของเดิม · หน้า login/เกี่ยวกับ ใช้โลโก้ SB CARE
+         3) โทนตามเว็บ sbinterlab.com: ฟอนต์ Prompt, พื้นฟ้าอ่อน #f6fafd, แถบบนขาว, แบนเนอร์/การ์ดเด่น/แอปลัด โปร่งสว่าง, ครีม-ทองเป็นสีรอง
+         4) ตรวจทั้งระบบ: ฐานใหม่ 001–011 รันซ้ำได้ + verify 20/20 + ทดสอบ SQL 5 ชุด (login/แต้ม/แอดมิน/sys/แชท/โน้ต) + cutover ทดสอบบนสำเนา
+            + PUSH จำลองกับ Supabase จำลอง (รันครั้งที่ 2 = ไม่มีอะไรเปลี่ยน) + wrangler 4.170 dry-run/dev (ไฟล์เลิกใช้ไม่ขึ้นเว็บ, CSP ครบ)
+            + clasp 3.4.1 (คำสั่ง push/update-deployment ตรงรุ่น) + GitHub Actions checkout@v6/setup-node@v6 (Node 24)
+            + เช็ค import/export ทุกไฟล์ JS, ชื่อ RPC ที่หน้าเว็บ/Apps Script เรียก มีจริงครบ, ไม่มีรหัสลับ/ID กระจาย, e2e เบราว์เซอร์ผ่าน 0 error
+         5) แก้ที่เจอตอนตรวจ: 404.html อ้าง css/base.css (ไฟล์เก่า) · Apps Script ส่งคีย์ใหม่ใน Bearer (อาจโดนปฏิเสธ) → ส่ง apikey อย่างเดียว
+            · เก็บกวาดฐาน (session/คำขอเก่า/แชท/โน้ต) เดิมรันแค่ตอน PUSH → เพิ่มให้ Apps Script รันชั่วโมงละครั้ง · import ที่ไม่ได้ใช้ใน app.js
+ทำไม    : ผู้ใช้สั่ง — ตรวจทุกระบบก่อนกด PUSH.bat, คงเอกลักษณ์ SB Interlab, โลโก้/หน้าโหลดเดิม ชื่อ SB CARE
+กระทบ   : DB=ใช่ (002 seed, 010, 011) · Apps Script=ใช่ · Sheet=เมนูชื่อ SB CARE · ต้อง deploy=ใช่ (PUSH.bat)
+ย้อนกลับ : ids.json app.name กลับ "SB Connect" แล้ว PUSH · font กลับ Noto Sans Thai ใน index/admin.html · ลบ <script src="js/intro.js">
+
+=== #0019 | 2026-12-03 11:50 | เพิ่ม/แก้ไข | ตั้งค่าครั้งแรก + Drive ===
+โดย     : Claude (ผู้ใช้สั่ง "แก้ทั้งหมด")
+ไฟล์    : SETUP.bat (ใหม่), scripts/setup.mjs (ใหม่), scripts/lib.mjs, scripts/push.mjs, docs/FIRST_TIME_SETUP.md
+อะไร    : 1) SETUP.bat พาตั้งค่าครั้งแรกทีละขั้น: Node/Git → สร้าง .env.secret → ตรวจ SUPABASE_ACCESS_TOKEN กับ Supabase จริง (เปิดหน้าออก token + Notepad ให้)
+            → FIRST_LOGIN_PASSWORD → clasp login + เปิด Apps Script API → Script Properties (คัดลอก SYS_KEY ใส่คลิปบอร์ด แล้วล้างให้) → GitHub secrets ของ Cloudflare
+            → สรุป ✔/✗ และถามกด PUSH ต่อ · รันซ้ำได้ · ไม่พิมพ์ค่าลับออกจอ
+         2) SYS_KEY สุ่มด้วย crypto.randomBytes (เดิมใช้ Math.random) · ย้ายฟังก์ชันสร้าง .env.secret ไป lib ใช้ร่วม PUSH/SETUP
+         3) PUSH ครั้งแรก: ถ้า web app ยังไม่ตอบ (Google ต้องให้เจ้าของกดอนุญาตสิทธิ์) → เปิดหน้าแก้โค้ด Apps Script ให้ บอกให้รัน SB_SETUP กด Allow แล้วกด Enter ทำต่อ
+            · SB_SETUP เลิกสุ่ม SYS_KEY เอง (เดิมทำให้สองฝั่งไม่ตรงกันได้) — ต้นฉบับอยู่ที่ .env.secret ที่เดียว
+         4) ตรวจของจริงผ่านเบราว์เซอร์: Apps Script API = On แล้ว · โปรเจกต์ log_app ผูกกับ Sheet Log_overall · deployment มีอยู่ เปิดให้ทุกคนเรียกได้ (ยังไม่มีโค้ด = รอ PUSH)
+         5) Google Drive img_ui: ย้ายรูปกระต่ายเลิกใช้ 8 ไฟล์ (login_slide-1..4, toon_1..4) ไปถังขยะ (กู้คืนได้ 30 วัน)
+ทำไม    : ลดขั้นตอนมือของผู้ใช้ก่อน PUSH ครั้งแรก + เก็บกวาดของเลิกใช้
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · ต้อง deploy=ไม่ (สคริปต์ในเครื่อง)
+ย้อนกลับ : ลบ SETUP.bat + scripts/setup.mjs · กู้ไฟล์จากถังขยะ Drive
+
+=== #0020 | 2026-12-03 12:25 | แก้ไข | สคริปต์ในเครื่อง (Windows) ===
+โดย     : Claude (ผู้ใช้เจอ error ตอนกด y ใน SETUP: Cannot find module 'D:\Appsbinterlab\NEW')
+ไฟล์    : scripts/lib.mjs (run, openUrl), scripts/setup.mjs, scripts/push.mjs
+อะไร    : สาเหตุ: run() ส่งทุกคำสั่งผ่าน cmd โดยไม่ใส่ "..." → path ที่มีช่องว่าง (NEW APP) / ข้อความ commit / คำอธิบาย deployment ขาดเป็นท่อน
+         แก้: รันโปรแกรมตรงไม่ผ่าน shell (git node notepad tar gh clip) · เฉพาะ npx/npm ผ่าน cmd พร้อมใส่เครื่องหมายคำพูดให้ทุกค่าที่มีช่องว่าง
+         · เปิดลิงก์ด้วย explorer (openUrl) · SETUP ตรวจ token ด้วยการรัน SQL จริง · รหัสกลางว่างได้ถ้าฐานมีอยู่แล้ว · แก้ clip ค้างรอคีย์บอร์ด
+         · เตือน DEP0190 ของ Node 26 หายไปด้วย
+ทำไม    : ให้ SETUP/PUSH ทำงานบนเครื่อง Windows ที่โฟลเดอร์มีช่องว่าง
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · ต้อง deploy=ไม่
+ย้อนกลับ : คืน scripts/lib.mjs run() เดิม (shell: IS_WIN)
+
+=== #0021 | 2026-12-03 14:15 | แก้ไข | PUSH กับ token แบบจำกัดสิทธิ์ ===
+โดย     : Claude (ผู้ใช้เจอ STOP: Supabase publishable key unknown)
+ไฟล์    : config/ids.json, scripts/gen-config.mjs, scripts/push.mjs
+อะไร    : สาเหตุ: token "SBconnect" เป็นแบบจำกัดสิทธิ์ (scoped) รัน SQL ได้ แต่อ่านรายการ API keys / ค่า Data API ไม่ได้
+         แก้: 1) ids.json ใส่ publishable key (sb_publishable_ คีย์สาธารณะที่หน้าเว็บใช้อยู่แล้ว ไม่ใช่ความลับ) จาก .env ของแอปเก่า → ไม่ต้องอ่านผ่าน API
+              2) gen-config: ถ้าอ่านจาก Supabase ไม่ได้ ใช้ค่าที่บันทึกไว้ / จาก .env แอปเก่า
+              3) push ขั้น "expose api": ถ้า token อ่านค่า Data API ไม่ได้ จะไม่เดาเขียนทับ (กัน schema เดิมหาย) — ลองเรียก REST เช็คว่าเปิดแล้วหรือยัง
+                 ถ้ายัง → หยุดพร้อมบอกวิธีเพิ่ม "api" ใน Exposed schemas เองครั้งเดียว
+ทำไม    : ให้ PUSH ใช้ token เดิมได้
+กระทบ   : DB=ไม่ · ต้อง deploy=ใช่ (PUSH รอบถัดไป)
+ย้อนกลับ : ids.json publishable_key กลับเป็น "auto"
+
+=== #0022 | 2026-12-03 14:25 | แก้ไข | ลำดับขั้น PUSH ===
+โดย     : Claude (ผู้ใช้เปิดหน้า Exposed schemas แล้วไม่มี "api" ให้เลือก)
+ไฟล์    : scripts/push.mjs
+อะไร    : สาเหตุ: PUSH เช็ค "เปิด schema api" ก่อนรัน SQL → schema api ยังไม่ถูกสร้าง จึงเลือกในหน้า Supabase ไม่ได้ (ไก่กับไข่)
+         แก้: รัน SQL (สร้าง schema api + ฟังก์ชัน) ก่อน แล้วค่อยเช็คการเปิด Data API · ข้อความ STOP ชี้หน้า integrations/data_api ใหม่
+ทำไม    : ให้ผู้ใช้เลือก "api" ใน Exposed schemas ได้
+กระทบ   : DB=ใช่ (รอบหน้า PUSH จะสร้าง sbc/api) · แอปเก่าไม่กระทบ
+ย้อนกลับ : -
+
+=== #0023 | 2026-12-03 14:50 | แก้ไข | นำเข้าข้อมูลแอปเก่า ===
+โดย     : Claude (ผู้ใช้เจอ STOP: 007 duplicate key employees_emp_lower_uq (admin))
+ไฟล์    : backend/supabase/migrations/007_import_from_old.sql
+อะไร    : สาเหตุ: แอปเก่ามีรหัส "ADMIN" (user, inactive) กับ "admin" (dev, active) — ระบบใหม่ถือว่ารหัสไม่สนตัวพิมพ์ จึงชนกัน
+         แก้: ต่อรหัสที่ต่างกันแค่ตัวพิมพ์ เก็บบัญชีเดียว (ใช้งานอยู่ > สิทธิ์สูงกว่า > มีรหัสผ่าน > แต้มมากกว่า > แก้ไขล่าสุด) → เก็บ "admin"
+              ผลนำเข้ารายงาน skipped_case_duplicates (ข้อมูลเดิมยังอยู่ใน public → archive ตอน cutover)
+ทดสอบ   : โหลดข้อมูลจริงจาก _db_backups/db_2026-11-23-10-22 (พนักงาน 388, รหัสผ่าน 388, แต้ม/เช็คอิน 253 ฯลฯ) เข้าฐานทดสอบ
+         → migration 001–011 ผ่านหมด · verify 20/20 · พนักงาน 387 (ข้าม ADMIN) · แต้มรวมตรงของเดิม · รหัสกลางเข้าครั้งแรกใช้ได้
+         · รันซ้ำ/activity/cutover ผ่าน
+กระทบ   : DB=ใช่ (PUSH รอบหน้ารัน 007 ใหม่ให้เอง) · ต้อง deploy=ใช่
+ย้อนกลับ : -
+
+=== #0024 | 2026-12-03 16:20 | แก้ไข | Apps Script ซิงก์ชนกัน ===
+โดย     : Claude (ผู้ใช้เจอ STOP: Sheet sync failed: ระบบขัดข้อง)
+ไฟล์    : backend/apps_script/20_Router.gs, scripts/push.mjs
+อะไร    : สาเหตุ (ดูจาก Apps Script > Executions): ซิงก์ตามเวลา 10 นาที (sbTimer_) เริ่ม 16:08:24 ใช้เวลา 40 วิ
+         PUSH สั่งซิงก์ 16:08:29 → รอคิว 30 วิแล้วหมดเวลา → ตอบ "ระบบขัดข้อง" (ไม่บอกว่าแค่คิวชน)
+         แก้: web app รอคิวได้ 45 วิ แล้วตอบ E_BUSY "ระบบกำลังซิงก์อยู่" · PUSH เจอ E_BUSY → รอ 20 วิแล้วลองใหม่ (สูงสุด 4 ครั้ง)
+              ถ้ายังไม่ว่าง แค่เตือนแล้วไปต่อ (ซิงก์ตามเวลาทำงานเดียวกันอยู่แล้ว)
+ทำไม    : PUSH ไม่ควรหยุดเพราะงานซิงก์ตามเวลาทำอยู่
+กระทบ   : Apps Script=ใช่ (PUSH รอบหน้าอัปโค้ดให้) · DB=ไม่
+ย้อนกลับ : -

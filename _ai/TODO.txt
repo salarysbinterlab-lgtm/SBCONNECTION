@@ -1,0 +1,46 @@
+=====================================================================
+ TODO — งานค้าง (อัปเดตทุกครั้งที่ปิด/เพิ่มงาน)
+=====================================================================
+
+[ผู้ใช้ทำ — ครั้งแรกครั้งเดียว]
+  [ ] Apps Script (Script ID ใน ids.json) → Project Settings → Script Properties
+        SUPABASE_SECRET_KEY = sb_secret_... (ตัวใหม่ที่ใช้อยู่)
+  [ ] Apps Script editor → เลือก SB_SETUP → Run → อนุญาตสิทธิ์
+  [ ] คัดลอก SYS_KEY: config\.env.secret ↔ Script Properties ให้ตรงกัน (PUSH สร้างให้ฝั่งเครื่อง)
+  [ ] เครื่องนี้: npx @google/clasp@3.4.1 login + เปิด Apps Script API (script.google.com/home/usersettings)
+  [ ] ยืนยัน revoke Supabase secret key ตัวเก่า (sb_secret_JVIS…)
+  [ ] config\.env.secret: FIRST_LOGIN_PASSWORD = รหัสกลางเข้าครั้งแรก (ถ้าแอปเก่ามีค่า ระบบนำเข้าเองตอน PUSH ครั้งแรก)
+  [ ] (ไม่บังคับ) ลบไฟล์เก่าที่ไม่ใช้แล้ว: frontend\css\base.css, frontend\i18n\, frontend\img\login\, frontend\img\toon\
+      — ถึงไม่ลบก็ไม่ขึ้นเว็บ/GitHub แล้ว (.assetsignore + .gitignore)
+  [ ] ตอบ: Q2 ใบเสนอราคา · Q3 เกม/กติกา
+
+[ระบบ — ทำแล้ว รอบ 1]
+  [x] โครงโฟลเดอร์ NEW APP + _ai + config/ids.json
+  [x] ฐาน v3 (sbc/api) migration 001-008 + verify + import จากแอปเก่า (ทดสอบบนสำเนาโครงจริง)
+  [x] Apps Script v3 (upload / ลืมรหัส / ตั้งโฟลเดอร์+แท็บ / ซิงก์ 2 ทาง / backup)
+  [x] PUSH / CHECK / BACKUP / ROLLBACK / LOG_CHANGE / DEV .bat
+  [x] รูปตกแต่งเก่า → Drive img_ui + frontend/img
+  [x] โฟลเดอร์ Drive ที่ขาด: img_ui img_mission img_evidence backup exports
+
+[ระบบ — ทำแล้ว รอบ 2]
+  [x] หน้าเว็บพนักงานตามภาพ (desktop + มือถือ) ทุกหน้า + login เรียบ + ตั้งค่ารวม (ธีม สี ภาษา ความปลอดภัย)
+  [x] ทีมของฉัน · แชท (3 วัน → Sheet) · Spotlight · ค้นหาคน
+  [x] หน้าแอดมินครบ · PWA · ไทย/อังกฤษ · CSP
+  [x] ทดสอบ end-to-end ในเครื่องทดสอบ (เบราว์เซอร์จริง) ทุก action ผ่าน 0 error
+
+[ระบบ — รอบถัดไป]
+  [ ] ทดสอบบน preview จริง (หลัง PUSH ครั้งแรก) โดยผู้ใช้
+  [ ] ปุ่ม "เร็วๆ นี้": ชื่นชมเพื่อน (Shout-out), เอกสารบริษัท, แบบสำรวจ
+  [ ] IMPORT_EMPLOYEES.bat (Excel ใน _inbox\employees → แท็บ EMPLOYEES) — ตอนนี้วางลง Sheet ตรงได้เลย
+  [ ] ทดสอบบน preview → สลับเว็บจริง (PUSH.bat --live) → รัน manual/900_CUTOVER_ARCHIVE_OLD.sql
+  [ ] ย้ายรูปผู้ใช้เก่า (โปรไฟล์/รางวัล ในโฟลเดอร์ SB_CONNECT_APP เก่า) — ตอนนี้ลิงก์เดิมยังใช้ได้ ไม่เร่ง
+
+[ระบบ — ทำแล้ว รอบ 3 (2026-12-02/03)]
+  [x] โทนสีตามโลโก้ + บุคลิกเว็บ sbinterlab.com (ขาวสะอาด โปร่ง ฟอนต์ Prompt)
+  [x] ชื่อแอป SB CARE · ไอคอนเดิม · หน้าเข้าโหลดวิดีโอ SB CARE แบบแอปเดิม
+  [x] โน้ต "คิดอะไรอยู่" แทนโพสต์ · ปุ่มเมนูรูปแบบเดิม · ตัดรูปตกแต่งกระต่าย 4 สี
+  [x] ตรวจทั้งระบบ (ฐานใหม่ 001–011 + verify 20 ข้อ + ทดสอบ SQL 5 ชุด + e2e เบราว์เซอร์ + PUSH จำลอง + wrangler/clasp จริง)
+
+[HOLD — ยังไม่ทำ ตามที่ผู้ใช้สั่ง]
+  AI chat / แชท (ตาราง ai_chat_logs, chat_faq, direct_messages เก็บไว้ใน public → archive)
+  เกมกงล้อ · ใบเสนอราคา · กระดานกติกา

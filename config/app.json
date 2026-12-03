@@ -1,0 +1,10 @@
+{
+  "name": "SB CARE",
+  "version": "3.0.0",
+  "default_lang": "th",
+  "langs": ["th", "en"],
+  "timezone": "Asia/Bangkok",
+  "user_menu": ["home", "news", "missions", "rewards", "ranking", "notifications", "history", "profile"],
+  "admin_menu": ["dashboard", "users", "news", "missions", "rewards", "points", "logs", "health"],
+  "hold": ["ai_chat", "games", "quotation", "rule_board"]
+}

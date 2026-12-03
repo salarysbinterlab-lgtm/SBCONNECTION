@@ -1,0 +1,84 @@
+// js/admin.js — ระบบแอดมิน: โครงเดียวกับแอปพนักงาน แต่เรียบ สะอาด เมนูตามสิทธิ์ (ฐานตรวจซ้ำทุกครั้ง)
+import { CONFIG } from './core/config.js';
+import { rpc } from './core/api.js';
+import { S, loadMe, loadPrefsFromServer, can, signOutLocal, savePrefs } from './core/state.js';
+import { applyTheme } from './core/theme.js';
+import { L, esc, icon, avatar, $, $$, setLang, lang } from './core/ui.js';
+import { route, startRouter, afterRender } from './core/router.js';
+
+applyTheme();
+setLang(S.prefs.lang || lang());
+
+export const SECTIONS = () => [
+  { h: L('ภาพรวม', 'Overview') },
+  { to: 'dashboard', ic: 'grid', t: L('แดชบอร์ด', 'Dashboard'), perm: 'admin.view' },
+  { h: L('คน', 'People') },
+  { to: 'users', ic: 'users', t: L('พนักงานและบัญชี', 'Employees & accounts'), perm: 'users.view' },
+  { h: L('เนื้อหา', 'Content') },
+  { to: 'news', ic: 'news', t: L('ข่าวสาร', 'News'), perm: 'news.manage' },
+  { to: 'missions', ic: 'target', t: L('ภารกิจ', 'Missions'), perm: 'missions.manage' },
+  { to: 'submissions', ic: 'check', t: L('ตรวจภารกิจ', 'Review submissions'), perm: 'missions.review' },
+  { to: 'rewards', ic: 'gift', t: L('ของรางวัล', 'Rewards'), perm: 'rewards.manage' },
+  { to: 'redemptions', ic: 'coin', t: L('การแลกรางวัล', 'Redemptions'), perm: 'redemptions.manage' },
+  { to: 'notify', ic: 'bell', t: L('ส่งแจ้งเตือน', 'Send notification'), perm: 'news.manage' },
+  { h: L('ระบบ', 'System') },
+  { to: 'logs', ic: 'history', t: L('บันทึกกิจกรรม', 'Activity log'), perm: 'logs.view' },
+  { to: 'health', ic: 'shield', t: L('สุขภาพระบบ', 'System health'), perm: 'health.view' },
+  { to: 'settings', ic: 'cog', t: L('ตั้งค่าระบบ', 'System settings'), perm: 'settings.manage' },
+];
+
+route('dashboard', () => import('./admin/dashboard.js'));
+route('home', () => import('./admin/dashboard.js'));
+route('users', () => import('./admin/users.js'));
+route('news', () => import('./admin/content.js').then((m) => ({ default: (v, ...a) => m.default(v, 'news', ...a) })));
+route('missions', () => import('./admin/content.js').then((m) => ({ default: (v, ...a) => m.default(v, 'mission', ...a) })));
+route('rewards', () => import('./admin/content.js').then((m) => ({ default: (v, ...a) => m.default(v, 'reward', ...a) })));
+route('submissions', () => import('./admin/review.js').then((m) => ({ default: m.submissions })));
+route('redemptions', () => import('./admin/review.js').then((m) => ({ default: m.redemptions })));
+route('notify', () => import('./admin/notify.js'));
+route('logs', () => import('./admin/logs.js'));
+route('health', () => import('./admin/health.js'));
+route('settings', () => import('./admin/settings.js'));
+
+const root = document.getElementById('root');
+
+async function boot() {
+  const st = await loadMe();
+  if (st !== 'ok' || !can('admin.view')) { location.replace('./#/home'); return; }
+  await loadPrefsFromServer();
+  const me = S.me;
+  root.innerHTML = `
+  <header class="topbar admin">
+    <a class="brand" href="admin.html#/dashboard"><span class="logo"><img src="img/brand/sb-icon-en.png" alt=""></span><span>${esc(CONFIG.appName)}<small>Admin console</small></span><span class="admin-tag">ADMIN</span></a>
+    <span style="flex:1"></span>
+    <a class="btn sm" href="./#/home" style="background:transparent;color:#fff;border-color:#3a3550">${icon('home', 16)} ${L('กลับหน้าแอป', 'Back to app')}</a>
+    <div class="menu-wrap" id="meMenu"><button class="me-btn">${avatar(me.avatar, me.name, 34)}</button>
+      <div class="dropdown" style="min-width:230px">
+        <div class="row" style="padding:10px 12px"><b class="ellipsis">${esc(me.name)}</b></div>
+        <button class="dd-link" data-act="theme">${icon(S.prefs.theme === 'dark' ? 'sun' : 'moon')} ${S.prefs.theme === 'dark' ? L('โหมดสว่าง', 'Light mode') : L('โหมดมืด', 'Dark mode')}</button>
+        <button class="dd-link" data-act="lang">${icon('link')} ${lang() === 'th' ? 'English' : 'ภาษาไทย'}</button>
+        <button class="dd-link" data-act="logout">${icon('logout')} ${L('ออกจากระบบ', 'Sign out')}</button></div></div>
+  </header>
+  <div class="admin-layout">
+    <nav class="admin-side">${SECTIONS().filter((s) => s.h || can(s.perm)).map((s, i, arr) =>
+      s.h ? (arr[i + 1] && !arr[i + 1].h ? `<h5>${esc(s.h)}</h5>` : '') : `<a href="#/${s.to}" data-r="${s.to}">${icon(s.ic, 18)} ${esc(s.t)}</a>`).join('')}</nav>
+    <main id="view" class="admin-main"></main>
+  </div>`;
+  if (!booted) {
+    booted = true;
+    document.addEventListener('click', async (e) => {
+      const mb = e.target.closest('#meMenu .me-btn');
+      if (mb) return $('#meMenu').classList.toggle('open');
+      if (!e.target.closest('#meMenu')) $('#meMenu')?.classList.remove('open');
+      const a = e.target.closest('[data-act]'); if (!a) return;
+      if (a.dataset.act === 'logout') { await rpc('auth_logout'); signOutLocal(); location.replace('./'); }
+      if (a.dataset.act === 'theme') { await savePrefs({ theme: S.prefs.theme === 'dark' ? 'light' : 'dark' }); boot(); }
+      if (a.dataset.act === 'lang') { await savePrefs({ lang: lang() === 'th' ? 'en' : 'th' }); boot(); }
+    });
+    afterRender((name) => $$('.admin-side a').forEach((x) => x.classList.toggle('on', x.dataset.r === (name === 'home' ? 'dashboard' : name))));
+  }
+  document.title = `${CONFIG.appName} · Admin`;
+  startRouter();
+}
+let booted = false;
+boot();

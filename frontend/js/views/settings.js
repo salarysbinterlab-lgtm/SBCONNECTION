@@ -1,0 +1,127 @@
+// js/views/settings.js — ตั้งค่าทั้งหมดรวมที่เดียว: โปรไฟล์ · ความปลอดภัย · ธีม/สี · ภาษา · เกี่ยวกับ
+import { CONFIG } from '../core/config.js';
+import { rpc, uploadImage } from '../core/api.js';
+import { S, savePrefs, isAdmin } from '../core/state.js';
+import { ACCENTS } from '../core/theme.js';
+import { L, esc, icon, avatar, pick, report, toast, modal, shrinkImage, lang, $, $$ } from '../core/ui.js';
+import { go } from '../core/router.js';
+
+const SECTIONS = () => [
+  ['profile', 'user', L('โปรไฟล์', 'Profile')],
+  ['security', 'lock', L('รหัสผ่านและความปลอดภัย', 'Password & security')],
+  ['appearance', 'palette', L('ธีมและการแสดงผล', 'Theme & display')],
+  ['language', 'link', L('ภาษา', 'Language')],
+  ['about', 'info', L('เกี่ยวกับ', 'About')],
+];
+
+export default async function settings(view, sec = 'profile') {
+  view.innerHTML = `<div class="page" style="max-width:1100px">
+    <div class="page-head"><h2>${icon('cog', 26)} ${L('ตั้งค่า', 'Settings')}</h2></div>
+    <div class="settings-grid">
+      <nav class="card side-menu">${SECTIONS().map(([k, ic, t]) => `<a href="#/settings/${k}" class="${k === sec ? 'on' : ''}">${icon(ic, 18)} ${esc(t)}</a>`).join('')}
+        ${isAdmin() ? `<a href="admin.html">${icon('shield', 18)} ${L('ระบบแอดมิน', 'Admin console')}</a>` : ''}
+        <a href="#" data-logout>${icon('logout', 18)} ${L('ออกจากระบบ', 'Sign out')}</a></nav>
+      <section class="card pad" id="sec"></section></div></div>`;
+  view.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-logout]')) { e.preventDefault(); const { logout } = await import('../app.js'); logout(); }
+  });
+  const box = $('#sec', view);
+  ({ profile, security, appearance, language, about }[sec] || profile)(box);
+}
+
+function profile(box) {
+  const me = S.me;
+  box.innerHTML = `<h3>${L('โปรไฟล์', 'Profile')}</h3>
+    <div class="set-row">${avatar(me.avatar, me.name, 84)}
+      <div class="grow"><h4>${esc(me.name)}</h4><p>${esc(me.emp_id)} · ${esc(pick(me, 'pos') || '')} ${pick(me, 'dept') ? '· ' + esc(pick(me, 'dept')) : ''}</p></div>
+      <button class="btn" id="up">${icon('upload', 18)} ${L('เปลี่ยนรูปโปรไฟล์', 'Change photo')}</button></div>
+    <div class="set-row"><div class="grow"><h4>${L('ชื่อ (ไทย)', 'Name (Thai)')}</h4><p>${esc([me.first_th, me.last_th].filter(Boolean).join(' ') || '-')}${me.nick_th ? ` (${esc(me.nick_th)})` : ''}</p></div></div>
+    <div class="set-row"><div class="grow"><h4>${L('ชื่อ (อังกฤษ)', 'Name (English)')}</h4><p>${esc([me.first_en, me.last_en].filter(Boolean).join(' ') || '-')}${me.nick_en ? ` (${esc(me.nick_en)})` : ''}</p></div></div>
+    <p class="muted small" style="margin-top:14px">${icon('info', 14)} ${L('ชื่อ แผนก ตำแหน่ง อีเมล มาจากฝ่ายบุคคล ถ้าไม่ถูกต้องแจ้งฝ่ายบุคคลให้แก้ใน Sheet ระบบจะอัปเดตเอง', 'Name, department, position and email come from HR. Ask HR to fix them in the Sheet if wrong.')}</p>`;
+  $('#up', box).onclick = () => {
+    const inp = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/jpeg,image/png,image/webp' });
+    inp.onchange = async () => {
+      const f = inp.files?.[0]; if (!f) return;
+      const btn = $('#up', box); btn.disabled = true; btn.textContent = L('กำลังอัปโหลด…', 'Uploading…');
+      const small = await shrinkImage(f, 600, 0.88);
+      const r = await uploadImage(small, 'profile');
+      btn.disabled = false;
+      if (report(r, L('เปลี่ยนรูปแล้ว', 'Photo updated'))) {
+        S.me.avatar = r.data.url;
+        const { mountShell } = await import('../app.js');
+        await mountShell(); go('settings/profile');
+      } else btn.innerHTML = `${icon('upload', 18)} ${L('เปลี่ยนรูปโปรไฟล์', 'Change photo')}`;
+    };
+    inp.click();
+  };
+}
+
+function security(box) {
+  box.innerHTML = `<h3>${L('รหัสผ่านและความปลอดภัย', 'Password & security')}</h3>
+    <form id="pw" style="max-width:420px" novalidate>
+      <label class="f"><span>${L('รหัสผ่านปัจจุบัน', 'Current password')}</span><input class="input" type="password" id="o" autocomplete="current-password" maxlength="72" required></label>
+      <label class="f"><span>${L('รหัสผ่านใหม่', 'New password')}</span><input class="input" type="password" id="n1" autocomplete="new-password" maxlength="32" required></label>
+      <label class="f"><span>${L('ยืนยันรหัสผ่านใหม่', 'Confirm new password')}</span><input class="input" type="password" id="n2" autocomplete="new-password" maxlength="32" required></label>
+      <p class="muted small">${L('6–32 ตัว ใช้ A–Z a–z 0–9 ห้ามเดาง่าย ห้ามเท่ารหัสพนักงาน', '6–32 chars of A–Z a–z 0–9, not easy to guess, not your employee ID')}</p>
+      <button class="btn primary">${L('เปลี่ยนรหัสผ่าน', 'Change password')}</button></form>
+    <div class="set-row" style="margin-top:24px"><div class="grow"><h4>${L('ออกจากระบบทุกเครื่อง', 'Sign out everywhere')}</h4>
+      <p>${L('ใช้เมื่อลืมออกจากระบบที่เครื่องอื่น หรือสงสัยว่ามีคนใช้บัญชี', 'Use if you forgot to sign out somewhere or suspect misuse')}</p></div>
+      <button class="btn danger" id="all">${icon('logout', 18)} ${L('ออกทุกเครื่อง', 'Sign out all')}</button></div>`;
+  $('#pw', box).addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const o = $('#o', box).value, a = $('#n1', box).value, b = $('#n2', box).value;
+    if (a !== b) return toast(L('ยืนยันรหัสผ่านไม่ตรงกัน', 'Passwords do not match'), 'bad');
+    const r = await rpc('auth_change_password', { p_old: o, p_new: a });
+    if (report(r, L('เปลี่ยนรหัสผ่านแล้ว เครื่องอื่นจะถูกออกจากระบบ', 'Password changed. Other devices were signed out.'))) e.target.reset();
+  });
+  $('#all', box).onclick = async () => {
+    const ok = await modal({ title: L('ออกจากระบบทุกเครื่อง?', 'Sign out everywhere?'), body: `<p>${L('รวมเครื่องนี้ด้วย ต้องเข้าสู่ระบบใหม่', 'Including this device. You will need to sign in again.')}</p>`,
+      actions: [{ label: L('ยกเลิก', 'Cancel'), value: false }, { label: L('ออกทุกเครื่อง', 'Sign out all'), kind: 'danger', value: true }] });
+    if (ok) { const { logout } = await import('../app.js'); logout(true); }
+  };
+}
+
+function appearance(box) {
+  const p = S.prefs;
+  const seg = (key, opts) => `<div class="seg" data-key="${key}">${opts.map(([v, t]) => `<button data-v="${v}" class="${p[key] === v ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>`;
+  box.innerHTML = `<h3>${L('ธีมและการแสดงผล', 'Theme & display')}</h3>
+    <div class="set-row"><div class="grow"><h4>${L('โหมด', 'Mode')}</h4><p>${L('สว่าง มืด หรือตามเครื่อง', 'Light, dark or follow device')}</p></div>
+      ${seg('theme', [['light', L('สว่าง', 'Light')], ['dark', L('มืด', 'Dark')], ['auto', L('ตามเครื่อง', 'Auto')]])}</div>
+    <div class="set-row"><div class="grow"><h4>${L('สีหลัก', 'Accent color')}</h4><p>${L('สีของแถบ ปุ่ม และไฮไลต์', 'Header, buttons and highlights')}</p></div>
+      <div class="swatches">${ACCENTS.map((a) => `<button class="swatch ${p.accent === a.id ? 'on' : ''}" data-accent="${a.id}" title="${esc(L(a.th, a.en))}" style="background:${a.color}"></button>`).join('')}
+        <label class="swatch" title="${L('กำหนดเอง', 'Custom')}" style="background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);display:grid;place-items:center">
+          <input type="color" id="custom" value="${/^#/.test(p.accent) ? p.accent : '#6d3df5'}" style="opacity:0;width:100%;height:100%;cursor:pointer"></label></div></div>
+    <div class="set-row"><div class="grow"><h4>${L('ความหนาแน่น', 'Density')}</h4><p>${L('ระยะห่างระหว่างการ์ด', 'Spacing between cards')}</p></div>
+      ${seg('density', [['comfortable', L('สบายตา', 'Comfortable')], ['compact', L('กระชับ', 'Compact')]])}</div>
+    <div class="set-row"><div class="grow"><h4>${L('ขนาดตัวอักษร', 'Text size')}</h4></div>
+      ${seg('font', [['s', 'A-'], ['m', 'A'], ['l', 'A+']])}</div>`;
+  box.onclick = async (e) => {
+    const b = e.target.closest('.seg button');
+    if (b) { const key = b.parentElement.dataset.key; await savePrefs({ [key]: b.dataset.v }); return appearance(box); }
+    const a = e.target.closest('[data-accent]');
+    if (a) { await savePrefs({ accent: a.dataset.accent }); return appearance(box); }
+  };
+  $('#custom', box).addEventListener('change', async (e) => { await savePrefs({ accent: e.target.value }); appearance(box); });
+}
+
+function language(box) {
+  box.innerHTML = `<h3>${L('ภาษา', 'Language')}</h3>
+    <div class="set-row"><div class="grow"><h4>${L('ภาษาที่แสดง', 'Display language')}</h4><p>${L('เมนูและข้อความของระบบ (ข่าว/รางวัลแสดงภาษาอังกฤษถ้ามี)', 'Menus and system text (news/rewards show English when available)')}</p></div>
+      <div class="seg"><button data-l="th" class="${lang() === 'th' ? 'on' : ''}">ไทย</button><button data-l="en" class="${lang() === 'en' ? 'on' : ''}">English</button></div></div>`;
+  box.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-l]'); if (!b) return;
+    await savePrefs({ lang: b.dataset.l });
+    const { mountShell } = await import('../app.js');
+    await mountShell(); go('settings/language');
+  });
+}
+
+async function about(box) {
+  let v = {};
+  try { v = await (await fetch('version.json', { cache: 'no-store' })).json(); } catch {}
+  box.innerHTML = `<h3>${L('เกี่ยวกับ', 'About')}</h3>
+    <div class="set-row about-logos"><img class="login-logo" src="img/brand/sbcare-full.png" alt="SB CARE" style="height:72px;margin:0"><img class="login-logo" src="img/brand/sb-logo-en-th.png" alt="SB INTERLAB" style="height:36px;margin:0"></div>
+    <div class="set-row"><div class="grow"><h4>${esc(CONFIG.appName)}</h4><p>${L('เวอร์ชัน', 'Version')} ${esc(v.version || CONFIG.version)}</p></div></div>
+    <div class="set-row"><div class="grow"><h4>${L('ข้อมูลส่วนตัว', 'Privacy')}</h4>
+      <p>${L('แชทเก็บในแอป 3 วัน และสำรองไว้ในระบบบันทึกของบริษัท · รหัสผ่านเข้ารหัสแบบอ่านย้อนไม่ได้', 'Chats stay in the app for 3 days and are archived in the company log · Passwords are one-way hashed')}</p></div></div>`;
+}

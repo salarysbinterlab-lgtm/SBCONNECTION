@@ -1,0 +1,83 @@
+// js/views/missions.js — ภารกิจ: ดูรายการ ส่งหลักฐาน (รูป) รอแอดมินอนุมัติ/อนุมัติอัตโนมัติ
+import { rpc, uploadImage, requestId } from '../core/api.js';
+import { L, esc, icon, num, date, pick, report, empty, modal, shrinkImage, nl2br, $ } from '../core/ui.js';
+
+export default async function missions(view) {
+  view.innerHTML = `<div class="page">
+    <div class="page-head"><h2>${icon('target', 26)} ${L('ภารกิจ', 'Missions')}</h2><span class="spacer"></span></div>
+    <div id="grid" class="grid-cards"><div class="skel" style="height:260px"></div><div class="skel" style="height:260px"></div></div></div>`;
+  let items = [];
+  const load = async () => {
+    const r = await rpc('mission_list');
+    if (!report(r)) return;
+    items = r.data.items;
+    $('#grid', view).innerHTML = items.length ? items.map(tile).join('') : `<div class="card" style="grid-column:1/-1">${empty(L('ยังไม่มีภารกิจตอนนี้', 'No missions right now'), 'target')}</div>`;
+  };
+  view.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-m]');
+    if (b) submit(items.find((m) => m.id === Number(b.dataset.m)), load);
+  });
+  load();
+}
+
+function tile(m) {
+  const full = m.done + m.pending >= m.max_per_user;
+  return `<div class="card tile">
+    <div class="pic">${m.image ? `<img src="${esc(m.image)}" alt="" loading="lazy">` : icon('target', 48)}</div>
+    <div class="body"><div class="row"><span class="tag accent">+${num(m.points)} ${L('แต้ม', 'pts')}</span>${m.end_at ? `<span class="muted small">${L('ถึง', 'until')} ${date(m.end_at)}</span>` : ''}</div>
+      <h4>${esc(pick(m, 'title'))}</h4>
+      <p class="muted small" style="margin:0">${esc(String(pick(m, 'detail') || '').slice(0, 140))}</p>
+      ${m.max_per_user > 1 ? `<div class="progress"><i style="width:${Math.round((100 * m.done) / m.max_per_user)}%"></i></div><small class="muted">${L(`ทำแล้ว ${m.done}/${m.max_per_user}`, `${m.done}/${m.max_per_user} done`)}</small>` : ''}
+    </div>
+    <div class="foot">
+      ${m.pending ? `<span class="tag warn">${L('รอตรวจ', 'Pending review')}</span>` : ''}
+      ${m.done && full ? `<span class="tag ok">${icon('check', 12)} ${L('สำเร็จ', 'Done')}</span>` : ''}
+      <span class="grow"></span>
+      <button class="btn ${full ? '' : 'primary'} sm" data-m="${m.id}" ${full ? 'disabled' : ''}>${full ? L('ครบแล้ว', 'Completed') : L('ส่งภารกิจ', 'Submit')}</button>
+    </div></div>`;
+}
+
+async function submit(m, reload) {
+  if (!m) return;
+  let fileId = null;
+  await modal({
+    title: pick(m, 'title'), wide: true,
+    body: `${m.image ? `<img src="${esc(m.image)}" alt="" style="width:100%;max-height:240px;object-fit:cover;border-radius:12px;margin-bottom:12px">` : ''}
+      <div style="margin-bottom:12px">${nl2br(pick(m, 'detail'))}</div>
+      ${m.link_url ? `<p><a href="${esc(m.link_url)}" target="_blank" rel="noopener">${icon('link', 16)} ${L('เปิดลิงก์ภารกิจ', 'Open mission link')}</a></p>` : ''}
+      ${m.needs_evidence ? `<label class="f"><span>${L('หลักฐาน (รูป)', 'Evidence (photo)')} *</span>
+        <div class="row"><button type="button" class="btn" id="pick">${icon('image', 18)} ${L('เลือกรูป', 'Choose photo')}</button><span id="fname" class="muted small"></span></div>
+        <img id="prev" alt="" style="display:none;max-height:200px;border-radius:10px;margin-top:10px"></label>` : ''}
+      <label class="f"><span>${L('หมายเหตุ (ไม่บังคับ)', 'Note (optional)')}</span><textarea class="input" id="note" maxlength="1000"></textarea></label>
+      <p class="muted small">${m.needs_approval ? L('ส่งแล้วรอแอดมินตรวจ ได้แต้มเมื่ออนุมัติ', 'Admin will review before points are given') : L('ส่งแล้วได้แต้มทันที', 'Points are given immediately')}</p>`,
+    onOpen: (box) => {
+      const pickBtn = box.querySelector('#pick');
+      if (!pickBtn) return;
+      pickBtn.onclick = async () => {
+        const inp = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' });
+        inp.onchange = async () => {
+          const f = inp.files?.[0]; if (!f) return;
+          pickBtn.disabled = true; box.querySelector('#fname').textContent = L('กำลังอัปโหลด…', 'Uploading…');
+          const small = await shrinkImage(f);
+          const r = await uploadImage(small, 'evidence', { ref_type: 'mission', ref_id: m.id });
+          pickBtn.disabled = false;
+          if (!report(r)) { box.querySelector('#fname').textContent = ''; return; }
+          fileId = r.data.file_id;
+          box.querySelector('#fname').textContent = f.name;
+          const pv = box.querySelector('#prev'); pv.src = URL.createObjectURL(small); pv.style.display = 'block';
+        };
+        inp.click();
+      };
+    },
+    actions: [
+      { label: L('ยกเลิก', 'Cancel'), value: false },
+      { label: L('ส่งภารกิจ', 'Submit'), kind: 'primary', run: async (box) => {
+        if (m.needs_evidence && !fileId) { report({ ok: false, code: 'E_EVIDENCE', th: 'กรุณาแนบหลักฐาน', en: 'Please attach evidence' }); return false; }
+        const r = await rpc('mission_submit', { p_mission_id: m.id, p_evidence_file: fileId, p_note: box.querySelector('#note').value.trim() || null, p_request_id: requestId() });
+        if (!report(r, r.ok && r.data.status === 'approved' ? L(`สำเร็จ +${r.data.points} แต้ม`, `Done +${r.data.points} pts`) : L('ส่งแล้ว รอตรวจ', 'Submitted for review'))) return false;
+        reload();
+        return true;
+      } },
+    ],
+  });
+}

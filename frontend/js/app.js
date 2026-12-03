@@ -1,0 +1,252 @@
+// js/app.js — แอปพนักงาน: เข้าสู่ระบบ → โครงหน้าจอ (แถบบน, แถบไอคอนซ้าย, มือถือ) → เส้นทางแต่ละหน้า
+import { CONFIG } from './core/config.js';
+import { rpc } from './core/api.js';
+import { S, loadMe, loadPrefsFromServer, startPing, signOutLocal, onChange, isAdmin, savePrefs } from './core/state.js';
+import { applyTheme } from './core/theme.js';
+import { L, esc, icon, navIc, avatar, $, $$, comingSoon, setLang, lang, toast, presenceText } from './core/ui.js';
+import { route, startRouter, go, afterRender, render } from './core/router.js';
+import { renderLogin, renderSetPassword } from './views/login.js';
+
+const root = document.getElementById('root');
+applyTheme();
+setLang(S.prefs.lang || lang());
+
+// ── เมนู (ตัวที่ยังไม่มีระบบ = soon → แสดงไว้ กดแล้วบอก "เร็วๆ นี้") ────────────────
+export const MENUS = () => [
+  { id: 'explore', th: 'สำรวจ', en: 'Explore', items: [
+    { to: 'home', ic: 'home', th: 'หน้าแรก', en: 'Home', sub: L('ฟีดและสปอตไลต์', 'Feed and spotlight') },
+    { to: 'news', ic: 'news', th: 'ข่าวสาร', en: 'News', sub: L('อ่านข่าว รับแต้ม', 'Read and earn points') },
+    { to: 'missions', ic: 'target', th: 'ภารกิจ', en: 'Missions', sub: L('ทำภารกิจ สะสมแต้ม', 'Complete and earn') },
+    { to: 'rewards', ic: 'gift', th: 'ของรางวัล', en: 'Rewards', sub: L('แลกแต้มเป็นของรางวัล', 'Redeem your points') },
+    { to: 'ranking', ic: 'trophy', th: 'อันดับ', en: 'Ranking', sub: L('ใครแต้มสูงสุด', 'Top point earners') },
+  ] },
+  { id: 'connect', th: 'เชื่อมต่อ', en: 'Connect', items: [
+    { to: 'team', ic: 'users', th: 'ทีมของฉัน', en: 'My team', sub: L('คนในแผนกและค้นหาเพื่อน', 'Your department and people search') },
+    { to: 'chat', ic: 'chat', th: 'แชท', en: 'Chat', sub: L('คุยกับทีมและเพื่อนร่วมงาน', 'Talk to your team') },
+    { to: 'inbox', ic: 'bell', th: 'แจ้งเตือน', en: 'Notifications' },
+    { soon: true, ic: 'star', th: 'ชื่นชมเพื่อน (Shout-out)', en: 'Shout-outs' },
+  ] },
+  { id: 'resources', th: 'แหล่งข้อมูล', en: 'Resources', items: [
+    { to: 'calendar', ic: 'calendar', th: 'ปฏิทิน / วันหยุด', en: 'Calendar / holidays' },
+    { to: 'history', ic: 'history', th: 'ประวัติแต้ม', en: 'Points history' },
+    { ext: 'servicesit', ic: 'shield', th: 'แจ้งปัญหา IT', en: 'IT service desk' },
+    { soon: true, ic: 'archive', th: 'เอกสารบริษัท', en: 'Company documents' },
+    { soon: true, ic: 'grid', th: 'แบบสำรวจ', en: 'Surveys' },
+  ] },
+];
+const RAIL = [
+  ['home', 'home', 'หน้าแรก', 'Home'], ['news', 'news', 'ข่าวสาร', 'News'], ['missions', 'target', 'ภารกิจ', 'Missions'],
+  ['rewards', 'gift', 'ของรางวัล', 'Rewards'], ['ranking', 'trophy', 'อันดับ', 'Ranking'], '-',
+  ['team', 'users', 'ทีมของฉัน', 'My team'], ['chat', 'chat', 'แชท', 'Chat'], ['inbox', 'bell', 'แจ้งเตือน', 'Notifications'], '-',
+  ['history', 'history', 'ประวัติแต้ม', 'Points history'], ['calendar', 'calendar', 'ปฏิทิน', 'Calendar'],
+];
+let servicesItUrl = '';
+let wired = false;
+
+route('home', () => import('./views/home.js'));
+route('news', () => import('./views/news.js'));
+route('missions', () => import('./views/missions.js'));
+route('rewards', () => import('./views/rewards.js'));
+route('ranking', () => import('./views/ranking.js'));
+route('team', () => import('./views/team.js'));
+route('chat', () => import('./views/chat.js'));
+route('inbox', () => import('./views/inbox.js'));
+route('history', () => import('./views/history.js'));
+route('calendar', () => import('./views/calendar.js'));
+route('settings', () => import('./views/settings.js'));
+route('more', () => import('./views/more.js'));
+
+// ── เริ่ม ─────────────────────────────────────────────────────────────────────
+async function boot() {
+  const st = await loadMe();
+  if (st === 'login') return renderLogin(root, afterLogin);
+  if (st === 'offline') {
+    root.innerHTML = `<div class="page"><div class="card pad" style="max-width:480px;margin:10vh auto;text-align:center">${icon('refresh', 36)}
+      <h3>${L('เชื่อมต่อไม่ได้', 'Cannot connect')}</h3><p class="muted">${L('ตรวจอินเทอร์เน็ตแล้วลองใหม่', 'Check your connection and try again')}</p>
+      <button class="btn primary" id="retry">${L('ลองใหม่', 'Retry')}</button></div></div>`;
+    $('#retry').onclick = boot;
+    return;
+  }
+  if (st === 'must_change') return renderSetPassword(root, () => boot(), logout);
+  await mountShell();
+}
+async function afterLogin(d) {
+  S.me = d.user;
+  if (d.must_change) { S.mustChange = true; return renderSetPassword(root, () => boot(), logout); }
+  boot();
+}
+
+export async function logout(everywhere = false) {
+  if (everywhere) await rpc('auth_logout_all'); else await rpc('auth_logout');
+  signOutLocal();
+  location.hash = '';
+  renderLogin(root, afterLogin);
+}
+
+// ── โครงหน้าจอ ────────────────────────────────────────────────────────────────
+async function mountShell() {
+  const me = S.me;
+  const extra = await loadPrefsFromServer();
+  servicesItUrl = (extra.ok && typeof extra.data.servicesit_url === 'string') ? extra.data.servicesit_url : '';
+  const nm = me.nick_th || me.first_th || me.name;
+  root.innerHTML = `
+  <header class="topbar">
+    <button class="icon-btn" id="burger" aria-label="menu">${icon('menu', 22)}</button>
+    <a class="brand" href="#/home"><span class="logo"><img src="img/brand/sb-icon-en.png" alt=""></span><span>${esc(CONFIG.appName)}<small>by SB Interlab</small></span></a>
+    <nav class="nav">${MENUS().map((m) => `<div class="nav-item" data-menu="${m.id}"><button>${L(m.th, m.en)} ${icon('down', 14)}</button>
+      <div class="dropdown">${m.items.map(menuLink).join('')}</div></div>`).join('')}</nav>
+    <div class="top-search"><span>${icon('search', 18)}</span><input id="q" placeholder="${L('ค้นหาเพื่อนร่วมงาน…', 'Search people…')}" autocomplete="off"><div class="search-pop" id="qpop"></div></div>
+    <div class="top-actions">
+      <a class="icon-btn" href="#/chat" title="${L('แชท', 'Chat')}">${icon('chat', 21)}<span class="badge hide" data-badge="chat"></span></a>
+      <a class="icon-btn" href="#/inbox" title="${L('แจ้งเตือน', 'Notifications')}">${icon('bell', 21)}<span class="badge hide" data-badge="notifications"></span></a>
+      <div class="menu-wrap" id="meMenu"><button class="me-btn" aria-label="account">${avatar(me.avatar, me.name, 36)}</button>
+        <div class="dropdown" style="min-width:250px">
+          <div class="row" style="padding:10px 12px">${avatar(me.avatar, me.name, 40)}<div class="grow"><b class="ellipsis" style="display:block">${esc(me.name)}</b><small class="muted">${esc(me.emp_id)}</small></div></div>
+          <a class="dd-link" href="#/settings">${icon('cog')} ${L('ตั้งค่า', 'Settings')}</a>
+          <button class="dd-link" data-act="theme">${icon(S.prefs.theme === 'dark' ? 'sun' : 'moon')} ${S.prefs.theme === 'dark' ? L('โหมดสว่าง', 'Light mode') : L('โหมดมืด', 'Dark mode')}</button>
+          <button class="dd-link" data-act="lang">${icon('link')} ${lang() === 'th' ? 'English' : 'ภาษาไทย'}</button>
+          ${isAdmin() ? `<a class="dd-link" href="admin.html">${icon('shield')} ${L('ระบบแอดมิน', 'Admin console')}</a>` : ''}
+          <button class="dd-link" data-act="logout">${icon('logout')} ${L('ออกจากระบบ', 'Sign out')}</button>
+        </div></div>
+    </div>
+  </header>
+
+  <header class="m-head">
+    <a href="#/settings" class="me-btn">${avatar(me.avatar, me.name, 38)}</a>
+    <div class="title"><span class="logo"><img src="img/brand/sb-icon-en.png" alt=""></span>${esc(CONFIG.appName)}</div>
+    <button class="round" id="mPlus" aria-label="${L('สร้าง', 'Create')}">${icon('plus', 22)}</button>
+    <a class="round" href="#/team/search" aria-label="${L('ค้นหา', 'Search')}">${icon('search', 20)}</a>
+  </header>
+  <div class="m-tabs" id="mTabs"><button data-tab="feed" class="on">${L('ฟีด', 'Feed')}</button><button data-tab="spot">${L('สปอตไลต์', 'Spotlight')}</button></div>
+
+  <div class="layout">
+    <aside class="rail">
+      ${RAIL.map((r) => r === '-' ? '<span class="sep"></span>' : `<a href="#/${r[0]}" data-r="${r[0]}">${navIc(r[0], r[1], 21, 36)}<span class="tip">${L(r[2], r[3])}</span>${r[0] === 'chat' || r[0] === 'inbox' ? `<span class="badge hide" data-badge="${r[0] === 'chat' ? 'chat' : 'notifications'}"></span>` : ''}</a>`).join('')}
+      <a class="bottom" href="#/settings" data-r="settings">${icon('cog', 21)}<span class="tip">${L('ตั้งค่า', 'Settings')}</span></a>
+      ${isAdmin() ? `<a href="admin.html">${icon('shield', 21)}<span class="tip">${L('แอดมิน', 'Admin')}</span></a>` : ''}
+    </aside>
+    <main id="view"></main>
+  </div>
+
+  <nav class="bottom-nav">
+    <a href="#/home" data-b="home">${icon('home', 24)}<span>${L('หน้าแรก', 'Home')}</span></a>
+    <a href="#/chat" data-b="chat">${icon('chat', 24)}<span>${L('แชท', 'Chat')}</span><span class="badge hide" data-badge="chat"></span></a>
+    <a href="#/inbox" data-b="inbox">${icon('bell', 24)}<span>${L('แจ้งเตือน', 'Inbox')}</span><span class="badge hide" data-badge="notifications"></span></a>
+    <a href="#/more" data-b="more">${icon('menu', 24)}<span>${L('เพิ่มเติม', 'More')}</span></a>
+  </nav>`;
+
+  if (!wired) { wired = true; wireShell(); onChange((w) => { if (w === 'badges') paintBadges(); }); afterRender(markActive); }
+  else { $('#mPlus').onclick = quickActions; wireLocal(); }
+  paintBadges();
+  startPing(() => { toast(L('หมดเวลาการใช้งาน กรุณาเข้าสู่ระบบใหม่', 'Session ended, please sign in again'), 'info'); logout(); });
+  startRouter();
+  document.title = `${CONFIG.appName} · ${nm}`;
+}
+
+function menuLink(i) {
+  const label = L(i.th, i.en);
+  if (i.soon) return `<button class="dd-link" data-soon="${esc(label)}">${icon(i.ic)}<span>${esc(label)}</span><span class="soon">${L('เร็วๆ นี้', 'Soon')}</span></button>`;
+  if (i.ext) return `<button class="dd-link" data-ext="${i.ext}">${icon(i.ic)}<span>${esc(label)}</span></button>`;
+  return `<a class="dd-link" href="#/${i.to}">${navIc(i.to, i.ic, 20, 32)}<span>${esc(label)}${i.sub ? `<small>${esc(i.sub)}</small>` : ''}</span></a>`;
+}
+
+export function openExternal(kind) {
+  if (kind === 'servicesit' && servicesItUrl) return window.open(servicesItUrl, '_blank', 'noopener');
+  comingSoon(L('แจ้งปัญหา IT', 'IT service desk'));
+}
+
+function wireShell() {
+  const closeAll = () => $$('.nav-item.open, .menu-wrap.open').forEach((x) => x.classList.remove('open'));
+  document.addEventListener('click', async (e) => {
+    const t = e.target;
+    const navBtn = t.closest('.nav-item > button');
+    if (navBtn) { const it = navBtn.parentElement; const was = it.classList.contains('open'); closeAll(); it.classList.toggle('open', !was); return; }
+    if (t.closest('#meMenu .me-btn')) { const w = $('#meMenu'); const was = w.classList.contains('open'); closeAll(); w.classList.toggle('open', !was); return; }
+    const soon = t.closest('[data-soon]'); if (soon) { closeAll(); return comingSoon(soon.dataset.soon); }
+    const ext = t.closest('[data-ext]'); if (ext) { closeAll(); return openExternal(ext.dataset.ext); }
+    const act = t.closest('[data-act]');
+    if (act) {
+      closeAll();
+      if (act.dataset.act === 'logout') return logout();
+      if (act.dataset.act === 'theme') { await savePrefs({ theme: S.prefs.theme === 'dark' ? 'light' : 'dark' }); return mountShell(); }
+      if (act.dataset.act === 'lang') { await savePrefs({ lang: lang() === 'th' ? 'en' : 'th' }); return mountShell(); }
+    }
+    if (!t.closest('.nav-item, .menu-wrap')) closeAll();
+    if (!t.closest('.top-search')) $('#qpop')?.classList.remove('show');
+    if (t.closest('.dd-link[href]')) closeAll();
+  });
+  wireLocal();
+}
+
+// ผูกกับ element ในโครงหน้าจอ (สร้างใหม่ทุกครั้งที่ mountShell)
+function wireLocal() {
+  $('#burger').onclick = () => document.querySelector('.rail')?.classList.toggle('hide');
+  $('#mPlus').onclick = quickActions;
+  $('#mTabs').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tab]'); if (!b) return;
+    $$('#mTabs button').forEach((x) => x.classList.toggle('on', x === b));
+    document.querySelector('.home-grid')?.classList.toggle('spot', b.dataset.tab === 'spot');
+  });
+  // ค้นหาคน
+  let tm;
+  $('#q').addEventListener('input', (e) => {
+    clearTimeout(tm);
+    const q = e.target.value.trim();
+    const pop = $('#qpop');
+    if (!q) { pop.classList.remove('show'); return; }
+    tm = setTimeout(async () => {
+      const r = await rpc('people_search', { p_q: q, p_limit: 8 });
+      const items = r.ok ? r.data.items : [];
+      pop.innerHTML = items.length ? items.map((p) => `<button class="dd-link" data-dm="${esc(p.emp_id)}">${avatar(p.avatar, p.name, 34, p.presence)}
+          <span class="grow"><b>${esc(p.name)}</b>${p.nick_th ? ` (${esc(p.nick_th)})` : ''}<small>${esc(lang() === 'en' && p.dept_en ? p.dept_en : p.dept_th || '')} · ${presenceText(p.presence)}</small></span>${icon('chat', 18)}</button>`).join('')
+        : `<div class="empty small">${L('ไม่พบ', 'No match')}</div>`;
+      pop.classList.add('show');
+    }, 250);
+  });
+  $('#qpop').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-dm]'); if (!b) return;
+    $('#qpop').classList.remove('show'); $('#q').value = '';
+    go('chat/with/' + encodeURIComponent(b.dataset.dm));
+  });
+}
+
+async function quickActions() {
+  const { modal } = await import('./core/ui.js');
+  modal({
+    title: L('ทำอะไรดี', 'Quick actions'),
+    body: `<div class="stack" style="--gap:8px">
+      <button class="dd-link" data-q="checkin">${icon('check')} ${L('เช็คอินวันนี้', 'Check in today')}</button>
+      <a class="dd-link" href="#/missions">${icon('target')} ${L('ส่งภารกิจ', 'Submit a mission')}</a>
+      <a class="dd-link" href="#/rewards">${icon('gift')} ${L('แลกของรางวัล', 'Redeem a reward')}</a>
+      <a class="dd-link" href="#/chat">${icon('chat')} ${L('เริ่มแชท', 'Start a chat')}</a>
+      <button class="dd-link" data-q="note">${icon('edit')} ${L('เขียนโน้ต (คิดอะไรอยู่?)', "Write a note (what's on your mind?)")}</button></div>`,
+    onOpen: (m, close) => m.addEventListener('click', async (e) => {
+      if (e.target.closest('a')) return close();
+      if (e.target.closest('[data-q="checkin"]')) { close(); const { doCheckin } = await import('./views/home.js'); doCheckin(); }
+      if (e.target.closest('[data-q="note"]')) { close(); const { editNote } = await import('./views/home.js'); editNote(); }
+    }),
+  });
+}
+
+function paintBadges() {
+  $$('[data-badge]').forEach((b) => {
+    const n = S.badges?.[b.dataset.badge] || 0;
+    b.textContent = n > 99 ? '99+' : n;
+    b.classList.toggle('hide', !n);
+  });
+}
+
+function markActive(name) {
+  $$('.rail a[data-r]').forEach((a) => a.classList.toggle('on', a.dataset.r === name));
+  $$('.bottom-nav a').forEach((a) => a.classList.toggle('on', a.dataset.b === name || (a.dataset.b === 'more' && !['home', 'chat', 'inbox'].includes(name))));
+  const tabs = $('#mTabs');
+  if (tabs) tabs.style.display = name === 'home' ? '' : 'none';
+  $$('#mTabs button').forEach((x, i) => x.classList.toggle('on', i === 0));
+}
+
+// ให้หน้าอื่นเรียก re-render ได้ (เช่น หลังเปลี่ยนภาษา)
+export const rerender = () => render();
+export { mountShell };
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+boot();

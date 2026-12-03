@@ -1,0 +1,40 @@
+name: Deploy Cloudflare (v3)
+
+# v3  → อัปโหลดเป็น preview (https://v3-<เว็บเดิม>) เว็บจริงไม่เปลี่ยน
+# main → ขึ้นเว็บจริง
+# หน้าเว็บไม่มีขั้น build: อัปโหลดโฟลเดอร์ frontend/ ตรงๆ
+on:
+  push:
+    branches: [main, v3]
+  workflow_dispatch:
+
+concurrency:
+  group: cloudflare-${{ github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false   # ไม่มี lockfile / ไม่มี npm install
+      - name: Check (secrets, IDs, syntax)
+        run: node scripts/check.mjs --ci
+      - name: Preview (branch v3)
+        if: github.ref_name == 'v3'
+        run: npx -y wrangler@4 versions upload --preview-alias v3 --message "${{ github.sha }}"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Live (branch main)
+        if: github.ref_name == 'main'
+        run: npx -y wrangler@4 deploy --message "${{ github.sha }}"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

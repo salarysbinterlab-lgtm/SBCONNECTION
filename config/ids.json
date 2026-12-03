@@ -1,0 +1,42 @@
+{
+  "_readme": "ID ทุกตัวของระบบอยู่ไฟล์นี้ไฟล์เดียว (ไม่มีค่าลับ) — แก้ที่นี่แล้วรัน PUSH.bat ระบบสร้างไฟล์อื่นให้เอง",
+  "app": {
+    "name": "SB CARE",
+    "url": "https://sbconnection.salary-sbinterlab.workers.dev",
+    "preview_alias": "v3"
+  },
+  "supabase": {
+    "project_ref": "tmcbblwfucwauksenqqr",
+    "url": "https://tmcbblwfucwauksenqqr.supabase.co",
+    "publishable_key": "sb_publishable__eAshDr5vo6TBNDJ4VNRUg_tRPp2Wov",
+    "api_schema": "api"
+  },
+  "apps_script": {
+    "script_id": "15-9G3LQEaNuucSThBq_qTz5IIhbtqgQQDTc-430Rtr83fyQcV25ag8Z1",
+    "deployment_id": "AKfycbzL2vJkCF9N8FL9mA9NmyCco8vXxYAbmDd9mrRV-Bmr0pWK6lslLCV3GCQUThcwibI4hw"
+  },
+  "google": {
+    "account": "salary.sbinterlab@gmail.com",
+    "drive_root_folder_id": "1h8_c9IIgQgVt6InYHBK3Kvu0Kc_Ngv4D",
+    "sheet_folder_id": "1U1fhEBeFjE6hPWhZ-gZ24_o59i-bOENs",
+    "sheet_id": "1hZsQoqJOFbc2v-q9CUfoZeK5N-LItNydrIf00ET3Zn8",
+    "folders": {
+      "profile": "img_profile",
+      "news": "img_news",
+      "reward": "img_reward",
+      "mission": "img_mission",
+      "evidence": "img_evidence",
+      "ui": "img_ui",
+      "backup": "backup",
+      "exports": "exports"
+    }
+  },
+  "cloudflare": {
+    "worker_name": "sbconnection"
+  },
+  "github": {
+    "repo": "salarysbinterlab-lgtm/SBCONNECTION",
+    "work_branch": "v3",
+    "live_branch": "main"
+  }
+}
