@@ -18,6 +18,7 @@
 //   7 สำรอง       zip โค้ด → Drive backup + เครื่อง + server
 //   8 บันทึก      CHANGELOG (deploy) + Sheet DEPLOY
 // =============================================================================
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -260,20 +261,38 @@ async function stepGit() {
   const leak = staged.filter((f) => /(^|\/)\.env\.secret$|^_inbox\/|^_backups\/|\.(xlsx?|csv)$/i.test(f));
   if (leak.length) { git('reset', '-q'); stop(`refusing to commit private files: ${leak.join(', ')}`); }
   if (staged.length) {
-    if (!MSG) { const last = parseChangelog().pop(); MSG = last ? `#${last.no} ${last.title}` : `update ${VERSION}`; }
+    if (!MSG) { const last = parseChangelog().pop(); MSG = last ? `#${last.no} ${last.kind}: ${last.area}` : `update ${VERSION}`; }
     if (git('commit', '-q', '-m', `${MSG}\n\nversion ${VERSION}`).code !== 0) stop('git commit failed');
     ok(`committed ${staged.length} file(s): ${MSG}`);
   } else info('nothing new to commit');
 
-  if (run('git', ['push', '-u', 'origin', W]).code !== 0) stop(`git push ${W} failed`);
+  const gp = gitPush(['push', '-u', 'origin', W]);
+  if (gp.code !== 0) stop(`git push ${W} failed: ${pushHint(gp.err)}`);
   ok(`pushed ${W}`);
   if (LIVE) {
-    if (run('git', ['push', 'origin', `${W}:${I.github.live_branch}`]).code !== 0) {
+    const lp = gitPush(['push', 'origin', `${W}:${I.github.live_branch}`]);
+    if (lp.code !== 0) {
       stop(`push to ${I.github.live_branch} rejected (not a fast-forward). Nothing went live.`);
     }
     ok(`pushed ${W} → ${I.github.live_branch} (LIVE)`);
   }
   done.push('github');
+}
+
+/** git push: แสดงข้อความของ git และแปลสาเหตุที่พบบ่อยเป็นวิธีแก้ (ยังให้หน้าต่างล็อกอิน GitHub เด้งได้ตามปกติ) */
+function gitPush(args) {
+  const r = spawnSync('git', args, { cwd: ROOT, stdio: ['inherit', 'inherit', 'pipe'], encoding: 'utf8', windowsHide: false });
+  const err = (r.stderr || '').trim();
+  if (err) console.log(err.split(/\r?\n/).map((l) => '   git: ' + l).join('\n'));
+  return { code: r.status ?? 1, err };
+}
+function pushHint(e) {
+  if (/workflow.*scope|without `workflow` scope/i.test(e)) return 'your GitHub login cannot change workflow files. Fix: Windows "Credential Manager" > Windows Credentials > remove git:https://github.com > run PUSH.bat again and sign in through the browser window (it asks for workflow access)';
+  if (/push protection|GH013|secret/i.test(e)) return 'GitHub blocked the push because it looks like it contains a secret. Send the git: lines above to Claude';
+  if (/non-fast-forward|fetch first|rejected/i.test(e)) return `GitHub has newer commits on ${W}. Send the git: lines above to Claude (do not force-push)`;
+  if (/Authentication failed|could not read Username|403|denied|not found/i.test(e)) return 'GitHub login on this PC has no write access to the repo. Sign in as the repo owner (Windows Credential Manager > remove git:https://github.com, then run again)';
+  if (/Could not resolve host|timed out|unable to access/i.test(e)) return 'cannot reach github.com (network / proxy)';
+  return 'see the git: lines above';
 }
 
 // ── 6 Cloudflare ─────────────────────────────────────────────────────────────

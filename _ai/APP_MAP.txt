@@ -47,7 +47,7 @@
 
 
 ### AUTO START (scripts/build-map.mjs — อย่าแก้ส่วนนี้ด้วยมือ)
-อัปเดต: 2026-12-03 16:14
+อัปเดต: 2026-12-03 16:22
 
 [ID ที่ระบบใช้ — ค่าจริงอยู่ใน config/ids.json เท่านั้น]
   app.name
@@ -165,6 +165,9 @@
   admin/: (ยังไม่ทำ)
 
 [โครงไฟล์]
+  .github/
+    workflows/
+      deploy.yml
   .gitignore
   BACKUP.bat
   CHECK.bat
