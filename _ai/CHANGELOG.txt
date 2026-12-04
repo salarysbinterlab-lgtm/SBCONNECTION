@@ -461,3 +461,21 @@
 กระทบ   : ต้อง deploy=ใช่
 ย้อนกลับ : ROLLBACK.bat
 
+
+=== #0042 | 2026-12-04 11:54 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612041152 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
+
+=== #0043 | 2026-12-04 14:05 | แก้ | หน้าเหรียญของฉัน: แบนเนอร์ใช้โลโก้ SB INTERLAB ===
+โดย     : Claude (ผู้ใช้: "ใส่เป็น logo sbinterlab" ที่แบนเนอร์หน้าเหรียญ)
+ไฟล์    : frontend/img/ui/medals-banner.webp, logo/design-sb-interlab-white.png (ใหม่)
+อะไร    : ลบเหรียญขวดแล็บกลางวงแสงออก แทนด้วยโลโก้ SB INTERLAB สีขาว (ของเหลวในขวดสีเขียวเดิม) + แสงเรืองเขียวด้านหลัง
+         ใช้ไฟล์โลโก้จริง img/brand/sb-interlab-headlogo.png เปลี่ยนตัวอักษรเป็นสีขาวให้อ่านได้บนพื้นมืด
+ทดสอบ   : หน้าเหรียญ 1440 / 390 แสดงครบ ไม่ถูกตัด
+กระทบ   : ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
+
