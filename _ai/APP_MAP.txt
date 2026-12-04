@@ -47,7 +47,7 @@
 
 
 ### AUTO START (scripts/build-map.mjs — อย่าแก้ส่วนนี้ด้วยมือ)
-อัปเดต: 2026-12-04 14:16
+อัปเดต: 2026-12-04 14:43
 
 [ID ที่ระบบใช้ — ค่าจริงอยู่ใน config/ids.json เท่านั้น]
   app.name
@@ -186,7 +186,7 @@
   00_Config.gs: 
   10_Core.gs: prop_, setProp_, json_, ok_, fail_, sbHeaders_, sb_, sameKey_, sha256Hex_, ss_, nowText_, idsFingerprint_
   20_Router.gs: doGet, doPost, healthDetail_
-  30_Drive.gs: folder_, ensureFolders_, handleUpload_, saveBackup_, handleAiImage_
+  30_Drive.gs: folder_, ensureFolders_, handleUpload_, replacePersonFiles_, saveBackup_, handleAiImage_
   40_Mail.gs: handleForgot_
   50_Sheet.gs: ensureTab_, addMissingCols_, setupTabs_, protectWarn_, dropdownFrom_, lastDataRow_, exportMaster_, cellText_, rowHash_, syncInTab_, syncOutLogs_, ensureLogTab_, syncOutChat_, syncOutPoints_, appendRows_, syncAll_, housekeepingHourly_, appendChangelog_, appendDeploy_
   90_Setup.gs: SB_SETUP, SB_SYNC_NOW, SB_SHOW_CONFIG, setupAll_, ensureTriggers_, sbTimer_, onOpen, menuSync_, menuSetup_

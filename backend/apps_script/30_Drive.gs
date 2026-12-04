@@ -7,6 +7,9 @@ var UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
 var UPLOAD_MIME = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
 // ประเภทไฟล์ → สิทธิ์ที่ต้องมี (ว่าง = พนักงานทุกคนอัปของตัวเองได้)
 var UPLOAD_KIND_PERM = { profile: '', cover: '', evidence: '', news: 'news.manage', mission: 'missions.manage', reward: 'rewards.manage', ui: 'home.manage' };
+// รูปประจำตัวบุคคล: 1 คน = 1 ไฟล์ ชื่อไฟล์ = รหัสพนักงาน (เช่น img_profile/1374.jpg) · เปิดดูได้ทุกคน (สาธารณะ)
+// อัปใหม่ = แทนที่ของเดิม (ไฟล์เก่าของคนนั้นในโฟลเดอร์เดียวกันลงถังขยะ เหลือไฟล์เดียวเสมอ)
+var PERSON_KINDS = { profile: true, cover: true };
 
 function folder_(kind) {
   var name = CFG.FOLDERS[kind];
@@ -56,8 +59,10 @@ function handleUpload_(body) {
   if (bytes.length > UPLOAD_MAX_BYTES) return fail_('E_INVALID', 'ไฟล์ใหญ่เกิน 5 MB', 'File larger than 5 MB');
   var folderKind = kind === 'evidence' ? 'evidence' : kind;
   var stamp = Utilities.formatDate(new Date(), CFG.TIMEZONE, 'yyyyMMdd_HHmmss');
-  var fileName = kind + '_' + emp + '_' + stamp + '.' + UPLOAD_MIME[mime];
-  var file = folder_(folderKind).createFile(Utilities.newBlob(bytes, mime, fileName));
+  var person = PERSON_KINDS[kind] === true;
+  var fileName = person ? emp + '.' + UPLOAD_MIME[mime] : kind + '_' + emp + '_' + stamp + '.' + UPLOAD_MIME[mime];
+  var folder = folder_(folderKind);
+  var file = folder.createFile(Utilities.newBlob(bytes, mime, fileName));
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
 
   var reg = sb_('sys_file_register', {
@@ -69,21 +74,32 @@ function handleUpload_(body) {
     file.setTrashed(true);
     return reg;
   }
-  // รูปโปรไฟล์เก่า → ถังขยะ (เฉพาะไฟล์ในโฟลเดอร์ img_profile ของระบบใหม่)
-  if (kind === 'profile' && reg.data.old_file_id) {
-    try {
-      var old = DriveApp.getFileById(reg.data.old_file_id);
-      if (old.getParents().hasNext() && old.getParents().next().getId() === folder_('profile').getId()) old.setTrashed(true);
-    } catch (err) { /* ไฟล์เก่าอยู่ที่อื่น ไม่แตะ */ }
-  }
-  // รูปปกเก่า (อัปโหลดเอง) → ถังขยะ เฉพาะไฟล์ในโฟลเดอร์ img_cover
-  if (kind === 'cover' && reg.data.old_file_id) {
-    try {
-      var oc = DriveApp.getFileById(reg.data.old_file_id);
-      if (oc.getParents().hasNext() && oc.getParents().next().getId() === folder_('cover').getId()) oc.setTrashed(true);
-    } catch (err) { /* ไม่พบไฟล์เก่า ข้ามได้ */ }
-  }
+  // ลงทะเบียนสำเร็จแล้วค่อยเก็บกวาดของเดิม (ถ้าพังกลางทาง รูปเดิมยังอยู่)
+  if (person) replacePersonFiles_(folder, kind, emp, file.getId(), reg.data.old_file_id);
   return ok_({ file_id: file.getId(), url: reg.data.url });
+}
+
+/** ไฟล์รูปเก่าของคนนี้ในโฟลเดอร์เดียวกัน → ถังขยะ: ชื่อรหัส (นามสกุลอื่น), ชื่อแบบเก่า <kind>_<รหัส>_<เวลา>, และไฟล์ที่ฐานจำไว้ */
+function replacePersonFiles_(folder, kind, emp, keepId, oldId) {
+  var trash = function (f) {
+    try { if (f.getId() !== keepId && !f.isTrashed()) f.setTrashed(true); } catch (err) { /* ข้าม */ }
+  };
+  Object.keys(UPLOAD_MIME).forEach(function (m) {
+    var it = folder.getFilesByName(emp + '.' + UPLOAD_MIME[m]);
+    while (it.hasNext()) trash(it.next());
+  });
+  var q = "title contains '" + (kind + '_' + emp + '_').replace(/['\\]/g, '') + "' and trashed = false";
+  var it2 = folder.searchFiles(q);
+  while (it2.hasNext()) {
+    var f2 = it2.next();
+    if (f2.getName().indexOf(kind + '_' + emp + '_') === 0) trash(f2);
+  }
+  if (oldId) {
+    try {
+      var old = DriveApp.getFileById(oldId);
+      if (old.getParents().hasNext() && old.getParents().next().getId() === folder.getId()) trash(old);
+    } catch (err) { /* ไฟล์เก่าอยู่ที่อื่น (ระบบเดิม) ไม่แตะ */ }
+  }
 }
 
 /** body: {action:'sys_backup', key, name, base64} → โฟลเดอร์ backup (เก็บ 20 ไฟล์ล่าสุด) */
