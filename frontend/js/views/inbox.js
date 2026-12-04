@@ -9,7 +9,7 @@ const TARGET = { mission: 'missions', redemption: 'rewards/mine', news: 'news', 
 
 export default async function inbox(view) {
   view.innerHTML = `<div class="page" style="max-width:820px">
-    <div class="page-head"><h2>${icon('bell', 26)} ${L('แจ้งเตือน', 'Notifications')}</h2><span class="spacer"></span>
+    <div class="page-head"><h2>${icon('bell', 26)} ${L('แจ้งเตือน', 'Notifications')}</h2><img class="head-art" src="img/ui/deco-badge.webp" alt="" aria-hidden="true" loading="lazy"><span class="spacer"></span>
       <button class="btn sm" id="all">${icon('check', 16)} ${L('อ่านทั้งหมด', 'Mark all read')}</button></div>
     <div class="card pad" id="list"><div class="skel"></div></div></div>`;
   let items = [];

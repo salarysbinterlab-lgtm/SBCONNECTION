@@ -6,7 +6,7 @@ export default async function calendar(view) {
   const now = new Date(Date.now() + 7 * 3600e3);
   let y = now.getUTCFullYear(), m = now.getUTCMonth();
   view.innerHTML = `<div class="page" style="max-width:900px">
-    <div class="page-head"><h2>${icon('calendar', 26)} ${L('ปฏิทิน', 'Calendar')}</h2><span class="spacer"></span>
+    <div class="page-head"><h2>${icon('calendar', 26)} ${L('ปฏิทิน', 'Calendar')}</h2><img class="head-art" src="img/ui/card-calendar.webp" alt="" aria-hidden="true" loading="lazy"><span class="spacer"></span>
       <button class="icon-btn" id="prev">${icon('left')}</button><b id="title" style="min-width:160px;text-align:center"></b><button class="icon-btn" id="next">${icon('right')}</button></div>
     <div class="card pad" id="body"></div></div>`;
   const pad = (n) => String(n).padStart(2, '0');

@@ -11,7 +11,7 @@ export default async function news(view, id) {
   if (id) return detail(view, Number(id));
   let tab = 'all';
   view.innerHTML = `<div class="page" style="max-width:860px">
-    <div class="page-head"><h2>${icon('news', 26)} ${L('ข่าวสาร', 'News')}</h2><span class="spacer"></span></div>
+    <div class="page-head"><h2>${icon('news', 26)} ${L('ข่าวสาร', 'News')}</h2><img class="head-art" src="img/ui/st-news.webp" alt="" aria-hidden="true" loading="lazy"><span class="spacer"></span></div>
     <div class="tabs" id="tabs">
       <button data-t="all" class="on">${L('ทั้งหมด', 'All')}</button><button data-t="unread">${L('ยังไม่อ่าน', 'Unread')}</button><button data-t="pinned">${L('ปักหมุด', 'Pinned')}</button>
     </div><div id="list" class="stack"><div class="skel" style="height:200px"></div></div>

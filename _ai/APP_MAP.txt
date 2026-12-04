@@ -47,7 +47,7 @@
 
 
 ### AUTO START (scripts/build-map.mjs — อย่าแก้ส่วนนี้ด้วยมือ)
-อัปเดต: 2026-12-04 08:18
+อัปเดต: 2026-12-04 09:42
 
 [ID ที่ระบบใช้ — ค่าจริงอยู่ใน config/ids.json เท่านั้น]
   app.name
@@ -272,7 +272,7 @@
     i18n/
       en.json
       th.json
-    img/  (37 รูป)
+    img/  (142 รูป)
     index.html
     js/
       admin/
@@ -326,6 +326,61 @@
     SB Co Ltd 2025_Logo SBcare แบบย่อ ดำ.png
     SB Co Ltd 2025_Logo SBcare แบบเต็ม ดำ.png
     SB INTERLAB 3D (1).png
+    banner-medals-showcase.png
+    bg-card-soft-mesh.png
+    bg-dark-cyber-lab.png
+    bg-glass-bubbles-mint.png
+    bg-hero-mint-wave.png
+    bg-warm-cream-care.png
+    card-calendar-events.png
+    card-mission-activity.png
+    card-news-announcement.png
+    card-reward-giftshop.png
+    cover-botanical-wellness.png
+    cover-celebration-gold-mint.png
+    cover-cute-bunny-lab.png
+    cover-dark-aurora-science.png
+    cover-minimal-brand-geo.png
+    deco-3d-care-medal-ribbon.png
+    deco-3d-heart-flask-badge.png
+    deco-corner-wave-flourish.png
+    deco-divider-lab-sparkle.png
+    feed-empty-bunny.png
+    feed-feature-mission.png
+    feed-feature-news.png
+    feed-feature-reward.png
+    frame-botanical-care-wreath.png
+    frame-cute-bunny-ears.png
+    frame-cyber-lab-squircle.png
+    frame-mint-flask-circle.png
+    frame-vip-gold-trophy.png
+    home-celeb-banner-bg.png
+    home-hero-bunny-left.png
+    home-points-card-bg.png
+    home-profile-mini-cover.png
+    home-widget-frame-soft.png
+    icon-app-calendar.png
+    icon-app-chat.png
+    icon-app-checkin.png
+    icon-app-itdesk.png
+    icon-app-medals.png
+    icon-celeb-anniversary.png
+    icon-celeb-birthday.png
+    icon-celeb-welcome.png
+    nav-drawer-header-mascot.png
+    nav-pill-welcome-banner.png
+    nav-rail-vertical-deco.png
+    rank-badge-trophy-mini.png
+    rank-frame-top1-gold.png
+    rank-frame-top2-silver.png
+    rank-frame-top3-bronze.png
+    rank-podium-stage-bg.png
+    sticker-bunny-champion-star.png
+    sticker-bunny-checkin-card.png
+    sticker-bunny-daily-news.png
+    sticker-bunny-wave-hello.png
+    tophead-glass-mint-ribbon.png
+    tophead-sleek-navy-wave.png
   package.json
   scripts/
     backup.mjs

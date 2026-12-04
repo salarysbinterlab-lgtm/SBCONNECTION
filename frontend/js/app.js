@@ -94,7 +94,7 @@ async function mountShell() {
   const nm = me.nick_th || me.first_th || me.name;
   root.innerHTML = `
   <header class="topbar">
-    <button class="icon-btn" id="burger" aria-label="menu">${icon('menu', 22)}</button>
+    <button class="icon-btn" id="burger" aria-label="${L('เมนูทั้งหมด', 'All menus')}" aria-controls="drawer" aria-expanded="false">${icon('menu', 22)}</button>
     <a class="brand" href="#/home"><span class="logo"><img src="img/brand/sb-icon-en.png" alt=""></span><span>${esc(CONFIG.appName)}<small>by SB Interlab</small></span></a>
     <nav class="nav">${MENUS().map((m) => `<div class="nav-item" data-menu="${m.id}"><button>${L(m.th, m.en)} ${icon('down', 14)}</button>
       <div class="dropdown">${m.items.map(menuLink).join('')}</div></div>`).join('')}</nav>
@@ -113,6 +113,25 @@ async function mountShell() {
         </div></div>
     </div>
   </header>
+
+  <div class="drawer-bg" id="drawerBg" data-drawer-close></div>
+  <aside class="drawer" id="drawer" aria-label="${L('เมนูทั้งหมด', 'All menus')}" aria-hidden="true" inert>
+    <div class="drawer-head">
+      <button class="icon-btn drawer-x" data-drawer-close aria-label="${L('ปิดเมนู', 'Close menu')}">${icon('x', 20)}</button>
+      <a class="drawer-me" href="#/people/${encodeURIComponent(me.emp_id)}">${avatar(me.avatar, me.name, 52)}
+        <span><b class="ellipsis">${esc(me.name)}</b><small>${esc(me.emp_id)}${me.dept_th ? ' · ' + esc(L(me.dept_th, me.dept_en || me.dept_th)) : ''}</small></span></a>
+    </div>
+    <nav class="drawer-nav">
+      <a class="dd-link" href="#/home">${navIc('home', 'home', 20, 32)}<span>${L('หน้าแรก', 'Home')}</span></a>
+      ${MENUS().map((m) => `<p class="drawer-sec">${L(m.th, m.en)}</p>${m.items.map(menuLink).join('')}`).join('')}
+      <p class="drawer-sec">${L('บัญชี', 'Account')}</p>
+      <a class="dd-link" href="#/settings">${icon('cog')}<span>${L('ตั้งค่า', 'Settings')}</span></a>
+      <button class="dd-link" data-act="theme">${icon(S.prefs.theme === 'dark' ? 'sun' : 'moon')}<span>${S.prefs.theme === 'dark' ? L('โหมดสว่าง', 'Light mode') : L('โหมดมืด', 'Dark mode')}</span></button>
+      <button class="dd-link" data-act="lang">${icon('link')}<span>${lang() === 'th' ? 'English' : 'ภาษาไทย'}</span></button>
+      ${isAdmin() ? `<a class="dd-link" href="admin.html">${icon('shield')}<span>${L('ระบบแอดมิน', 'Admin console')}</span></a>` : ''}
+      <button class="dd-link" data-act="logout">${icon('logout')}<span>${L('ออกจากระบบ', 'Sign out')}</span></button>
+    </nav>
+  </aside>
 
   <header class="m-head">
     <a href="#/settings" class="me-btn">${avatar(me.avatar, me.name, 38)}</a>
@@ -159,10 +178,25 @@ export function openExternal(kind) {
   comingSoon(L('แจ้งปัญหา IT', 'IT service desk'));
 }
 
+// เมนูสไลด์ (ปุ่ม 3 ขีด) — ซ้อนทับหน้า ไม่ไปบีบโครงหน้า
+function drawer(open) {
+  const d = $('#drawer'); if (!d) return;
+  if (d.classList.contains('open') === open) return;
+  d.classList.toggle('open', open);
+  $('#drawerBg')?.classList.toggle('show', open);
+  d.setAttribute('aria-hidden', String(!open));
+  d.toggleAttribute('inert', !open);
+  $('#burger')?.setAttribute('aria-expanded', String(open));
+  document.documentElement.classList.toggle('no-scroll', open);
+  if (open) setTimeout(() => d.querySelector('.drawer-x')?.focus(), 50);
+}
+
 function wireShell() {
-  const closeAll = () => $$('.nav-item.open, .menu-wrap.open').forEach((x) => x.classList.remove('open'));
+  const closeAll = () => { $$('.nav-item.open, .menu-wrap.open').forEach((x) => x.classList.remove('open')); drawer(false); };
   document.addEventListener('click', async (e) => {
     const t = e.target;
+    if (t.closest('#burger')) { const open = !$('#drawer')?.classList.contains('open'); closeAll(); return drawer(open); }
+    if (t.closest('[data-drawer-close]')) return drawer(false);
     const navBtn = t.closest('.nav-item > button');
     if (navBtn) { const it = navBtn.parentElement; const was = it.classList.contains('open'); closeAll(); it.classList.toggle('open', !was); return; }
     if (t.closest('#meMenu .me-btn')) { const w = $('#meMenu'); const was = w.classList.contains('open'); closeAll(); w.classList.toggle('open', !was); return; }
@@ -178,14 +212,14 @@ function wireShell() {
     }
     if (!t.closest('.nav-item, .menu-wrap')) closeAll();
     if (!t.closest('.top-search')) $('#qpop')?.classList.remove('show');
-    if (t.closest('.dd-link[href]')) closeAll();
+    if (t.closest('.dd-link[href], .drawer-me')) closeAll();
   });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#drawer')?.classList.contains('open')) { drawer(false); $('#burger')?.focus(); } });
   wireLocal();
 }
 
 // ผูกกับ element ในโครงหน้าจอ (สร้างใหม่ทุกครั้งที่ mountShell)
 function wireLocal() {
-  $('#burger').onclick = () => document.querySelector('.rail')?.classList.toggle('hide');
   $('#mPlus').onclick = quickActions;
   $('#mTabs').addEventListener('click', (e) => {
     const b = e.target.closest('[data-tab]'); if (!b) return;
@@ -242,6 +276,7 @@ function paintBadges() {
 }
 
 function markActive(name) {
+  drawer(false);
   $$('.rail a[data-r]').forEach((a) => a.classList.toggle('on', a.dataset.r === name));
   $$('.bottom-nav a').forEach((a) => a.classList.toggle('on', a.dataset.b === name || (a.dataset.b === 'more' && !['home', 'chat', 'inbox'].includes(name))));
   const tabs = $('#mTabs');

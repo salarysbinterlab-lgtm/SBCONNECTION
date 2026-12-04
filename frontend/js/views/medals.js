@@ -13,6 +13,7 @@ export default async function medals(view) {
   view.innerHTML = `<div class="page" style="max-width:1100px">
     <div class="page-head"><h2>${icon('trophy', 26)} ${L('เหรียญของฉัน', 'My medals')}</h2><span class="spacer"></span>
       <a class="btn" href="#/people/${encodeURIComponent(S.me.emp_id)}">${icon('user', 16)} ${L('โปรไฟล์ของฉัน', 'My profile')}</a></div>
+    <div class="medals-banner" aria-hidden="true"></div>
     <section class="card pad medal-sum">
       <div><b>${num(d.earned)}</b><span>${L(`จาก ${num(d.total)} เหรียญ`, `of ${num(d.total)} medals`)}</span></div>
       <div class="grow"><div class="progress big"><i style="width:${pct}%"></i></div>

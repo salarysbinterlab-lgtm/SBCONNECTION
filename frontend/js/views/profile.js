@@ -3,12 +3,19 @@ import { rpc } from '../core/api.js';
 import { S } from '../core/state.js';
 import { L, esc, icon, avatar, num, ago, empty, presenceText, $ } from '../core/ui.js';
 import { go } from '../core/router.js';
-import { artUrl } from '../core/art.js';
 import { medalSvg, medalName, tierName, kudosDialog } from '../core/medal.js';
 
 const MONTHS_TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const dayMonth = (mmdd) => { if (!mmdd) return ''; const [m, d] = mmdd.split('-').map(Number); return `${d} ${L(MONTHS_TH[m - 1], MONTHS_EN[m - 1])}`; };
+
+const COVERS = ['cover-bunny', 'hero-aurora', 'hero-celebrate', 'hero-botanical', 'cover-geo'];
+const coverOf = (id) => COVERS[[...String(id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % COVERS.length];
+// กรอบรูปตามเหรียญสูงสุด: ยังไม่มี = หูกระต่าย · บรอนซ์/ซิลเวอร์ = พวงใบไม้ · โกลด์ = ขวดมิ้นต์ · แพลทินัม/ไดมอนด์ = VIP
+const frameOf = (medals) => {
+  const t = medals[0]?.tier;
+  return !t ? 'frame-bunny' : t === 'diamond' || t === 'platinum' ? 'frame-vip' : t === 'gold' ? 'frame-flask' : 'frame-wreath';
+};
 
 export default async function profile(view, id) {
   const emp = id ? decodeURIComponent(id) : S.me.emp_id;
@@ -20,9 +27,9 @@ export default async function profile(view, id) {
   const tiers = p.medals.reduce((o, m) => (o[m.tier] = (o[m.tier] || 0) + 1, o), {});
   view.innerHTML = `<div class="page prof" style="max-width:1000px">
     <section class="card prof-head">
-      <div class="prof-cover" style="background-image:${artUrl('rings', 'navy')}"></div>
+      <div class="prof-cover" style="background-image:url('img/ui/${coverOf(p.emp_id)}.webp')"></div>
       <div class="prof-main">
-        <span class="prof-av">${avatar(p.avatar_big || p.avatar, p.name, 116, p.presence)}</span>
+        <span class="prof-av">${avatar(p.avatar_big || p.avatar, p.name, 116, p.presence)}<img class="prof-frame" src="img/ui/${frameOf(p.medals)}.webp" alt="" aria-hidden="true"></span>
         <div class="grow">
           <h2>${esc(p.name)}${nick ? ` <small class="muted">(${esc(nick)})</small>` : ''}</h2>
           <p class="muted">${esc(L(p.pos_th, p.pos_en || p.pos_th) || '')}${p.dept_th ? ` · ${esc(L(p.dept_th, p.dept_en || p.dept_th))}` : ''}</p>
@@ -58,7 +65,7 @@ export default async function profile(view, id) {
         ${p.kudos.length ? `<ul class="kudos-list">${p.kudos.map((k) => `<li>
             <a href="#/people/${encodeURIComponent(k.from.emp_id)}">${avatar(k.from.avatar, k.from.name, 36)}</a>
             <div class="grow"><b>${esc(k.from.name)}</b> <small class="muted">${ago(k.at)}</small><p>${esc(k.message)}</p></div></li>`).join('')}</ul>`
-          : empty(p.me ? L('ยังไม่มีคำชื่นชม', 'No kudos yet') : L('ยังไม่มีใครชื่นชม — เป็นคนแรกเลย', 'No kudos yet — be the first'), 'heart')}
+          : empty(p.me ? L('ยังไม่มีคำชื่นชม', 'No kudos yet') : L('ยังไม่มีใครชื่นชม — เป็นคนแรกเลย', 'No kudos yet — be the first'), 'bunny')}
       </section>
     </div></div>`;
   $('#dm', view)?.addEventListener('click', () => go('chat/with/' + encodeURIComponent(p.emp_id)));

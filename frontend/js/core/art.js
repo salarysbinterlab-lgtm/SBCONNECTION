@@ -2,7 +2,23 @@
 // SVG เล็กมาก สร้างในเครื่อง ไม่ต้องโหลดไฟล์ · สีตามโลโก้ SB (เขียวน้ำทะเล / กรมท่า / ครีม)
 // ใช้: style="background-image:${artUrl('flask','brand')}"
 
+// ภาพตกแต่งในแอป (WebP เล็ก อยู่ในเว็บถาวร img/ui — ไม่ใช้ Supabase/Drive) + ลาย SVG สร้างในเครื่อง
+export const IMG_ARTS = {
+  bunny: { th: 'น้องกระต่าย', en: 'Bunny', src: 'img/ui/hero-bunny.webp' },
+  mint: { th: 'คลื่นมิ้นต์', en: 'Mint wave', src: 'img/ui/hero-mint.webp' },
+  cyber: { th: 'แล็บกลางคืน', en: 'Night lab', src: 'img/ui/hero-cyber.webp' },
+  aurora: { th: 'แสงออโรร่า', en: 'Aurora', src: 'img/ui/hero-aurora.webp' },
+  celebrate: { th: 'ฉลอง', en: 'Celebrate', src: 'img/ui/hero-celebrate.webp' },
+  botanical: { th: 'ใบไม้สดชื่น', en: 'Botanical', src: 'img/ui/hero-botanical.webp' },
+  cream: { th: 'ลายครีม', en: 'Cream pattern', src: 'img/ui/hero-cream.webp' },
+  mission: { th: 'ภารกิจ', en: 'Mission', src: 'img/ui/feat-mission.webp' },
+  news: { th: 'ข่าว', en: 'News', src: 'img/ui/feat-news.webp' },
+  reward: { th: 'รางวัล', en: 'Reward', src: 'img/ui/feat-reward.webp' },
+  gift: { th: 'กล่องของขวัญ', en: 'Gift', src: 'img/ui/card-gift.webp' },
+  calendar: { th: 'ปฏิทิน', en: 'Calendar', src: 'img/ui/card-calendar.webp' },
+};
 export const ARTS = [
+  ...Object.entries(IMG_ARTS).map(([id, a]) => ({ id, th: a.th, en: a.en, img: true })),
   { id: 'waves', th: 'คลื่น', en: 'Waves' },
   { id: 'flask', th: 'ขวดทดลอง', en: 'Lab flask' },
   { id: 'dots', th: 'จุด', en: 'Dots' },
@@ -55,5 +71,6 @@ export function artSvg(kind = 'waves', tone = 'brand') {
     + `<rect width="600" height="300" fill="${bg}"/>${shapes(kind, a, b)}</svg>`;
 }
 
-/** ค่าสำหรับ CSS background-image */
-export const artUrl = (kind, tone) => `url('data:image/svg+xml;charset=utf-8,${encodeURIComponent(artSvg(kind, tone))}')`;
+/** ค่าสำหรับ CSS background-image (ภาพในแอป หรือ ลาย SVG) */
+export const artUrl = (kind, tone) => IMG_ARTS[kind] ? `url('${IMG_ARTS[kind].src}')` : svgUrl(kind, tone);
+const svgUrl = (kind, tone) => `url('data:image/svg+xml;charset=utf-8,${encodeURIComponent(artSvg(kind, tone))}')`;

@@ -17,9 +17,13 @@ insert into sbc.settings(key, value, description, is_public) values
   ('home.hero', jsonb_build_object(
       'title_th', 'สวัสดี {nick}!', 'title_en', 'Hey {nick}!',
       'sub_th', 'เหนื่อยไหม พักผ่อนบ้างนะ', 'sub_en', 'Take care of yourself today',
-      'theme', 'brand', 'art', 'flask', 'image_file', null),
+      'theme', 'brand', 'art', 'bunny', 'image_file', null),
    'แบนเนอร์หน้าแรก (แก้จากหน้าแอดมิน > หน้าแรก)', true)
 on conflict (key) do nothing;
+-- ค่าเริ่มต้นเดิม (ลายขวด) → ภาพน้องกระต่าย เฉพาะถ้าแอดมินยังไม่เคยแก้
+update sbc.settings set value = jsonb_set(value, '{art}', '"bunny"')
+ where key = 'home.hero' and value->>'art' = 'flask' and value->>'theme' = 'brand'
+   and value->>'title_th' = 'สวัสดี {nick}!' and coalesce(value->>'image_file', '') = '';
 
 -- ── การ์ดเด่น ───────────────────────────────────────────────────────────────────
 create table if not exists sbc.features (
@@ -34,7 +38,7 @@ create table if not exists sbc.features (
   link_ref    text check (char_length(link_ref) <= 300),
   image_file  text,
   image_source text not null default 'none' check (image_source in ('none', 'upload', 'ai')),
-  art         text not null default 'waves' check (art in ('waves', 'flask', 'dots', 'rings', 'leaf')),
+  art         text not null default 'waves' check (art ~ '^[a-z][a-z0-9-]{1,23}$'),
   sort        int not null default 0,
   status      text not null default 'active' check (status in ('active', 'archived')),
   start_at    timestamptz,
@@ -43,6 +47,9 @@ create table if not exists sbc.features (
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
 );
+-- art = ลาย SVG หรือภาพในแอป (img/ui) · รูปแบบชื่อ a-z0-9- (ตรวจรายการจริงที่หน้าเว็บ)
+alter table sbc.features drop constraint if exists features_art_check;
+alter table sbc.features add constraint features_art_check check (art ~ '^[a-z][a-z0-9-]{1,23}$');
 create index if not exists features_live_idx on sbc.features (status, sort, id);
 
 -- ── รีแอคชัน / คอมเมนต์ ─────────────────────────────────────────────────────────
@@ -235,7 +242,7 @@ begin
     'sub_th',   left(btrim(coalesce(p_value->>'sub_th', '')), 90),
     'sub_en',   left(btrim(coalesce(p_value->>'sub_en', '')), 90),
     'theme',    case when p_value->>'theme' in ('brand', 'navy', 'cream', 'image') then p_value->>'theme' else 'brand' end,
-    'art',      case when p_value->>'art' in ('waves', 'flask', 'dots', 'rings', 'leaf') then p_value->>'art' else 'flask' end,
+    'art',      case when coalesce(p_value->>'art', '') ~ '^[a-z][a-z0-9-]{1,23}$' then p_value->>'art' else 'bunny' end,
     'image_file', case when coalesce(p_value->>'image_file', '') ~ '^[A-Za-z0-9_-]{20,80}$' then p_value->>'image_file' end);
   if v_new->>'title_th' = '' then return sbc.err('E_INVALID'); end if;
   select value into v_old from sbc.settings where key = 'home.hero';
@@ -281,7 +288,7 @@ begin
     link_kind = case when p_data->>'link_kind' in ('none', 'mission', 'news', 'reward', 'page', 'url') then p_data->>'link_kind' else 'none' end,
     link_ref = left(nullif(btrim(p_data->>'link_ref'), ''), 300),
     image_file = v_img, image_source = v_src,
-    art = case when p_data->>'art' in ('waves', 'flask', 'dots', 'rings', 'leaf') then p_data->>'art' else 'waves' end,
+    art = case when coalesce(p_data->>'art', '') ~ '^[a-z][a-z0-9-]{1,23}$' then p_data->>'art' else 'waves' end,
     sort = coalesce(nullif(p_data->>'sort', '')::int, 0),
     status = case when p_data->>'status' = 'archived' then 'archived' else 'active' end,
     start_at = nullif(p_data->>'start_at', '')::timestamptz,

@@ -1,7 +1,7 @@
 // js/views/home.js — หน้าแรก: แบนเนอร์ · โปรไฟล์ · App launcher · ทีมของฉัน · ฟีดข่าว · สปอตไลต์
 import { rpc } from '../core/api.js';
 import { S, emit } from '../core/state.js';
-import { L, esc, icon, navIc, avatar, num, ago, date, pick, toast, report, presenceText, $ } from '../core/ui.js';
+import { L, esc, icon, navIc, avatar, num, ago, date, pick, toast, report, presenceText, empty, $ } from '../core/ui.js';
 import { go } from '../core/router.js';
 import { artUrl } from '../core/art.js';
 import { socialBar, initSocial } from '../core/social.js';
@@ -26,7 +26,7 @@ export default async function home(view) {
   const me = S.me;
   const nick = me.nick_th || me.first_th || me.name;
   view.innerHTML = `
-    <section class="hero" id="hero" style="background-image:${artUrl('flask', 'brand')}">
+    <section class="hero t-brand" id="hero" style="background-image:${artUrl('bunny')}">
       <div class="hero-in"><h1>${esc(L(`สวัสดี ${nick}!`, `Hey ${me.first_en || nick}!`))}</h1><p>${esc(greeting())}</p></div>
     </section>
     <div class="home-grid">
@@ -47,6 +47,7 @@ export default async function home(view) {
       <div class="col center">
         <div class="card notes" id="notes"><div class="skel" style="height:96px"></div></div>
         <div id="feature"></div>
+        <div class="feed-divider" aria-hidden="true"><span>${L('ฟีดล่าสุด', 'Latest')}</span></div>
         <div id="feed" class="stack"><div class="skel" style="height:220px"></div></div>
       </div>
 
@@ -64,7 +65,7 @@ export default async function home(view) {
   if (hf.ok) paintHero($('#hero', view), hf.data.hero, L(nick, me.nick_en || me.first_en || nick));
 
   // โปรไฟล์
-  $('#profile', view).innerHTML = h.ok ? `<div class="cover" style="background-image:${artUrl('waves', 'light')}"></div>
+  $('#profile', view).innerHTML = h.ok ? `<div class="cover" style="background-image:url('img/ui/home-cover.webp')"></div>
     <div class="who"><a href="#/people/${encodeURIComponent(me.emp_id)}" title="${L('โปรไฟล์ของฉัน', 'My profile')}">${avatar(me.avatar, me.name, 84)}</a><div class="grow"><h3>${esc(me.name)}</h3>
       <p>${esc(pick(me, 'pos') || '')}${pick(me, 'dept') ? ' · ' + esc(pick(me, 'dept')) : ''}</p></div></div>
     <div class="stats">
@@ -94,7 +95,7 @@ export default async function home(view) {
   if (!cards.length && open[0]) {
     const m = open[0];
     cards = [{ id: 'm' + m.id, title_th: m.title, title_en: m.title_en, sub_th: L('ภารกิจแนะนำ', 'Featured mission'), cta_th: 'เริ่ม', cta_en: 'Start',
-      link_kind: 'mission', link_ref: String(m.id), art: 'flask', image: m.image, progress: { done: m.done, max: m.max_per_user, points: m.points } }];
+      link_kind: 'mission', link_ref: String(m.id), art: 'mission', image: m.image, progress: { done: m.done, max: m.max_per_user, points: m.points } }];
   }
   $('#feature', view).innerHTML = cards.length ? `<div class="features ${cards.length > 1 ? 'multi' : ''}">${cards.map(featureCard).join('')}</div>` : '';
 
@@ -124,15 +125,15 @@ async function paintExtras(view, me) {
   if (!box || !c.ok) return;
   const items = c.data.items;
   if (!items.length) { box.innerHTML = ''; return; }
-  const label = (i) => i.type === 'birthday' ? (i.in_days ? L(`วันเกิด ${dayMonth(i.date)}`, `Birthday ${dayMonth(i.date)}`) : L('สุขสันต์วันเกิดวันนี้ 🎂', 'Birthday today 🎂'))
-    : i.type === 'anniversary' ? (i.in_days ? L(`ครบ ${i.years} ปี ${dayMonth(i.date)}`, `${i.years} yrs on ${dayMonth(i.date)}`) : L(`ครบรอบงาน ${i.years} ปีวันนี้ 🎉`, `${i.years}-year anniversary today 🎉`))
-    : L('พนักงานใหม่ ยินดีต้อนรับ 👋', 'New joiner — say hi 👋');
+  const label = (i) => i.type === 'birthday' ? (i.in_days ? L(`วันเกิด ${dayMonth(i.date)}`, `Birthday ${dayMonth(i.date)}`) : L('วันเกิดวันนี้', 'Birthday today'))
+    : i.type === 'anniversary' ? (i.in_days ? L(`ครบ ${i.years} ปี ${dayMonth(i.date)}`, `${i.years} yrs on ${dayMonth(i.date)}`) : L(`ครบรอบงาน ${i.years} ปีวันนี้`, `${i.years}-year anniversary today`))
+    : L('พนักงานใหม่ ยินดีต้อนรับ', 'New joiner — say hi');
   const preset = (i) => i.type === 'birthday' ? L('สุขสันต์วันเกิดนะ 🎂', 'Happy birthday 🎂') : i.type === 'anniversary' ? L(`ยินดีด้วยครบ ${i.years} ปี 🎉`, `Congrats on ${i.years} years 🎉`) : L('ยินดีต้อนรับสู่ทีม 👋', 'Welcome to the team 👋');
-  box.innerHTML = `<div class="card pad celeb"><p class="card-title">🎉 ${L('วันนี้มีอะไร', 'Celebrations')}<span class="muted small">${L('7 วันนี้', 'Next 7 days')}</span></p>
+  box.innerHTML = `<div class="card pad celeb"><p class="card-title">${L('วันนี้มีอะไร', 'Celebrations')}<span class="muted small">${L('7 วันนี้', 'Next 7 days')}</span></p>
     <ul class="celeb-list">${items.slice(0, 8).map((i, k) => `<li class="${i.in_days === 0 ? 'today' : ''}">
-      <a href="#/people/${encodeURIComponent(i.emp_id)}">${avatar(i.avatar, i.name, 38)}</a>
+      <a class="celeb-av" href="#/people/${encodeURIComponent(i.emp_id)}">${avatar(i.avatar, i.name, 38)}<img src="img/ui/ic-${i.type === 'birthday' ? 'birthday' : i.type === 'anniversary' ? 'anniversary' : 'welcome'}.webp" width="20" height="20" alt="" loading="lazy"></a>
       <div class="grow"><b class="ellipsis" style="display:block">${esc(i.name)}${i.me ? ` · ${L('คุณ', 'You')}` : ''}</b><small class="muted">${esc(label(i))}</small></div>
-      ${i.me ? '' : `<button class="btn sm" data-cel="${k}">${i.type === 'newcomer' ? '👋' : i.type === 'birthday' ? '🎂' : '🎉'} ${L('อวยพร', 'Cheer')}</button>`}</li>`).join('')}</ul></div>`;
+      ${i.me ? '' : `<button class="btn sm" data-cel="${k}">${L('อวยพร', 'Cheer')}</button>`}</li>`).join('')}</ul></div>`;
   box.onclick = (e) => {
     const b = e.target.closest('[data-cel]'); if (!b) return;
     e.stopPropagation();
@@ -175,7 +176,7 @@ const greeting = () => {
     : h < 17 ? L('สู้ๆ นะ บ่ายนี้ก็ทำได้', 'Good afternoon, keep it up') : L('เหนื่อยไหม พักผ่อนบ้างนะ', 'Good evening, take a rest');
 };
 
-const emptyFeed = () => `<div class="empty">${icon('news', 36)}<p>${L('ยังไม่มีข่าว', 'No news yet')}</p></div>`;
+const emptyFeed = () => empty(L('ยังไม่มีข่าว แวะมาใหม่นะ', 'No news yet — check back soon'), 'bunny');
 
 export function postCard(n) {
   const au = n.author;
@@ -195,7 +196,7 @@ function spotlightHtml(spot, x) {
   const d = spot.data;
   const up = x.ok ? x.data.upcoming : [];
   return `
-    <div class="card pad"><p class="card-title">${icon('star', 16)} ${L('แต้มเดือนนี้ของฉัน', 'My points this month')}</p>
+    <div class="card pad points-card"><p class="card-title">${icon('star', 16)} ${L('แต้มเดือนนี้ของฉัน', 'My points this month')}</p>
       <div class="row"><b style="font-size:2rem;color:var(--brand-text)">+${num(d.my_month)}</b><span class="grow"></span><a class="btn sm" href="#/history">${L('ประวัติ', 'History')}</a></div></div>
     <div class="card pad"><p class="card-title">${icon('trophy', 16)} ${L('อันดับสูงสุด', 'Top ranking')}<a href="#/ranking">${L('ทั้งหมด', 'All')}</a></p>
       ${d.top.slice(0, 5).map((p) => `<div class="rank-row ${p.emp_id === S.me.emp_id ? 'me' : ''}"><span class="rank-no top${p.rank}">${p.rank}</span>${avatar(p.avatar, p.name, 32)}

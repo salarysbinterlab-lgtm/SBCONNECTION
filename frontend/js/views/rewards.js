@@ -9,7 +9,7 @@ const STATUS = () => ({ pending: [L('รอดำเนินการ', 'Pendin
 export default async function rewards(view, sub) {
   let tab = sub === 'mine' ? 'mine' : 'shop';
   view.innerHTML = `<div class="page">
-    <div class="page-head"><h2>${icon('gift', 26)} ${L('ของรางวัล', 'Rewards')}</h2><span class="spacer"></span>
+    <div class="page-head"><h2>${icon('gift', 26)} ${L('ของรางวัล', 'Rewards')}</h2><img class="head-art" src="img/ui/card-gift.webp" alt="" aria-hidden="true" loading="lazy"><span class="spacer"></span>
       <span class="balance-pill" id="bal">${icon('coin', 18)} …</span></div>
     <div class="tabs" id="tabs"><button data-t="shop">${L('แลกของรางวัล', 'Reward shop')}</button><button data-t="mine">${L('การแลกของฉัน', 'My redemptions')}</button></div>
     <div id="body"></div></div>`;

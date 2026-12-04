@@ -93,6 +93,8 @@ export const icon = (name, size = 20, cls = '') =>
 const NAV_IMG = {
   home: 'img/brand/sb-interlab-3d.png', news: 'img/menu/news.png', missions: 'img/menu/missions.png',
   rewards: 'img/menu/transfer.png', ranking: 'img/menu/ranking.png', history: 'img/menu/points.png',
+  checkin: 'img/ui/ic-checkin.webp', calendar: 'img/ui/ic-calendar.webp', chat: 'img/ui/ic-chat.webp',
+  it: 'img/ui/ic-itdesk.webp', medals: 'img/ui/ic-medals.webp',
 };
 /** รูปเมนูของหน้า `to` ถ้ามี ไม่งั้นใช้ไอคอนเส้น `ic` */
 export const navIc = (to, ic, size = 20, imgSize = size) => NAV_IMG[to]
@@ -174,7 +176,9 @@ export const comingSoon = (what) => toast(L(`${what || 'ฟีเจอร์น
 export function loading(target, rows = 3) {
   target.innerHTML = Array.from({ length: rows }, () => '<div class="skel"></div>').join('');
 }
-export const empty = (text, ic = 'info') => `<div class="empty">${icon(ic, 36)}<p>${esc(text)}</p></div>`;
+// ic = 'bunny' → ภาพน้องกระต่าย (img/ui) แทนไอคอนเส้น
+export const empty = (text, ic = 'info') => `<div class="empty">${ic === 'bunny'
+  ? '<img class="empty-img" src="img/ui/empty-bunny.webp" width="180" height="128" alt="" loading="lazy" decoding="async">' : icon(ic, 36)}<p>${esc(text)}</p></div>`;
 
 /** แปลงรูปเป็น JPEG ย่อขนาด (ลดเวลาอัปโหลด) */
 export async function shrinkImage(file, max = 1600, quality = 0.85) {

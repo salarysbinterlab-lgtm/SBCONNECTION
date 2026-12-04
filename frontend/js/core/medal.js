@@ -73,7 +73,8 @@ export function celebrateMedals(list) {
   const pts = list.reduce((s, m) => s + (m.points || 0), 0);
   modal({
     title: L('ยินดีด้วย! ได้เหรียญใหม่', 'Congrats! New medal'),
-    body: `<div class="medal-pop">${list.map((m) => `<div class="medal-pop-item">${medalSvg(m, 92)}
+    body: `<img class="pop-sticker" src="img/ui/st-champion.webp" width="110" height="110" alt="">
+      <div class="medal-pop">${list.map((m) => `<div class="medal-pop-item">${medalSvg(m, 92)}
         <b>${esc(medalName(m))}</b><small class="muted">${esc(tierName(m.tier))}${m.points ? ` · +${m.points} ${L('แต้ม', 'pts')}` : ''}</small></div>`).join('')}</div>
       ${pts ? `<p class="center muted small">${L(`รวมได้ +${pts} แต้ม`, `+${pts} points in total`)}</p>` : ''}`,
     actions: [{ label: L('ดูเหรียญทั้งหมด', 'See all medals'), kind: 'ghost', value: 'all' }, { label: L('เยี่ยม!', 'Awesome!'), kind: 'primary' }],
@@ -90,6 +91,7 @@ export function kudosDialog(person, preset = '') {
   return modal({
     title: L(`ชื่นชม ${person.name}`, `Kudos to ${person.name}`),
     body: `<div class="stack">
+      <div class="kudos-head"><img src="img/ui/st-hello.webp" width="72" height="72" alt=""><p class="muted small">${L('คำชมสั้นๆ ทำให้วันของเพื่อนดีขึ้นได้', 'A few kind words can make their day')}</p></div>
       <div class="chips-row">${QUICK.map(([th, en]) => `<button type="button" class="chip" data-q="${esc(L(th, en))}">${esc(L(th, en))}</button>`).join('')}</div>
       <textarea class="input" id="kdMsg" rows="3" maxlength="200" placeholder="${L('เขียนคำชื่นชม…', 'Write something nice…')}">${esc(preset)}</textarea>
       <p class="muted small"><span id="kdN">${[...preset].length}</span>/200 · ${L('ขึ้นในหน้าโปรไฟล์ของเพื่อน (ไม่ขึ้นฟีด)', 'Shown on their profile (not in the feed)')}</p></div>`,
