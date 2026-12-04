@@ -6,7 +6,7 @@
 //   + ไม่ใส่ overflow:hidden ที่ชั้นที่ preserve-3d (Safari จะแบนชั้น 3 มิติ) ใส่เฉพาะที่หน้าบัตร
 import { L, esc, avatar } from './ui.js';
 
-// กลุ่มแผนก → ภาพน้องกระต่าย (img/ui/dept-<กลุ่ม>.webp) · ภาพไหนยังไม่มี ใช้ภาพสำรองไปก่อน
+// กลุ่มแผนก → ภาพน้องกระต่าย
 export const DEPT_GROUPS = {
   production: { th: 'ฝ่ายผลิต', en: 'Production' },
   warehouse: { th: 'คลังสินค้าและขนส่ง', en: 'Warehouse & logistics' },
@@ -19,9 +19,8 @@ export const DEPT_GROUPS = {
   maintenance: { th: 'ซ่อมบำรุงและความปลอดภัย', en: 'Maintenance & safety' },
   exec: { th: 'บริหาร', en: 'Management' },
 };
-// ภาพแผนกที่วางไฟล์แล้ว (เพิ่มชื่อกลุ่มเมื่อได้ภาพจริง)
-const READY = new Set([]);
-const FALLBACK = { exec: 'st-champion', sales: 'st-news', hr: 'st-checkin', it: 'st-checkin' };
+// ภาพน้องกระต่ายประจำกลุ่ม = น้องตัวจริง (ตัดจากสติกเกอร์) + ชุด/ของตามแผนก → img/ui/dept-<กลุ่ม>.webp ครบ 10 กลุ่ม
+// เปลี่ยนภาพ: วางไฟล์ชื่อเดิมทับ (สี่เหลี่ยมจัตุรัส พื้นโปร่งใส แนะนำ 384px)
 
 const BY_CODE = {
   D014: 'production', D019: 'production', D162: 'production', D026: 'production', D027: 'production', D028: 'production', D029: 'production',
@@ -42,7 +41,7 @@ export function deptGroup(code, name) {
   const k = KEYWORDS.find(([, re]) => re.test(name || ''));
   return k ? k[0] : 'hr';
 }
-export const deptArt = (g) => READY.has(g) ? `img/ui/dept-${g}.webp` : `img/ui/${FALLBACK[g] || 'st-hello'}.webp`;
+export const deptArt = (g) => `img/ui/dept-${DEPT_GROUPS[g] ? g : 'hr'}.webp`;
 
 // ลายจุดตกแต่งจากรหัส (ไม่ใช่ QR จริง)
 function dots(seed) {

@@ -47,7 +47,7 @@
 
 
 ### AUTO START (scripts/build-map.mjs — อย่าแก้ส่วนนี้ด้วยมือ)
-อัปเดต: 2026-12-04 10:54
+อัปเดต: 2026-12-04 11:51
 
 [ID ที่ระบบใช้ — ค่าจริงอยู่ใน config/ids.json เท่านั้น]
   app.name
@@ -282,7 +282,7 @@
     i18n/
       en.json
       th.json
-    img/  (144 รูป)
+    img/  (164 รูป)
     index.html
     js/
       admin/
@@ -360,6 +360,17 @@
     deco-3d-heart-flask-badge.png
     deco-corner-wave-flourish.png
     deco-divider-lab-sparkle.png
+    design-bunny-cutout.png
+    design-dept-exec.png
+    design-dept-finance.png
+    design-dept-hr.png
+    design-dept-it.png
+    design-dept-maintenance.png
+    design-dept-production.png
+    design-dept-qc.png
+    design-dept-rd.png
+    design-dept-sales.png
+    design-dept-warehouse.png
     design-fx.png
     design-legend-frame.png
     design-legend-frame.svg
@@ -409,6 +420,10 @@
     build-map.mjs
     changelog.mjs
     check.mjs
+    dept_art/
+      compose.py
+      cut_mascot.py
+      render.py
     gen-config.mjs
     lib.mjs
     push.mjs

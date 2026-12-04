@@ -20,7 +20,9 @@
   frontend/js/core/social.js              รีแอคชัน+คอมเมนต์ (socialBar(type,id,s,open,comments) + initSocial) · ชนิด: news note medal kudos calendar
   frontend/js/core/community.js           ฟีดชุมชน (mountCommunity) ← api.community_feed
   frontend/js/core/fx.js                  pop(kind,…) confetti() fireworks() hearts() checkRankUp() + แถบโหลด (api.js เรียกเอง)
-  frontend/js/core/idcard.js              บัตรพนักงาน 3 มิติ idCardHtml(p) + wireIdCards(root) · กลุ่มแผนก BY_CODE/KEYWORDS · ภาพพร้อม = READY
+  frontend/js/core/idcard.js              บัตรพนักงาน 3 มิติ idCardHtml(p) + wireIdCards(root) · กลุ่มแผนก BY_CODE/KEYWORDS · ภาพ img/ui/dept-<กลุ่ม>.webp
+  ทำภาพน้องใส่ชุดใหม่: scripts/dept_art/ (ตัดน้องตัวจริงจากสติกเกอร์ด้วย GrabCut → วาดชุด SVG ตัดตามเงาตัวน้อง (mask alpha) → render)
+  บทเรียน: ผู้ใช้อยากได้ "น้องตัวเดียวกับตัวหลัก" (3D ขนฟู) — ภาพการ์ตูนวาดใหม่ไม่ผ่าน ให้ต่อยอดจากภาพตัวหลักเสมอ
   frontend/css/app.css                    ต่อท้ายเป็นหมวด "═══ เฟส X ═══" · ใช้ตัวแปร --brand --ink --line --card --bg --gap
   frontend/img/ui/*.webp                  ภาพตกแต่ง (ต้นฉบับ PNG อยู่ logo/ ไม่ขึ้นเว็บ)
 
