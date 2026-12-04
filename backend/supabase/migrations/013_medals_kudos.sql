@@ -59,6 +59,12 @@ create table if not exists sbc.medal_awards (
 );
 create index if not exists medal_awards_recent_idx on sbc.medal_awards (awarded_at desc);
 
+-- ระดับตำนาน (legendary) + เหรียญรายปี (ได้ชั่วคราวในปีนั้น หมดอายุสิ้นปี) — เพิ่ม 4 ธ.ค. รันซ้ำได้
+alter table sbc.medals drop constraint if exists medals_tier_check;
+alter table sbc.medals add constraint medals_tier_check check (tier in ('bronze', 'silver', 'gold', 'platinum', 'diamond', 'legendary'));
+alter table sbc.medals add column if not exists yearly boolean not null default false;
+alter table sbc.medal_awards add column if not exists expires_at timestamptz;
+
 create table if not exists sbc.kudos (
   id          bigint generated always as identity primary key,
   from_emp    text not null references sbc.employees(emp_id) on update cascade on delete cascade,
@@ -90,6 +96,8 @@ insert into sbc.medal_kinds(kind, label_th, label_en, unit_th, unit_en, sort) va
   ('news_read',      'อ่านข่าว',                 'News read',              'ข่าว', 'news', 70),
   ('comments',       'แสดงความคิดเห็น',          'Comments',               'ครั้ง', 'times', 80),
   ('work_years',     'อายุงาน',                  'Years of service',       'ปี', 'years', 90),
+  ('certificates',   'ใบเซอร์/ใบรับรองการอบรม',  'Certificates',           'ใบ', 'certificates', 95),
+  ('medals_count',   'สะสมเหรียญ',               'Medals collected',       'เหรียญ', 'medals', 97),
   ('manual',         'แอดมินมอบให้ (เช่น ใบเซอร์)', 'Awarded by admin',       'ครั้ง', 'times', 99)
 on conflict (kind) do update set label_th = excluded.label_th, label_en = excluded.label_en,
   unit_th = excluded.unit_th, unit_en = excluded.unit_en, sort = excluded.sort;
@@ -147,6 +155,23 @@ from (values
 ) as s(kind, th, tier, emblem, name_th, name_en)
 on conflict (seed_key) do nothing;
 
+-- ระดับตำนาน: ยากและใช้เวลานาน · กรอบปีก+มงกุฎทอง (หน้าเว็บ) · แต้ม 300 (แอดมินแก้ได้)
+insert into sbc.medals(seed_key, name_th, name_en, kind, threshold, tier, emblem, points, sort, yearly, desc_th, desc_en)
+select 'legend:' || s.key, s.name_th, s.name_en, s.kind, s.th, 'legendary', s.emblem, s.pts, 900 + s.ord, s.yearly, s.d_th, s.d_en
+from (values
+  ('years20',   1, 'work_years',     20,   'crown',  300, false, 'ตำนาน 20 ปี',            '20-year legend',        'ทำงานกับ SB Interlab ครบ 20 ปี', '20 years with SB Interlab'),
+  ('years30',   2, 'work_years',     30,   'gem',    500, false, 'ตำนาน 30 ปี',            '30-year legend',        'ทำงานครบ 30 ปี', '30 years of service'),
+  ('mission300',3, 'missions_done',  300,  'rocket', 300, false, 'เจ้าแห่งภารกิจ 300',      'Mission master 300',    'ทำภารกิจผ่าน 300 ครั้ง', '300 missions approved'),
+  ('cert10',    4, 'certificates',   10,   'book',   300, false, 'ปราชญ์ใบเซอร์ 10 ใบ',     'Certified sage',        'มีใบรับรองการอบรม 10 ใบขึ้นไป', '10+ training certificates'),
+  ('perfect',   5, 'manual',         0,    'shield', 300, true,  'ไม่ขาด ไม่ลา ทั้งปี',      'Perfect attendance',    'ไม่ขาดไม่ลาเลยทั้งปี (HR มอบ · ได้เฉพาะปีนั้น)', 'No absence all year (awarded by HR, valid that year)'),
+  ('streak365', 6, 'login_streak',   365,  'flame',  300, false, 'ไฟไม่มอด 365 วัน',        '365-day flame',         'เข้าแอปติดกัน 365 วัน', '365-day visit streak'),
+  ('kudos300',  7, 'kudos_received', 300,  'heart',  300, false, 'หัวใจของบริษัท',          'Heart of the company',  'ได้รับคำชม 300 ครั้ง', '300 kudos received'),
+  ('active2000',8, 'activity',       2000, 'bolt',   300, false, 'ขยันระดับตำนาน 2,000',    'Legendary hustle',      'ทำกิจกรรมที่ได้แต้ม 2,000 ครั้ง', '2,000 point-earning activities'),
+  ('checkin1000',9,'checkins',       1000, 'star',   300, false, 'เช็คอิน 1,000 วัน',       '1,000 check-ins',       'เช็คอินครบ 1,000 วัน', '1,000 check-ins'),
+  ('collector', 10,'medals_count',   40,   'medal',  500, false, 'นักสะสมตำนาน',            'Legendary collector',   'สะสมเหรียญได้ 40 เหรียญ', 'Collect 40 medals')
+) as s(key, ord, kind, th, emblem, pts, yearly, name_th, name_en, d_th, d_en)
+on conflict (seed_key) do nothing;
+
 insert into sbc.event_types(code, category, label_th, label_en, to_sheet) values
   ('MEDAL_AWARD',    'points',  'ได้เหรียญ',               'Medal earned',          true),
   ('MEDAL_MANUAL',   'admin',   'แอดมินมอบเหรียญ',          'Medal awarded by admin', true),
@@ -185,8 +210,17 @@ $$;
 -- ค่าที่ใช้เทียบเกณฑ์เหรียญ (เพิ่มชนิดใหม่ในไฟล์ถัดไปได้ด้วยการเขียนฟังก์ชันนี้ใหม่)
 create or replace function sbc.medal_metric(p_emp text, p_kind text)
 returns int language plpgsql stable set search_path = pg_catalog, sbc as $$
+declare v int;
 begin
+  -- ใบเซอร์: ตารางมาในเฟส C (sbc.certificates: emp_id, status) · ยังไม่มีตาราง = 0
+  if p_kind = 'certificates' then
+    if to_regclass('sbc.certificates') is null then return 0; end if;
+    execute 'select count(*) from sbc.certificates where emp_id = $1 and status = ''approved''' into v using p_emp;
+    return coalesce(v, 0);
+  end if;
   return coalesce(case p_kind
+    when 'medals_count'   then (select count(*) from sbc.medal_awards a join sbc.medals m on m.id = a.medal_id
+                                 where a.emp_id = p_emp and m.kind <> 'medals_count' and (a.expires_at is null or a.expires_at > now()))
     when 'missions_done'  then (select count(*) from sbc.mission_submissions where emp_id = p_emp and status = 'approved')
     when 'activity'       then (select count(*) from sbc.points_ledger where emp_id = p_emp and delta > 0
                                   and event_code not in ('POINTS_OPENING', 'REDEEM_REFUND', 'MEDAL_AWARD', 'KUDOS_RECEIVE', 'POINTS_ADJUST'))
@@ -203,7 +237,7 @@ end $$;
 create or replace function sbc.medal_json(m sbc.medals)
 returns jsonb language sql stable set search_path = pg_catalog, sbc as $$
   select jsonb_build_object('id', m.id, 'name_th', m.name_th, 'name_en', m.name_en, 'desc_th', m.desc_th, 'desc_en', m.desc_en,
-           'kind', m.kind, 'threshold', m.threshold, 'tier', m.tier, 'emblem', m.emblem, 'points', m.points,
+           'kind', m.kind, 'threshold', m.threshold, 'tier', m.tier, 'emblem', m.emblem, 'points', m.points, 'yearly', m.yearly,
            'active', m.active, 'sort', m.sort)
 $$;
 
@@ -232,7 +266,8 @@ begin
         perform sbc.log_event(p_emp, 'MEDAL_AWARD', 'medal', m.id::text, null, jsonb_build_object('medal', m.name_th, 'tier', m.tier), null, 'system');
       end if;
       insert into sbc.notifications(emp_id, title, title_en, body, body_en, kind, ref_type, ref_id)
-      values (p_emp, 'ได้เหรียญใหม่: ' || m.name_th, 'New medal: ' || coalesce(m.name_en, m.name_th),
+      values (p_emp, case when m.tier = 'legendary' then 'ได้เหรียญระดับตำนาน! ' else 'ได้เหรียญใหม่: ' end || m.name_th,
+              case when m.tier = 'legendary' then 'Legendary medal! ' else 'New medal: ' end || coalesce(m.name_en, m.name_th),
               case when v_pts > 0 then 'รับ +' || v_pts || ' แต้ม' end, case when v_pts > 0 then '+' || v_pts || ' points' end,
               'medal', 'medal', m.id::text);
     end if;
@@ -245,10 +280,10 @@ end $$;
 create or replace function sbc.medals_of(p_emp text, p_limit int default 100)
 returns jsonb language sql stable set search_path = pg_catalog, sbc as $$
   select coalesce(jsonb_agg(x), '[]'::jsonb) from (
-    select sbc.medal_json(m) || jsonb_build_object('awarded_at', a.awarded_at, 'source', a.source) as x
+    select sbc.medal_json(m) || jsonb_build_object('awarded_at', a.awarded_at, 'source', a.source, 'expires_at', a.expires_at) as x
       from sbc.medal_awards a join sbc.medals m on m.id = a.medal_id
-     where a.emp_id = p_emp
-     order by array_position(array['diamond','platinum','gold','silver','bronze'], m.tier), a.awarded_at desc
+     where a.emp_id = p_emp and (a.expires_at is null or a.expires_at > now())
+     order by array_position(array['legendary','diamond','platinum','gold','silver','bronze'], m.tier), a.awarded_at desc
      limit p_limit) t
 $$;
 
@@ -256,6 +291,13 @@ create or replace function sbc.person_card(e sbc.employees)
 returns jsonb language sql stable set search_path = pg_catalog, sbc as $$
   select jsonb_build_object('emp_id', e.emp_id, 'name', sbc.display_name(e), 'nick_th', e.nick_th, 'nick_en', e.nick_en,
            'avatar', sbc.file_url(e.avatar_file, 128))
+$$;
+
+-- รูปปกโปรไฟล์: 'app:<ชื่อภาพในแอป>' หรือ 'file:<Drive id>' → {kind, value|url} · ยังไม่ตั้ง = null (หน้าเว็บเลือกให้)
+create or replace function sbc.cover_of(e sbc.employees)
+returns jsonb language sql stable set search_path = pg_catalog, sbc as $$
+  select case when e.extra->>'cover' like 'file:%' then jsonb_build_object('kind', 'file', 'url', sbc.file_url(substr(e.extra->>'cover', 6), 1600))
+              when e.extra->>'cover' like 'app:%' then jsonb_build_object('kind', 'app', 'value', substr(e.extra->>'cover', 5)) end
 $$;
 
 -- วันเกิดให้คนอื่นเห็นได้ไหม (ค่าเริ่มต้น = เห็น)
@@ -289,12 +331,13 @@ begin
                'unit_th', k.unit_th, 'unit_en', k.unit_en,
                'value', case when k.kind = 'manual' then null else sbc.medal_metric(v_emp, k.kind) end,
                'medals', (select coalesce(jsonb_agg(sbc.medal_json(m) || jsonb_build_object(
-                             'earned', a.medal_id is not null, 'awarded_at', a.awarded_at) order by m.threshold, m.sort, m.id), '[]'::jsonb)
+                             'earned', a.medal_id is not null, 'awarded_at', a.awarded_at, 'expires_at', a.expires_at) order by m.threshold, m.sort, m.id), '[]'::jsonb)
                             from sbc.medals m left join sbc.medal_awards a on a.medal_id = m.id and a.emp_id = v_emp
+                                 and (a.expires_at is null or a.expires_at > now())
                            where m.kind = k.kind and (m.active or a.medal_id is not null))) order by k.sort)
        from sbc.medal_kinds k where exists (select 1 from sbc.medals m where m.kind = k.kind and m.active)
           or exists (select 1 from sbc.medal_awards a join sbc.medals m on m.id = a.medal_id where a.emp_id = v_emp and m.kind = k.kind)), '[]'::jsonb),
-    'earned', (select count(*) from sbc.medal_awards where emp_id = v_emp),
+    'earned', (select count(*) from sbc.medal_awards where emp_id = v_emp and (expires_at is null or expires_at > now())),
     'total', (select count(*) from sbc.medals where active)));
 end $$;
 
@@ -311,6 +354,8 @@ begin
     'me', e.emp_id = v_me,
     'first_th', e.first_th, 'first_en', e.first_en,
     'dept_th', (select name_th from sbc.departments where id = e.dept_id), 'dept_en', (select name_en from sbc.departments where id = e.dept_id),
+    'dept_code', (select code from sbc.departments where id = e.dept_id),
+    'cover', sbc.cover_of(e),
     'pos_th', (select name_th from sbc.positions where id = e.position_id), 'pos_en', (select name_en from sbc.positions where id = e.position_id),
     'avatar_big', sbc.file_url(e.avatar_file, 400),
     'presence', sbc.presence_of(e.emp_id),
@@ -433,7 +478,8 @@ begin
     desc_th = left(nullif(btrim(p_data->>'desc_th'), ''), 200), desc_en = left(nullif(btrim(p_data->>'desc_en'), ''), 200),
     kind = p_data->>'kind',
     threshold = greatest(coalesce(nullif(p_data->>'threshold', '')::int, 1), 0),
-    tier = case when p_data->>'tier' in ('bronze', 'silver', 'gold', 'platinum', 'diamond') then p_data->>'tier' else 'bronze' end,
+    tier = case when p_data->>'tier' in ('bronze', 'silver', 'gold', 'platinum', 'diamond', 'legendary') then p_data->>'tier' else 'bronze' end,
+    yearly = coalesce((p_data->>'yearly')::boolean, false),
     emblem = case when coalesce(p_data->>'emblem', '') ~ '^[a-z]{2,16}$' then p_data->>'emblem' else 'medal' end,
     points = least(greatest(coalesce(nullif(p_data->>'points', '')::int, 0), 0), 100000),
     active = coalesce((p_data->>'active')::boolean, true),
@@ -465,8 +511,12 @@ begin
   select emp_id into v_emp from sbc.employees where lower(emp_id) = lower(btrim(coalesce(p_emp, ''))) and status = 'active';
   select * into m from sbc.medals where id = p_medal_id;
   if v_emp is null or m.id is null then return sbc.err('E_NOT_FOUND'); end if;
-  insert into sbc.medal_awards(emp_id, medal_id, points, source, awarded_by, note)
-  values (v_emp, m.id, m.points, 'admin', v_adm, left(nullif(btrim(p_note), ''), 200)) on conflict do nothing;
+  -- เหรียญรายปี: ของปีก่อนหมดอายุแล้ว → มอบใหม่ได้ · หมดอายุสิ้นปีนี้ (เวลาไทย)
+  delete from sbc.medal_awards where emp_id = v_emp and medal_id = m.id and expires_at is not null and expires_at <= now();
+  insert into sbc.medal_awards(emp_id, medal_id, points, source, awarded_by, note, expires_at)
+  values (v_emp, m.id, m.points, 'admin', v_adm, left(nullif(btrim(p_note), ''), 200),
+          case when m.yearly then (date_trunc('year', now() at time zone 'Asia/Bangkok') + interval '1 year') at time zone 'Asia/Bangkok' end)
+  on conflict do nothing;
   if not found then return sbc.err('E_DUPLICATE'); end if;
   perform sbc.log_event(v_emp, 'MEDAL_MANUAL', 'medal', m.id::text, null, jsonb_build_object('medal', m.name_th, 'note', p_note), v_adm, 'admin');
   if m.points > 0 then perform sbc.add_points(v_emp, m.points, 'MEDAL_AWARD', 'medal', m.id::text, m.name_th, v_adm, 'admin'); end if;
@@ -584,6 +634,21 @@ begin
   insert into sbc.settings(key, value, description, is_public)
   values ('medals.backfilled', to_jsonb(now()), 'วันที่มอบเหรียญย้อนหลังครั้งแรก (ไม่ให้แต้ม)', false);
   perform sbc.log_event(null, 'MEDAL_BACKFILL', null, null, null, jsonb_build_object('people', v_people, 'medals', v_medals), null, 'system');
+end $$;
+
+-- ระดับตำนานที่เพิ่มภายหลัง: ใครถึงเกณฑ์อยู่แล้วได้เหรียญ แต่ไม่ได้แต้มย้อนหลัง (ครั้งเดียว)
+do $$
+declare r record; m record; v_n int := 0;
+begin
+  if exists (select 1 from sbc.settings where key = 'medals.legend_backfilled') then return; end if;
+  for m in select id from sbc.medals where tier = 'legendary' and kind <> 'manual' loop
+    for r in select emp_id from sbc.employees where status = 'active' loop
+      v_n := v_n + jsonb_array_length(sbc.medal_check(r.emp_id, 'backfill', m.id));
+    end loop;
+  end loop;
+  insert into sbc.settings(key, value, description, is_public)
+  values ('medals.legend_backfilled', to_jsonb(now()), 'วันที่มอบเหรียญตำนานย้อนหลังครั้งแรก (ไม่ให้แต้ม)', false);
+  perform sbc.log_event(null, 'MEDAL_BACKFILL', null, null, null, jsonb_build_object('tier', 'legendary', 'medals', v_n), null, 'system');
 end $$;
 
 insert into sbc.migrations(name) values ('013_medals_kudos') on conflict do nothing;

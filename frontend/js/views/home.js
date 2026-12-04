@@ -12,12 +12,12 @@ export async function doCheckin(btn) {
   if (btn) btn.disabled = false;
   if (r.ok) {
     S.balance = r.data.balance;
-    toast(L(`เช็คอินสำเร็จ +${r.data.points} แต้ม`, `Checked in +${r.data.points} pts`));
+    import('../core/fx.js').then((f) => f.pop('success', L('เช็คอินสำเร็จ!', 'Checked in!'), L(`+${r.data.points} แต้ม`, `+${r.data.points} pts`), { burst: true }));
     emit('balance');
     if (location.hash.startsWith('#/home') || location.hash === '') go('home');
     return true;
   }
-  if (r.code === 'E_ALREADY') toast(L('วันนี้เช็คอินแล้ว', 'Already checked in today'), 'info');
+  if (r.code === 'E_ALREADY') import('../core/fx.js').then((f) => f.pop('wait', L('วันนี้เช็คอินแล้ว', 'Already checked in'), L('พรุ่งนี้มาใหม่นะ', 'See you tomorrow')));
   else report(r);
   return false;
 }
@@ -49,6 +49,7 @@ export default async function home(view) {
         <div id="feature"></div>
         <div class="feed-divider" aria-hidden="true"><span>${L('ฟีดล่าสุด', 'Latest')}</span></div>
         <div id="feed" class="stack"><div class="skel" style="height:220px"></div></div>
+        <section id="community" class="community"></section>
       </div>
 
       <div class="col right" id="spot"><div class="card pad"><div class="skel"></div></div></div>
@@ -57,11 +58,11 @@ export default async function home(view) {
   view.addEventListener('click', onClick);
   initSocial();
   const [h, x, team, news, spot, mis, hf] = await Promise.all([
-    rpc('home'), rpc('home_extra'), rpc('my_team'), rpc('news_list', { p_limit: 10 }), rpc('spotlight'), rpc('mission_list'), rpc('home_feed'),
+    rpc('home'), rpc('home_extra'), rpc('my_team'), rpc('news_list', { p_limit: 6 }), rpc('spotlight'), rpc('mission_list'), rpc('home_feed'),
   ]);
   loadNotes(view);
   if (!view.isConnected) return;
-  if (h.ok) S.balance = h.data.balance;
+  if (h.ok) { S.balance = h.data.balance; import('../core/fx.js').then((f) => f.checkRankUp(me.emp_id, h.data.rank)); }
   if (hf.ok) paintHero($('#hero', view), hf.data.hero, L(nick, me.nick_en || me.first_en || nick));
 
   // โปรไฟล์
@@ -103,6 +104,7 @@ export default async function home(view) {
   const items = news.ok ? news.data.items : [];
   $('#feed', view).innerHTML = items.length ? items.map(postCard).join('') + `<a class="btn block" href="#/news">${L('ดูข่าวทั้งหมด', 'All news')}</a>`
     : `<div class="card">${emptyFeed()}</div>`;
+  import('../core/community.js').then((m) => { const c = $('#community', view); if (c) m.mountCommunity(c); });
 
   // สปอตไลต์
   $('#spot', view).innerHTML = `<div id="celeb"></div>` + spotlightHtml(spot, x);
@@ -111,9 +113,10 @@ export default async function home(view) {
 
 // ── เหรียญล่าสุดในการ์ดโปรไฟล์ + "วันนี้มีอะไร" (วันเกิด / ครบรอบงาน / คนใหม่) ──────────────
 async function paintExtras(view, me) {
-  const [{ medalSvg, medalName, kudosDialog }, { dayMonth }] = await Promise.all([import('../core/medal.js'), import('./profile.js')]);
+  const [{ medalSvg, medalName, kudosDialog }, { dayMonth, coverUrl }] = await Promise.all([import('../core/medal.js'), import('./profile.js')]);
   const [p, c] = await Promise.all([rpc('profile', { p_emp: me.emp_id }), rpc('celebrations', { p_days: 7 })]);
   if (!view.isConnected) return;
+  if (p.ok && p.data.cover) { const cv = $('#profile .cover', view); if (cv) cv.style.backgroundImage = `url('${coverUrl(p.data)}')`; }
   const mm = $('#miniMedals', view);
   if (mm && p.ok) {
     const top = p.data.medals.slice(0, 5);
@@ -180,11 +183,12 @@ const emptyFeed = () => empty(L('ยังไม่มีข่าว แวะ�
 
 export function postCard(n) {
   const au = n.author;
-  return `<article class="card post" data-news="${n.id}">
+  const ann = !n.points;   // แต้ม 0 = ประกาศ HR/แอดมิน
+  return `<article class="card post ${ann ? 'announce' : ''}" data-news="${n.id}">
     <div class="post-head">${au ? avatar(au.avatar, au.name, 42) : avatar('img/brand/sb-icon-en.png', 'SB', 42)}
-      <div class="grow"><span class="nm">${esc(au ? au.name : 'SB Interlab')}</span> ${L('โพสต์ข่าว', 'posted news')}
+      <div class="grow"><span class="nm">${esc(au ? au.name : 'SB Interlab')}</span> ${ann ? L('โพสต์ประกาศ', 'posted an announcement') : L('โพสต์ข่าว', 'posted news')}
       <small>${n.pinned ? `${icon('pin', 12)} ${L('ปักหมุด', 'Pinned')} · ` : ''}${ago(n.publish_at)}${n.points ? ` · ${n.read ? L('รับแต้มแล้ว', 'Points received') : L(`อ่านรับ ${n.points} แต้ม`, `Read for ${n.points} pts`)}` : ''}</small></div>
-      ${!n.read ? `<span class="tag warn">${L('ใหม่', 'New')}</span>` : ''}</div>
+      ${ann ? `<span class="tag accent">📢 ${L('ประกาศ', 'Notice')}</span>` : ''}${!n.read ? ` <span class="tag warn">${L('ใหม่', 'New')}</span>` : ''}</div>
     <div class="post-body"><b class="post-title">${esc(pick(n, 'title'))}</b>${n.body ? `<div class="clamp">${esc(pick(n, 'body'))}</div>` : ''}</div>
     ${n.image ? `<img class="post-img" src="${esc(n.image)}" alt="" loading="lazy">` : ''}
     ${socialBar('news', n.id, n.social)}

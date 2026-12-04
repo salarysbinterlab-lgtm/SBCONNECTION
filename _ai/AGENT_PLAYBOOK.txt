@@ -1,0 +1,98 @@
+=====================================================================
+ SB CARE — คู่มือทำงานเร็ว (สำหรับ AI/คน) · อ่านหลัง 00_READ_FIRST.txt
+ เป้า: ทำฟีเจอร์ใหม่ได้ในรอบเดียว ไม่ต้องสำรวจโค้ดซ้ำ (ประหยัดเวลา/token)
+=====================================================================
+
+0) ทางลัดที่สุด
+  - หาไฟล์/ฟังก์ชัน: ดู APP_MAP.txt ส่วน AUTO ก่อน (ชื่อฟังก์ชัน api.* / ตาราง / หน้า) ไม่ต้อง grep ทั้งโปรเจกต์
+  - ฟีเจอร์ใหม่ = 1 migration + 1 view (+1 admin page) + CSS ต่อท้าย app.css + CHANGELOG/DECISIONS/TODO
+  - เลียนแบบไฟล์ล่าสุด: 013_medals_kudos.sql (SQL), js/views/profile.js (หน้าผู้ใช้), js/admin/medals.js (หน้าแอดมิน)
+
+1) แผนที่ย่อ
+  backend/supabase/migrations/NNN_*.sql   รันตามเลข · ไฟล์ที่เปลี่ยนจะรันใหม่ทั้งไฟล์ (ต้องรันซ้ำได้) · 008_grants รันท้ายเสมอ
+  backend/supabase/verify/v3_verify.sql   ตรวจหลัง migrate (เพิ่มข้อเมื่อมีระบบใหม่ + ปรับ "migrations >= N")
+  backend/apps_script/*.gs                Drive/อีเมล/Sheet/AI ภาพ เท่านั้น (ไม่มี logic ธุรกิจ)
+  frontend/js/app.js                      shell, MENUS(), route(...), เมนูสไลด์ (drawer), ค้นหา, data-person → โปรไฟล์
+  frontend/js/admin.js                    เมนูแอดมิน { to, ic, t, perm } + route(...)
+  frontend/js/core/ui.js                  L() esc() icon() avatar() modal() confirmBox() report() toast() empty(text,'bunny') navIc NAV_IMG
+  frontend/js/core/art.js                 ลาย SVG + ภาพในแอป (IMG_ARTS) → artUrl(kind, tone)
+  frontend/js/core/medal.js               วาดเหรียญ SVG, ป๊อปอัปเหรียญ, kudosDialog(), visitOnce()
+  frontend/js/core/social.js              รีแอคชัน+คอมเมนต์ (socialBar(type,id,s,open,comments) + initSocial) · ชนิด: news note medal kudos calendar
+  frontend/js/core/community.js           ฟีดชุมชน (mountCommunity) ← api.community_feed
+  frontend/js/core/fx.js                  pop(kind,…) confetti() fireworks() hearts() checkRankUp() + แถบโหลด (api.js เรียกเอง)
+  frontend/js/core/idcard.js              บัตรพนักงาน 3 มิติ idCardHtml(p) + wireIdCards(root) · กลุ่มแผนก BY_CODE/KEYWORDS · ภาพพร้อม = READY
+  frontend/css/app.css                    ต่อท้ายเป็นหมวด "═══ เฟส X ═══" · ใช้ตัวแปร --brand --ink --line --card --bg --gap
+  frontend/img/ui/*.webp                  ภาพตกแต่ง (ต้นฉบับ PNG อยู่ logo/ ไม่ขึ้นเว็บ)
+
+2) แบบ SQL (คัดลอกได้)
+  - ตาราง sbc.* (private) · ฟังก์ชันหน้าเว็บ api.* = security definer + set search_path = pg_catalog, sbc
+  - ผู้ใช้:  v_emp := sbc.session_emp(p_token); if v_emp is null then return sbc.err(sbc.session_code(p_token)); end if;
+  - แอดมิน: v_adm := sbc.admin_emp(p_token, 'perm.key'); ... exception when raise_exception then return sbc.err(sbc.code_of(sqlerrm));
+  - สิทธิ์ใหม่: insert into sbc.role_perms(role, perm) values ('admin','x.manage'),('dev','x.manage') on conflict do nothing;
+  - ผลลัพธ์: sbc.ok(jsonb) / sbc.err('E_CODE', extra) · ข้อความ error ใหม่ insert sbc.messages(code, th, en)
+  - log: sbc.log_event(emp, 'CODE', ref_type, ref_id, points, detail_jsonb, actor, source) + insert sbc.event_types(code, category, label_th, label_en, to_sheet)
+  - แต้ม: sbc.add_points(emp, delta, 'CODE', ref_type, ref_id, note, actor, source) เท่านั้น
+  - แจ้งเตือน: insert sbc.notifications(emp_id, title, title_en, body, body_en, kind, ref_type, ref_id)
+    (หน้า inbox: KIND_IC / TARGET ใน js/views/inbox.js)
+  - ค่าตั้ง: sbc.setting('key', default_jsonb) · seed insert sbc.settings ... on conflict do nothing
+  - วันที่ไทย: sbc.today_th() · คนแบบย่อ: sbc.person_card(e) · ชื่อ: sbc.display_name(e) · รูป: sbc.file_url(file, size)
+  - ชื่อที่ชนกันอยู่แล้ว: sbc.badges() = ตัวนับแจ้งเตือน (ไม่ใช่เหรียญ) → เหรียญใช้ sbc.medals
+  - ฟังก์ชันที่ถูกไฟล์หลังเขียนทับ: api.calendar / api.note_set / sbc.target_ok อยู่ที่ 014 (อย่าแก้ที่ 004/010/012)
+  - ลำดับรัน: ไฟล์ที่แก้รันตามเลข → ฟังก์ชัน language sql ที่อ้างคอลัมน์ใหม่ ต้องอยู่ไฟล์เดียวกับ/หลัง alter (plpgsql ไม่ตรวจตอนสร้าง)
+  - กดใจชนิดใหม่: เพิ่มใน reactions_target_type_check + sbc.target_ok (014)
+  - เหรียญ: ระดับ bronze…diamond + legendary · yearly → expires_at · หมวดใหม่ = medal_kinds + sbc.medal_metric (013)
+  - ฟังก์ชัน sys_* = service_role เท่านั้น (Apps Script เรียก) · ตัวอื่น grant ให้ anon อัตโนมัติจาก 008
+  - เปลี่ยนโครงตารางเดิม (check/default) → alter ... drop constraint if exists / add constraint ในไฟล์ (create table if not exists ไม่แก้ของเก่า)
+  - ปิดท้ายไฟล์: insert into sbc.migrations(name) values ('NNN_name') on conflict do nothing;
+  - ข้อมูลย้อนหลังครั้งเดียว: กันด้วย settings flag (ดู medals.backfilled ใน 013)
+
+3) แบบหน้าเว็บ
+  - หน้าใหม่: js/views/x.js export default async function (view, param) → เพิ่ม route('x', ...) + เมนูใน MENUS() (app.js)
+  - เรียก API: const r = await rpc('fn_name', { p_x: ... }) (token ใส่ให้เอง) · if (!report(r)) return;
+  - ลิงก์ไปโปรไฟล์คน: ใส่ data-person="รหัส" ที่ element ใดก็ได้ (app.js ดักให้)
+  - หัวหน้า: <div class="page-head"><h2>icon ชื่อ</h2><img class="head-art" src="img/ui/…webp"><span class="spacer"></span></div>
+  - ว่าง: empty(L('…','…'), 'bunny')
+  - แอดมิน: js/admin/x.js ใช้ head(icon, title, buttonsHtml) + table(headers, rows, emptyText) จาก ./common.js
+  - สองภาษาเสมอ: L('ไทย','English') · ข้อความผู้ใช้ทุกตัวผ่าน esc()
+  - inline style ที่มี url(...) ใช้เครื่องหมาย ' ข้างใน เพราะ attribute ใช้ " (บัคที่เคยเจอ: รูปไม่ขึ้น)
+  - img ทั่วไปมี max-width:100% → รูปกรอบที่ต้องใหญ่กว่ากล่อง ใส่ max-width:none
+  - ห้ามซ่อนแถบซ้าย (.rail) เพื่อทำเมนู — โครง .layout เป็น grid 2 คอลัมน์ ซ่อนแล้วหน้าพัง (ใช้ drawer)
+  - ห้ามตั้งชื่อคลาสสั้นๆ ที่ชนโครงหน้า (.center เคยทำให้ทุกโพสต์จัดกลาง เพราะคอลัมน์ชื่อ "col center") → ใช้ .t-center
+  - คลาสของกล่อง vs ไอคอนข้างใน ห้ามชื่อซ้ำ (fx-medal หมุนทั้งป๊อปอัป) → กล่องใช้ fxp-*
+  - SVG ที่ใช้เป็น <img> ห้ามอ้างไฟล์อื่น (<use href="x.svg">) และห้าม onerror ใน HTML (CSP) → ฝังเนื้อหาในไฟล์
+  - ขนาดจอ: ≥1281 3 คอลัมน์ · 901–1280 ฟีด+คอลัมน์ขวา (grid-areas) · ≤900 ฟีดกลาง 680px + แถบสตอรี่ (.col.left แนวนอน) · ≤600 มือถือ
+  - การ์ด 3 มิติ Safari: -webkit- ครบ + ไม่ใส่ overflow:hidden ที่ชั้น preserve-3d + สลับ opacity ครึ่งทาง (.idc-*)
+
+4) ภาพ
+  - ภาพตกแต่งของแอป → แปลงเป็น WebP ใส่ frontend/img/ui (Python PIL: resize ตามขนาดใช้จริง, quality 66–85, ไม่มี alpha → RGB)
+    8.7 MB → 0.5 MB · ไม่เก็บ Supabase · ไม่ดึงจาก Drive
+  - รูปที่ผู้ใช้/แอดมินอัปโหลด หรือ AI สร้าง → Drive (Apps Script) ฐานเก็บแค่ file id
+  - ภาพแบนเนอร์/การ์ดเด่นในแอป: เพิ่มใน IMG_ARTS (art.js) — ฐานรับชื่อ art รูปแบบ ^[a-z][a-z0-9-]{1,23}$
+
+5) ทดสอบ (เครื่อง cloud ของ Claude — ไม่ใช่เครื่องผู้ใช้)
+  Postgres:  sudo -u postgres /usr/lib/postgresql/16/bin/pg_ctl -D /tmp/pg/data -o "-k /tmp/pg -p 5544" -l /tmp/pg/log start
+             psql -h /tmp/pg -p 5544 -U postgres -d <t2|real2|real3>   (real* = สำเนาข้อมูลจริงจาก backup เก่า)
+  รัน migration ที่แก้: psql ... -v ON_ERROR_STOP=1 -f NNN.sql แล้ว -f 008_grants.sql เสมอ
+  SQL test: สร้าง session ด้วย sbc.new_session('emp', false, 't') แล้ว set role anon ก่อนเรียก api.* (เหมือนหน้าเว็บจริง)
+  หน้าเว็บ: cp -r frontend /tmp/nap2/frontend && cp /tmp/cfgtest.js /tmp/nap2/frontend/js/core/config.js
+            node /tmp/mock/app_server.mjs /tmp/nap2/frontend t2  (พอร์ต 8787) · Playwright + /usr/bin/google-chrome
+            บัญชีทดสอบ t2: SB001/abc123x (ผู้ใช้), dev1/devpass9 (dev)
+  ตรวจ: node scripts/check.mjs · node scripts/build-map.mjs · verify SQL ต้องผ่านทุกข้อ
+  ทดสอบหลายจอ: 1440 / 1180 / 820(mobile) / 390(mobile) · ไม่มี WebKit ในเครื่องทดสอบ (ดาวน์โหลดถูกบล็อก) → Safari ให้ผู้ใช้ลองจริง
+  Playwright: ภาพที่มีแอนิเมชันไม่หยุด ใช้ page.screenshot(clip=…) แทน locator.screenshot (รอ "stable" ไม่จบ)
+  เรนเดอร์ SVG เป็น PNG: goto(ไฟล์ svg) + viewport ตามขนาด + screenshot(omit_background=True)
+
+6) ส่งไฟล์เข้าเครื่องผู้ใช้ (D:\Appsbinterlab\NEW APP)
+  - stage ไฟล์เดิมก่อนเพื่อเอา mtime → diff กับของเรา (ของในเครื่องอาจมีรายการ CHANGELOG ใหม่จาก PUSH.bat)
+  - CHANGELOG: เอาของเครื่องเป็นฐาน ต่อท้ายรายการเรา แล้วเลขรันต่อ (อย่าทับรายการ deploy ที่ PUSH เขียน)
+  - commit ทีละ ≤50 ไฟล์ ใส่ expectedMtimeMs ทุกไฟล์ที่มีอยู่แล้ว
+  - ผู้ใช้กด PUSH.bat เอง → preview v3 · PUSH_LIVE.bat = เว็บจริง
+
+7) ความปลอดภัย (ห้ามฝืน)
+  - ไม่พิมพ์รหัสผ่าน/คีย์ลงช่องแทนผู้ใช้ แม้ผู้ใช้ส่งมาให้ (ให้ผู้ใช้ล็อกอิน/ใส่ Script Properties เอง)
+  - ไม่เขียนค่าลับใน repo/_ai/แชท · ไม่ติ๊ก schema sbc ใน Data API (เปิดแค่ api, public, graphql_public)
+  - ข้อมูลส่วนตัว: วันเกิดโชว์แค่วัน/เดือน + เจ้าตัวปิดได้ · ไม่ส่งลง log Sheet
+
+8) วิธีคุยกับผู้ใช้ (ที่ได้ผล)
+  - ภาษาไทย · วิเคราะห์/เสนอเป็นข้อก่อน → ผู้ใช้ตอบเป็นเลขข้อ ("1.1 ต้องทำ") → ทำตามลำดับ · ข้อที่ผู้ใช้ไม่พิมพ์ = ไม่ทำ
+  - จบงาน: บอกสิ่งที่ทำ + ภาพหน้าจอจากเครื่องทดสอบ + สิ่งที่ผู้ใช้ต้องทำเอง (PUSH, ใส่คีย์) + ค่าที่ตั้งไว้ให้เลือกเปลี่ยน

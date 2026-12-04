@@ -6,7 +6,7 @@
 var UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
 var UPLOAD_MIME = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
 // ประเภทไฟล์ → สิทธิ์ที่ต้องมี (ว่าง = พนักงานทุกคนอัปของตัวเองได้)
-var UPLOAD_KIND_PERM = { profile: '', evidence: '', news: 'news.manage', mission: 'missions.manage', reward: 'rewards.manage', ui: 'home.manage' };
+var UPLOAD_KIND_PERM = { profile: '', cover: '', evidence: '', news: 'news.manage', mission: 'missions.manage', reward: 'rewards.manage', ui: 'home.manage' };
 
 function folder_(kind) {
   var name = CFG.FOLDERS[kind];
@@ -75,6 +75,13 @@ function handleUpload_(body) {
       var old = DriveApp.getFileById(reg.data.old_file_id);
       if (old.getParents().hasNext() && old.getParents().next().getId() === folder_('profile').getId()) old.setTrashed(true);
     } catch (err) { /* ไฟล์เก่าอยู่ที่อื่น ไม่แตะ */ }
+  }
+  // รูปปกเก่า (อัปโหลดเอง) → ถังขยะ เฉพาะไฟล์ในโฟลเดอร์ img_cover
+  if (kind === 'cover' && reg.data.old_file_id) {
+    try {
+      var oc = DriveApp.getFileById(reg.data.old_file_id);
+      if (oc.getParents().hasNext() && oc.getParents().next().getId() === folder_('cover').getId()) oc.setTrashed(true);
+    } catch (err) { /* ไม่พบไฟล์เก่า ข้ามได้ */ }
   }
   return ok_({ file_id: file.getId(), url: reg.data.url });
 }

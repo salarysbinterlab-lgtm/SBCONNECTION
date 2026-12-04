@@ -14,19 +14,19 @@ function chips(s) {
   return REACTS.filter(([k]) => c[k]).map(([k, e]) => `<span class="rchip ${s.mine === k ? 'mine' : ''}">${e} ${num(c[k])}</span>`).join('');
 }
 
-/** แถบใต้โพสต์ · open = เปิดคอมเมนต์ไว้เลย (หน้าอ่านข่าว) */
-export function socialBar(type, id, s = {}, open = false) {
+/** แถบใต้โพสต์ · open = เปิดคอมเมนต์ไว้เลย (หน้าอ่านข่าว) · comments=false = กดใจอย่างเดียว (การ์ดชุมชน) */
+export function socialBar(type, id, s = {}, open = false, comments = true) {
   const mine = s.mine ? REACTS.find((r) => r[0] === s.mine) : null;
-  return `<div class="social" data-social="${type}:${id}" ${open ? 'data-open="1"' : ''}>
+  return `<div class="social ${comments ? '' : 'nocmt'}" data-social="${type}:${id}" ${open ? 'data-open="1"' : ''} ${comments ? '' : 'data-nocmt="1"'}>
     <div class="social-sum">${chips(s)}<span class="grow"></span>
-      <button class="link" data-cmt-toggle>${num(s.comments || 0)} ${L('ความคิดเห็น', 'comments')}</button></div>
+      ${comments ? `<button class="link" data-cmt-toggle>${num(s.comments || 0)} ${L('ความคิดเห็น', 'comments')}</button>` : ''}</div>
     <div class="social-act">
       <span class="react-wrap">
         <button class="sact ${mine ? 'on' : ''}" data-react="${mine ? '' : 'like'}" title="${L('กดค้างหรือชี้เพื่อเลือก', 'Hover to choose')}">
           ${mine ? `<span class="em">${mine[1]}</span> ${L(mine[2], mine[3])}` : `${icon('heart', 18)} ${L('รีแอคชัน', 'React')}`}</button>
         <span class="react-pick" role="menu">${REACTS.map(([k, e, th, en]) => `<button data-react="${k}" title="${L(th, en)}" aria-label="${L(th, en)}">${e}</button>`).join('')}</span>
       </span>
-      <button class="sact" data-cmt-toggle>${icon('chat', 18)} ${L('แสดงความคิดเห็น', 'Comment')}</button>
+      ${comments ? `<button class="sact" data-cmt-toggle>${icon('chat', 18)} ${L('แสดงความคิดเห็น', 'Comment')}</button>` : ''}
     </div>
     <div class="comments" hidden></div>
   </div>`;
@@ -36,7 +36,7 @@ const keyOf = (box) => { const [type, id] = box.dataset.social.split(':'); retur
 
 function paintSummary(box, s) {
   const wrap = document.createElement('div');
-  wrap.innerHTML = socialBar(box.dataset.social.split(':')[0], box.dataset.social.split(':')[1], s);
+  wrap.innerHTML = socialBar(box.dataset.social.split(':')[0], box.dataset.social.split(':')[1], s, false, !box.dataset.nocmt);
   const fresh = wrap.firstElementChild;
   box.querySelector('.social-sum').replaceWith(fresh.querySelector('.social-sum'));
   box.querySelector('.social-act').replaceWith(fresh.querySelector('.social-act'));

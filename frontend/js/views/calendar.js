@@ -27,12 +27,15 @@ export default async function calendar(view) {
     for (let d = 1; d <= days; d++) {
       const key = `${y}-${pad(m + 1)}-${pad(d)}`;
       const ev = byDay[key] || [];
-      cells += `<div style="min-height:74px;border:1px solid var(--line);border-radius:10px;padding:6px;${key === today ? 'outline:2px solid var(--brand)' : ''};${ev.some((x) => x.kind === 'holiday') ? 'background:color-mix(in srgb, #ef4444 13%, transparent)' : ''}">
-        <b class="small">${d}</b>${ev.map((x) => `<div class="small" style="color:${x.kind === 'holiday' ? 'var(--bad)' : 'var(--brand-text)'};line-height:1.25;margin-top:2px">${esc(pick(x, 'label'))}</div>`).join('')}</div>`;
+      cells += `<div class="cal-day ${key === today ? 'today' : ''} ${ev.some((x) => x.kind === 'holiday') ? 'holiday' : ''} ${ev.length ? 'has' : ''}">
+        <b class="small">${d}</b>${ev.map((x) => `<div class="cal-ev ${x.kind}">${x.time ? `<span class="t">${esc(x.time)}</span> ` : ''}${esc(pick(x, 'label'))}</div>`).join('')}</div>`;
     }
-    $('#body', view).innerHTML = `<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:left">
-      ${head.map((h) => `<div class="muted small" style="text-align:center;font-weight:700">${h}</div>`).join('')}${cells}</div>
-      <div class="stack" style="margin-top:18px;--gap:6px">${r.data.items.map((c) => `<div class="list-item"><span class="tag ${c.kind === 'holiday' ? 'bad' : 'accent'}">${Number(c.day.slice(8))}</span><span class="grow">${esc(pick(c, 'label'))}</span></div>`).join('')}</div>`;
+    $('#body', view).innerHTML = `<div class="cal-grid">
+      ${head.map((h) => `<div class="cal-h">${h}</div>`).join('')}${cells}</div>
+      <div class="stack cal-list">${r.data.items.map((c) => `<div class="list-item ${c.day === today ? 'today' : ''}"><span class="tag ${c.kind === 'holiday' ? 'bad' : 'accent'}">${Number(c.day.slice(8))}</span>
+        <span class="grow"><b>${esc(pick(c, 'label'))}</b>${c.time ? ` <span class="muted small">· ${esc(c.time)}</span>` : ''}
+        ${c.note ? `<small class="muted" style="display:block;white-space:pre-line">${esc(c.note)}</small>` : ''}</span></div>`).join('')
+        || `<p class="muted small t-center">${L('เดือนนี้ยังไม่มีวันหยุดหรือนัดหมาย', 'Nothing this month')}</p>`}</div>`;
   };
   view.addEventListener('click', (e) => {
     if (e.target.closest('#prev')) { m--; if (m < 0) { m = 11; y--; } load(); }

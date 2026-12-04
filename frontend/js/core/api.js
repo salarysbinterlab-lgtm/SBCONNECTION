@@ -1,6 +1,10 @@
 // js/core/api.js — ชั้นเดียวที่คุยกับ Supabase (schema api) และ Apps Script
 // ทุกคำตอบ: {ok:true,data} หรือ {ok:false,code,th,en}
 import { CONFIG } from './config.js';
+import { busyStart, busyEnd } from './fx.js';
+
+// เรียกเบื้องหลังเป็นระยะ — ไม่ต้องโชว์แถบกำลังโหลด
+const QUIET = new Set(['ping', 'visit', 'people_search', 'chat_poll', 'chat_rooms', 'badges', 'notes_feed']);
 
 const TOKEN_KEY = 'sbc_token';
 
@@ -12,6 +16,8 @@ const netErr = (en) => ({ ok: false, code: 'E_NETWORK', th: 'เชื่อม�
 /** เรียกฟังก์ชัน api.<fn> — ใส่ p_token ให้เองถ้า withToken */
 export async function rpc(fn, params = {}, { withToken = true, timeoutMs = 15000 } = {}) {
   const body = withToken ? { p_token: getToken(), ...params } : params;
+  const quiet = QUIET.has(fn);
+  if (!quiet) busyStart();
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -34,6 +40,7 @@ export async function rpc(fn, params = {}, { withToken = true, timeoutMs = 15000
     return netErr(e.name === 'AbortError' ? 'timeout' : String(e.message || e));
   } finally {
     clearTimeout(timer);
+    if (!quiet) busyEnd();
   }
 }
 

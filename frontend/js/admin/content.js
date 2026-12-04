@@ -9,7 +9,7 @@ const SCHEMA = {
     { k: 'title', label: L('หัวข้อ (ไทย)', 'Title (Thai)'), req: true }, { k: 'title_en', label: L('หัวข้อ (อังกฤษ)', 'Title (English)') },
     { k: 'body', label: L('เนื้อหา (ไทย)', 'Body (Thai)'), type: 'textarea' }, { k: 'body_en', label: L('เนื้อหา (อังกฤษ)', 'Body (English)'), type: 'textarea' },
     { k: 'image_file', label: L('รูปประกอบ', 'Image'), type: 'image', kind: 'news' },
-    { k: 'points', label: L('แต้มเมื่ออ่าน', 'Points for reading'), type: 'number', def: 0 },
+    { k: 'points', label: L('แต้มเมื่ออ่าน (0 = ประกาศทั่วไป ขึ้นป้าย "ประกาศ")', 'Points for reading (0 = plain announcement)'), type: 'number', def: 0 },
     { k: 'pinned', label: L('ปักหมุดไว้บนสุด', 'Pin to top'), type: 'bool' },
     { k: 'publish_at', label: L('เผยแพร่เมื่อ', 'Publish at'), type: 'datetime' }, { k: 'expire_at', label: L('หมดอายุ (ไม่บังคับ)', 'Expires (optional)'), type: 'datetime' },
     { k: 'status', label: L('สถานะ', 'Status'), type: 'select', opts: STATUS(), def: 'active' },
@@ -35,7 +35,7 @@ const SCHEMA = {
     { k: 'status', label: L('สถานะ', 'Status'), type: 'select', opts: STATUS(), def: 'active' },
   ],
 };
-const TITLE = () => ({ news: [L('ข่าวสาร', 'News'), 'news'], mission: [L('ภารกิจ', 'Missions'), 'target'], reward: [L('ของรางวัล', 'Rewards'), 'gift'] });
+const TITLE = () => ({ news: [L('ข่าวสารและประกาศ', 'News & announcements'), 'news'], mission: [L('ภารกิจ', 'Missions'), 'target'], reward: [L('ของรางวัล', 'Rewards'), 'gift'] });
 
 export default async function content(view, kind) {
   const [title, ic] = TITLE()[kind];

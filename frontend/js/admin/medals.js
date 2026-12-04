@@ -68,8 +68,9 @@ function editMedal(m, after) {
       <div class="f"><span class="small bold">${L('ระดับ', 'Tier')}</span><div class="row wrap" id="tierPick">${Object.keys(TIERS).map((t) => `<button type="button" class="chip ${st.tier === t ? 'on' : ''}" data-tier="${t}">${esc(tierName(t))}</button>`).join('')}</div></div>
       <div class="f"><span class="small bold">${L('ตรา', 'Emblem')}</span><div class="emblem-pick" id="emPick">${Object.keys(EMBLEMS).map((k) => `<button type="button" class="${st.emblem === k ? 'on' : ''}" data-em="${k}" title="${k}">${medalSvg({ tier: st.tier, emblem: k }, 34)}</button>`).join('')}</div></div>
       <label class="check f"><input type="checkbox" name="active" ${st.active !== false ? 'checked' : ''}> ${L('เปิดใช้', 'Active')}</label>
+      <label class="check f"><input type="checkbox" name="yearly" ${st.yearly ? 'checked' : ''}> ${L('เหรียญรายปี (มอบแล้วหมดอายุสิ้นปี เช่น ไม่ขาดไม่ลา)', 'Yearly (expires at year end, e.g. perfect attendance)')}</label>
       ${isNew ? `<label class="check f"><input type="checkbox" name="retro_points"> ${L('คนที่ถึงเกณฑ์อยู่แล้ว ให้แต้มด้วย (ไม่ติ๊ก = ได้เหรียญ แต่ไม่ได้แต้มย้อนหลัง)', 'Give points to people who already qualify')}</label>` : ''}
-    </form><div class="center"><p class="small bold">${L('ตัวอย่าง', 'Preview')}</p><div id="mPrev" class="medal-prev"></div></div></div>`,
+    </form><div class="t-center"><p class="small bold">${L('ตัวอย่าง', 'Preview')}</p><div id="mPrev" class="medal-prev"></div></div></div>`,
     actions: [{ label: L('ยกเลิก', 'Cancel'), kind: 'ghost' }, { label: L('บันทึก', 'Save'), kind: 'primary', run: async (mm) => {
       read(mm);
       if (!st.name_th) { toast(L('ใส่ชื่อเหรียญ', 'Name required'), 'bad'); return false; }
@@ -97,6 +98,7 @@ function editMedal(m, after) {
     for (const k of ['name_th', 'name_en', 'kind']) st[k] = f.querySelector(`[name="${k}"]`).value.trim();
     for (const k of ['threshold', 'points', 'sort']) st[k] = Number(f.querySelector(`[name="${k}"]`).value || 0);
     st.active = f.querySelector('[name="active"]').checked;
+    st.yearly = f.querySelector('[name="yearly"]').checked;
     const rp = f.querySelector('[name="retro_points"]'); if (rp) st.retro_points = rp.checked;
   }
 }

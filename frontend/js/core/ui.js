@@ -126,7 +126,7 @@ export const presenceText = (p) => ({ online: L('ออนไลน์', 'Online
 export function toast(msg, kind = 'ok', ms = 3200) {
   let box = $('#toasts');
   if (!box) { box = el('<div id="toasts" aria-live="polite"></div>'); document.body.append(box); }
-  const t = el(`<div class="toast ${kind}">${icon(kind === 'bad' ? 'x' : kind === 'info' ? 'info' : 'check', 18)}<span>${esc(msg)}</span></div>`);
+  const t = el(`<div class="toast ${kind}"><span class="t-ic">${icon(kind === 'bad' ? 'x' : kind === 'info' ? 'info' : 'check', 18)}</span><span>${esc(msg)}</span></div>`);
   box.append(t);
   setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, ms);
 }
@@ -171,7 +171,9 @@ export function modal({ title = '', body = '', actions = [], wide = false, onOpe
 export const confirmBox = (title, text, okLabel = L('ยืนยัน', 'Confirm'), kind = 'primary') =>
   modal({ title, body: `<p>${esc(text)}</p>`, actions: [{ label: L('ยกเลิก', 'Cancel'), value: false }, { label: okLabel, kind, value: true }] });
 
-export const comingSoon = (what) => toast(L(`${what || 'ฟีเจอร์นี้'} — เร็วๆ นี้`, `${what || 'This feature'} — coming soon`), 'info');
+// เร็วๆ นี้ → ป๊อปอัปนาฬิกาหมุน (โหลด fx ตอนใช้)
+export const comingSoon = (what) => import('./fx.js').then((f) => f.pop('soon', L('เร็วๆ นี้', 'Coming soon'), what || '', { ms: 1800 }))
+  .catch(() => toast(L(`${what || 'ฟีเจอร์นี้'} — เร็วๆ นี้`, `${what || 'This feature'} — coming soon`), 'info'));
 
 export function loading(target, rows = 3) {
   target.innerHTML = Array.from({ length: rows }, () => '<div class="skel"></div>').join('');

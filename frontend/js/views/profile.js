@@ -1,20 +1,54 @@
 // js/views/profile.js — หน้าโปรไฟล์ (#/people/<รหัส>) : ข้อมูลงาน · เหรียญ · คำชื่นชม · ปุ่มชื่นชม/แชท
-import { rpc } from '../core/api.js';
+import { rpc, uploadImage } from '../core/api.js';
 import { S } from '../core/state.js';
-import { L, esc, icon, avatar, num, ago, empty, presenceText, $ } from '../core/ui.js';
+import { L, esc, icon, avatar, num, ago, empty, presenceText, report, modal, shrinkImage, $ } from '../core/ui.js';
 import { go } from '../core/router.js';
 import { medalSvg, medalName, tierName, kudosDialog } from '../core/medal.js';
+import { idCardHtml, wireIdCards } from '../core/idcard.js';
 
 const MONTHS_TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const dayMonth = (mmdd) => { if (!mmdd) return ''; const [m, d] = mmdd.split('-').map(Number); return `${d} ${L(MONTHS_TH[m - 1], MONTHS_EN[m - 1])}`; };
 
 const COVERS = ['cover-bunny', 'hero-aurora', 'hero-celebrate', 'hero-botanical', 'cover-geo'];
+// ปกที่เลือกได้ (ภาพในแอป img/ui) — อัปโหลดเองได้อีกทาง (เก็บ Drive)
+export const COVER_PRESETS = ['cover-bunny', 'hero-bunny', 'hero-aurora', 'hero-celebrate', 'hero-botanical', 'cover-geo', 'hero-mint', 'hero-cyber', 'hero-cream', 'medals-banner'];
 const coverOf = (id) => COVERS[[...String(id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % COVERS.length];
+/** url ปกของคน (ตั้งเอง หรือ ค่าเริ่มต้นตามรหัส) */
+export const coverUrl = (p) => p.cover?.kind === 'file' && p.cover.url ? p.cover.url
+  : `img/ui/${p.cover?.kind === 'app' && COVER_PRESETS.includes(p.cover.value) ? p.cover.value : coverOf(p.emp_id)}.webp`;
+
+/** เลือก/อัปโหลดรูปปก · คืน true ถ้าเปลี่ยน */
+export function coverPicker(p) {
+  const cur = p.cover?.kind === 'app' ? p.cover.value : '';
+  return modal({
+    title: L('เปลี่ยนรูปปก', 'Change cover'), wide: true,
+    body: `<div class="cover-pick">${COVER_PRESETS.map((c) => `<button type="button" class="${cur === c ? 'on' : ''}" data-cv="${c}" style="background-image:url('img/ui/${c}.webp')" aria-label="${c}"></button>`).join('')}</div>
+      <div class="row wrap" style="margin-top:12px"><button type="button" class="btn" data-up>${icon('upload', 16)} ${L('อัปโหลดรูปเอง', 'Upload my own')}</button>
+        <button type="button" class="btn ghost" data-cv="">${L('ใช้ค่าเริ่มต้น', 'Use default')}</button>
+        <span class="muted small">${L('แนะนำภาพแนวนอน 3:1 · รูปเก็บใน Google Drive', 'Landscape 3:1 recommended · stored in Google Drive')}</span></div>`,
+    onOpen: (m, close) => m.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-cv]');
+      if (b) { if (report(await rpc('profile_cover_set', { p_preset: b.dataset.cv }), L('เปลี่ยนปกแล้ว', 'Cover updated'))) close(true); return; }
+      if (e.target.closest('[data-up]')) {
+        const inp = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/jpeg,image/png,image/webp' });
+        inp.onchange = async () => {
+          const f = inp.files?.[0]; if (!f) return;
+          const btn = m.querySelector('[data-up]'); btn.disabled = true; btn.textContent = L('กำลังอัปโหลด…', 'Uploading…');
+          const r = await uploadImage(await shrinkImage(f, 1600, 0.85), 'cover');
+          btn.disabled = false; btn.textContent = L('อัปโหลดรูปเอง', 'Upload my own');
+          if (report(r, L('เปลี่ยนปกแล้ว', 'Cover updated'))) close(true);
+        };
+        inp.click();
+      }
+    }),
+  });
+}
 // กรอบรูปตามเหรียญสูงสุด: ยังไม่มี = หูกระต่าย · บรอนซ์/ซิลเวอร์ = พวงใบไม้ · โกลด์ = ขวดมิ้นต์ · แพลทินัม/ไดมอนด์ = VIP
+// ตำนาน = กรอบปีกทอง+มงกุฎ ขยับได้ (SVG)
 const frameOf = (medals) => {
   const t = medals[0]?.tier;
-  return !t ? 'frame-bunny' : t === 'diamond' || t === 'platinum' ? 'frame-vip' : t === 'gold' ? 'frame-flask' : 'frame-wreath';
+  return t === 'legendary' ? 'legend-frame.svg' : `${!t ? 'frame-bunny' : t === 'diamond' || t === 'platinum' ? 'frame-vip' : t === 'gold' ? 'frame-flask' : 'frame-wreath'}.webp`;
 };
 
 export default async function profile(view, id) {
@@ -27,9 +61,9 @@ export default async function profile(view, id) {
   const tiers = p.medals.reduce((o, m) => (o[m.tier] = (o[m.tier] || 0) + 1, o), {});
   view.innerHTML = `<div class="page prof" style="max-width:1000px">
     <section class="card prof-head">
-      <div class="prof-cover" style="background-image:url('img/ui/${coverOf(p.emp_id)}.webp')"></div>
+      <div class="prof-cover" style="background-image:url('${esc(coverUrl(p))}')">${p.me ? `<button class="btn sm cover-btn" id="cv">${icon('image', 16)} ${L('เปลี่ยนรูปปก', 'Change cover')}</button>` : ''}</div>
       <div class="prof-main">
-        <span class="prof-av">${avatar(p.avatar_big || p.avatar, p.name, 116, p.presence)}<img class="prof-frame" src="img/ui/${frameOf(p.medals)}.webp" alt="" aria-hidden="true"></span>
+        <span class="prof-av">${avatar(p.avatar_big || p.avatar, p.name, 116, p.presence)}<img class="prof-frame ${p.medals[0]?.tier === 'legendary' ? 'legend' : ''}" src="img/ui/${frameOf(p.medals)}" alt="" aria-hidden="true"></span>
         <div class="grow">
           <h2>${esc(p.name)}${nick ? ` <small class="muted">(${esc(nick)})</small>` : ''}</h2>
           <p class="muted">${esc(L(p.pos_th, p.pos_en || p.pos_th) || '')}${p.dept_th ? ` · ${esc(L(p.dept_th, p.dept_en || p.dept_th))}` : ''}</p>
@@ -53,6 +87,8 @@ export default async function profile(view, id) {
       </div>
     </section>
     <div class="prof-grid">
+      <section class="card pad prof-card-col"><p class="card-title">${icon('user', 18)} ${L('บัตรพนักงาน', 'Employee card')}</p>${idCardHtml(p)}</section>
+      <div class="stack">
       <section class="card pad">
         <p class="card-title">${icon('trophy', 18)} ${L('เหรียญและความสำเร็จ', 'Medals & achievements')}
           <span class="muted small">${['diamond', 'platinum', 'gold', 'silver', 'bronze'].filter((t) => tiers[t]).map((t) => `${tierName(t)} ${tiers[t]}`).join(' · ')}</span></p>
@@ -66,8 +102,10 @@ export default async function profile(view, id) {
             <a href="#/people/${encodeURIComponent(k.from.emp_id)}">${avatar(k.from.avatar, k.from.name, 36)}</a>
             <div class="grow"><b>${esc(k.from.name)}</b> <small class="muted">${ago(k.at)}</small><p>${esc(k.message)}</p></div></li>`).join('')}</ul>`
           : empty(p.me ? L('ยังไม่มีคำชื่นชม', 'No kudos yet') : L('ยังไม่มีใครชื่นชม — เป็นคนแรกเลย', 'No kudos yet — be the first'), 'bunny')}
-      </section>
+      </section></div>
     </div></div>`;
+  wireIdCards(view);
   $('#dm', view)?.addEventListener('click', () => go('chat/with/' + encodeURIComponent(p.emp_id)));
+  $('#cv', view)?.addEventListener('click', async () => { if (await coverPicker(p)) profile(view, id); });
   $('#kd', view)?.addEventListener('click', async () => { if (await kudosDialog(p)) profile(view, id); });
 }

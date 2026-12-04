@@ -22,6 +22,7 @@ export const SECTIONS = () => [
   { to: 'rewards', ic: 'gift', t: L('ของรางวัล', 'Rewards'), perm: 'rewards.manage' },
   { to: 'medals', ic: 'trophy', t: L('เหรียญและคำชื่นชม', 'Medals & kudos'), perm: 'medals.manage' },
   { to: 'redemptions', ic: 'coin', t: L('การแลกรางวัล', 'Redemptions'), perm: 'redemptions.manage' },
+  { to: 'calendar', ic: 'calendar', t: L('ปฏิทินและนัดหมาย', 'Calendar & events'), perm: 'news.manage' },
   { to: 'notify', ic: 'bell', t: L('ส่งแจ้งเตือน', 'Send notification'), perm: 'news.manage' },
   { h: L('ระบบ', 'System') },
   { to: 'logs', ic: 'history', t: L('บันทึกกิจกรรม', 'Activity log'), perm: 'logs.view' },
@@ -34,6 +35,7 @@ route('home', () => import('./admin/dashboard.js'));
 route('users', () => import('./admin/users.js'));
 route('homepage', () => import('./admin/homepage.js'));
 route('medals', () => import('./admin/medals.js'));
+route('calendar', () => import('./admin/calendar.js'));
 route('news', () => import('./admin/content.js').then((m) => ({ default: (v, ...a) => m.default(v, 'news', ...a) })));
 route('missions', () => import('./admin/content.js').then((m) => ({ default: (v, ...a) => m.default(v, 'mission', ...a) })));
 route('rewards', () => import('./admin/content.js').then((m) => ({ default: (v, ...a) => m.default(v, 'reward', ...a) })));

@@ -47,7 +47,7 @@
 
 
 ### AUTO START (scripts/build-map.mjs — อย่าแก้ส่วนนี้ด้วยมือ)
-อัปเดต: 2026-12-04 09:42
+อัปเดต: 2026-12-04 10:54
 
 [ID ที่ระบบใช้ — ค่าจริงอยู่ใน config/ids.json เท่านั้น]
   app.name
@@ -64,6 +64,7 @@
   google.sheet_folder_id
   google.sheet_id
   google.folders.profile
+  google.folders.cover
   google.folders.news
   google.folders.reward
   google.folders.mission
@@ -79,7 +80,7 @@
 [ตารางฐานข้อมูล sbc — 41 ตาราง]
   migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes, features, reactions, comments, medal_kinds, medals, medal_awards, kudos, visits
 
-[ฟังก์ชันที่เรียกได้ api.* — 93 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
+[ฟังก์ชันที่เรียกได้ api.* — 100 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
   api.app_info()  [003]
   api.auth_login(p_emp_id , p_password , p_user_agent ?)  [003]
   api.auth_logout(p_token)  [003]
@@ -173,6 +174,13 @@
   api.sys_medals_run()  [013]
   api.adm_kudos(p_token , p_limit ?)  [013]
   api.adm_kudos_delete(p_token , p_id)  [013]
+  api.note_set(p_token , p_body)  [014]
+  api.calendar(p_token , p_from , p_to)  [014]
+  api.community_feed(p_token , p_scope ?, p_before timestamptz?, p_limit ?)  [014]
+  api.adm_calendar(p_token , p_from , p_to)  [014]
+  api.adm_calendar_save(p_token , p_data)  [014]
+  api.adm_calendar_delete(p_token , p_id)  [014]
+  api.profile_cover_set(p_token , p_preset)  [014]
 
 [Apps Script]
   00_Config.gs: 
@@ -207,6 +215,7 @@
   SETUP.bat
   _ai/
     00_READ_FIRST.txt
+    AGENT_PLAYBOOK.txt
     APP_MAP.txt
     CHANGELOG.txt
     DECISIONS.txt
@@ -251,6 +260,7 @@
         011_brand_sbcare.sql
         012_home_feed.sql
         013_medals_kudos.sql
+        014_community.sql
       verify/
         v3_verify.sql
   ci/
@@ -272,10 +282,11 @@
     i18n/
       en.json
       th.json
-    img/  (142 รูป)
+    img/  (144 รูป)
     index.html
     js/
       admin/
+        calendar.js
         common.js
         content.js
         dashboard.js
@@ -292,7 +303,10 @@
       core/
         api.js
         art.js
+        community.js
         config.js
+        fx.js
+        idcard.js
         medal.js
         router.js
         social.js
@@ -326,6 +340,7 @@
     SB Co Ltd 2025_Logo SBcare แบบย่อ ดำ.png
     SB Co Ltd 2025_Logo SBcare แบบเต็ม ดำ.png
     SB INTERLAB 3D (1).png
+    _สเปกภาพน้องกระต่ายประจำแผนก.txt
     banner-medals-showcase.png
     bg-card-soft-mesh.png
     bg-dark-cyber-lab.png
@@ -345,6 +360,13 @@
     deco-3d-heart-flask-badge.png
     deco-corner-wave-flourish.png
     deco-divider-lab-sparkle.png
+    design-fx.png
+    design-legend-frame.png
+    design-legend-frame.svg
+    design-legend.png
+    design-sb-bunny-vector.png
+    design-sb-bunny-vector.svg
+    design-tiers.png
     feed-empty-bunny.png
     feed-feature-mission.png
     feed-feature-news.png

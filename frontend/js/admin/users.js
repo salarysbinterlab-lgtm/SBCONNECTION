@@ -45,6 +45,8 @@ async function manage(u, reload) {
     title: u.name, wide: true,
     body: `<div class="row" style="margin-bottom:14px">${avatar(u.avatar, u.name, 56)}<div><b>${esc(u.emp_id)}</b> · ${esc(u.dept_th || '')} · ${esc(u.pos_th || '')}<br>
         <small class="muted">${esc(u.email || L('ไม่มีอีเมล', 'No email'))} · ${L('แต้ม', 'Points')} ${num(u.balance)}</small></div></div>
+      <div class="set-row"><div class="grow"><h4>${L('บัตรพนักงาน', 'Employee card')}</h4><p>${L('ดูบัตร 3 มิติ (แตะพลิกดูด้านหลัง)', '3D card — tap to flip')}</p></div>
+        <button class="btn" data-a="card">${icon('user', 16)} ${L('ดูบัตร', 'View card')}</button></div>
       ${canManage ? `
       <div class="set-row"><div class="grow"><h4>${L('ออกรหัสผ่านชั่วคราว', 'Issue temporary password')}</h4><p>${L('ใช้ได้ 72 ชม. ผู้ใช้ต้องตั้งรหัสใหม่ · ตัดการเข้าใช้เดิมทุกเครื่อง', 'Valid 72 h, must be changed at sign-in. Signs out all devices.')}</p></div>
         <button class="btn" data-a="temp">${icon('lock', 16)} ${L('ออกรหัส', 'Issue')}</button></div>
@@ -58,6 +60,11 @@ async function manage(u, reload) {
         <button class="btn" data-a="pts">${L('ปรับ', 'Apply')}</button></div>` : ''}`,
     onOpen: (box, close) => box.addEventListener('click', async (e) => {
       const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
+      if (a === 'card') {
+        const [{ idCardHtml, wireIdCards }, pr] = await Promise.all([import('../core/idcard.js'), rpc('profile', { p_emp: u.emp_id })]);
+        if (!report(pr)) return;
+        return modal({ title: L('บัตรพนักงาน', 'Employee card'), body: idCardHtml(pr.data), onOpen: (m) => wireIdCards(m) });
+      }
       if (a === 'temp') {
         if (!(await confirmBox(L('ออกรหัสชั่วคราว?', 'Issue temporary password?'), L('รหัสเดิมยังใช้ได้ แต่จะถูกออกจากระบบทุกเครื่อง', 'Current sessions will be signed out')))) return;
         const r = await rpc('adm_user_issue_temp', { p_emp_id: u.emp_id });

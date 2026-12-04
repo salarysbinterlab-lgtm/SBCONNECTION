@@ -9,8 +9,39 @@ export const TIERS = {
   gold: { th: 'โกลด์', en: 'Gold', a: '#ffe08a', b: '#d39b1a', rim: '#a87512' },
   platinum: { th: 'แพลทินัม', en: 'Platinum', a: '#dffaf6', b: '#3fb8ad', rim: '#11807a' },
   diamond: { th: 'ไดมอนด์', en: 'Diamond', a: '#d6f4ff', b: '#5b7cff', rim: '#3c49c9' },
+  legendary: { th: 'ตำนาน', en: 'Legendary', a: '#fff3c4', b: '#d39b1a', rim: '#a87512' },
 };
-export const TIER_ORDER = ['bronze', 'silver', 'gold', 'platinum', 'diamond'];
+export const TIER_ORDER = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'legendary'];
+
+// น้องกระต่าย SB แบบเวกเตอร์ (ชุดเดียวกับ img/ui/sb-bunny.svg)
+const BUNNY = `<g transform="rotate(-10 38 26)"><ellipse cx="38" cy="24" rx="9.5" ry="21" fill="#fff" stroke="#dfe8ec" stroke-width="1.6"/><ellipse cx="38" cy="26" rx="4.6" ry="14" fill="#bff0ea"/></g>   <g transform="rotate(10 62 26)"><ellipse cx="62" cy="24" rx="9.5" ry="21" fill="#fff" stroke="#dfe8ec" stroke-width="1.6"/><ellipse cx="62" cy="26" rx="4.6" ry="14" fill="#bff0ea"/></g>   <ellipse cx="50" cy="55" rx="27" ry="24" fill="#fff" stroke="#dfe8ec" stroke-width="1.6"/>   <path d="M43 33c1-7 9-10 13-5-4-1-6 1-6 4 3-3 8-2 9 2-5-2-10 0-16-1z" fill="#8fe3d8"/>   <circle cx="34.5" cy="62" r="4.2" fill="#ffd0dc"/><circle cx="65.5" cy="62" r="4.2" fill="#ffd0dc"/>   <ellipse cx="41" cy="52.5" rx="4.4" ry="5.2" fill="#2b2a33"/><ellipse cx="59" cy="52.5" rx="4.4" ry="5.2" fill="#2b2a33"/>   <circle cx="42.4" cy="50.6" r="1.5" fill="#fff"/><circle cx="60.4" cy="50.6" r="1.5" fill="#fff"/>   <ellipse cx="50" cy="59.5" rx="2.6" ry="1.8" fill="#2b2a33"/>   <path d="M46.3 62.6q3.7 3.2 7.4 0" fill="none" stroke="#2b2a33" stroke-width="1.5" stroke-linecap="round"/>   <path d="M28 74q22 10 44 0l-7 7-15 12-15-12z" fill="#00c3b3"/>   <path d="M48 80h4M48.8 80v3.2l-2.4 4.2h7.2l-2.4-4.2V80" fill="none" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>`;
+
+/** เหรียญระดับตำนาน: ปีกทองขยับ · มงกุฎมีประกาย · น้องกระต่าย SB ตรงกลาง */
+function legendSvg(m, size, locked) {
+  const id = `lg${++uid}`;
+  const g1 = locked ? '#eef1f4' : '#fff3c4'; const g2 = locked ? '#c4ccd4' : '#f2c94c'; const g3 = locked ? '#9aa5b1' : '#b8860b';
+  const wing = (dir) => `<g class="${locked ? '' : `lg-w${dir}`}"><path d="${dir === 'l'
+    ? 'M54 66C34 52 18 56 12 70c10-3 18-2 24 3-11-1-19 4-21 12 9-3 16-3 22 0-8 3-13 9-13 16 9-6 19-8 28-6z'
+    : 'M106 66c20-14 36-10 42 4-10-3-18-2-24 3 11-1 19 4 21 12-9-3-16-3-22 0 8 3 13 9 13 16-9-6-19-8-28-6z'}" fill="url(#${id}w)" stroke="${g3}" stroke-width="1.8" stroke-linejoin="round"/></g>`;
+  const em = EMBLEMS[m.emblem] || EMBLEMS.medal;
+  return `<svg class="medal-svg legend ${locked ? 'locked' : ''}" width="${Math.round(size * 1.45)}" height="${Math.round(size * 1.27)}" viewBox="0 0 160 140" aria-hidden="true">
+    <defs><linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${g1}"/><stop offset=".5" stop-color="${g2}"/><stop offset="1" stop-color="${g3}"/></linearGradient>
+      <linearGradient id="${id}w" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fffbe9"/><stop offset="1" stop-color="${g2}"/></linearGradient>
+      <radialGradient id="${id}c"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="${locked ? '#eef1f4' : '#e3faf6'}"/></radialGradient>
+      <clipPath id="${id}k"><path d="M62 42 67 18 77 32 80 12 83 32 93 18 98 42z"/></clipPath></defs>
+    ${wing('l')}${wing('r')}
+    <path d="M62 108 54 136l12-6 8 9 6-26M98 108l8 28-12-6-8 9-6-26" fill="${locked ? '#cfd6dd' : '#111821'}"/>
+    <circle cx="80" cy="76" r="37" fill="url(#${id}g)" stroke="${g3}" stroke-width="2.5"/>
+    <circle cx="80" cy="76" r="29.5" fill="url(#${id}c)" stroke="${locked ? '#c4ccd4' : '#00c3b3'}" stroke-width="2.2"/>
+    <g transform="translate(55.5 50) scale(.49)">${BUNNY}</g>
+    <circle cx="80" cy="110" r="9" fill="${locked ? '#aab4be' : '#00a99b'}" stroke="#fff" stroke-width="2"/>
+    <g transform="translate(73.4 103.4) scale(.55)" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${em}"/></g>
+    <path d="M62 42 67 18 77 32 80 12 83 32 93 18 98 42z" fill="url(#${id}g)" stroke="${g3}" stroke-width="1.8" stroke-linejoin="round"/>
+    ${locked ? '' : `<g clip-path="url(#${id}k)"><rect class="lg-gl" x="60" y="6" width="9" height="40" fill="#fff" opacity=".6"/></g>`}
+    <circle cx="67" cy="18" r="2.6" fill="#00c3b3" stroke="#fff"/><circle cx="80" cy="12" r="3.2" fill="#00c3b3" stroke="#fff"/><circle cx="93" cy="18" r="2.6" fill="#00c3b3" stroke="#fff"/>
+    ${locked ? '' : '<g fill="#fff3b0"><path class="lg-sp" d="M24 34l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path class="lg-sp s2" d="M138 40l1.8 4.4 4.4 1.8-4.4 1.8-1.8 4.4-1.8-4.4-4.4-1.8 4.4-1.8z"/><path class="lg-sp s3" d="M132 104l1.5 3.6 3.6 1.5-3.6 1.5-1.5 3.6-1.5-3.6-3.6-1.5 3.6-1.5z"/></g>'}
+  </svg>`;
+}
 
 // ตรากลางเหรียญ (เส้นขาว 24px)
 export const EMBLEMS = {
@@ -49,6 +80,7 @@ function outline(tier) {
 let uid = 0;
 /** SVG เหรียญ · locked = เทา (ยังไม่ได้) */
 export function medalSvg(m, size = 64, locked = false) {
+  if (m.tier === 'legendary') return legendSvg(m, size, locked);
   const t = TIERS[m.tier] || TIERS.bronze;
   const id = `md${++uid}`;
   const a = locked ? '#eef1f4' : t.a; const b = locked ? '#c4ccd4' : t.b; const rim = locked ? '#aab4be' : t.rim;
@@ -70,13 +102,14 @@ export const tierName = (tier) => L(TIERS[tier]?.th || tier, TIERS[tier]?.en || 
 /** ป๊อปอัปเหรียญใหม่ (หลายเหรียญแสดงในกล่องเดียว) */
 export function celebrateMedals(list) {
   if (!list?.length) return;
+  import('./fx.js').then((f) => (list.some((m) => m.tier === 'legendary') ? f.fireworks(6) : f.confetti()));
   const pts = list.reduce((s, m) => s + (m.points || 0), 0);
   modal({
-    title: L('ยินดีด้วย! ได้เหรียญใหม่', 'Congrats! New medal'),
+    title: list.some((m) => m.tier === 'legendary') ? L('ระดับตำนาน! ยินดีด้วยสุดๆ', 'Legendary! Incredible') : L('ยินดีด้วย! ได้เหรียญใหม่', 'Congrats! New medal'),
     body: `<img class="pop-sticker" src="img/ui/st-champion.webp" width="110" height="110" alt="">
       <div class="medal-pop">${list.map((m) => `<div class="medal-pop-item">${medalSvg(m, 92)}
         <b>${esc(medalName(m))}</b><small class="muted">${esc(tierName(m.tier))}${m.points ? ` · +${m.points} ${L('แต้ม', 'pts')}` : ''}</small></div>`).join('')}</div>
-      ${pts ? `<p class="center muted small">${L(`รวมได้ +${pts} แต้ม`, `+${pts} points in total`)}</p>` : ''}`,
+      ${pts ? `<p class="t-center muted small">${L(`รวมได้ +${pts} แต้ม`, `+${pts} points in total`)}</p>` : ''}`,
     actions: [{ label: L('ดูเหรียญทั้งหมด', 'See all medals'), kind: 'ghost', value: 'all' }, { label: L('เยี่ยม!', 'Awesome!'), kind: 'primary' }],
   }).then((v) => { if (v === 'all') location.hash = '#/medals'; });
 }
@@ -100,6 +133,7 @@ export function kudosDialog(person, preset = '') {
       if (!msg) { toast(L('เขียนข้อความก่อน', 'Write a message first'), 'bad'); return false; }
       const r = await rpc('kudos_send', { p_to: person.emp_id, p_message: msg });
       if (!report(r, L('ส่งคำชื่นชมแล้ว 👏', 'Kudos sent 👏'))) return false;
+      import('./fx.js').then((f) => f.hearts(m.querySelector('.modal-foot .btn.primary')));
       setTimeout(() => celebrateMedals(r.data.new_medals), 400);
       return true;
     } }],

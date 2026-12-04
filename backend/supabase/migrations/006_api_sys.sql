@@ -37,6 +37,13 @@ begin
     perform sbc.log_event(p_owner, 'PROFILE_AVATAR', 'file', p_file_id, null, jsonb_build_object('old', v_old));
     return sbc.ok(jsonb_build_object('file_id', p_file_id, 'url', sbc.file_url(p_file_id, 256), 'old_file_id', v_old));
   end if;
+  -- รูปปกโปรไฟล์ที่อัปโหลดเอง (เก็บใน extra.cover = 'file:<id>')
+  if p_kind = 'cover' and p_owner is not null then
+    select case when extra->>'cover' like 'file:%' then substr(extra->>'cover', 6) end into v_old from sbc.employees where emp_id = p_owner;
+    update sbc.employees set extra = jsonb_set(coalesce(extra, '{}'::jsonb), '{cover}', to_jsonb('file:' || p_file_id)), updated_at = now() where emp_id = p_owner;
+    perform sbc.log_event(p_owner, 'PROFILE_COVER', 'file', p_file_id, null, jsonb_build_object('old', v_old));
+    return sbc.ok(jsonb_build_object('file_id', p_file_id, 'url', sbc.file_url(p_file_id, 1600), 'old_file_id', v_old));
+  end if;
   return sbc.ok(jsonb_build_object('file_id', p_file_id, 'url', sbc.file_url(p_file_id, 800)));
 end $$;
 
