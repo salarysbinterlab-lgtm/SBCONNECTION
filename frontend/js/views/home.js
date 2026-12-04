@@ -3,6 +3,8 @@ import { rpc } from '../core/api.js';
 import { S, emit } from '../core/state.js';
 import { L, esc, icon, navIc, avatar, num, ago, date, pick, toast, report, presenceText, $ } from '../core/ui.js';
 import { go } from '../core/router.js';
+import { artUrl } from '../core/art.js';
+import { socialBar, initSocial } from '../core/social.js';
 
 export async function doCheckin(btn) {
   if (btn) btn.disabled = true;
@@ -24,9 +26,8 @@ export default async function home(view) {
   const me = S.me;
   const nick = me.nick_th || me.first_th || me.name;
   view.innerHTML = `
-    <section class="hero">
-      <h1>${esc(L(`สวัสดี ${nick}!`, `Hey ${me.first_en || nick}!`))}</h1>
-      <p>${esc(greeting())}</p>
+    <section class="hero" id="hero" style="background-image:${artUrl('flask', 'brand')}">
+      <div class="hero-in"><h1>${esc(L(`สวัสดี ${nick}!`, `Hey ${me.first_en || nick}!`))}</h1><p>${esc(greeting())}</p></div>
     </section>
     <div class="home-grid">
       <div class="col left">
@@ -36,7 +37,7 @@ export default async function home(view) {
           <div class="apps">
             ${[['checkin', 'check', 'เช็คอิน', 'Check-in'], ['missions', 'target', 'ภารกิจ', 'Missions'], ['rewards', 'gift', 'รางวัล', 'Rewards'],
                ['ranking', 'trophy', 'อันดับ', 'Ranking'], ['calendar', 'calendar', 'ปฏิทิน', 'Calendar'], ['chat', 'chat', 'แชท', 'Chat'],
-               ['it', 'shield', 'แจ้ง IT', 'IT desk'], ['settings', 'cog', 'ตั้งค่า', 'Settings']]
+               ['it', 'shield', 'แจ้ง IT', 'IT desk'], ['medals', 'trophy', 'เหรียญ', 'Medals']]
               .map(([k, ic, th, en]) => `<button class="app" data-app="${k}">${navIc(k, ic, 22, 30)}<span>${L(th, en)}</span></button>`).join('')}
           </div>
         </div>
@@ -53,22 +54,25 @@ export default async function home(view) {
     </div>`;
 
   view.addEventListener('click', onClick);
-  const [h, x, team, news, spot, mis] = await Promise.all([
-    rpc('home'), rpc('home_extra'), rpc('my_team'), rpc('news_list', { p_limit: 10 }), rpc('spotlight'), rpc('mission_list'),
+  initSocial();
+  const [h, x, team, news, spot, mis, hf] = await Promise.all([
+    rpc('home'), rpc('home_extra'), rpc('my_team'), rpc('news_list', { p_limit: 10 }), rpc('spotlight'), rpc('mission_list'), rpc('home_feed'),
   ]);
   loadNotes(view);
   if (!view.isConnected) return;
   if (h.ok) S.balance = h.data.balance;
+  if (hf.ok) paintHero($('#hero', view), hf.data.hero, L(nick, me.nick_en || me.first_en || nick));
 
   // โปรไฟล์
-  $('#profile', view).innerHTML = h.ok ? `<div class="cover"></div>
-    <div class="who">${avatar(me.avatar, me.name, 84)}<div class="grow"><h3>${esc(me.name)}</h3>
+  $('#profile', view).innerHTML = h.ok ? `<div class="cover" style="background-image:${artUrl('waves', 'light')}"></div>
+    <div class="who"><a href="#/people/${encodeURIComponent(me.emp_id)}" title="${L('โปรไฟล์ของฉัน', 'My profile')}">${avatar(me.avatar, me.name, 84)}</a><div class="grow"><h3>${esc(me.name)}</h3>
       <p>${esc(pick(me, 'pos') || '')}${pick(me, 'dept') ? ' · ' + esc(pick(me, 'dept')) : ''}</p></div></div>
     <div class="stats">
       <div><b>${num(h.data.balance)}</b><span>${L('แต้ม', 'Points')}</span></div>
       <div><b>#${num(h.data.rank)}</b><span>${L('อันดับ', 'Rank')}</span></div>
       <div><b>${num(x.ok ? x.data.checkins : 0)}</b><span>${L('เช็คอิน', 'Check-ins')}</span></div>
     </div>
+    <a class="mini-medals" id="miniMedals" href="#/medals"></a>
     <div class="actions">
       ${h.data.checked_in_today
         ? `<button class="btn block" disabled>${icon('check')} ${L('เช็คอินวันนี้แล้ว', 'Checked in today')}${x.ok && x.data.streak > 1 ? ` · ${L(`ต่อเนื่อง ${x.data.streak} วัน`, `${x.data.streak}-day streak`)}` : ''}</button>`
@@ -78,22 +82,21 @@ export default async function home(view) {
   // ทีม
   const members = team.ok ? team.data.members.filter((m) => !m.me) : [];
   $('#team', view).innerHTML = `<p class="card-title">${L('ทีมของฉัน', 'My team')}${team.ok && team.data.dept_th ? ` · ${esc(pick(team.data, 'dept'))}` : ''}<a href="#/team">${L('ทั้งหมด', 'All')}</a></p>
-    ${members.length ? `<ul class="team-list">${members.slice(0, 8).map((m) => `<li data-dm="${esc(m.emp_id)}" title="${L('แชทกับ', 'Chat with')} ${esc(m.name)}">
+    ${members.length ? `<ul class="team-list">${members.slice(0, 8).map((m) => `<li data-person="${esc(m.emp_id)}" title="${L('ดูโปรไฟล์', 'View profile')} ${esc(m.name)}">
         ${avatar(m.avatar, m.name, 30)}<span class="nm ellipsis">${esc(m.name)}${m.nick_th ? ` (${esc(m.nick_th)})` : ''}<small>${esc(pick(m, 'pos') || '')}</small></span>
         <span class="pdot ${m.presence}" title="${presenceText(m.presence)}"></span></li>`).join('')}</ul>
       ${team.ok && team.data.room ? `<button class="btn sm block" style="margin-top:10px" data-room="${esc(team.data.room)}">${icon('chat', 16)} ${L('แชทกลุ่มทีม', 'Team chat')}</button>` : ''}`
       : `<p class="muted small">${L('ยังไม่มีเพื่อนในแผนกเดียวกัน', 'No teammates yet')}</p>`}`;
 
-  // การ์ดเด่น: ภารกิจที่ยังทำได้
+  // การ์ดเด่น: การ์ดที่แอดมินตั้ง + ภารกิจที่ยังทำได้ (ถ้าแอดมินไม่ได้ตั้งการ์ดเลย)
   const open = mis.ok ? mis.data.items.filter((m) => m.done + m.pending < m.max_per_user) : [];
-  const f = open[0];
-  $('#feature', view).innerHTML = f ? `<div class="feature" data-go="missions">
-      <div class="title">${L('ภารกิจแนะนำ', 'Featured mission')}</div>
-      <div class="glass"><span class="ico">${icon('target', 22)}</span>
-        <div class="grow"><b class="ellipsis" style="display:block">${esc(pick(f, 'title'))}</b>
-          <div class="progress"><i style="width:${Math.round(100 * (f.done / f.max_per_user))}%"></i></div>
-          <small class="muted">${L(`ทำแล้ว ${f.done}/${f.max_per_user}`, `Done ${f.done}/${f.max_per_user}`)} · +${num(f.points)} ${L('แต้ม', 'pts')}${open.length > 1 ? ` · ${L(`อีก ${open.length - 1} ภารกิจ`, `${open.length - 1} more`)}` : ''}</small></div>
-        <button class="btn primary sm">${L('เริ่ม', 'Start')}</button></div></div>` : '';
+  let cards = hf.ok ? hf.data.features : [];
+  if (!cards.length && open[0]) {
+    const m = open[0];
+    cards = [{ id: 'm' + m.id, title_th: m.title, title_en: m.title_en, sub_th: L('ภารกิจแนะนำ', 'Featured mission'), cta_th: 'เริ่ม', cta_en: 'Start',
+      link_kind: 'mission', link_ref: String(m.id), art: 'flask', image: m.image, progress: { done: m.done, max: m.max_per_user, points: m.points } }];
+  }
+  $('#feature', view).innerHTML = cards.length ? `<div class="features ${cards.length > 1 ? 'multi' : ''}">${cards.map(featureCard).join('')}</div>` : '';
 
   // ฟีดข่าว
   const items = news.ok ? news.data.items : [];
@@ -101,7 +104,69 @@ export default async function home(view) {
     : `<div class="card">${emptyFeed()}</div>`;
 
   // สปอตไลต์
-  $('#spot', view).innerHTML = spotlightHtml(spot, x);
+  $('#spot', view).innerHTML = `<div id="celeb"></div>` + spotlightHtml(spot, x);
+  paintExtras(view, me);
+}
+
+// ── เหรียญล่าสุดในการ์ดโปรไฟล์ + "วันนี้มีอะไร" (วันเกิด / ครบรอบงาน / คนใหม่) ──────────────
+async function paintExtras(view, me) {
+  const [{ medalSvg, medalName, kudosDialog }, { dayMonth }] = await Promise.all([import('../core/medal.js'), import('./profile.js')]);
+  const [p, c] = await Promise.all([rpc('profile', { p_emp: me.emp_id }), rpc('celebrations', { p_days: 7 })]);
+  if (!view.isConnected) return;
+  const mm = $('#miniMedals', view);
+  if (mm && p.ok) {
+    const top = p.data.medals.slice(0, 5);
+    mm.innerHTML = top.length ? `${top.map((m) => `<span title="${esc(medalName(m))}">${medalSvg(m, 30)}</span>`).join('')}
+        <small>${L(`${p.data.medals.length} เหรียญ`, `${p.data.medals.length} medals`)} ${icon('right', 12)}</small>`
+      : `<small>${icon('trophy', 14)} ${L('สะสมเหรียญแรกของคุณ', 'Earn your first medal')} ${icon('right', 12)}</small>`;
+  }
+  const box = $('#celeb', view);
+  if (!box || !c.ok) return;
+  const items = c.data.items;
+  if (!items.length) { box.innerHTML = ''; return; }
+  const label = (i) => i.type === 'birthday' ? (i.in_days ? L(`วันเกิด ${dayMonth(i.date)}`, `Birthday ${dayMonth(i.date)}`) : L('สุขสันต์วันเกิดวันนี้ 🎂', 'Birthday today 🎂'))
+    : i.type === 'anniversary' ? (i.in_days ? L(`ครบ ${i.years} ปี ${dayMonth(i.date)}`, `${i.years} yrs on ${dayMonth(i.date)}`) : L(`ครบรอบงาน ${i.years} ปีวันนี้ 🎉`, `${i.years}-year anniversary today 🎉`))
+    : L('พนักงานใหม่ ยินดีต้อนรับ 👋', 'New joiner — say hi 👋');
+  const preset = (i) => i.type === 'birthday' ? L('สุขสันต์วันเกิดนะ 🎂', 'Happy birthday 🎂') : i.type === 'anniversary' ? L(`ยินดีด้วยครบ ${i.years} ปี 🎉`, `Congrats on ${i.years} years 🎉`) : L('ยินดีต้อนรับสู่ทีม 👋', 'Welcome to the team 👋');
+  box.innerHTML = `<div class="card pad celeb"><p class="card-title">🎉 ${L('วันนี้มีอะไร', 'Celebrations')}<span class="muted small">${L('7 วันนี้', 'Next 7 days')}</span></p>
+    <ul class="celeb-list">${items.slice(0, 8).map((i, k) => `<li class="${i.in_days === 0 ? 'today' : ''}">
+      <a href="#/people/${encodeURIComponent(i.emp_id)}">${avatar(i.avatar, i.name, 38)}</a>
+      <div class="grow"><b class="ellipsis" style="display:block">${esc(i.name)}${i.me ? ` · ${L('คุณ', 'You')}` : ''}</b><small class="muted">${esc(label(i))}</small></div>
+      ${i.me ? '' : `<button class="btn sm" data-cel="${k}">${i.type === 'newcomer' ? '👋' : i.type === 'birthday' ? '🎂' : '🎉'} ${L('อวยพร', 'Cheer')}</button>`}</li>`).join('')}</ul></div>`;
+  box.onclick = (e) => {
+    const b = e.target.closest('[data-cel]'); if (!b) return;
+    e.stopPropagation();
+    const i = items[Number(b.dataset.cel)];
+    kudosDialog(i, preset(i));
+  };
+}
+
+/** แบนเนอร์จากค่าที่แอดมินตั้ง ({nick} = ชื่อคนที่ดู) */
+export function paintHero(el, hero, nick) {
+  if (!el || !hero) return;
+  const t = (v) => String(v || '').replaceAll('{nick}', nick || '');
+  const theme = hero.theme === 'image' && hero.image ? 'image' : (hero.theme === 'image' ? 'brand' : hero.theme || 'brand');
+  el.className = `hero t-${theme}`;
+  el.style.backgroundImage = theme === 'image' ? `url('${String(hero.image).replace(/'/g, '%27')}')` : artUrl(hero.art || 'flask', theme);
+  el.innerHTML = `<div class="hero-in"><h1>${esc(t(L(hero.title_th, hero.title_en || hero.title_th)))}</h1>
+    <p>${esc(t(L(hero.sub_th, hero.sub_en || hero.sub_th)) || greeting())}</p></div>`;
+}
+
+/** การ์ดเด่นแบบภาพ (รูปจากแอดมิน/AI หรือ ลายเริ่มต้น) + แถบกระจก + ความคืบหน้า */
+export function featureCard(f) {
+  const bg = f.image ? `url('${esc(f.image)}')` : artUrl(f.art || 'waves', 'navy');
+  const p = f.progress;
+  const pct = p && p.max ? Math.min(100, Math.round(100 * p.done / p.max)) : null;
+  const go = f.link_kind === 'mission' ? 'missions' : f.link_kind === 'news' && f.link_ref ? 'news/' + f.link_ref
+    : f.link_kind === 'reward' ? 'rewards' : f.link_kind === 'page' ? f.link_ref : '';
+  const href = f.link_kind === 'url' ? f.link_ref : '';
+  return `<div class="feature" style="background-image:${bg}" ${go ? `data-go="${esc(go)}"` : ''} ${href ? `data-href="${esc(href)}"` : ''}>
+    <div class="glass"><span class="ico">${icon(f.link_kind === 'mission' ? 'target' : f.link_kind === 'reward' ? 'gift' : f.link_kind === 'news' ? 'news' : 'star', 22)}</span>
+      <div class="grow"><b class="ellipsis" style="display:block">${esc(L(f.title_th, f.title_en || f.title_th))}</b>
+        ${pct !== null ? `<div class="progress"><i style="width:${pct}%"></i></div>
+          <small class="muted">${L(`ทำแล้ว ${p.done}/${p.max}`, `Done ${p.done}/${p.max}`)}${p.points ? ` · +${num(p.points)} ${L('แต้ม', 'pts')}` : ''}</small>`
+          : (f.sub_th ? `<small class="muted ellipsis" style="display:block">${esc(L(f.sub_th, f.sub_en || f.sub_th))}</small>` : '')}</div>
+      ${go || href ? `<button class="btn primary sm">${esc(L(f.cta_th || 'เปิดดู', f.cta_en || f.cta_th || 'Open'))}</button>` : ''}</div></div>`;
 }
 
 const greeting = () => {
@@ -113,14 +178,15 @@ const greeting = () => {
 const emptyFeed = () => `<div class="empty">${icon('news', 36)}<p>${L('ยังไม่มีข่าว', 'No news yet')}</p></div>`;
 
 export function postCard(n) {
+  const au = n.author;
   return `<article class="card post" data-news="${n.id}">
-    <div class="post-head">${avatar('img/brand/sb-icon-en.png', 'SB', 42)}
-      <div class="grow"><span class="nm">SB Interlab</span> ${L('โพสต์ข่าว', 'posted news')}
-      <small>${n.pinned ? `${icon('pin', 12)} ${L('ปักหมุด', 'Pinned')} · ` : ''}${ago(n.publish_at)}${n.points ? ` · ${L(`อ่านรับ ${n.points} แต้ม`, `Read for ${n.points} pts`)}` : ''}</small></div></div>
-    <div class="post-body"><b>${esc(pick(n, 'title'))}</b>${n.body ? `<div class="clamp post-body" style="padding:4px 0 0">${esc(pick(n, 'body'))}</div>` : ''}</div>
+    <div class="post-head">${au ? avatar(au.avatar, au.name, 42) : avatar('img/brand/sb-icon-en.png', 'SB', 42)}
+      <div class="grow"><span class="nm">${esc(au ? au.name : 'SB Interlab')}</span> ${L('โพสต์ข่าว', 'posted news')}
+      <small>${n.pinned ? `${icon('pin', 12)} ${L('ปักหมุด', 'Pinned')} · ` : ''}${ago(n.publish_at)}${n.points ? ` · ${n.read ? L('รับแต้มแล้ว', 'Points received') : L(`อ่านรับ ${n.points} แต้ม`, `Read for ${n.points} pts`)}` : ''}</small></div>
+      ${!n.read ? `<span class="tag warn">${L('ใหม่', 'New')}</span>` : ''}</div>
+    <div class="post-body"><b class="post-title">${esc(pick(n, 'title'))}</b>${n.body ? `<div class="clamp">${esc(pick(n, 'body'))}</div>` : ''}</div>
     ${n.image ? `<img class="post-img" src="${esc(n.image)}" alt="" loading="lazy">` : ''}
-    <div class="post-foot">${n.read ? `<span class="react">${icon('check', 14)} ${L('อ่านแล้ว', 'Read')}</span>` : `<span class="react">${icon('coin', 14)} ${n.points ? `+${n.points}` : L('ใหม่', 'New')}</span>`}
-      <span class="grow"></span><span>${L('อ่านต่อ', 'Read more')} ${icon('right', 14)}</span></div>
+    ${socialBar('news', n.id, n.social)}
   </article>`;
 }
 
@@ -155,6 +221,7 @@ async function onClick(e) {
   const room = t.closest('[data-room]'); if (room) return go('chat/' + encodeURIComponent(room.dataset.room));
   const n = t.closest('[data-news]'); if (n) return go('news/' + n.dataset.news);
   const g = t.closest('[data-go]'); if (g) return go(g.dataset.go);
+  const hr = t.closest('[data-href]'); if (hr) return window.open(hr.dataset.href, '_blank', 'noopener');
 }
 
 // ── โน้ต "กำลังคิดอะไรอยู่" (แบบ Notes ของ Facebook) — สั้น ≤ 60 ตัว หายเองใน 24 ชม. ──────

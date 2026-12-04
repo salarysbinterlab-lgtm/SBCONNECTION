@@ -44,12 +44,31 @@ end $$;
 create or replace function sbc.clean(p jsonb, k text)
 returns text language sql immutable as $$ select nullif(btrim(p->>k), '') $$;
 
+-- วันเกิด (ข้อมูลส่วนตัว: แอปแสดงแค่วัน/เดือน ไม่แสดงปี และเจ้าตัวปิดการแสดงได้)
+alter table sbc.employees add column if not exists birth_date date;
+
+-- วันที่จาก Sheet: ปปปป-ดด-วว หรือ วว/ดด/ปปปป · ปี พ.ศ. (>2400) แปลงเป็น ค.ศ. ให้เอง · ผิดรูปแบบ = error
+create or replace function sbc.parse_date(p text)
+returns date language plpgsql immutable as $$
+declare v date; y int;
+begin
+  p := nullif(btrim(coalesce(p, '')), '');
+  if p is null then return null; end if;
+  if p ~ '^\d{4}-\d{1,2}-\d{1,2}$' then v := to_date(p, 'YYYY-MM-DD');
+  elsif p ~ '^\d{1,2}/\d{1,2}/\d{4}$' then v := to_date(p, 'DD/MM/YYYY');
+  else raise exception 'E_INVALID_DATE' using errcode = 'P0001';
+  end if;
+  y := extract(year from v)::int;
+  if y > 2400 then v := (v - make_interval(years => 543))::date; end if;
+  return v;
+end $$;
+
 -- Sheet → ฐาน · p_rows = [{row: 3, hash: '...', ...คอลัมน์}] · คืนผลทีละแถว
 create or replace function api.sys_sync_master(p_tab text, p_rows jsonb)
 returns jsonb language plpgsql volatile security definer set search_path = pg_catalog, sbc as $$
 declare
   v_run bigint; r jsonb; v_res jsonb := '[]'::jsonb; v_ok int := 0; v_err int := 0; v_skip int := 0;
-  v_code text; v_note text; v_dept smallint; v_pos smallint; v_emp text; v_before jsonb; v_status text; v_date date;
+  v_code text; v_note text; v_dept smallint; v_pos smallint; v_emp text; v_before jsonb; v_status text; v_date date; v_birth date;
 begin
   if p_tab not in ('EMPLOYEES','DEPARTMENTS','POSITIONS','EVENT_TYPES') or jsonb_typeof(p_rows) <> 'array' then
     return sbc.err('E_INVALID');
@@ -105,7 +124,11 @@ begin
             if v_pos is null then v_code := 'E_NOT_FOUND'; v_note := 'ไม่พบตำแหน่ง ' || sbc.clean(r,'position_code'); end if;
           end if;
           if v_code is null then
-            v_date := sbc.clean(r,'start_date')::date;
+            v_date := sbc.parse_date(sbc.clean(r,'start_date'));
+            v_birth := sbc.parse_date(sbc.clean(r,'birth_date'));
+            if v_birth is not null and (v_birth > current_date or v_birth < date '1920-01-01') then
+              raise exception 'E_INVALID_DATE' using errcode = 'P0001';
+            end if;
             -- ถ้ามีคนเดิมที่ตัวพิมพ์ต่างกัน ใช้รหัสเดิม
             select emp_id into v_emp from sbc.employees where lower(emp_id) = lower(sbc.clean(r,'emp_id'));
             v_emp := coalesce(v_emp, sbc.clean(r,'emp_id'));
@@ -115,14 +138,14 @@ begin
             else
               -- role ไม่มาจาก Sheet (ตั้งในแอปเท่านั้น)
               insert into sbc.employees(emp_id, first_th, last_th, nick_th, first_en, last_en, nick_en, dept_id, position_id,
-                                        email, phone, start_date, status, sheet_hash)
+                                        email, phone, start_date, birth_date, status, sheet_hash)
               values (v_emp, sbc.clean(r,'first_th'), sbc.clean(r,'last_th'), sbc.clean(r,'nick_th'), sbc.clean(r,'first_en'),
                       sbc.clean(r,'last_en'), sbc.clean(r,'nick_en'), v_dept, v_pos, lower(sbc.clean(r,'email')),
-                      sbc.clean(r,'phone'), v_date, v_status, sbc.clean(r,'hash'))
+                      sbc.clean(r,'phone'), v_date, v_birth, v_status, sbc.clean(r,'hash'))
               on conflict (emp_id) do update set first_th = excluded.first_th, last_th = excluded.last_th, nick_th = excluded.nick_th,
                       first_en = excluded.first_en, last_en = excluded.last_en, nick_en = excluded.nick_en, dept_id = excluded.dept_id,
                       position_id = excluded.position_id, email = excluded.email, phone = excluded.phone,
-                      start_date = excluded.start_date, status = excluded.status, sheet_hash = excluded.sheet_hash, updated_at = now();
+                      start_date = excluded.start_date, birth_date = excluded.birth_date, status = excluded.status, sheet_hash = excluded.sheet_hash, updated_at = now();
               insert into sbc.point_balances(emp_id) values (v_emp) on conflict do nothing;
               if v_status = 'inactive' then
                 update sbc.sessions set revoked_at = now() where emp_id = v_emp and revoked_at is null;
@@ -134,7 +157,8 @@ begin
         end if;
       end if;
     exception when others then
-      v_code := 'E_INVALID'; v_note := left(sqlerrm, 200);
+      v_code := 'E_INVALID';
+      v_note := case when sqlerrm = 'E_INVALID_DATE' then 'วันที่ผิดรูปแบบ ใช้ ปปปป-ดด-วว หรือ วว/ดด/ปปปป' else left(sqlerrm, 200) end;
     end;
 
     if v_code is null then v_ok := v_ok + 1; elsif v_code <> 'SKIP' then v_err := v_err + 1; end if;
@@ -164,7 +188,7 @@ returns jsonb language sql stable security definer set search_path = pg_catalog,
     when 'EMPLOYEES'   then (select jsonb_agg(jsonb_build_object('emp_id', e.emp_id, 'first_th', e.first_th, 'last_th', e.last_th,
                               'nick_th', e.nick_th, 'first_en', e.first_en, 'last_en', e.last_en, 'nick_en', e.nick_en,
                               'dept_code', d.code, 'position_code', p.code, 'email', e.email, 'phone', e.phone,
-                              'start_date', e.start_date, 'status', e.status) order by e.emp_id)
+                              'start_date', e.start_date, 'status', e.status, 'birth_date', e.birth_date) order by e.emp_id)
                               from sbc.employees e left join sbc.departments d on d.id = e.dept_id left join sbc.positions p on p.id = e.position_id)
   end, '[]'::jsonb)))
 $$;

@@ -24,7 +24,8 @@ export const MENUS = () => [
     { to: 'team', ic: 'users', th: 'ทีมของฉัน', en: 'My team', sub: L('คนในแผนกและค้นหาเพื่อน', 'Your department and people search') },
     { to: 'chat', ic: 'chat', th: 'แชท', en: 'Chat', sub: L('คุยกับทีมและเพื่อนร่วมงาน', 'Talk to your team') },
     { to: 'inbox', ic: 'bell', th: 'แจ้งเตือน', en: 'Notifications' },
-    { soon: true, ic: 'star', th: 'ชื่นชมเพื่อน (Shout-out)', en: 'Shout-outs' },
+    { to: 'medals', ic: 'trophy', th: 'เหรียญของฉัน', en: 'My medals', sub: L('สะสมเหรียญ ปลดล็อกระดับ', 'Collect and level up') },
+    { soon: true, ic: 'star', th: 'เกม', en: 'Games' },
   ] },
   { id: 'resources', th: 'แหล่งข้อมูล', en: 'Resources', items: [
     { to: 'calendar', ic: 'calendar', th: 'ปฏิทิน / วันหยุด', en: 'Calendar / holidays' },
@@ -55,6 +56,8 @@ route('history', () => import('./views/history.js'));
 route('calendar', () => import('./views/calendar.js'));
 route('settings', () => import('./views/settings.js'));
 route('more', () => import('./views/more.js'));
+route('people', () => import('./views/profile.js'));
+route('medals', () => import('./views/medals.js'));
 
 // ── เริ่ม ─────────────────────────────────────────────────────────────────────
 async function boot() {
@@ -140,6 +143,7 @@ async function mountShell() {
   paintBadges();
   startPing(() => { toast(L('หมดเวลาการใช้งาน กรุณาเข้าสู่ระบบใหม่', 'Session ended, please sign in again'), 'info'); logout(); });
   startRouter();
+  import('./core/medal.js').then((m) => m.visitOnce()).catch(() => {});
   document.title = `${CONFIG.appName} · ${nm}`;
 }
 
@@ -163,6 +167,7 @@ function wireShell() {
     if (navBtn) { const it = navBtn.parentElement; const was = it.classList.contains('open'); closeAll(); it.classList.toggle('open', !was); return; }
     if (t.closest('#meMenu .me-btn')) { const w = $('#meMenu'); const was = w.classList.contains('open'); closeAll(); w.classList.toggle('open', !was); return; }
     const soon = t.closest('[data-soon]'); if (soon) { closeAll(); return comingSoon(soon.dataset.soon); }
+    const per = t.closest('[data-person]'); if (per && !t.closest('#qpop')) { closeAll(); e.preventDefault(); return go('people/' + encodeURIComponent(per.dataset.person)); }
     const ext = t.closest('[data-ext]'); if (ext) { closeAll(); return openExternal(ext.dataset.ext); }
     const act = t.closest('[data-act]');
     if (act) {
@@ -197,16 +202,16 @@ function wireLocal() {
     tm = setTimeout(async () => {
       const r = await rpc('people_search', { p_q: q, p_limit: 8 });
       const items = r.ok ? r.data.items : [];
-      pop.innerHTML = items.length ? items.map((p) => `<button class="dd-link" data-dm="${esc(p.emp_id)}">${avatar(p.avatar, p.name, 34, p.presence)}
-          <span class="grow"><b>${esc(p.name)}</b>${p.nick_th ? ` (${esc(p.nick_th)})` : ''}<small>${esc(lang() === 'en' && p.dept_en ? p.dept_en : p.dept_th || '')} · ${presenceText(p.presence)}</small></span>${icon('chat', 18)}</button>`).join('')
+      pop.innerHTML = items.length ? items.map((p) => `<button class="dd-link" data-person="${esc(p.emp_id)}">${avatar(p.avatar, p.name, 34, p.presence)}
+          <span class="grow"><b>${esc(p.name)}</b>${p.nick_th ? ` (${esc(p.nick_th)})` : ''}<small>${esc(lang() === 'en' && p.dept_en ? p.dept_en : p.dept_th || '')} · ${presenceText(p.presence)}</small></span>${icon('user', 18)}</button>`).join('')
         : `<div class="empty small">${L('ไม่พบ', 'No match')}</div>`;
       pop.classList.add('show');
     }, 250);
   });
   $('#qpop').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-dm]'); if (!b) return;
+    const b = e.target.closest('[data-person]'); if (!b) return;
     $('#qpop').classList.remove('show'); $('#q').value = '';
-    go('chat/with/' + encodeURIComponent(b.dataset.dm));
+    go('people/' + encodeURIComponent(b.dataset.person));
   });
 }
 

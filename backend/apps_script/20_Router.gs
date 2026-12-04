@@ -8,6 +8,7 @@
  *     forgot           ลืมรหัสผ่าน → ส่งรหัสชั่วคราวทางอีเมล
  *   PUSH.bat (ใช้ SYS_KEY):
  *     sys_setup        สร้าง/ตรวจโฟลเดอร์ + แท็บ Sheet + trigger
+ *     ai_image         เจนภาพด้วย Gemini (แอดมินสิทธิ์ home.manage) → Drive img_ui
  *     sys_sync         ซิงก์ Sheet ↔ Supabase ทันที
  *     sys_changelog    ส่งรายการ CHANGELOG ลงแท็บ CHANGELOG
  *     sys_deploy_log   จดการดันลงแท็บ DEPLOY
@@ -22,7 +23,7 @@ function doGet() {
     service: CFG.APP_NAME + ' v3 Apps Script',
     version: CFG.VERSION,
     ids_fingerprint: idsFingerprint_(),
-    configured: { supabase_key: !!prop_('SUPABASE_SECRET_KEY'), sys_key: !!prop_('SYS_KEY') },
+    configured: { supabase_key: !!prop_('SUPABASE_SECRET_KEY'), sys_key: !!prop_('SYS_KEY'), gemini: !!prop_('GEMINI_API_KEY') },
     time: nowText_()
   }));
 }
@@ -38,6 +39,7 @@ function doPost(e) {
   try {
     if (action === 'upload') return json_(handleUpload_(body));
     if (action === 'forgot') return json_(handleForgot_(body));
+    if (action === 'ai_image') return json_(handleAiImage_(body));
 
     if (action.indexOf('sys_') === 0) {
       if (!sameKey_(body.key, prop_('SYS_KEY'))) return json_(fail_('E_FORBIDDEN', 'ไม่มีสิทธิ์', 'Forbidden'));

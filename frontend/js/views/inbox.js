@@ -4,8 +4,8 @@ import { S, emit } from '../core/state.js';
 import { L, esc, icon, ago, pick, report, empty, $ } from '../core/ui.js';
 import { go } from '../core/router.js';
 
-const KIND_IC = { mission: 'target', redeem: 'gift', admin: 'bell', news: 'news', system: 'info' };
-const TARGET = { mission: 'missions', redemption: 'rewards/mine', news: 'news' };
+const KIND_IC = { mission: 'target', redeem: 'gift', admin: 'bell', news: 'news', system: 'info', medal: 'trophy', kudos: 'heart' };
+const TARGET = { mission: 'missions', redemption: 'rewards/mine', news: 'news', medal: 'medals', profile: 'people' };
 
 export default async function inbox(view) {
   view.innerHTML = `<div class="page" style="max-width:820px">
@@ -31,7 +31,7 @@ export default async function inbox(view) {
     const row = e.target.closest('[data-n]'); if (!row) return;
     const n = items.find((x) => x.id === Number(row.dataset.n));
     if (!n.read) { await rpc('notification_read', { p_id: n.id }); S.badges.notifications = Math.max(0, S.badges.notifications - 1); emit('badges'); }
-    if (TARGET[n.ref_type]) go(n.ref_type === 'news' ? 'news/' + n.ref_id : TARGET[n.ref_type]); else load();
+    if (TARGET[n.ref_type]) go(n.ref_type === 'news' ? 'news/' + n.ref_id : n.ref_type === 'profile' ? 'people/' + encodeURIComponent(n.ref_id) : TARGET[n.ref_type]); else load();
   });
   load();
 }

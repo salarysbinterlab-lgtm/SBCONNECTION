@@ -15,10 +15,12 @@ export const SECTIONS = () => [
   { h: L('คน', 'People') },
   { to: 'users', ic: 'users', t: L('พนักงานและบัญชี', 'Employees & accounts'), perm: 'users.view' },
   { h: L('เนื้อหา', 'Content') },
+  { to: 'homepage', ic: 'layout', t: L('จัดหน้าแรก', 'Home page'), perm: 'home.manage' },
   { to: 'news', ic: 'news', t: L('ข่าวสาร', 'News'), perm: 'news.manage' },
   { to: 'missions', ic: 'target', t: L('ภารกิจ', 'Missions'), perm: 'missions.manage' },
   { to: 'submissions', ic: 'check', t: L('ตรวจภารกิจ', 'Review submissions'), perm: 'missions.review' },
   { to: 'rewards', ic: 'gift', t: L('ของรางวัล', 'Rewards'), perm: 'rewards.manage' },
+  { to: 'medals', ic: 'trophy', t: L('เหรียญและคำชื่นชม', 'Medals & kudos'), perm: 'medals.manage' },
   { to: 'redemptions', ic: 'coin', t: L('การแลกรางวัล', 'Redemptions'), perm: 'redemptions.manage' },
   { to: 'notify', ic: 'bell', t: L('ส่งแจ้งเตือน', 'Send notification'), perm: 'news.manage' },
   { h: L('ระบบ', 'System') },
@@ -30,6 +32,8 @@ export const SECTIONS = () => [
 route('dashboard', () => import('./admin/dashboard.js'));
 route('home', () => import('./admin/dashboard.js'));
 route('users', () => import('./admin/users.js'));
+route('homepage', () => import('./admin/homepage.js'));
+route('medals', () => import('./admin/medals.js'));
 route('news', () => import('./admin/content.js').then((m) => ({ default: (v, ...a) => m.default(v, 'news', ...a) })));
 route('missions', () => import('./admin/content.js').then((m) => ({ default: (v, ...a) => m.default(v, 'mission', ...a) })));
 route('rewards', () => import('./admin/content.js').then((m) => ({ default: (v, ...a) => m.default(v, 'reward', ...a) })));

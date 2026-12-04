@@ -47,7 +47,7 @@
 
 
 ### AUTO START (scripts/build-map.mjs — อย่าแก้ส่วนนี้ด้วยมือ)
-อัปเดต: 2026-12-03 16:22
+อัปเดต: 2026-12-04 08:18
 
 [ID ที่ระบบใช้ — ค่าจริงอยู่ใน config/ids.json เท่านั้น]
   app.name
@@ -76,10 +76,10 @@
   github.work_branch
   github.live_branch
 
-[ตารางฐานข้อมูล sbc — 33 ตาราง]
-  migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes
+[ตารางฐานข้อมูล sbc — 41 ตาราง]
+  migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes, features, reactions, comments, medal_kinds, medals, medal_awards, kudos, visits
 
-[ฟังก์ชันที่เรียกได้ api.* — 66 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
+[ฟังก์ชันที่เรียกได้ api.* — 93 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
   api.app_info()  [003]
   api.auth_login(p_emp_id , p_password , p_user_agent ?)  [003]
   api.auth_logout(p_token)  [003]
@@ -146,14 +146,41 @@
   api.note_set(p_token , p_body)  [010]
   api.sys_housekeeping()  [010]
   api.notes_feed(p_token , p_limit ?)  [010]
+  api.home_feed(p_token)  [012]
+  api.news_list(p_token , p_limit ?, p_before_id ?)  [012]
+  api.react(p_token , p_type , p_id , p_kind)  [012]
+  api.comments(p_token , p_type , p_id , p_limit ?)  [012]
+  api.comment_add(p_token , p_type , p_id , p_body)  [012]
+  api.comment_delete(p_token , p_comment_id)  [012]
+  api.adm_hero_set(p_token , p_value)  [012]
+  api.adm_features(p_token , p_status ?)  [012]
+  api.adm_feature_save(p_token , p_data)  [012]
+  api.adm_feature_archive(p_token , p_id)  [012]
+  api.adm_comments(p_token , p_limit ?)  [012]
+  api.sys_ai_image_log(p_emp , p_file_id , p_prompt , p_model)  [012]
+  api.visit(p_token)  [013]
+  api.medals_mine(p_token)  [013]
+  api.profile(p_token , p_emp)  [013]
+  api.kudos_send(p_token , p_to , p_message)  [013]
+  api.celebrations(p_token , p_days ?)  [013]
+  api.adm_medals(p_token)  [013]
+  api.adm_medal_save(p_token , p_data)  [013]
+  api.adm_medal_award(p_token , p_emp , p_medal_id , p_note ?)  [013]
+  api.adm_medal_revoke(p_token , p_emp , p_medal_id)  [013]
+  api.adm_medal_holders(p_token , p_medal_id)  [013]
+  api.adm_medal_settings(p_token , p_value)  [013]
+  api.adm_medals_run(p_token)  [013]
+  api.sys_medals_run()  [013]
+  api.adm_kudos(p_token , p_limit ?)  [013]
+  api.adm_kudos_delete(p_token , p_id)  [013]
 
 [Apps Script]
   00_Config.gs: 
   10_Core.gs: prop_, setProp_, json_, ok_, fail_, sbHeaders_, sb_, sameKey_, sha256Hex_, ss_, nowText_, idsFingerprint_
   20_Router.gs: doGet, doPost, healthDetail_
-  30_Drive.gs: folder_, ensureFolders_, handleUpload_, saveBackup_
+  30_Drive.gs: folder_, ensureFolders_, handleUpload_, saveBackup_, handleAiImage_
   40_Mail.gs: handleForgot_
-  50_Sheet.gs: ensureTab_, setupTabs_, protectWarn_, dropdownFrom_, lastDataRow_, exportMaster_, cellText_, rowHash_, syncInTab_, syncOutLogs_, ensureLogTab_, syncOutChat_, syncOutPoints_, appendRows_, syncAll_, housekeepingHourly_, appendChangelog_, appendDeploy_
+  50_Sheet.gs: ensureTab_, addMissingCols_, setupTabs_, protectWarn_, dropdownFrom_, lastDataRow_, exportMaster_, cellText_, rowHash_, syncInTab_, syncOutLogs_, ensureLogTab_, syncOutChat_, syncOutPoints_, appendRows_, syncAll_, housekeepingHourly_, appendChangelog_, appendDeploy_
   90_Setup.gs: SB_SETUP, SB_SYNC_NOW, SB_SHOW_CONFIG, setupAll_, ensureTriggers_, sbTimer_, onOpen, menuSync_, menuSetup_
 
 [แท็บ Google Sheet]
@@ -222,6 +249,8 @@
         009_social_chat_prefs.sql
         010_notes.sql
         011_brand_sbcare.sql
+        012_home_feed.sql
+        013_medals_kudos.sql
       verify/
         v3_verify.sql
   ci/
@@ -251,7 +280,9 @@
         content.js
         dashboard.js
         health.js
+        homepage.js
         logs.js
+        medals.js
         notify.js
         review.js
         settings.js
@@ -260,8 +291,11 @@
       app.js
       core/
         api.js
+        art.js
         config.js
+        medal.js
         router.js
+        social.js
         state.js
         theme.js
         ui.js
@@ -273,9 +307,11 @@
         home.js
         inbox.js
         login.js
+        medals.js
         missions.js
         more.js
         news.js
+        profile.js
         ranking.js
         rewards.js
         settings.js

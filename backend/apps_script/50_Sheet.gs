@@ -23,9 +23,10 @@ var MASTER_TABS = {
   EVENT_TYPES: { cols: ['code', 'category', 'label_th', 'label_en', 'to_sheet'],
                  th:   ['รหัสเหตุการณ์ (ห้ามแก้)', 'หมวด', 'ชื่อไทย', 'Name (EN)', 'ลง log Sheet TRUE/FALSE'] },
   EMPLOYEES:   { cols: ['emp_id', 'first_th', 'last_th', 'nick_th', 'first_en', 'last_en', 'nick_en',
-                        'dept_code', 'position_code', 'email', 'phone', 'start_date', 'status'],
+                        'dept_code', 'position_code', 'email', 'phone', 'start_date', 'status', 'birth_date'],
                  th:   ['รหัสพนักงาน', 'ชื่อ', 'นามสกุล', 'ชื่อเล่น', 'First name', 'Last name', 'Nickname',
-                        'รหัสแผนก', 'รหัสตำแหน่ง', 'อีเมล', 'โทร', 'วันเริ่มงาน (ปปปป-ดด-วว)', 'สถานะ active/inactive'] }
+                        'รหัสแผนก', 'รหัสตำแหน่ง', 'อีเมล', 'โทร', 'วันเริ่มงาน (ปปปป-ดด-วว)', 'สถานะ active/inactive',
+                        'วันเกิด (ปปปป-ดด-วว หรือ วว/ดด/ปปปป · แอปโชว์แค่วัน/เดือน)'] }
 };
 var MASTER_ORDER = ['DEPARTMENTS', 'POSITIONS', 'EVENT_TYPES', 'EMPLOYEES'];
 
@@ -53,10 +54,32 @@ function ensureTab_(name, headerRows) {
   return sh;
 }
 
+// คอลัมน์ใหม่ที่เพิ่มภายหลัง (ต่อท้ายคอลัมน์ข้อมูล) → แทรกก่อน sync_status ให้แท็บที่มีข้อมูลอยู่แล้ว
+// ต้องทำก่อนเขียนหัวตารางใหม่ ไม่งั้นหัวจะเลื่อนไม่ตรงข้อมูล
+function addMissingCols_(name, t) {
+  var sh = ss_().getSheetByName(name);
+  if (!sh || sh.getLastColumn() < 1) return [];
+  var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+  if (head.indexOf('sync_status') < 0) return [];
+  var added = [];
+  t.cols.forEach(function (c, i) {
+    if (head.indexOf(c) >= 0) return;
+    var at = head.indexOf('sync_status') + 1;
+    sh.insertColumnBefore(at);
+    sh.getRange(1, at).setValue(c);
+    sh.getRange(2, at).setValue(t.th[i]);
+    added.push(c);
+    head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+  });
+  return added;
+}
+
 function setupTabs_() {
   var out = {};
   MASTER_ORDER.forEach(function (name) {
     var t = MASTER_TABS[name];
+    var added = addMissingCols_(name, t);
+    if (added.length) out[name + '_new_cols'] = added.join(', ');
     var sh = ensureTab_(name, [t.cols.concat(STATUS_COLS), t.th.concat(STATUS_TH)]);
     var n = t.cols.length;
     sh.getRange(1, n + 1, sh.getMaxRows(), STATUS_COLS.length).setBackground('#f3f4f6');
@@ -302,7 +325,11 @@ function housekeepingHourly_() {
   try {
     var r = sb_('sys_housekeeping', {});
     p.setProperty('HK_LAST', String(Date.now()));
-    return r && r.data || r;
+    // เหรียญที่ถึงเกณฑ์จากงานเบื้องหลัง (เช่น อนุมัติภารกิจ / ครบรอบงาน) — มอบให้แม้ยังไม่ได้เปิดแอป
+    var m = sb_('sys_medals_run', {});
+    var out = r && r.data || r || {};
+    if (m && m.ok) out.medals = m.data;
+    return out;
   } catch (err) { console.error('housekeeping', err && err.stack || err); return null; }
 }
 

@@ -245,7 +245,7 @@ begin
   if jsonb_typeof(p_prefs) <> 'object' or length(p_prefs::text) > 2000 then return sbc.err('E_INVALID'); end if;
   -- เก็บเฉพาะคีย์ที่รู้จัก
   select coalesce(jsonb_object_agg(key, value), '{}'::jsonb) into v_clean
-    from jsonb_each(p_prefs) where key in ('theme', 'accent', 'lang', 'density', 'font', 'sound');
+    from jsonb_each(p_prefs) where key in ('theme', 'accent', 'lang', 'density', 'font', 'sound', 'show_birthday');
   update sbc.employees set extra = jsonb_set(extra, '{prefs}', coalesce(extra->'prefs', '{}'::jsonb) || v_clean), updated_at = now()
    where emp_id = v_emp;
   perform sbc.log_event(v_emp, 'PREFS_CHANGE', null, null, null, v_clean);

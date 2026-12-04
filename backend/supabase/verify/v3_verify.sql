@@ -27,7 +27,10 @@ with checks(name, ok) as (values
   ('first_password_hashed',  coalesce((select value #>> '{}' from sbc.settings where key = 'auth.first_password_hash') ~ '^\$2[abxy]\$', true)),
   ('chat_tables_private',    not exists(select 1 from information_schema.role_table_grants
                                          where table_schema = 'sbc' and table_name like 'chat%' and grantee in ('anon','authenticated'))),
-  ('migrations_recorded',    (select count(*) from sbc.migrations where name ~ '^0[0-9]{2}_') >= 11),
+  ('medals_ready',           to_regprocedure('api.kudos_send(text,text,text)') is not null and (select count(*) from sbc.medals) > 0
+                             and not has_table_privilege('anon', 'sbc.kudos', 'select')),
+  ('home_feed_ready',        to_regprocedure('api.home_feed(text)') is not null and to_regclass('sbc.features') is not null),
+  ('migrations_recorded',    (select count(*) from sbc.migrations where name ~ '^0[0-9]{2}_') >= 13),
   ('notes_private',          not has_table_privilege('anon', 'sbc.notes', 'select')),
   ('app_name_sbcare',        (select value #>> '{}' from sbc.settings where key = 'app.name') is not null)
 )

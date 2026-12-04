@@ -25,14 +25,13 @@ export default async function ranking(view) {
     const rows = all.filter((x) => !dept || ((S.prefs.lang === 'en' && x.dept_en) || x.dept_th) === dept);
     $('#depts', view).innerHTML = [`<button class="chip ${dept ? '' : 'on'}" data-d="">${L('ทุกแผนก', 'All departments')}</button>`]
       .concat(depts.map((d) => `<button class="chip ${dept === d ? 'on' : ''}" data-d="${esc(d)}">${esc(d)}</button>`)).join('');
-    $('#list', view).innerHTML = rows.length ? rows.map((x) => `<div class="rank-row ${x.me ? 'me' : ''}" data-dm="${esc(x.emp_id)}">
+    $('#list', view).innerHTML = rows.length ? rows.map((x) => `<div class="rank-row ${x.me ? 'me' : ''}" data-person="${esc(x.emp_id)}" style="cursor:pointer">
         <span class="rank-no top${x.rank}">${x.rank}</span>${avatar(x.avatar, x.name, 38)}
         <div class="grow"><b class="ellipsis" style="display:block">${esc(x.name)}${x.nick_th ? ` (${esc(x.nick_th)})` : ''}</b><small class="muted">${esc((S.prefs.lang === 'en' && x.dept_en) || x.dept_th || '')}</small></div>
         <span class="pts">${num(x.balance)}</span></div>`).join('') : empty(L('ไม่มีข้อมูล', 'No data'));
   };
   view.addEventListener('click', (e) => {
     const d = e.target.closest('[data-d]'); if (d) { dept = d.dataset.d; return paint(); }
-    const dm = e.target.closest('[data-dm]'); if (dm && dm.dataset.dm !== S.me.emp_id) go('chat/with/' + encodeURIComponent(dm.dataset.dm));
   });
   paint();
 }

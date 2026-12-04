@@ -6,7 +6,7 @@
 var UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
 var UPLOAD_MIME = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
 // ประเภทไฟล์ → สิทธิ์ที่ต้องมี (ว่าง = พนักงานทุกคนอัปของตัวเองได้)
-var UPLOAD_KIND_PERM = { profile: '', evidence: '', news: 'news.manage', mission: 'missions.manage', reward: 'rewards.manage' };
+var UPLOAD_KIND_PERM = { profile: '', evidence: '', news: 'news.manage', mission: 'missions.manage', reward: 'rewards.manage', ui: 'home.manage' };
 
 function folder_(kind) {
   var name = CFG.FOLDERS[kind];
@@ -91,4 +91,63 @@ function saveBackup_(body) {
   files.sort(function (a, b) { return b.getDateCreated() - a.getDateCreated(); });
   files.slice(20).forEach(function (x) { x.setTrashed(true); });
   return { file_id: file.getId(), name: name, bytes: bytes.length, kept: Math.min(files.length, 20) };
+}
+
+// ── เจนภาพด้วย Gemini (การ์ดหน้าแรก / แบนเนอร์) ───────────────────────────────────
+// ตั้งค่าใน Project Settings > Script Properties:
+//   GEMINI_API_KEY      = คีย์จาก Google AI Studio (ห้ามใส่ในหน้าเว็บ/ไฟล์/แชท)
+//   GEMINI_IMAGE_MODEL  = (ไม่บังคับ) ค่าเริ่มต้น gemini-3.1-flash-image
+// body: {action:'ai_image', token, prompt, aspect:'16:9'|'21:9'|'4:3'|'1:1', use:'feature'|'hero'}
+var AI_ASPECTS = { '16:9': 1, '21:9': 1, '4:3': 1, '1:1': 1, '3:2': 1 };
+var AI_STYLE = 'Polished, modern illustration or photo-style image for the internal employee app of SB Interlab, '
+  + 'a Thai cosmetics manufacturer. Clean, bright, friendly, professional. Colour palette leaning on teal (#00c3b3), '
+  + 'deep navy (#111821), white and warm cream. Leave calm empty space for a text overlay. '
+  + 'Do NOT put any words, letters, numbers, logos or watermarks in the image.';
+
+function handleAiImage_(body) {
+  var s = sb_('sys_session', { p_token: String(body.token || '') });
+  if (!s.ok) return s;
+  if ((s.data.perms || []).indexOf('home.manage') < 0) return fail_('E_FORBIDDEN', 'ไม่มีสิทธิ์', 'Forbidden');
+  var key = prop_('GEMINI_API_KEY');
+  if (!key) return fail_('E_AI_OFF', 'ยังไม่ได้ใส่ GEMINI_API_KEY ใน Script Properties ของ Apps Script', 'GEMINI_API_KEY is not set in Apps Script Script Properties');
+  var prompt = String(body.prompt || '').replace(/\s+/g, ' ').trim().slice(0, 800);
+  if (prompt.length < 3) return fail_('E_INVALID', 'พิมพ์คำอธิบายภาพก่อน', 'Describe the image first');
+  var aspect = AI_ASPECTS[body.aspect] ? body.aspect : '16:9';
+  var model = prop_('GEMINI_IMAGE_MODEL') || 'gemini-3.1-flash-image';
+
+  var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { 'x-goog-api-key': key },
+    payload: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: AI_STYLE + '\n\nImage: ' + prompt }] }],
+      generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: aspect } }
+    })
+  });
+  var code = res.getResponseCode();
+  var json = {};
+  try { json = JSON.parse(res.getContentText()); } catch (e) { /* ข้อความไม่ใช่ JSON */ }
+  if (code !== 200) {
+    var msg = (json.error && json.error.message) || ('HTTP ' + code);
+    console.error('gemini', code, msg);
+    return fail_('E_AI', 'สร้างภาพไม่สำเร็จ: ' + String(msg).slice(0, 160), 'Image generation failed: ' + String(msg).slice(0, 160));
+  }
+  var part = null;
+  ((json.candidates || [])[0] || { content: { parts: [] } }).content.parts.forEach(function (p) {
+    var d = p.inlineData || p.inline_data;
+    if (!part && d && d.data) part = d;
+  });
+  if (!part) return fail_('E_AI', 'AI ไม่ได้ส่งภาพกลับมา ลองเปลี่ยนคำอธิบาย', 'No image returned, try another description');
+
+  var mime = String(part.mimeType || part.mime_type || 'image/png').toLowerCase();
+  var ext = UPLOAD_MIME[mime] || 'png';
+  var bytes = Utilities.base64Decode(part.data);
+  var stamp = Utilities.formatDate(new Date(), CFG.TIMEZONE, 'yyyyMMdd_HHmmss');
+  var file = folder_('ui').createFile(Utilities.newBlob(bytes, mime, 'ai_' + (body.use === 'hero' ? 'hero' : 'feature') + '_' + stamp + '.' + ext));
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  file.setDescription('AI (' + model + '): ' + prompt);
+  var reg = sb_('sys_file_register', { p_file_id: file.getId(), p_kind: 'ui', p_owner: s.data.emp_id, p_ref_type: 'ai',
+    p_ref_id: null, p_name: file.getName(), p_mime: mime, p_bytes: bytes.length });
+  if (!reg.ok) { file.setTrashed(true); return reg; }
+  sb_('sys_ai_image_log', { p_emp: s.data.emp_id, p_file_id: file.getId(), p_prompt: prompt, p_model: model });
+  return ok_({ file_id: file.getId(), url: reg.data.url, model: model });
 }

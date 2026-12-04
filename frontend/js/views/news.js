@@ -4,8 +4,10 @@ import { S, emit } from '../core/state.js';
 import { L, esc, icon, num, date, pick, toast, report, nl2br, empty, $, $$ } from '../core/ui.js';
 import { go } from '../core/router.js';
 import { postCard } from './home.js';
+import { socialBar, initSocial, openMarked } from '../core/social.js';
 
 export default async function news(view, id) {
+  initSocial();
   if (id) return detail(view, Number(id));
   let tab = 'all';
   view.innerHTML = `<div class="page" style="max-width:860px">
@@ -49,7 +51,8 @@ async function detail(view, id) {
           <span class="grow"></span><span id="pts">${n.points ? `<span class="tag ${n.read ? 'ok' : 'warn'}">${n.read ? L('รับแต้มแล้ว', 'Points received') : `+${num(n.points)} ${L('แต้ม', 'pts')}`}</span>` : ''}</span></div>
         <h2 style="margin-top:10px">${esc(pick(n, 'title'))}</h2>
         <div style="font-size:1.05em;line-height:1.75">${nl2br(pick(n, 'body'))}</div>
-      </div></article></div>`;
+      </div>${socialBar('news', n.id, n.social, true)}</article></div>`;
+  openMarked(view);
   if (!n.read) {
     const rr = await rpc('news_read', { p_news_id: id });
     if (rr.ok && rr.data.points > 0) {

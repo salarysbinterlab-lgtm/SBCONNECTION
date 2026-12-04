@@ -3,10 +3,10 @@ import { rpc } from '../core/api.js';
 import { L, esc, icon, avatar, pick, presenceText, report, empty, $ } from '../core/ui.js';
 import { go } from '../core/router.js';
 
-const card = (m) => `<div class="list-item" data-dm="${esc(m.emp_id)}" style="cursor:pointer">${avatar(m.avatar, m.name, 44, m.presence)}
+const card = (m) => `<div class="list-item" data-person="${esc(m.emp_id)}" style="cursor:pointer">${avatar(m.avatar, m.name, 44, m.presence)}
   <div class="grow"><b>${esc(m.name)}</b>${m.nick_th ? ` <span class="muted">(${esc(m.nick_th)})</span>` : ''}<br>
   <small class="muted">${esc(pick(m, 'pos') || '')}${m.dept_th ? ' · ' + esc(pick(m, 'dept')) : ''} · ${presenceText(m.presence)}</small></div>
-  <button class="btn sm">${icon('chat', 16)} ${L('แชท', 'Chat')}</button></div>`;
+  <button class="btn sm" data-dm="${esc(m.emp_id)}">${icon('chat', 16)} ${L('แชท', 'Chat')}</button></div>`;
 
 export default async function team(view, mode) {
   view.innerHTML = `<div class="page" style="max-width:900px">
@@ -30,7 +30,7 @@ export default async function team(view, mode) {
   });
   view.addEventListener('click', (e) => {
     const r = e.target.closest('[data-room]'); if (r) return go('chat/' + encodeURIComponent(r.dataset.room));
-    const d = e.target.closest('[data-dm]'); if (d) go('chat/with/' + encodeURIComponent(d.dataset.dm));
+    const d = e.target.closest('[data-dm]'); if (d) { e.stopPropagation(); go('chat/with/' + encodeURIComponent(d.dataset.dm)); }
   });
   const t = await rpc('my_team');
   if (!report(t) || !view.isConnected) return;

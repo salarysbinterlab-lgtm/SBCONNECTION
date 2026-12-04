@@ -37,7 +37,16 @@ function profile(box) {
       <button class="btn" id="up">${icon('upload', 18)} ${L('เปลี่ยนรูปโปรไฟล์', 'Change photo')}</button></div>
     <div class="set-row"><div class="grow"><h4>${L('ชื่อ (ไทย)', 'Name (Thai)')}</h4><p>${esc([me.first_th, me.last_th].filter(Boolean).join(' ') || '-')}${me.nick_th ? ` (${esc(me.nick_th)})` : ''}</p></div></div>
     <div class="set-row"><div class="grow"><h4>${L('ชื่อ (อังกฤษ)', 'Name (English)')}</h4><p>${esc([me.first_en, me.last_en].filter(Boolean).join(' ') || '-')}${me.nick_en ? ` (${esc(me.nick_en)})` : ''}</p></div></div>
+    <div class="set-row"><div class="grow"><h4>${L('แสดงวันเกิดให้เพื่อนเห็น', 'Show my birthday to colleagues')}</h4>
+      <p>${L('แสดงแค่วันและเดือน ไม่แสดงปีเกิด · ปิดแล้วจะไม่ขึ้นในโปรไฟล์และ "วันนี้มีอะไร"', 'Day and month only · when off it is hidden from your profile and celebrations')}</p></div>
+      <label class="switch"><input type="checkbox" id="bday" ${S.prefs.show_birthday === false ? '' : 'checked'}><span></span></label></div>
+    <div class="set-row"><div class="grow"><h4>${L('หน้าโปรไฟล์ของฉัน', 'My profile page')}</h4><p>${L('ดูว่าเพื่อนเห็นอะไร: เหรียญ คำชื่นชม อายุงาน', 'See what colleagues see: medals, kudos, years')}</p></div>
+      <a class="btn" href="#/people/${encodeURIComponent(me.emp_id)}">${icon('eye', 16)} ${L('เปิดดู', 'View')}</a></div>
     <p class="muted small" style="margin-top:14px">${icon('info', 14)} ${L('ชื่อ แผนก ตำแหน่ง อีเมล มาจากฝ่ายบุคคล ถ้าไม่ถูกต้องแจ้งฝ่ายบุคคลให้แก้ใน Sheet ระบบจะอัปเดตเอง', 'Name, department, position and email come from HR. Ask HR to fix them in the Sheet if wrong.')}</p>`;
+  $('#bday', box).onchange = async (e) => {
+    const r = await savePrefs({ show_birthday: e.target.checked });
+    report(r, e.target.checked ? L('เพื่อนเห็นวันเกิดแล้ว', 'Birthday visible') : L('ซ่อนวันเกิดแล้ว', 'Birthday hidden'));
+  };
   $('#up', box).onclick = () => {
     const inp = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/jpeg,image/png,image/webp' });
     inp.onchange = async () => {
