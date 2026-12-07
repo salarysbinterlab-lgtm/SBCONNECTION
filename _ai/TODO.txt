@@ -30,6 +30,7 @@
 
 [ระบบ — รอบถัดไป]
   [ ] ทดสอบบน preview จริง (หลัง PUSH ครั้งแรก) โดยผู้ใช้
+  [x] หน้า user รายคน + กราฟ 4 แบบ + สิทธิ์ sensitive (015) · [x] กรอบโปรไฟล์ 11 ขั้น (016) · [x] online+Cooldown (017)
   [ ] ปุ่ม "เร็วๆ นี้": ชื่นชมเพื่อน (Shout-out), เอกสารบริษัท, แบบสำรวจ
   [ ] IMPORT_EMPLOYEES.bat (Excel ใน _inbox\employees → แท็บ EMPLOYEES) — ตอนนี้วางลง Sheet ตรงได้เลย
   [ ] ทดสอบบน preview → สลับเว็บจริง (PUSH.bat --live) → รัน manual/900_CUTOVER_ARCHIVE_OLD.sql

@@ -5,6 +5,7 @@ import { L, esc, icon, avatar, num, ago, empty, presenceText, report, modal, shr
 import { go } from '../core/router.js';
 import { medalSvg, medalName, tierName, kudosDialog } from '../core/medal.js';
 import { idCardHtml, wireIdCards } from '../core/idcard.js';
+import { framedAvatar } from '../core/frame.js';
 
 const MONTHS_TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -44,13 +45,6 @@ export function coverPicker(p) {
     }),
   });
 }
-// กรอบรูปตามเหรียญสูงสุด: ยังไม่มี = หูกระต่าย · บรอนซ์/ซิลเวอร์ = พวงใบไม้ · โกลด์ = ขวดมิ้นต์ · แพลทินัม/ไดมอนด์ = VIP
-// ตำนาน = กรอบปีกทอง+มงกุฎ ขยับได้ (SVG)
-const frameOf = (medals) => {
-  const t = medals[0]?.tier;
-  return t === 'legendary' ? 'legend-frame.svg' : `${!t ? 'frame-bunny' : t === 'diamond' || t === 'platinum' ? 'frame-vip' : t === 'gold' ? 'frame-flask' : 'frame-wreath'}.webp`;
-};
-
 export default async function profile(view, id) {
   const emp = id ? decodeURIComponent(id) : S.me.emp_id;
   view.innerHTML = `<div class="page" style="max-width:1000px"><div class="skel" style="height:320px"></div></div>`;
@@ -63,7 +57,7 @@ export default async function profile(view, id) {
     <section class="card prof-head">
       <div class="prof-cover" style="background-image:url('${esc(coverUrl(p))}')">${p.me ? `<button class="btn sm cover-btn" id="cv">${icon('image', 16)} ${L('เปลี่ยนรูปปก', 'Change cover')}</button>` : ''}</div>
       <div class="prof-main">
-        <span class="prof-av">${avatar(p.avatar_big || p.avatar, p.name, 116, p.presence)}<img class="prof-frame ${p.medals[0]?.tier === 'legendary' ? 'legend' : ''}" src="img/ui/${frameOf(p.medals)}" alt="" aria-hidden="true"></span>
+        ${framedAvatar(p.avatar_big || p.avatar, p.name, 116, p.presence, p.frame)}
         <div class="grow">
           <h2>${esc(p.name)}${nick ? ` <small class="muted">(${esc(nick)})</small>` : ''}</h2>
           <p class="muted">${esc(L(p.pos_th, p.pos_en || p.pos_th) || '')}${p.dept_th ? ` · ${esc(L(p.dept_th, p.dept_en || p.dept_th))}` : ''}</p>

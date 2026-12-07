@@ -33,7 +33,16 @@ with checks(name, ok) as (values
   ('medals_ready',           to_regprocedure('api.kudos_send(text,text,text)') is not null and (select count(*) from sbc.medals) > 0
                              and not has_table_privilege('anon', 'sbc.kudos', 'select')),
   ('home_feed_ready',        to_regprocedure('api.home_feed(text)') is not null and to_regclass('sbc.features') is not null),
-  ('migrations_recorded',    (select count(*) from sbc.migrations where name ~ '^0[0-9]{2}_') >= 14),
+  ('user_detail_ready',      to_regprocedure('api.adm_user_detail(text,text)') is not null
+                             and exists (select 1 from sbc.role_perms where perm = 'users.sensitive')),
+  ('frames_ready',           to_regprocedure('api.adm_user_set_frame(text,text,integer)') is not null
+                             and to_regprocedure('api.adm_user_frame(text,text)') is not null
+                             and to_regprocedure('sbc.frame_tier(sbc.employees)') is not null
+                             and exists (select 1 from sbc.event_types where code = 'FRAME_SET')),
+  ('cooldown_ready',         to_regprocedure('api.adm_cooldown_set(text,integer,text)') is not null
+                             and to_regprocedure('api.adm_online(text)') is not null
+                             and exists (select 1 from sbc.role_perms where perm = 'system.cooldown' and role = 'dev')),
+  ('migrations_recorded',    (select count(*) from sbc.migrations where name ~ '^0[0-9]{2}_') >= 17),
   ('notes_private',          not has_table_privilege('anon', 'sbc.notes', 'select')),
   ('app_name_sbcare',        (select value #>> '{}' from sbc.settings where key = 'app.name') is not null)
 )

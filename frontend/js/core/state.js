@@ -29,11 +29,35 @@ export async function loadMe() {
     if (r.code === 'E_NETWORK') return 'offline';
     return 'login';
   }
+  if (!r.ok) {
+    if (r.code === 'E_COOLDOWN') { setToken(''); return 'login'; }
+  }
   S.me = r.data.user;
   S.perms = r.data.perms || [];
   S.balance = r.data.balance;
   S.mustChange = !!r.data.must_change;
+  showSysBanner(r.data.cooldown, r.data.banner);
   return S.mustChange ? 'must_change' : 'ok';
+}
+
+// แถบแจ้งเตือน/ปิดปรับปรุง (ล่างจอ นับถอยหลังสด) — ใช้ได้ทั้งแอปพนักงานและแอดมิน
+let bannerTimer = null;
+export function showSysBanner(cooldown, banner) {
+  const b = cooldown || banner, cd = !!cooldown;
+  let el = document.getElementById('sys-banner');
+  const until = b && b.until ? new Date(b.until) : null;
+  if (!until || until <= new Date()) { el?.remove(); clearInterval(bannerTimer); bannerTimer = null; return; }
+  if (!el) { el = document.createElement('div'); el.id = 'sys-banner'; document.body.appendChild(el); }
+  el.className = 'sys-banner' + (cd ? ' cooldown' : '');
+  const msg = b.message || (cd ? 'ระบบกำลังปิดปรับปรุง' : 'ประกาศจากระบบ');
+  const update = () => {
+    const ms = until - new Date();
+    if (ms <= 0) { el.remove(); clearInterval(bannerTimer); bannerTimer = null; return; }
+    const m = Math.floor(ms / 60000), s = Math.floor((ms % 60000) / 1000);
+    el.innerHTML = `<span class="sb-ic"></span><span class="sb-msg"></span><b class="sb-cd">${m}:${String(s).padStart(2, '0')}</b>`;
+    el.querySelector('.sb-msg').textContent = msg;
+  };
+  update(); clearInterval(bannerTimer); bannerTimer = setInterval(update, 1000);
 }
 
 export async function loadPrefsFromServer() {
@@ -67,8 +91,10 @@ export function startPing(onSessionLost) {
       const changed = r.data.notifications !== S.badges.notifications || r.data.chat !== S.badges.chat;
       S.badges = r.data;
       if (changed) emit('badges');
-    } else if (r.code === 'E_SESSION' || r.code === 'E_MUST_CHANGE') {
+      showSysBanner(r.data.cooldown, r.data.banner);
+    } else if (r.code === 'E_SESSION' || r.code === 'E_MUST_CHANGE' || r.code === 'E_COOLDOWN') {
       stopPing();
+      showSysBanner(null, null);
       onSessionLost?.(r);
     }
   };
@@ -81,6 +107,7 @@ export function stopPing() { clearInterval(timer); timer = null; document.remove
 
 export function signOutLocal() {
   stopPing();
+  showSysBanner(null, null);
   setToken('');
   S.me = null; S.perms = []; S.mustChange = false;
 }

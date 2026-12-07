@@ -66,6 +66,7 @@ export function renderLogin(root, onDone) {
       <img class="login-logo care" src="img/brand/sbcare-full.png" alt="SB CARE เพราะเราใส่ใจ">
       <h2>${L('เข้าสู่ระบบ', 'Sign in')}</h2>
       <p class="sub">${L('ใช้รหัสพนักงานและรหัสผ่านของคุณ', 'Use your employee ID and password')}</p>
+      <div id="cd-notice"></div>
       ${errBox}
       <form id="f" novalidate>
         <label class="f"><span>${L('รหัสพนักงาน', 'Employee ID')}</span>
@@ -93,6 +94,14 @@ export function renderLogin(root, onDone) {
       onDone(r.data);
     });
     $('#forgot', root).addEventListener('click', (e) => { e.preventDefault(); forgot($('#emp', root).value.trim()); });
+    rpc('app_info', {}, { withToken: false }).then((r) => {
+      const cd = r.ok && r.data.cooldown, box = $('#cd-notice', root);
+      if (!cd || !box) return;
+      const until = new Date(cd.until).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+      box.innerHTML = `<div class="cd-banner" style="margin-bottom:14px">${icon('clock', 18)}
+        <div class="grow"><b>${L('ระบบปิดปรับปรุงชั่วคราว', 'System under maintenance')}</b>
+          <small>${L('เปิดอีกครั้งประมาณ', 'Back around')} ${until}${cd.message ? ' · ' + esc(cd.message) : ''}</small></div></div>`;
+    });
   };
   draw();
 }

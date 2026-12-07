@@ -47,7 +47,7 @@
 
 
 ### AUTO START (scripts/build-map.mjs — อย่าแก้ส่วนนี้ด้วยมือ)
-อัปเดต: 2026-12-04 14:43
+อัปเดต: 2026-12-07 08:21
 
 [ID ที่ระบบใช้ — ค่าจริงอยู่ใน config/ids.json เท่านั้น]
   app.name
@@ -80,7 +80,7 @@
 [ตารางฐานข้อมูล sbc — 41 ตาราง]
   migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes, features, reactions, comments, medal_kinds, medals, medal_awards, kudos, visits
 
-[ฟังก์ชันที่เรียกได้ api.* — 100 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
+[ฟังก์ชันที่เรียกได้ api.* — 111 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
   api.app_info()  [003]
   api.auth_login(p_emp_id , p_password , p_user_agent ?)  [003]
   api.auth_logout(p_token)  [003]
@@ -181,6 +181,17 @@
   api.adm_calendar_save(p_token , p_data)  [014]
   api.adm_calendar_delete(p_token , p_id)  [014]
   api.profile_cover_set(p_token , p_preset)  [014]
+  api.adm_user_detail(p_token , p_emp_id)  [015]
+  api.adm_user_avatar_clear(p_token , p_emp_id)  [015]
+  api.adm_user_lock(p_token , p_emp_id , p_locked)  [015]
+  api.adm_user_set_frame(p_token , p_emp_id , p_tier ?)  [016]
+  api.adm_user_frame(p_token , p_emp_id)  [016]
+  api.ping(p_token)  [017]
+  api.auth_me(p_token)  [017]
+  api.app_info()  [017]
+  api.adm_online(p_token)  [017]
+  api.adm_broadcast(p_token , p_message , p_minutes ?)  [017]
+  api.adm_cooldown_set(p_token , p_minutes ?, p_message ?)  [017]
 
 [Apps Script]
   00_Config.gs: 
@@ -261,6 +272,9 @@
         012_home_feed.sql
         013_medals_kudos.sql
         014_community.sql
+        015_admin_user_detail.sql
+        016_profile_frames.sql
+        017_presence_cooldown.sql
       verify/
         v3_verify.sql
   ci/
@@ -282,11 +296,12 @@
     i18n/
       en.json
       th.json
-    img/  (164 รูป)
+    img/  (175 รูป)
     index.html
     js/
       admin/
         calendar.js
+        charts.js
         common.js
         content.js
         dashboard.js
@@ -295,8 +310,10 @@
         logs.js
         medals.js
         notify.js
+        online.js
         review.js
         settings.js
+        userdetail.js
         users.js
       admin.js
       app.js
@@ -305,6 +322,7 @@
         art.js
         community.js
         config.js
+        frame.js
         fx.js
         idcard.js
         medal.js

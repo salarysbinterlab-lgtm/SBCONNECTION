@@ -25,6 +25,7 @@ export const SECTIONS = () => [
   { to: 'calendar', ic: 'calendar', t: L('ปฏิทินและนัดหมาย', 'Calendar & events'), perm: 'news.manage' },
   { to: 'notify', ic: 'bell', t: L('ส่งแจ้งเตือน', 'Send notification'), perm: 'news.manage' },
   { h: L('ระบบ', 'System') },
+  { to: 'online', ic: 'bell', t: L('ออนไลน์ / ปิดปรับปรุง', 'Online / maintenance'), perm: 'users.view' },
   { to: 'logs', ic: 'history', t: L('บันทึกกิจกรรม', 'Activity log'), perm: 'logs.view' },
   { to: 'health', ic: 'shield', t: L('สุขภาพระบบ', 'System health'), perm: 'health.view' },
   { to: 'settings', ic: 'cog', t: L('ตั้งค่าระบบ', 'System settings'), perm: 'settings.manage' },
@@ -33,6 +34,8 @@ export const SECTIONS = () => [
 route('dashboard', () => import('./admin/dashboard.js'));
 route('home', () => import('./admin/dashboard.js'));
 route('users', () => import('./admin/users.js'));
+route('user', () => import('./admin/userdetail.js'));
+route('online', () => import('./admin/online.js'));
 route('homepage', () => import('./admin/homepage.js'));
 route('medals', () => import('./admin/medals.js'));
 route('calendar', () => import('./admin/calendar.js'));

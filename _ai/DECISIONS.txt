@@ -99,3 +99,12 @@
   อัปใหม่แทนที่ของเดิม (ไฟล์ใหม่ + เก่าลงถังขยะ) — ไม่เขียนทับเนื้อไฟล์เดิม เพราะลิงก์ thumbnail ของ Drive ถูกแคช รูปใหม่จะไม่ขึ้น
   โค้ด: PERSON_KINDS + replacePersonFiles_ ใน 30_Drive.gs · ข่าว/ภารกิจ/หลักฐาน ยังตั้งชื่อ <kind>_<รหัส>_<เวลา> (หลายไฟล์ต่อคนได้)
 
+[2026-12-04] D23 หน้า user รายคน (แอดมิน) = คลิกจากตาราง → สรุป+กราฟ 4 แบบ (charts.js วาด SVG เอง ไม่มี lib · CSP ปลอดภัย)
+  สิทธิ์ใหม่ users.sensitive (dev + admin_it เท่านั้น): ลบรูปโปรไฟล์ + ล็อก/แบน · adm_user_lock ย้ายมาใช้ perm นี้ (แก้ที่ 015 เท่านั้น)
+[2026-12-04] D24 กรอบโปรไฟล์ = 11 ขั้นตามอาวุโส (ไม่ใช่ตามเหรียญแบบเดิม) · auto = max(อายุงาน 1-5, ชื่อตำแหน่ง 5-9) · override extra.frame_tier
+  seed CEO=ธนิสร(147) · C-Level=002/1605/1374/622 · ภาพ frame-t1..11.webp (น้องตัวจริง) · เหรียญตำนาน = ประกายเสริมบนกรอบ
+  frame.frame_tenure/_position/_tier + has_legendary (016) · ใส่ใน person_card/employee_card · แสดงเฉพาะรูปใหญ่ (โปรไฟล์)
+[2026-12-04] D25 ออนไลน์ใช้ presence เดิม (ping 60 วิ) — ดูสด "ในแอป" ไม่ใช่ Sheet (Sheet ช้า 10 นาที)
+  แจ้งเตือนทุกคน = sys.banner (นับถอยหลัง) · Cooldown = sys.cooldown (dev เท่านั้น) เตะคนไม่ใช่ admin/dev + กันเข้า (bypass = perm system.bypass_cooldown)
+  017 เขียนทับ api.ping(009)/auth_me(003)/app_info(003) — แก้ 3 ฟังก์ชันนี้ที่ 017 เท่านั้น · แท็บแอปเก่าอ่าน public.public_sessions (ก่อน cutover)
+

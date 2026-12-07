@@ -500,3 +500,54 @@
 กระทบ   : Apps Script=ใช่ (PUSH ดันให้) · DB=ไม่ · ต้อง deploy=ใช่
 ย้อนกลับ : ROLLBACK.bat (Apps Script deployment เวอร์ชันก่อน)
 
+
+=== #0045 | 2026-12-04 14:46 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612041443 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
+
+=== #0046 | 2026-12-04 17:05 | เพิ่ม | หน้า user รายคน (แอดมิน): การ์ดสรุป + กราฟ 4 แบบ + จัดการบัญชี + สิทธิ์ sensitive ===
+โดย     : Claude (ผู้ใช้สั่งทำ: หน้า user รายคน แบบ card/กราฟ 4 แบบ interactive)
+ไฟล์    : backend/supabase/migrations/015_admin_user_detail.sql (ใหม่),
+         frontend/js/admin/{userdetail.js, charts.js} (ใหม่), frontend/js/admin/{users.js, charts.js},
+         frontend/js/admin.js (route user + online), frontend/js/core/ui.js (ไอคอน unlock/ban/flame), frontend/css/app.css
+อะไร    : คลิกพนักงานในตาราง → หน้าสรุปรายคน: การ์ด 8 ช่อง (แต้ม/สะสม/สตรีค/เข้าแอป30วัน/ภารกิจ/แลกรางวัล/คำชม/เหรียญ)
+           + กราฟ interactive 4 แบบ (แท่งแต้มได้-ใช้ 12 สัปดาห์ · โดนัทกิจกรรม 90 วัน · บาร์ภารกิจ · ปฏิทินเข้าแอป 30 วัน) + กิจกรรมล่าสุด
+         สิทธิ์ใหม่ users.sensitive (dev + admin_it): ลบรูปโปรไฟล์ไม่เหมาะสม + ล็อก/แบนบัญชี (ย้ายจาก users.manage → เฉพาะ dev/IT)
+         adm_user_detail / adm_user_avatar_clear · เขียนทับ adm_user_lock (005→015)
+ทดสอบ   : เรนเดอร์หน้าจริง 1440/390 · กราฟครบ · ปุ่ม sensitive เห็นเฉพาะ dev/IT · 0 error · v3_verify user_detail_ready ผ่าน
+กระทบ   : DB=ใช่ (015) · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat (+ ฐานมี migration ใหม่ ไม่ลบของเดิม)
+
+=== #0047 | 2026-12-04 17:15 | เพิ่ม | กรอบโปรไฟล์ 11 ขั้นตามอายุงาน+ตำแหน่ง ===
+โดย     : Claude (ผู้ใช้สั่งทำ ตอบขั้นตอน 1-11 + ระบุชื่อ C-Level/CEO)
+ไฟล์    : backend/supabase/migrations/016_profile_frames.sql (ใหม่), frontend/js/core/frame.js (ใหม่),
+         frontend/img/ui/frame-t1..t11.webp (ใหม่ 11 ไฟล์ 17-40KB), frontend/js/views/profile.js,
+         frontend/js/admin/userdetail.js (ตัวเลือกตั้งกรอบ), frontend/css/app.css, logo/ (ภาพต้นฉบับ)
+อะไร    : กรอบ 11 ขั้น: 1 ทดลองงาน · 2 จูเนียร์ · 3 มิด(3ปี) · 4 ซีเนียร์(5ปี) · 5 ลีด(10ปี/หัวหน้า/ผู้ช่วยผจก.)
+           · 6 ผู้จัดการ · 7 ผอ./กรรมการ · 8 รองประธาน · 9 C-Level · 10 Exclusive · 11 ประธาน/CEO
+         คำนวณ auto = มากกว่าของ(อายุงาน, คำในชื่อตำแหน่ง) · override รายคนที่หน้าแอดมิน (เก็บ extra.frame_tier)
+         seed: ธนิสร(147)=11 · สินชัย(002)/ผจก.โรงงาน(1605)/บัญชีการเงิน(1374)/ขายและการตลาด(622)=9
+         สีบริษัท + น้องกระต่าย SB ตัวจริงตัวเล็ก + ของตกแต่งตามขั้น · คนมีเหรียญตำนาน = ประกายทองเพิ่ม (frame.legendary)
+         frame ใส่ใน person_card/employee_card (หน้าเว็บแสดงเฉพาะรูปใหญ่: หน้าโปรไฟล์) · แทนกรอบตามเหรียญเดิม
+ทดสอบ   : เรนเดอร์ครบ 11 ขั้น + แบบตำนาน · หน้าโปรไฟล์จริง · การกระจายขั้นในข้อมูลจริง (ผจก.=6, C-Level=4, CEO=1) · v3_verify frames_ready ผ่าน
+กระทบ   : DB=ใช่ (016) · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
+
+=== #0048 | 2026-12-04 17:25 | เพิ่ม | ระบบ online + แจ้งเตือนทุกคน + Cooldown ปิดปรับปรุง ===
+โดย     : Claude (ผู้ใช้สั่งทำ ตอบ 1ก dev เท่านั้น / 2ก admin-dev เข้าได้ / 3ก แท็บแอปเก่า)
+ไฟล์    : backend/supabase/migrations/017_presence_cooldown.sql (ใหม่), frontend/js/admin/online.js (ใหม่),
+         frontend/js/admin.js (เมนู+route online), frontend/js/core/state.js (แถบ banner/cooldown),
+         frontend/js/views/login.js (แจ้งปิดปรับปรุง), frontend/css/app.css
+อะไร    : หน้าแอดมิน "ออนไลน์/ปิดปรับปรุง": เห็นใครออนไลน์ (คอม/มือถือ, ล่าสุดเมื่อไร) รีเฟรช 15 วิ + แท็บแอปเก่า (public.public_sessions)
+         ปุ่ม "แจ้งเตือนทุกคน" → แถบนับถอยหลังล่างจอทุกคน (sys.banner) · ปุ่ม "Cooldown ปิดระบบ" = dev เท่านั้น (system.cooldown)
+         Cooldown: เตะทุกคนที่ไม่ใช่ admin/dev ออก + กันเข้าใหม่ (auth_me/ping เช็ค) · admin/dev ยังเข้าได้ + เห็นแถบแดงนับถอยหลัง
+         หน้า login แสดง "ระบบปิดปรับปรุง เปิดอีกครั้ง HH:MM" (app_info) · ครบเวลา/กดเปิดระบบ = กลับมาเอง
+         ใช้ presence เดิม (ping 60 วิ) · log BROADCAST/COOLDOWN_ON/OFF ลง Log_overall
+ทดสอบ   : เรนเดอร์หน้าจริง · flow ครบ: dev ตั้ง cooldown → user ถูกเตะ+เห็นปิดปรับปรุง / dev เข้าได้+เห็นแถบ · v3_verify cooldown_ready ผ่าน
+กระทบ   : DB=ใช่ (017 เขียนทับ ping/auth_me/app_info) · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
+
