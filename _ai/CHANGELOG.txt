@@ -551,3 +551,11 @@
 กระทบ   : DB=ใช่ (017 เขียนทับ ping/auth_me/app_info) · ต้อง deploy=ใช่
 ย้อนกลับ : ROLLBACK.bat
 
+
+=== #0049 | 2026-12-07 08:25 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612070821 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
