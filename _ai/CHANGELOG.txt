@@ -758,3 +758,11 @@
          023 เขียนทับ api.directory (022) · api.me_prefs_set (021)
 ย้อนกลับ : ROLLBACK.bat
 
+
+=== #0059 | 2026-12-11 16:59 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612111654 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
