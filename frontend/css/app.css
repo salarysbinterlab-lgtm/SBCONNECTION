@@ -947,3 +947,125 @@ table.t tr:hover td { background: var(--brand-50); }
 .on-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 2px; border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent); color: inherit; }
 .on-row:last-child { border-bottom: 0; } a.on-row:hover b { color: var(--brand-text); }
 .on-dev { text-align: right; font-size: .82rem; color: var(--ink-2); white-space: nowrap; }
+
+/* ═══ รอบ 1 แผนพัฒนา: แดชบอร์ด / ประวัติแต้ม / ทีม / ของรางวัล / อันดับ ═══════════ */
+.ud-stat i.up { color: var(--ok); font-weight: 700; } .ud-stat i.down { color: var(--bad); font-weight: 700; }
+.dash-stats { margin-bottom: 14px; }
+.dash-urgent .list-item { padding: 10px 4px; }
+.dash-ic { background: color-mix(in srgb, var(--brand) 14%, transparent); color: var(--brand-text); border-radius: 10px; }
+.dash-ic.warn { background: color-mix(in srgb, #f59e0b 18%, transparent); color: #b45309; }
+.dash-ic.bad { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
+.dash-depts { max-height: 420px; overflow: auto; padding-right: 4px; }
+.dash-depts .hbar-lbl, .hb-wide .hbar-lbl { width: 150px; }
+.dash-depts .hbar-val, .hb-wide .hbar-val { width: 56px; }
+.ch-area { fill: color-mix(in srgb, var(--brand) 18%, transparent); stroke: none; }
+.ch-line { fill: none; stroke: var(--brand); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.ch-dot { fill: var(--card); stroke: var(--brand); stroke-width: 2; }
+.ch-dot:hover { fill: var(--brand); }
+@media (max-width: 600px) { .dash-depts .hbar-lbl, .hb-wide .hbar-lbl { width: 96px; } }
+/* ลดการเคลื่อนไหว (ตั้งค่า → ธีม หรือเครื่องตั้ง prefers-reduced-motion) */
+[data-motion="reduce"] *, [data-motion="reduce"] *::before, [data-motion="reduce"] *::after {
+  animation-duration: .001ms !important; animation-iteration-count: 1 !important;
+  transition-duration: .001ms !important; scroll-behavior: auto !important; }
+.team-stats { margin-top: 0; }
+.team-leads { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+.team-lead { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px; border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--brand) 6%, transparent); border: 1px solid color-mix(in srgb, var(--line) 60%, transparent); cursor: pointer; color: inherit; font: inherit; min-width: 0; }
+.team-lead:hover { border-color: var(--brand); }
+.team-lead b, .team-lead small { max-width: 100%; }
+/* ของรางวัล: ป้าย + อยากได้ */
+.card.tile .pic { position: relative; }
+.rw-badges { position: absolute; top: 8px; left: 8px; display: flex; gap: 4px; flex-wrap: wrap; }
+.rw-badge { font-size: .72rem; font-weight: 800; padding: 3px 8px; border-radius: 999px; color: #fff; background: var(--brand); box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+.rw-badge.hot { background: #ec4899; } .rw-badge.low { background: #f59e0b; } .rw-badge.out { background: #64748b; }
+.rw-wish { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border-radius: 50%; border: 0; cursor: pointer;
+  display: grid; place-items: center; background: color-mix(in srgb, var(--card) 88%, transparent); color: var(--muted); box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+.rw-wish.on { color: #ec4899; } .rw-wish.on svg { fill: currentColor; }
+.rw-wish:hover { transform: scale(1.08); }
+/* อันดับ: ลูกศรขยับเทียบ 7 วันก่อน */
+.rk-mv { width: 30px; flex: none; text-align: center; font-size: .72rem; font-weight: 800; }
+.rk-mv.up { color: var(--ok); } .rk-mv.down { color: var(--bad); } .rk-mv.flat { color: var(--muted); }
+/* รอบ 2: ส่งแจ้งเตือน */
+.ntf-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--gap); align-items: start; }
+.ntf-prev { position: sticky; top: 80px; }
+.ntf-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px 14px; max-height: 220px; overflow: auto;
+  padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-s); margin-bottom: 4px; }
+.ntf-rate { display: inline-flex; align-items: center; gap: 8px; min-width: 120px; } .ntf-rate .hbar-track { width: 70px; flex: none; height: 10px; }
+@media (max-width: 900px) { .ntf-grid { grid-template-columns: 1fr; } .ntf-prev { position: static; } }
+/* รอบ 2: กล่องแจ้งเตือน */
+.inbox-day { margin: 14px 4px 4px; font-size: .78rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.inbox-day:first-child { margin-top: 0; }
+.tab-n:not(:empty) { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 999px; background: var(--bad); color: #fff; font-size: .72rem; line-height: 18px; }
+/* รอบ 2: เหรียญ */
+.near-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.near-cell { display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: var(--radius-s); background: color-mix(in srgb, var(--brand) 6%, transparent); }
+.near-cell .progress { margin: 6px 0 4px; }
+.medal-ins { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--gap); margin-bottom: var(--gap); align-items: start; }
+.medal-ins > .card { margin: 0; }
+.medal-tl { max-height: 360px; overflow: auto; }
+.tl-item { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-left: 2px solid color-mix(in srgb, var(--brand) 30%, transparent); padding-left: 10px; margin-left: 6px; }
+/* รอบ 2: ข่าว */
+.read-prog { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 60; pointer-events: none; }
+.read-prog i { display: block; height: 100%; width: 0; background: var(--brand); transition: width .1s linear; }
+.related-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.related { display: block; color: inherit; overflow: hidden; margin: 0; }
+.related img { width: 100%; height: 110px; object-fit: cover; display: block; }
+.related-ic { display: grid; place-items: center; height: 110px; background: var(--brand-50); color: var(--brand-text); }
+.related .pad-s { padding: 10px 12px; } .related b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.chat-link { font-weight: 700; text-decoration: underline; color: inherit; }
+.progress.team i { background: var(--ok); }
+/* รอบ 2: ปฏิทิน */
+.cal-ev { color: var(--k, var(--brand-text)); }
+.cal-tag { background: color-mix(in srgb, var(--k) 16%, transparent); color: var(--k); }
+.cal-up { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: var(--gap); }
+.cal-up-item { margin: 0; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; border-left: 4px solid var(--k); min-width: 0; }
+.cal-up-n { color: var(--k); font-size: 1.05rem; }
+.cal-up-item .btn { align-self: flex-start; margin-top: 4px; }
+.stars-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: var(--gap); padding: 12px 16px;
+  background: linear-gradient(90deg, color-mix(in srgb, #f59e0b 14%, var(--card)), var(--card)); }
+.star-chip { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; }
+[hidden] { display: none !important; }
+
+/* ═══ รอบ 3: ระบบใหม่ ═══════════════════════════════════════════════════════ */
+.ack-banner { display: flex; gap: 12px; align-items: flex-start; margin-bottom: var(--gap); border-left: 4px solid #f59e0b; color: inherit; }
+.ack-link { display: block; margin-top: 4px; font-weight: 600; color: var(--brand-text); }
+.ack-box { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 18px; padding: 14px 16px; border-radius: var(--radius-s);
+  background: color-mix(in srgb, #f59e0b 12%, transparent); border: 1px solid color-mix(in srgb, #f59e0b 40%, transparent); }
+.ack-box.done { background: color-mix(in srgb, var(--ok) 12%, transparent); border-color: color-mix(in srgb, var(--ok) 40%, transparent); color: var(--ok); }
+/* โพล */
+.poll.closed { opacity: .85; }
+.poll-opt { display: flex; gap: 10px; align-items: center; padding: 10px 12px; margin-top: 6px; border: 1px solid var(--line); border-radius: var(--radius-s); cursor: pointer; }
+.poll-opt:has(input:checked) { border-color: var(--brand); background: var(--brand-50); }
+.poll-res { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.poll-bar { position: relative; display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: var(--radius-s); background: color-mix(in srgb, var(--line) 55%, transparent); overflow: hidden; }
+.poll-bar i { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--brand) 26%, transparent); border-radius: inherit; transition: width .5s; }
+.poll-bar span, .poll-bar b { position: relative; } .poll-bar span { flex: 1; } .poll-bar.mine { outline: 2px solid var(--brand); }
+/* เอกสาร */
+.doc-row { align-items: flex-start; } .doc-row .av { margin-top: 2px; }
+/* สมุดรายชื่อ / ผังองค์กร */
+.org-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--gap); align-items: start; }
+.org-dept { margin: 0; }
+.org-leads { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
+.org-lead { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 108px; padding: 10px 4px; border-radius: var(--radius-s); cursor: pointer;
+  background: color-mix(in srgb, var(--brand) 7%, transparent); border: 1px solid color-mix(in srgb, var(--line) 60%, transparent); color: inherit; font: inherit; min-width: 0; }
+.org-lead:hover { border-color: var(--brand); } .org-lead b, .org-lead small { max-width: 100%; }
+.org-line { width: 2px; height: 14px; background: var(--line); margin: 6px auto; }
+.org-members { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
+.org-m { display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; min-width: 0; } .org-m small { max-width: 100%; font-size: .72rem; }
+/* ข้อเสนอแนะ */
+.sug-reply { margin-top: 6px; padding: 10px 12px; border-radius: var(--radius-s); background: var(--brand-50); white-space: pre-line; }
+
+/* ═══ รอบ 4: HR ═══════════════════════════════════════════════════════════ */
+.hr-t td { vertical-align: top; } .hr-amt { color: var(--brand-text); font-weight: 800; }
+.hr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--gap); }
+.hr-grid > .card { margin: 0; }
+.hr-cert { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px 20px; }
+.hr-cert > .ic { color: var(--brand); }
+.train-pic { display: grid; place-items: center; }
+.ob-step { display: flex; gap: 12px; align-items: flex-start; padding: 12px 10px; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+.ob-step:last-child { border-bottom: 0; } .ob-step.done b { text-decoration: line-through; color: var(--muted); }
+.ob-n { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: .85rem;
+  background: var(--brand-50); color: var(--brand-text); }
+.ob-step.done .ob-n { background: var(--ok); color: #fff; }
+.todo-card .list-item { padding: 10px 4px; } .todo-card .progress { max-width: 220px; }
+.dir-contact a { color: var(--brand-text); margin-right: 10px; white-space: nowrap; }

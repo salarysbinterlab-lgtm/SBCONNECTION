@@ -1,45 +1,101 @@
-// js/views/calendar.js — ปฏิทินวันหยุด/กิจกรรมบริษัท รายเดือน
+// js/views/calendar.js — ปฏิทินวันหยุด/กิจกรรมบริษัท: เดือน · สีตามประเภท · นับถอยหลังนัดถัดไป · ส่งออก .ics (เพิ่มลงปฏิทินมือถือ/Outlook)
 import { rpc } from '../core/api.js';
-import { L, esc, icon, pick, report, lang, $ } from '../core/ui.js';
+import { L, esc, icon, pick, report, toast, lang, $ } from '../core/ui.js';
+
+const pad = (n) => String(n).padStart(2, '0');
+const thToday = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const kindColor = (c) => c.color || (c.kind === 'holiday' ? 'var(--bad)' : 'var(--brand)');
+const kindName = (k) => ({ holiday: L('วันหยุด', 'Holiday'), event: L('กิจกรรม/นัดหมาย', 'Event') }[k] || k);
+const daysUntil = (day) => Math.round((Date.parse(day + 'T00:00:00Z') - Date.parse(thToday() + 'T00:00:00Z')) / 864e5);
+
+/** ไฟล์ .ics (ทั้งวัน · ถ้ามีเวลา "09:00" หรือ "09:00-10:30" ใส่เวลาไทยให้) */
+function ics(list) {
+  const esc2 = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/[,;]/g, (m) => '\\' + m);
+  const ymd = (d) => d.replace(/-/g, '');
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  const ev = list.map((c) => {
+    const m = /(\d{1,2})[:.](\d{2})(?:\s*[-–]\s*(\d{1,2})[:.](\d{2}))?/.exec(c.time || '');
+    let when;
+    if (m) {
+      const s = `${ymd(c.day)}T${pad(m[1])}${m[2]}00`, e = m[3] ? `${ymd(c.day)}T${pad(m[3])}${m[4]}00` : `${ymd(c.day)}T${pad(Math.min(23, +m[1] + 1))}${m[2]}00`;
+      when = `DTSTART;TZID=Asia/Bangkok:${s}\r\nDTEND;TZID=Asia/Bangkok:${e}`;
+    } else {
+      const next = new Date(Date.parse(c.day + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10);
+      when = `DTSTART;VALUE=DATE:${ymd(c.day)}\r\nDTEND;VALUE=DATE:${ymd(next)}`;
+    }
+    return `BEGIN:VEVENT\r\nUID:sbcare-cal-${c.id}@sbinterlab\r\nDTSTAMP:${stamp}\r\n${when}\r\nSUMMARY:${esc2(pick(c, 'label'))}\r\n${c.note ? `DESCRIPTION:${esc2(c.note)}\r\n` : ''}END:VEVENT`;
+  }).join('\r\n');
+  return `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//SB Interlab//SB CARE//TH\r\nCALSCALE:GREGORIAN\r\nX-WR-CALNAME:SB CARE\r\n${ev}\r\nEND:VCALENDAR\r\n`;
+}
+function download(name, text) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar;charset=utf-8' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: name });
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
 
 export default async function calendar(view) {
   const now = new Date(Date.now() + 7 * 3600e3);
-  let y = now.getUTCFullYear(), m = now.getUTCMonth();
+  let y = now.getUTCFullYear(), m = now.getUTCMonth(), monthItems = [], upItems = [];
   view.innerHTML = `<div class="page" style="max-width:900px">
     <div class="page-head"><h2>${icon('calendar', 26)} ${L('ปฏิทิน', 'Calendar')}</h2><img class="head-art" src="img/ui/card-calendar.webp" alt="" aria-hidden="true" loading="lazy"><span class="spacer"></span>
-      <button class="icon-btn" id="prev">${icon('left')}</button><b id="title" style="min-width:160px;text-align:center"></b><button class="icon-btn" id="next">${icon('right')}</button></div>
+      <button class="icon-btn" id="prev" aria-label="${L('เดือนก่อน', 'Previous month')}">${icon('left')}</button><b id="title" style="min-width:160px;text-align:center"></b><button class="icon-btn" id="next" aria-label="${L('เดือนถัดไป', 'Next month')}">${icon('right')}</button></div>
+    <div id="up"></div>
     <div class="card pad" id="body"></div></div>`;
-  const pad = (n) => String(n).padStart(2, '0');
+
+  // นัดที่กำลังจะมาถึง (60 วัน) — นับถอยหลัง
+  const loadUp = async () => {
+    const to = new Date(Date.parse(thToday() + 'T00:00:00Z') + 60 * 864e5).toISOString().slice(0, 10);
+    const r = await rpc('calendar', { p_from: thToday(), p_to: to });
+    if (!r.ok || !view.isConnected) return;
+    upItems = r.data.items.slice(0, 4);
+    $('#up', view).innerHTML = upItems.length ? `<div class="cal-up">${upItems.map((c) => {
+      const n = daysUntil(c.day);
+      return `<div class="card cal-up-item" style="--k:${kindColor(c)}"><b class="cal-up-n">${n === 0 ? L('วันนี้', 'Today') : n === 1 ? L('พรุ่งนี้', 'Tomorrow') : L(`อีก ${n} วัน`, `in ${n} days`)}</b>
+        <span class="ellipsis"><b>${esc(pick(c, 'label'))}</b></span><small class="muted">${new Date(c.day + 'T00:00:00Z').toLocaleDateString(lang() === 'en' ? 'en-GB' : 'th-TH', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })}${c.time ? ' · ' + esc(c.time) : ''}</small>
+        <button class="btn sm ghost" data-ics="${c.id}" title="${L('เพิ่มลงปฏิทินของฉัน', 'Add to my calendar')}">${icon('calendar', 14)} .ics</button></div>`;
+    }).join('')}</div>` : '';
+  };
+
   const load = async () => {
     const first = `${y}-${pad(m + 1)}-01`;
     const last = `${y}-${pad(m + 1)}-${pad(new Date(Date.UTC(y, m + 1, 0)).getUTCDate())}`;
     $('#title', view).textContent = new Date(Date.UTC(y, m, 1)).toLocaleDateString(lang() === 'en' ? 'en-GB' : 'th-TH', { month: 'long', year: 'numeric', timeZone: 'UTC' });
     const r = await rpc('calendar', { p_from: first, p_to: last });
     if (!report(r) || !view.isConnected) return;
+    monthItems = r.data.items;
     const byDay = {};
-    r.data.items.forEach((c) => (byDay[c.day] = byDay[c.day] || []).push(c));
+    monthItems.forEach((c) => (byDay[c.day] = byDay[c.day] || []).push(c));
     const days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
     const start = new Date(Date.UTC(y, m, 1)).getUTCDay();
     const head = (lang() === 'en' ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส']);
-    const today = now.toISOString().slice(0, 10);
+    const today = thToday();
+    const kinds = [...new Map(monthItems.map((c) => [c.kind + (c.color || ''), c])).values()];
     let cells = '';
     for (let i = 0; i < start; i++) cells += '<div></div>';
     for (let d = 1; d <= days; d++) {
       const key = `${y}-${pad(m + 1)}-${pad(d)}`;
       const ev = byDay[key] || [];
       cells += `<div class="cal-day ${key === today ? 'today' : ''} ${ev.some((x) => x.kind === 'holiday') ? 'holiday' : ''} ${ev.length ? 'has' : ''}">
-        <b class="small">${d}</b>${ev.map((x) => `<div class="cal-ev ${x.kind}">${x.time ? `<span class="t">${esc(x.time)}</span> ` : ''}${esc(pick(x, 'label'))}</div>`).join('')}</div>`;
+        <b class="small">${d}</b>${ev.map((x) => `<div class="cal-ev ${x.kind}" style="--k:${kindColor(x)}">${x.time ? `<span class="t">${esc(x.time)}</span> ` : ''}${esc(pick(x, 'label'))}</div>`).join('')}</div>`;
     }
-    $('#body', view).innerHTML = `<div class="cal-grid">
-      ${head.map((h) => `<div class="cal-h">${h}</div>`).join('')}${cells}</div>
-      <div class="stack cal-list">${r.data.items.map((c) => `<div class="list-item ${c.day === today ? 'today' : ''}"><span class="tag ${c.kind === 'holiday' ? 'bad' : 'accent'}">${Number(c.day.slice(8))}</span>
+    $('#body', view).innerHTML = `${kinds.length ? `<div class="ch-legend" style="margin:0 0 12px">${kinds.map((c) => `<span class="ch-leg"><i style="background:${kindColor(c)}"></i>${esc(kindName(c.kind))}</span>`).join('')}
+        <span class="grow"></span><button class="btn sm ghost" id="icsMonth">${icon('down', 14)} ${L('ส่งออกทั้งเดือน (.ics)', 'Export month (.ics)')}</button></div>` : ''}
+      <div class="cal-grid">${head.map((h) => `<div class="cal-h">${h}</div>`).join('')}${cells}</div>
+      <div class="stack cal-list">${monthItems.map((c) => `<div class="list-item ${c.day === today ? 'today' : ''}"><span class="tag cal-tag" style="--k:${kindColor(c)}">${Number(c.day.slice(8))}</span>
         <span class="grow"><b>${esc(pick(c, 'label'))}</b>${c.time ? ` <span class="muted small">· ${esc(c.time)}</span>` : ''}
-        ${c.note ? `<small class="muted" style="display:block;white-space:pre-line">${esc(c.note)}</small>` : ''}</span></div>`).join('')
+        ${c.note ? `<small class="muted" style="display:block;white-space:pre-line">${esc(c.note)}</small>` : ''}</span>
+        ${c.day >= today ? `<button class="btn sm ghost" data-ics="${c.id}" title="${L('เพิ่มลงปฏิทินของฉัน', 'Add to my calendar')}">${icon('calendar', 14)}</button>` : ''}</div>`).join('')
         || `<p class="muted small t-center">${L('เดือนนี้ยังไม่มีวันหยุดหรือนัดหมาย', 'Nothing this month')}</p>`}</div>`;
   };
   view.addEventListener('click', (e) => {
-    if (e.target.closest('#prev')) { m--; if (m < 0) { m = 11; y--; } load(); }
-    if (e.target.closest('#next')) { m++; if (m > 11) { m = 0; y++; } load(); }
+    if (e.target.closest('#prev')) { m--; if (m < 0) { m = 11; y--; } return load(); }
+    if (e.target.closest('#next')) { m++; if (m > 11) { m = 0; y++; } return load(); }
+    if (e.target.closest('#icsMonth')) { download(`sbcare-${y}-${pad(m + 1)}.ics`, ics(monthItems)); return toast(L('ดาวน์โหลดแล้ว เปิดไฟล์เพื่อเพิ่มลงปฏิทิน', 'Downloaded — open it to add to your calendar')); }
+    const b = e.target.closest('[data-ics]');
+    if (b) {
+      const c = monthItems.concat(upItems).find((x) => String(x.id) === b.dataset.ics); if (!c) return;
+      download(`sbcare-${c.day}.ics`, ics([c])); toast(L('ดาวน์โหลดแล้ว เปิดไฟล์เพื่อเพิ่มลงปฏิทิน', 'Downloaded — open it to add to your calendar'));
+    }
   });
-  load();
+  loadUp(); load();
 }

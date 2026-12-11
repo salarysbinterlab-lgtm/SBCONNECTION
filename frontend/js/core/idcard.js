@@ -101,7 +101,7 @@ export function wireIdCards(root) {
     c.addEventListener('click', flip);
     c.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
     const tilt = c.querySelector('.idc-tilt');
-    const fine = matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const fine = matchMedia('(hover: hover) and (pointer: fine)').matches && document.documentElement.dataset.motion !== 'reduce';
     if (!fine || !tilt) return;
     c.addEventListener('pointermove', (e) => {
       const r = c.getBoundingClientRect();

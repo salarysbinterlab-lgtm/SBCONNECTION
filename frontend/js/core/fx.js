@@ -3,7 +3,7 @@
 // ไม่ใช้ไลบรารีภายนอก · ผู้ใช้ที่ตั้ง "ลดการเคลื่อนไหว" ในเครื่อง จะไม่เห็นพลุและการขยับ
 import { L, esc } from './ui.js';
 
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const calm = () => document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const COLORS = ['#00c3b3', '#7fe3da', '#f2c94c', '#ffe08a', '#111821', '#ff8fab', '#ffffff'];
 
 // ── ไอคอนขยับ (SVG + คลาส CSS ใน app.css หมวด "เอฟเฟกต์") ────────────────────────

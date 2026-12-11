@@ -42,7 +42,44 @@ with checks(name, ok) as (values
   ('cooldown_ready',         to_regprocedure('api.adm_cooldown_set(text,integer,text)') is not null
                              and to_regprocedure('api.adm_online(text)') is not null
                              and exists (select 1 from sbc.role_perms where perm = 'system.cooldown' and role = 'dev')),
-  ('migrations_recorded',    (select count(*) from sbc.migrations where name ~ '^0[0-9]{2}_') >= 17),
+  ('servicesit_sso_ready',   to_regprocedure('api.servicesit_ticket(text)') is not null
+                             and not has_function_privilege('anon', 'sbc.b64url(bytea)', 'execute')
+                             and exists (select 1 from sbc.settings where key = 'servicesit.sso_secret' and not is_public)),
+  ('insights_ready',         to_regprocedure('api.adm_dashboard2(text,integer)') is not null
+                             and to_regprocedure('api.my_points_summary(text)') is not null
+                             and to_regprocedure('api.my_team_stats(text)') is not null
+                             and to_regprocedure('api.ranking2(text,text,integer)') is not null
+                             and to_regclass('sbc.points_ledger_at_idx') is not null),
+  ('wishlist_ready',         to_regprocedure('api.wishlist_toggle(text,bigint)') is not null
+                             and to_regprocedure('sbc.wishlist_notify()') is not null
+                             and not has_table_privilege('anon', 'sbc.wishlist', 'select')
+                             and not has_function_privilege('anon', 'api.sys_medals_run()', 'execute')),
+  ('notify_groups_ready',    to_regprocedure('api.adm_notify_send(text,jsonb)') is not null
+                             and to_regprocedure('sbc.notify_flush()') is not null
+                             and exists (select 1 from information_schema.columns where table_schema = 'sbc' and table_name = 'notifications' and column_name = 'batch_id')
+                             and not has_table_privilege('anon', 'sbc.notify_batches', 'select')),
+  ('engage_round2_ready',    to_regprocedure('api.medals_insights(text)') is not null
+                             and to_regprocedure('api.news_bookmark_toggle(text,bigint)') is not null
+                             and to_regprocedure('api.adm_mission_extra(text,bigint,text,integer)') is not null
+                             and exists (select 1 from information_schema.columns where table_schema = 'sbc' and table_name = 'missions' and column_name = 'period')
+                             and to_regclass('sbc.monthly_stars') is not null),
+  ('new_systems_ready',      to_regprocedure('api.poll_vote(text,bigint,jsonb)') is not null
+                             and to_regprocedure('api.news_ack(text,bigint)') is not null
+                             and to_regprocedure('api.doc_open(text,bigint)') is not null
+                             and to_regprocedure('api.directory(text)') is not null
+                             and to_regprocedure('api.adm_star_award(text,date,integer,integer)') is not null
+                             and exists (select 1 from sbc.role_perms where perm = 'suggestions.manage' and role = 'dev')),
+  ('suggestions_private',    to_regprocedure('api.suggestion_send(text,text,text,boolean)') is not null
+                             and not has_table_privilege('anon', 'sbc.suggestions', 'select')
+                             and not has_table_privilege('anon', 'sbc.poll_votes', 'select')),
+  ('hr_round4_ready',        to_regprocedure('api.hr_info(text)') is not null
+                             and to_regprocedure('api.adm_cert_review(text,bigint,boolean,text)') is not null
+                             and to_regprocedure('api.onboarding_done(text,bigint)') is not null
+                             and to_regclass('sbc.certificates') is not null
+                             and exists (select 1 from sbc.roles where role = 'hr')
+                             and exists (select 1 from sbc.role_perms where role = 'hr' and perm = 'suggestions.manage')
+                             and not has_table_privilege('anon', 'sbc.certificates', 'select')),
+  ('migrations_recorded',    (select count(*) from sbc.migrations where name ~ '^0[0-9]{2}_') >= 18),
   ('notes_private',          not has_table_privilege('anon', 'sbc.notes', 'select')),
   ('app_name_sbcare',        (select value #>> '{}' from sbc.settings where key = 'app.name') is not null)
 )

@@ -15,24 +15,31 @@ setLang(S.prefs.lang || lang());
 export const MENUS = () => [
   { id: 'explore', th: 'สำรวจ', en: 'Explore', items: [
     { to: 'home', ic: 'home', th: 'หน้าแรก', en: 'Home', sub: L('ฟีดและสปอตไลต์', 'Feed and spotlight') },
-    { to: 'news', ic: 'news', th: 'ข่าวสาร', en: 'News', sub: L('อ่านข่าว รับแต้ม', 'Read and earn points') },
+    { to: 'news', ic: 'news', th: 'ข่าวสาร', en: 'News', sub: L('ประกาศ อ่านข่าว รับแต้ม', 'Announcements, read and earn') },
     { to: 'missions', ic: 'target', th: 'ภารกิจ', en: 'Missions', sub: L('ทำภารกิจ สะสมแต้ม', 'Complete and earn') },
+    { to: 'polls', ic: 'grid', th: 'โพลและแบบสำรวจ', en: 'Polls & surveys', sub: L('ร่วมโหวต บอกความเห็น', 'Vote and share your view') },
+    { to: 'calendar', ic: 'calendar', th: 'ปฏิทิน / วันหยุด', en: 'Calendar / holidays', sub: L('วันหยุดและนัดหมาย', 'Holidays and events') },
+  ] },
+  { id: 'rewards', th: 'แต้มและรางวัล', en: 'Points & rewards', items: [
     { to: 'rewards', ic: 'gift', th: 'ของรางวัล', en: 'Rewards', sub: L('แลกแต้มเป็นของรางวัล', 'Redeem your points') },
     { to: 'ranking', ic: 'trophy', th: 'อันดับ', en: 'Ranking', sub: L('ใครแต้มสูงสุด', 'Top point earners') },
-  ] },
-  { id: 'connect', th: 'เชื่อมต่อ', en: 'Connect', items: [
-    { to: 'team', ic: 'users', th: 'ทีมของฉัน', en: 'My team', sub: L('คนในแผนกและค้นหาเพื่อน', 'Your department and people search') },
-    { to: 'chat', ic: 'chat', th: 'แชท', en: 'Chat', sub: L('คุยกับทีมและเพื่อนร่วมงาน', 'Talk to your team') },
-    { to: 'inbox', ic: 'bell', th: 'แจ้งเตือน', en: 'Notifications' },
     { to: 'medals', ic: 'trophy', th: 'เหรียญของฉัน', en: 'My medals', sub: L('สะสมเหรียญ ปลดล็อกระดับ', 'Collect and level up') },
+    { to: 'history', ic: 'history', th: 'ประวัติแต้ม', en: 'Points history', sub: L('ได้-ใช้แต้มจากอะไร', 'Where points came and went') },
     { soon: true, ic: 'star', th: 'เกม', en: 'Games' },
   ] },
-  { id: 'resources', th: 'แหล่งข้อมูล', en: 'Resources', items: [
-    { to: 'calendar', ic: 'calendar', th: 'ปฏิทิน / วันหยุด', en: 'Calendar / holidays' },
-    { to: 'history', ic: 'history', th: 'ประวัติแต้ม', en: 'Points history' },
+  { id: 'people', th: 'คนและทีม', en: 'People', items: [
+    { to: 'team', ic: 'users', th: 'ทีมของฉัน', en: 'My team', sub: L('คนในแผนก สถิติทีม', 'Your department and team stats') },
+    { to: 'directory', ic: 'users', th: 'สมุดรายชื่อ / ผังองค์กร', en: 'Directory / org chart', sub: L('หาเพื่อนร่วมงานทั้งบริษัท', 'Find anyone in the company') },
+    { to: 'chat', ic: 'chat', th: 'แชท', en: 'Chat', sub: L('คุยกับทีมและเพื่อนร่วมงาน', 'Talk to your team') },
+    { to: 'inbox', ic: 'bell', th: 'แจ้งเตือน', en: 'Notifications' },
+    { to: 'onboarding', ic: 'rocket', th: 'เริ่มงานกับเรา', en: 'Getting started', sub: L('เช็กลิสต์พนักงานใหม่', 'New-joiner checklist') },
+  ] },
+  { id: 'services', th: 'บริการ', en: 'Services', items: [
+    { to: 'docs', ic: 'archive', th: 'เอกสารบริษัท', en: 'Company documents', sub: L('ระเบียบ แบบฟอร์ม คู่มือ', 'Policies, forms, manuals') },
+    { to: 'hr', ic: 'shield', th: 'สิทธิ์วันลาและสวัสดิการ', en: 'Leave & benefits', sub: L('สิทธิ์ของฉัน · ขอหนังสือรับรอง', 'My entitlements · letters') },
+    { to: 'training', ic: 'book', th: 'อบรมและใบเซอร์', en: 'Training & certificates', sub: L('เรียนออนไลน์ แนบใบเซอร์ ได้เหรียญ', 'Learn, attach, earn medals') },
+    { to: 'suggest', ic: 'sparkle', th: 'กล่องข้อเสนอแนะ', en: 'Suggestion box', sub: L('ส่งได้แบบไม่ระบุตัวตน', 'Anonymous if you like') },
     { ext: 'servicesit', ic: 'shield', th: 'แจ้งปัญหา IT', en: 'IT service desk' },
-    { soon: true, ic: 'archive', th: 'เอกสารบริษัท', en: 'Company documents' },
-    { soon: true, ic: 'grid', th: 'แบบสำรวจ', en: 'Surveys' },
   ] },
 ];
 const RAIL = [
@@ -58,6 +65,13 @@ route('settings', () => import('./views/settings.js'));
 route('more', () => import('./views/more.js'));
 route('people', () => import('./views/profile.js'));
 route('medals', () => import('./views/medals.js'));
+route('polls', () => import('./views/polls.js'));
+route('docs', () => import('./views/docs.js'));
+route('directory', () => import('./views/directory.js'));
+route('suggest', () => import('./views/suggest.js'));
+route('hr', () => import('./views/hr.js'));
+route('training', () => import('./views/training.js'));
+route('onboarding', () => import('./views/onboarding.js'));
 
 // ── เริ่ม ─────────────────────────────────────────────────────────────────────
 async function boot() {

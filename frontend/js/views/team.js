@@ -1,12 +1,31 @@
 // js/views/team.js — ทีมของฉัน (คนในแผนก + สถานะออนไลน์) และค้นหาเพื่อนร่วมงานทั้งบริษัท
 import { rpc } from '../core/api.js';
-import { L, esc, icon, avatar, pick, presenceText, report, empty, $ } from '../core/ui.js';
+import { L, esc, icon, avatar, num, pick, presenceText, report, empty, $ } from '../core/ui.js';
 import { go } from '../core/router.js';
+import { kudosDialog } from '../core/medal.js';
 
 const card = (m) => `<div class="list-item" data-person="${esc(m.emp_id)}" style="cursor:pointer">${avatar(m.avatar, m.name, 44, m.presence)}
   <div class="grow"><b>${esc(m.name)}</b>${m.nick_th ? ` <span class="muted">(${esc(m.nick_th)})</span>` : ''}<br>
   <small class="muted">${esc(pick(m, 'pos') || '')}${m.dept_th ? ' · ' + esc(pick(m, 'dept')) : ''} · ${presenceText(m.presence)}</small></div>
+  <button class="btn sm ghost" data-kd="${esc(m.emp_id)}" data-nm="${esc(m.nick_th || m.name)}" title="${L('ชื่นชม', 'Kudos')}" aria-label="${L('ชื่นชม', 'Kudos')}">${icon('heart', 16)}</button>
   <button class="btn sm" data-dm="${esc(m.emp_id)}">${icon('chat', 16)} ${L('แชท', 'Chat')}</button></div>`;
+
+/** การ์ดสถิติแผนก + วันเกิด/ครบรอบเดือนนี้ + หัวหน้าในแผนก */
+function statsHtml(s) {
+  const cel = s.celebrate || [];
+  return `<div class="ud-stats team-stats">
+      <div class="ud-stat"><span class="ud-stat-ic">${icon('users', 18)}</span><b>${num(s.members)}</b><small>${L('คนในแผนก', 'People')}</small><i class="up">● ${num(s.online)} ${L('ออนไลน์', 'online')}</i></div>
+      <div class="ud-stat"><span class="ud-stat-ic">${icon('coin', 18)}</span><b>${num(s.points_month)}</b><small>${L('แต้มที่ทีมได้เดือนนี้', 'Team points this month')}</small></div>
+      <div class="ud-stat"><span class="ud-stat-ic">${icon('target', 18)}</span><b>${num(s.missions_month)}</b><small>${L('ภารกิจที่ทีมทำเดือนนี้', 'Team missions this month')}</small></div>
+      <div class="ud-stat"><span class="ud-stat-ic">${icon('trophy', 18)}</span><b>${s.dept_rank ? '#' + s.dept_rank : '—'}</b><small>${L(`อันดับแผนก (จาก ${s.dept_count})`, `Dept. rank (of ${s.dept_count})`)}</small><i class="muted">${L('แต้มเฉลี่ยต่อคน', 'avg. per person')}</i></div></div>
+    ${cel.length ? `<div class="card pad" style="margin-bottom:var(--gap)"><p class="card-title">${icon('sparkle', 14)} ${L('เดือนนี้ในทีม', 'This month in the team')}</p>
+      ${cel.map((c) => `<div class="list-item" data-person="${esc(c.emp_id)}" style="cursor:pointer">${avatar(c.avatar, c.name, 38)}
+        <div class="grow"><b>${esc(c.nick_th || c.name)}</b><br><small class="muted">${c.kind === 'birthday' ? '🎂 ' + L(`วันเกิด ${c.day}`, `Birthday on the ${c.day}`) : '🎉 ' + L(`ครบ ${c.years} ปีที่ SB วันที่ ${c.day}`, `${c.years} years at SB on the ${c.day}`)}</small></div>
+        <button class="btn sm" data-kd="${esc(c.emp_id)}" data-nm="${esc(c.nick_th || c.name)}" data-pre="${c.kind}">${icon('heart', 16)} ${L('อวยพร', 'Send wishes')}</button></div>`).join('')}</div>` : ''}
+    ${s.leads?.length ? `<div class="card pad" style="margin-bottom:var(--gap)"><p class="card-title">${icon('star', 14)} ${L('หัวหน้าในแผนก', 'Leads in the department')}</p>
+      <div class="team-leads">${s.leads.map((m) => `<button class="team-lead" data-person="${esc(m.emp_id)}">${avatar(m.avatar, m.name, 52, m.presence)}
+        <b class="ellipsis">${esc(m.nick_th || m.name)}</b><small class="muted ellipsis">${esc(pick(m, 'pos') || '')}</small></button>`).join('')}</div></div>` : ''}`;
+}
 
 export default async function team(view, mode) {
   view.innerHTML = `<div class="page" style="max-width:900px">
@@ -15,6 +34,7 @@ export default async function team(view, mode) {
       <label class="f" style="margin:0"><span>${L('ค้นหาเพื่อนร่วมงานทั้งบริษัท', 'Search everyone in the company')}</span>
       <input class="input" id="q" placeholder="${L('ชื่อ ชื่อเล่น รหัส หรือแผนก', 'Name, nickname, ID or department')}" autocomplete="off" ${mode === 'search' ? 'autofocus' : ''}></label>
       <div id="res"></div></div>
+    <div id="stats"></div>
     <div class="card pad"><p class="card-title" id="dept">${L('คนในแผนก', 'Department')}</p><div id="list"><div class="skel"></div></div></div></div>`;
   if (mode === 'search') setTimeout(() => $('#q', view)?.focus(), 50);
   let tm;
@@ -30,8 +50,15 @@ export default async function team(view, mode) {
   });
   view.addEventListener('click', (e) => {
     const r = e.target.closest('[data-room]'); if (r) return go('chat/' + encodeURIComponent(r.dataset.room));
-    const d = e.target.closest('[data-dm]'); if (d) { e.stopPropagation(); go('chat/with/' + encodeURIComponent(d.dataset.dm)); }
-  });
+    const d = e.target.closest('[data-dm]'); if (d) { e.stopPropagation(); return go('chat/with/' + encodeURIComponent(d.dataset.dm)); }
+    const k = e.target.closest('[data-kd]');
+    if (k) {
+      e.stopPropagation(); e.preventDefault();
+      const pre = k.dataset.pre === 'birthday' ? L('สุขสันต์วันเกิดนะ 🎂', 'Happy birthday 🎂') : k.dataset.pre === 'anniversary' ? L('ยินดีด้วยครบรอบงาน 🎉', 'Happy work anniversary 🎉') : '';
+      kudosDialog({ emp_id: k.dataset.kd, name: k.dataset.nm }, pre);
+    }
+  }, true);
+  rpc('my_team_stats').then((s) => { if (s.ok && s.data.dept && view.isConnected) $('#stats', view).innerHTML = statsHtml(s.data); });
   const t = await rpc('my_team');
   if (!report(t) || !view.isConnected) return;
   $('#dept', view).textContent = `${L('คนในแผนก', 'Department')} ${pick(t.data, 'dept') || ''} · ${t.data.members.length} ${L('คน', 'people')}`;

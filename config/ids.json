@@ -27,6 +27,7 @@
       "reward": "img_reward",
       "mission": "img_mission",
       "evidence": "img_evidence",
+      "cert": "doc_cert",
       "ui": "img_ui",
       "backup": "backup",
       "exports": "exports"

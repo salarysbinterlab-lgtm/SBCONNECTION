@@ -6,7 +6,9 @@
 var UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
 var UPLOAD_MIME = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
 // ประเภทไฟล์ → สิทธิ์ที่ต้องมี (ว่าง = พนักงานทุกคนอัปของตัวเองได้)
-var UPLOAD_KIND_PERM = { profile: '', cover: '', evidence: '', news: 'news.manage', mission: 'missions.manage', reward: 'rewards.manage', ui: 'home.manage' };
+var UPLOAD_KIND_PERM = { profile: '', cover: '', evidence: '', cert: '', news: 'news.manage', mission: 'missions.manage', reward: 'rewards.manage', ui: 'home.manage' };
+// ประเภทที่รับ PDF ได้ด้วย (ใบเซอร์อบรมมักเป็น PDF)
+var UPLOAD_PDF_KINDS = { cert: true };
 // รูปประจำตัวบุคคล: 1 คน = 1 ไฟล์ ชื่อไฟล์ = รหัสพนักงาน (เช่น img_profile/1374.jpg) · เปิดดูได้ทุกคน (สาธารณะ)
 // อัปใหม่ = แทนที่ของเดิม (ไฟล์เก่าของคนนั้นในโฟลเดอร์เดียวกันลงถังขยะ เหลือไฟล์เดียวเสมอ)
 var PERSON_KINDS = { profile: true, cover: true };
@@ -45,7 +47,9 @@ function handleUpload_(body) {
   var kind = String(body.kind || '');
   if (!(kind in UPLOAD_KIND_PERM)) return fail_('E_INVALID', 'ประเภทไฟล์ไม่ถูกต้อง', 'Invalid file kind');
   var mime = String(body.mime || '').toLowerCase();
-  if (!UPLOAD_MIME[mime]) return fail_('E_INVALID', 'รองรับเฉพาะรูป JPG PNG WEBP GIF', 'Only JPG PNG WEBP GIF images');
+  var isPdf = mime === 'application/pdf' && UPLOAD_PDF_KINDS[kind] === true;
+  if (!UPLOAD_MIME[mime] && !isPdf) return fail_('E_INVALID', UPLOAD_PDF_KINDS[kind] ? 'รองรับรูป JPG PNG WEBP GIF หรือ PDF' : 'รองรับเฉพาะรูป JPG PNG WEBP GIF', UPLOAD_PDF_KINDS[kind] ? 'Images or PDF only' : 'Only JPG PNG WEBP GIF images');
+  var ext = isPdf ? 'pdf' : UPLOAD_MIME[mime];
   var b64 = String(body.base64 || '').replace(/^data:[^,]+,/, '').replace(/\s/g, '');
   if (!b64 || b64.length > Math.ceil(UPLOAD_MAX_BYTES * 4 / 3) + 8) return fail_('E_INVALID', 'ไฟล์ใหญ่เกิน 5 MB', 'File larger than 5 MB');
 
@@ -60,7 +64,7 @@ function handleUpload_(body) {
   var folderKind = kind === 'evidence' ? 'evidence' : kind;
   var stamp = Utilities.formatDate(new Date(), CFG.TIMEZONE, 'yyyyMMdd_HHmmss');
   var person = PERSON_KINDS[kind] === true;
-  var fileName = person ? emp + '.' + UPLOAD_MIME[mime] : kind + '_' + emp + '_' + stamp + '.' + UPLOAD_MIME[mime];
+  var fileName = person ? emp + '.' + ext : kind + '_' + emp + '_' + stamp + '.' + ext;
   var folder = folder_(folderKind);
   var file = folder.createFile(Utilities.newBlob(bytes, mime, fileName));
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);

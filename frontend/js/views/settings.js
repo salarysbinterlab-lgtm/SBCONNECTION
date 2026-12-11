@@ -40,12 +40,19 @@ function profile(box) {
     <div class="set-row"><div class="grow"><h4>${L('แสดงวันเกิดให้เพื่อนเห็น', 'Show my birthday to colleagues')}</h4>
       <p>${L('แสดงแค่วันและเดือน ไม่แสดงปีเกิด · ปิดแล้วจะไม่ขึ้นในโปรไฟล์และ "วันนี้มีอะไร"', 'Day and month only · when off it is hidden from your profile and celebrations')}</p></div>
       <label class="switch"><input type="checkbox" id="bday" ${S.prefs.show_birthday === false ? '' : 'checked'}><span></span></label></div>
+    <div class="set-row"><div class="grow"><h4>${L('แสดงเบอร์โทรและอีเมลในสมุดรายชื่อ', 'Show my phone and email in the directory')}</h4>
+      <p>${L('ค่าเริ่มต้นปิดไว้ · เปิดแล้วเพื่อนร่วมงานเห็นเบอร์/อีเมลที่ HR บันทึกไว้', 'Off by default · when on, colleagues see the phone/email HR has on file')}</p></div>
+      <label class="switch"><input type="checkbox" id="contact" ${S.prefs.show_contact === true ? 'checked' : ''}><span></span></label></div>
     <div class="set-row"><div class="grow"><h4>${L('หน้าโปรไฟล์ของฉัน', 'My profile page')}</h4><p>${L('ดูว่าเพื่อนเห็นอะไร: เหรียญ คำชื่นชม อายุงาน', 'See what colleagues see: medals, kudos, years')}</p></div>
       <a class="btn" href="#/people/${encodeURIComponent(me.emp_id)}">${icon('eye', 16)} ${L('เปิดดู', 'View')}</a></div>
     <p class="muted small" style="margin-top:14px">${icon('info', 14)} ${L('ชื่อ แผนก ตำแหน่ง อีเมล มาจากฝ่ายบุคคล ถ้าไม่ถูกต้องแจ้งฝ่ายบุคคลให้แก้ใน Sheet ระบบจะอัปเดตเอง', 'Name, department, position and email come from HR. Ask HR to fix them in the Sheet if wrong.')}</p>`;
   $('#bday', box).onchange = async (e) => {
     const r = await savePrefs({ show_birthday: e.target.checked });
     report(r, e.target.checked ? L('เพื่อนเห็นวันเกิดแล้ว', 'Birthday visible') : L('ซ่อนวันเกิดแล้ว', 'Birthday hidden'));
+  };
+  $('#contact', box).onchange = async (e) => {
+    const r = await savePrefs({ show_contact: e.target.checked });
+    report(r, e.target.checked ? L('เพื่อนเห็นเบอร์/อีเมลในสมุดรายชื่อแล้ว', 'Contact details visible') : L('ซ่อนเบอร์/อีเมลแล้ว', 'Contact details hidden'));
   };
   $('#up', box).onclick = () => {
     const inp = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/jpeg,image/png,image/webp' });
@@ -92,7 +99,7 @@ function security(box) {
 
 function appearance(box) {
   const p = S.prefs;
-  const seg = (key, opts) => `<div class="seg" data-key="${key}">${opts.map(([v, t]) => `<button data-v="${v}" class="${p[key] === v ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>`;
+  const seg = (key, opts) => `<div class="seg" data-key="${key}">${opts.map(([v, t]) => `<button data-v="${v}" class="${(p[key] || opts[0][0]) === v ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>`;
   box.innerHTML = `<h3>${L('ธีมและการแสดงผล', 'Theme & display')}</h3>
     <div class="set-row"><div class="grow"><h4>${L('โหมด', 'Mode')}</h4><p>${L('สว่าง มืด หรือตามเครื่อง', 'Light, dark or follow device')}</p></div>
       ${seg('theme', [['light', L('สว่าง', 'Light')], ['dark', L('มืด', 'Dark')], ['auto', L('ตามเครื่อง', 'Auto')]])}</div>
@@ -103,7 +110,9 @@ function appearance(box) {
     <div class="set-row"><div class="grow"><h4>${L('ความหนาแน่น', 'Density')}</h4><p>${L('ระยะห่างระหว่างการ์ด', 'Spacing between cards')}</p></div>
       ${seg('density', [['comfortable', L('สบายตา', 'Comfortable')], ['compact', L('กระชับ', 'Compact')]])}</div>
     <div class="set-row"><div class="grow"><h4>${L('ขนาดตัวอักษร', 'Text size')}</h4></div>
-      ${seg('font', [['s', 'A-'], ['m', 'A'], ['l', 'A+']])}</div>`;
+      ${seg('font', [['s', 'A-'], ['m', 'A'], ['l', 'A+'], ['xl', 'A++']])}</div>
+    <div class="set-row"><div class="grow"><h4>${L('ลดการเคลื่อนไหว', 'Reduce motion')}</h4><p>${L('ปิดแอนิเมชัน พลุ และการเลื่อนหน้าแบบนุ่ม — สบายตา และเร็วขึ้นบนเครื่องรุ่นเก่า', 'Turn off animations, confetti and smooth transitions — easier on the eyes and faster on older phones')}</p></div>
+      ${seg('motion', [['full', L('ปกติ', 'Normal')], ['reduce', L('ลด', 'Reduce')]])}</div>`;
   box.onclick = async (e) => {
     const b = e.target.closest('.seg button');
     if (b) { const key = b.parentElement.dataset.key; await savePrefs({ [key]: b.dataset.v }); return appearance(box); }

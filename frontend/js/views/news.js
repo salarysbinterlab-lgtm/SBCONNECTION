@@ -1,5 +1,5 @@
 // js/views/news.js — ข่าวสาร: รายการ (ทั้งหมด/ยังไม่อ่าน/ปักหมุด) + หน้าอ่าน (เปิดอ่านครั้งแรกได้แต้ม)
-import { rpc } from '../core/api.js';
+import { rpc, requestId } from '../core/api.js';
 import { S, emit } from '../core/state.js';
 import { L, esc, icon, num, date, pick, toast, report, nl2br, empty, $, $$ } from '../core/ui.js';
 import { go } from '../core/router.js';
@@ -13,10 +13,19 @@ export default async function news(view, id) {
   view.innerHTML = `<div class="page" style="max-width:860px">
     <div class="page-head"><h2>${icon('news', 26)} ${L('ข่าวสาร', 'News')}</h2><img class="head-art" src="img/ui/st-news.webp" alt="" aria-hidden="true" loading="lazy"><span class="spacer"></span></div>
     <div class="tabs" id="tabs">
-      <button data-t="all" class="on">${L('ทั้งหมด', 'All')}</button><button data-t="unread">${L('ยังไม่อ่าน', 'Unread')}</button><button data-t="pinned">${L('ปักหมุด', 'Pinned')}</button>
-    </div><div id="list" class="stack"><div class="skel" style="height:200px"></div></div>
+      <button data-t="all" class="on">${L('ทั้งหมด', 'All')}</button><button data-t="unread">${L('ยังไม่อ่าน', 'Unread')}</button><button data-t="pinned">${L('ปักหมุด', 'Pinned')}</button><button data-t="saved">${icon('archive', 14)} ${L('บันทึกไว้', 'Saved')}</button>
+    </div><div id="ackBanner"></div><div id="list" class="stack"><div class="skel" style="height:200px"></div></div>
     <div id="moreWrap" style="text-align:center;margin-top:16px"></div></div>`;
-  let items = [];
+  let items = [], saved = new Set();
+  rpc('news_bookmarks').then((b) => { if (b.ok) saved = new Set(b.data.ids); });
+  rpc('news_acks_mine').then((a) => {
+    if (!a.ok || !view.isConnected) return;
+    const pend = a.data.required.filter((id) => !a.data.acked.includes(id));
+    if (!pend.length) return;
+    const t = (id) => esc(pick(items.find((n) => n.id === id) || { title: L('ประกาศ', 'Announcement') + ' #' + id }, 'title'));
+    $('#ackBanner', view).innerHTML = `<div class="card pad ack-banner">${icon('pin', 18)} <div class="grow"><b>${L(`ประกาศที่ต้องกดรับทราบ ${pend.length} เรื่อง`, `${pend.length} announcement(s) need your acknowledgement`)}</b>
+      ${pend.slice(0, 5).map((id) => `<a class="ack-link" href="#/news/${id}">${t(id)}</a>`).join('')}</div></div>`;
+  });
   const load = async (before) => {
     const r = await rpc('news_list', { p_limit: 20, p_before_id: before || null });
     if (!report(r)) return;
@@ -24,8 +33,8 @@ export default async function news(view, id) {
     paint(r.data.items.length === 20);
   };
   const paint = (hasMore) => {
-    const show = items.filter((n) => tab === 'all' || (tab === 'unread' && !n.read) || (tab === 'pinned' && n.pinned));
-    $('#list', view).innerHTML = show.length ? show.map(postCard).join('') : `<div class="card">${empty(L('ไม่มีข่าวในหมวดนี้', 'Nothing here'), 'news')}</div>`;
+    const show = items.filter((n) => tab === 'all' || (tab === 'unread' && !n.read) || (tab === 'pinned' && n.pinned) || (tab === 'saved' && saved.has(n.id)));
+    $('#list', view).innerHTML = show.length ? show.map(postCard).join('') : `<div class="card">${empty(tab === 'saved' ? L('ยังไม่ได้บันทึกข่าว — กด "บันทึก" ในหน้าอ่านข่าว', 'No saved news yet — tap "Save" when reading') : L('ไม่มีข่าวในหมวดนี้', 'Nothing here'), tab === 'saved' ? 'archive' : 'news')}</div>`;
     $('#moreWrap', view).innerHTML = hasMore ? `<button class="btn" id="more">${L('โหลดเพิ่ม', 'Load more')}</button>` : '';
   };
   view.addEventListener('click', (e) => {
@@ -39,20 +48,63 @@ export default async function news(view, id) {
 
 async function detail(view, id) {
   view.innerHTML = `<div class="page" style="max-width:760px"><div class="skel" style="height:320px"></div></div>`;
-  const r = await rpc('news_list', { p_limit: 50 });
+  const [r, bm, ak] = await Promise.all([rpc('news_list', { p_limit: 50 }), rpc('news_bookmarks'), rpc('news_acks_mine')]);
+  const needAck = ak.ok && ak.data.required.includes(id), acked = ak.ok && ak.data.acked.includes(id);
   const n = r.ok ? r.data.items.find((x) => x.id === id) : null;
+  let isSaved = bm.ok && bm.data.ids.includes(id);
+  const body = String(pick(n || {}, 'body') || '');
+  const mins = Math.max(1, Math.round(body.length / 700));            // ~700 ตัวอักษรไทย/นาที
+  const related = r.ok ? r.data.items.filter((x) => x.id !== id).sort((a, b) => (a.read - b.read) || (b.id - a.id)).slice(0, 3) : [];
   if (!n) { view.innerHTML = `<div class="page"><div class="card">${empty(L('ไม่พบข่าวนี้', 'News not found'), 'news')}</div></div>`; return; }
-  view.innerHTML = `<div class="page" style="max-width:760px">
-    <a href="#/news" class="btn ghost sm">${icon('left', 16)} ${L('ข่าวทั้งหมด', 'All news')}</a>
+  view.innerHTML = `<div class="read-prog" aria-hidden="true"><i></i></div><div class="page" style="max-width:760px">
+    <div class="row wrap" style="gap:8px"><a href="#/news" class="btn ghost sm">${icon('left', 16)} ${L('ข่าวทั้งหมด', 'All news')}</a><span class="grow"></span>
+      <button class="btn sm ${isSaved ? 'primary' : ''}" id="save" aria-pressed="${isSaved}">${icon('archive', 14)} <span>${isSaved ? L('บันทึกแล้ว', 'Saved') : L('บันทึก', 'Save')}</span></button>
+      <button class="btn sm" id="shareTeam">${icon('chat', 14)} ${L('แชร์ในแชททีม', 'Share to team chat')}</button></div>
     <article class="card" style="margin-top:12px;overflow:hidden">
       ${n.image ? `<img src="${esc(n.image.replace(/sz=w\d+/, 'sz=w1600'))}" alt="" style="width:100%;max-height:460px;object-fit:cover">` : ''}
       <div class="pad">
-        <div class="row wrap">${n.pinned ? `<span class="tag accent">${icon('pin', 12)} ${L('ปักหมุด', 'Pinned')}</span>` : ''}<span class="muted small">${date(n.publish_at, true)}</span>
+        <div class="row wrap">${n.pinned ? `<span class="tag accent">${icon('pin', 12)} ${L('ปักหมุด', 'Pinned')}</span>` : ''}<span class="muted small">${date(n.publish_at, true)} · ${L(`อ่าน ${mins} นาที`, `${mins} min read`)}</span>
           <span class="grow"></span><span id="pts">${n.points ? `<span class="tag ${n.read ? 'ok' : 'warn'}">${n.read ? L('รับแต้มแล้ว', 'Points received') : `+${num(n.points)} ${L('แต้ม', 'pts')}`}</span>` : ''}</span></div>
         <h2 style="margin-top:10px">${esc(pick(n, 'title'))}</h2>
         <div style="font-size:1.05em;line-height:1.75">${nl2br(pick(n, 'body'))}</div>
-      </div>${socialBar('news', n.id, n.social, true)}</article></div>`;
+        ${needAck ? `<div class="ack-box ${acked ? 'done' : ''}" id="ackBox">${acked ? `${icon('check', 18)} <b>${L('คุณรับทราบประกาศนี้แล้ว', 'You have acknowledged this')}</b>`
+          : `<div class="grow"><b>${L('ประกาศนี้ต้องกดรับทราบ', 'This announcement needs acknowledgement')}</b><br><small class="muted">${L('อ่านจนจบแล้วกดปุ่มเพื่อยืนยันว่าคุณรับทราบ', 'Read it through, then confirm below')}</small></div>
+            <button class="btn primary" id="ack">${icon('check', 16)} ${L('รับทราบ', 'Acknowledge')}</button>`}</div>` : ''}
+      </div>${socialBar('news', n.id, n.social, true)}</article>
+    ${related.length ? `<p class="card-title" style="margin:22px 4px 10px">${icon('news', 14)} ${L('ข่าวอื่นที่น่าอ่าน', 'More to read')}</p>
+      <div class="related-grid">${related.map((x) => `<a class="card related" href="#/news/${x.id}">${x.image ? `<img src="${esc(x.image)}" alt="" loading="lazy">` : `<span class="related-ic">${icon('news', 28)}</span>`}
+        <div class="pad-s"><b>${esc(pick(x, 'title'))}</b>${x.read ? '' : `<br><span class="tag warn">${L('ยังไม่อ่าน', 'Unread')}</span>`}</div></a>`).join('')}</div>` : ''}</div>`;
   openMarked(view);
+  // แถบความคืบหน้าการอ่าน (ไม่ขึ้นกับว่าใครเป็นตัวเลื่อนหน้า)
+  const art = $('article', view), bar = $('.read-prog i', view);
+  const onScroll = () => {
+    if (!view.isConnected) { document.removeEventListener('scroll', onScroll, true); return; }
+    const rc = art.getBoundingClientRect(), vh = innerHeight;
+    bar.style.width = Math.max(0, Math.min(100, ((vh * 0.35 - rc.top) / Math.max(1, rc.height - vh * 0.5)) * 100)) + '%';
+  };
+  document.addEventListener('scroll', onScroll, { capture: true, passive: true }); onScroll();
+  $('#ack', view)?.addEventListener('click', async (e) => {
+    e.currentTarget.disabled = true;
+    const rr = await rpc('news_ack', { p_news_id: id });
+    if (!report(rr, L('รับทราบแล้ว ขอบคุณครับ', 'Acknowledged — thank you'))) { e.currentTarget.disabled = false; return; }
+    const b = $('#ackBox', view); b.classList.add('done'); b.innerHTML = `${icon('check', 18)} <b>${L('คุณรับทราบประกาศนี้แล้ว', 'You have acknowledged this')}</b>`;
+  });
+  $('#save', view).addEventListener('click', async (e) => {
+    const b = e.currentTarget; b.disabled = true;
+    const rr = await rpc('news_bookmark_toggle', { p_news_id: id }); b.disabled = false;
+    if (!report(rr)) return;
+    isSaved = rr.data.saved; b.classList.toggle('primary', isSaved); b.setAttribute('aria-pressed', isSaved);
+    b.querySelector('span').textContent = isSaved ? L('บันทึกแล้ว', 'Saved') : L('บันทึก', 'Save');
+    toast(isSaved ? L('บันทึกไว้แล้ว ดูได้ที่แท็บ "บันทึกไว้"', 'Saved — find it in the "Saved" tab') : L('เอาออกจากที่บันทึกแล้ว', 'Removed from saved'));
+  });
+  $('#shareTeam', view).addEventListener('click', async (e) => {
+    const b = e.currentTarget, t = await rpc('my_team');
+    if (!t.ok || !t.data.room) return toast(L('ยังไม่มีแชทกลุ่มทีม', 'No team chat yet'), 'bad');
+    b.disabled = true;
+    const rr = await rpc('chat_send', { p_room: t.data.room, p_body: `📰 ${pick(n, 'title')}\n#/news/${id}`, p_request_id: requestId() });
+    b.disabled = false;
+    report(rr, L('แชร์ในแชททีมแล้ว', 'Shared to team chat'));
+  });
   if (!n.read) {
     const rr = await rpc('news_read', { p_news_id: id });
     if (rr.ok && rr.data.points > 0) {

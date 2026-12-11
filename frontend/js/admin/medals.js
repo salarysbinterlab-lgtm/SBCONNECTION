@@ -11,12 +11,13 @@ export default async function medalsAdmin(view) {
     `<button class="btn" id="mRun">${icon('refresh', 16)} ${L('ตรวจเหรียญทุกคนตอนนี้', 'Check everyone now')}</button>
      <button class="btn primary" id="mNew">${icon('plus', 16)} ${L('เพิ่มเหรียญ', 'New medal')}</button>`)
     + `<div class="tabs" id="mTabs"><button data-t="list" class="on">${L('เหรียญ', 'Medals')}</button><button data-t="set">${L('ตั้งค่า', 'Settings')}</button>
-       <button data-t="kudos">${L('คำชื่นชม', 'Kudos')}</button><button data-t="recent">${L('มอบล่าสุด', 'Recent awards')}</button></div>
+       <button data-t="kudos">${L('คำชื่นชม', 'Kudos')}</button><button data-t="recent">${L('มอบล่าสุด', 'Recent awards')}</button><button data-t="stars">⭐ ${L('ดาวเด่นประจำเดือน', 'Stars of the month')}</button></div>
        <div id="mBody"><div class="skel" style="height:300px"></div></div>`;
   const show = async (t) => {
     $$('#mTabs button', view).forEach((b) => b.classList.toggle('on', b.dataset.t === t));
     const body = $('#mBody', view);
     if (t === 'kudos') return kudosTab(body);
+    if (t === 'stars') return starsTab(body);
     const r = await rpc('adm_medals'); if (!report(r)) return; D = r.data;
     if (t === 'set') return settingsTab(body);
     if (t === 'recent') return recentTab(body);
@@ -162,5 +163,38 @@ async function kudosTab(body) {
     const d = e.target.closest('[data-del]'); if (!d) return;
     if (!await confirmBox(L('ลบคำชื่นชมนี้?', 'Delete this kudos?'), L('จะหายจากโปรไฟล์ของผู้รับ (มีบันทึกใน log)', 'Removed from the profile (kept in the log)'))) return;
     if (report(await rpc('adm_kudos_delete', { p_id: Number(d.dataset.del) }), L('ลบแล้ว', 'Deleted'))) kudosTab(body);
+  };
+}
+
+/** ดาวเด่นประจำเดือน: แอดมินกำหนดแต้มรางวัลเอง (0 = แจ้งเตือนอย่างเดียว) + มอบย้อนหลังรายคน */
+async function starsTab(body) {
+  const r = await rpc('adm_stars'); if (!report(r)) return;
+  const d = r.data, rw = d.reward || {};
+  body.innerHTML = `<div class="card pad" style="max-width:720px">
+      <p class="card-title">${L('รางวัลอัตโนมัติ', 'Automatic reward')}</p>
+      <p class="muted small">${L('ทุกวันที่ 1 ระบบเลือกท็อป 3 แต้มของเดือนก่อน (เฉพาะพนักงานทั่วไป) แล้วแจ้งเตือน · ใส่ 0 = แจ้งเตือนอย่างเดียว ไม่แจกแต้ม',
+        'On the 1st, the top 3 earners of last month (regular staff) are picked and notified · 0 = notify only, no points')}</p>
+      <div class="row wrap" style="gap:12px">${[1, 2, 3].map((k) => `<label class="f" style="margin:0;width:140px"><span>${['🥇', '🥈', '🥉'][k - 1]} ${L('อันดับ', 'Rank')} ${k}</span>
+        <input class="input" type="number" min="0" max="10000" step="1" id="rw${k}" value="${Number(rw[k] || 0)}"></label>`).join('')}
+        <button class="btn primary" id="rwSave" style="align-self:flex-end">${L('บันทึก', 'Save')}</button></div></div>
+    <div class="card pad" style="margin-top:var(--gap)"><p class="card-title">${L('ดาวเด่นที่ผ่านมา', 'Past stars')}</p>
+      ${d.months.length ? d.months.map((m) => `<p class="inbox-day">${esc(new Date(m.month).toLocaleDateString(L('th-TH', 'en-GB'), { month: 'long', year: 'numeric' }))}</p>
+        ${m.items.map((x) => `<div class="list-item"><span class="rank-no top${x.rank}">${x.rank}</span>${avatar(x.avatar, x.name, 34)}
+          <div class="grow"><a href="#/user/${encodeURIComponent(x.emp_id)}" class="ud-rowlink"><b>${esc(x.name)}</b></a><br><small class="muted">${esc(x.dept_th || '')} · ${num(x.points)} ${L('แต้มในเดือนนั้น', 'pts that month')}</small></div>
+          ${x.awarded_points ? `<span class="tag ok">+${num(x.awarded_points)} ${L('มอบแล้ว', 'awarded')}</span>`
+            : `<input class="input" type="number" min="1" max="10000" style="width:96px;height:34px" data-pts="${m.month}|${x.rank}" placeholder="${L('แต้ม', 'pts')}"><button class="btn sm" data-award="${m.month}|${x.rank}">${L('มอบแต้ม', 'Award')}</button>`}</div>`).join('')}`).join('')
+        : `<div class="ch-empty">${L('ยังไม่มีดาวเด่น (คำนวณครั้งแรกวันที่ 1 ของเดือนหน้า)', 'No stars yet (first run on the 1st of next month)')}</div>`}</div>`;
+  body.onclick = async (e) => {
+    if (e.target.closest('#rwSave')) {
+      const v = { 1: Number($('#rw1', body).value) || 0, 2: Number($('#rw2', body).value) || 0, 3: Number($('#rw3', body).value) || 0 };
+      if (report(await rpc('adm_stars_reward_set', { p_value: v }), L('บันทึกแล้ว — ใช้กับเดือนถัดไป', 'Saved — applies from next month'))) starsTab(body);
+      return;
+    }
+    const b = e.target.closest('[data-award]'); if (!b) return;
+    const [month, rank] = b.dataset.award.split('|');
+    const pts = Number(body.querySelector(`[data-pts="${b.dataset.award}"]`).value);
+    if (!(pts >= 1 && pts <= 10000)) return toast(L('ใส่แต้ม 1–10,000', 'Enter 1–10,000 points'), 'bad');
+    if (!(await confirmBox(L('มอบแต้มดาวเด่น?', 'Award star points?'), L(`+${pts} แต้ม (มอบได้ครั้งเดียว)`, `+${pts} pts (one time only)`), L('มอบ', 'Award')))) return;
+    if (report(await rpc('adm_star_award', { p_month: month, p_rank: Number(rank), p_points: pts }), L('มอบแล้ว', 'Awarded'))) starsTab(body);
   };
 }

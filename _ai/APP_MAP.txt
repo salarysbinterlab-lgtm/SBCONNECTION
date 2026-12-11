@@ -47,7 +47,7 @@
 
 
 ### AUTO START (scripts/build-map.mjs — อย่าแก้ส่วนนี้ด้วยมือ)
-อัปเดต: 2026-12-11 11:40
+อัปเดต: 2026-12-11 16:54
 
 [ID ที่ระบบใช้ — ค่าจริงอยู่ใน config/ids.json เท่านั้น]
   app.name
@@ -69,6 +69,7 @@
   google.folders.reward
   google.folders.mission
   google.folders.evidence
+  google.folders.cert
   google.folders.ui
   google.folders.backup
   google.folders.exports
@@ -77,10 +78,10 @@
   github.work_branch
   github.live_branch
 
-[ตารางฐานข้อมูล sbc — 41 ตาราง]
-  migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes, features, reactions, comments, medal_kinds, medals, medal_awards, kudos, visits
+[ตารางฐานข้อมูล sbc — 58 ตาราง]
+  migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes, features, reactions, comments, medal_kinds, medals, medal_awards, kudos, visits, wishlist, notify_batches, notify_templates, monthly_stars, news_bookmarks, polls, poll_votes, news_acks, documents, document_opens, suggestions, suggestion_limits, hr_policies, trainings, certificates, onboarding_steps, onboarding_done
 
-[ฟังก์ชันที่เรียกได้ api.* — 112 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
+[ฟังก์ชันที่เรียกได้ api.* — 176 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
   api.app_info()  [003]
   api.auth_login(p_emp_id , p_password , p_user_agent ?)  [003]
   api.auth_logout(p_token)  [003]
@@ -193,6 +194,70 @@
   api.adm_broadcast(p_token , p_message , p_minutes ?)  [017]
   api.adm_cooldown_set(p_token , p_minutes ?, p_message ?)  [017]
   api.servicesit_ticket(p_token)  [019]
+  api.adm_dashboard2(p_token , p_days ?)  [020]
+  api.my_points_summary(p_token)  [020]
+  api.my_team_stats(p_token)  [020]
+  api.ranking2(p_token , p_period ?, p_dept ?)  [020]
+  api.wishlist_toggle(p_token , p_reward_id)  [020]
+  api.reward_list(p_token)  [020]
+  api.sys_medals_run()  [020]
+  api.me_prefs_set(p_token , p_prefs)  [020]
+  api.ping(p_token)  [021]
+  api.notifications(p_token , p_limit ?)  [021]
+  api.adm_notify_meta(p_token)  [021]
+  api.adm_notify_count(p_token , p_target)  [021]
+  api.adm_notify_send(p_token , p_data)  [021]
+  api.adm_notify_history(p_token , p_limit ?)  [021]
+  api.adm_notify_cancel(p_token , p_id)  [021]
+  api.adm_notify_template_save(p_token , p_data)  [021]
+  api.adm_notify_template_delete(p_token , p_id)  [021]
+  api.me_prefs_set(p_token , p_prefs)  [021]
+  api.monthly_stars(p_token)  [021]
+  api.medals_insights(p_token)  [021]
+  api.mission_list(p_token)  [021]
+  api.mission_submit(p_token , p_mission_id , p_evidence_file ?, p_note ?, p_request_id ?)  [021]
+  api.adm_mission_extra(p_token , p_id , p_period , p_dept_id ?)  [021]
+  api.adm_departments(p_token)  [021]
+  api.news_bookmark_toggle(p_token , p_news_id)  [021]
+  api.news_bookmarks(p_token)  [021]
+  api.sys_medals_run()  [021]
+  api.adm_stars(p_token)  [022]
+  api.adm_stars_reward_set(p_token , p_value)  [022]
+  api.adm_star_award(p_token , p_month , p_rank , p_points)  [022]
+  api.poll_list(p_token)  [022]
+  api.poll_vote(p_token , p_poll_id , p_choices)  [022]
+  api.adm_polls(p_token)  [022]
+  api.adm_poll_save(p_token , p_data)  [022]
+  api.adm_poll_results(p_token , p_id)  [022]
+  api.news_acks_mine(p_token)  [022]
+  api.news_ack(p_token , p_news_id)  [022]
+  api.adm_news_extra(p_token , p_id , p_requires_ack)  [022]
+  api.adm_news_ack_report(p_token , p_news_id)  [022]
+  api.documents(p_token)  [022]
+  api.doc_open(p_token , p_id)  [022]
+  api.adm_documents(p_token)  [022]
+  api.adm_document_save(p_token , p_data)  [022]
+  api.directory(p_token)  [022]
+  api.suggestion_send(p_token , p_category , p_body , p_anonymous ?)  [022]
+  api.suggestion_mine(p_token , p_codes ?)  [022]
+  api.adm_suggestions(p_token , p_status ?)  [022]
+  api.adm_suggestion_update(p_token , p_id , p_status , p_reply ?)  [022]
+  api.me_prefs_set(p_token , p_prefs)  [023]
+  api.directory(p_token)  [023]
+  api.hr_info(p_token)  [023]
+  api.adm_hr(p_token)  [023]
+  api.adm_hr_policy_save(p_token , p_data)  [023]
+  api.adm_hr_settings_set(p_token , p_data)  [023]
+  api.training_list(p_token)  [023]
+  api.cert_submit(p_token , p_training_id , p_file_id , p_note ?)  [023]
+  api.adm_trainings(p_token)  [023]
+  api.adm_training_save(p_token , p_data)  [023]
+  api.adm_certs(p_token , p_status ?)  [023]
+  api.adm_cert_review(p_token , p_id , p_approve , p_note ?)  [023]
+  api.onboarding(p_token)  [023]
+  api.onboarding_done(p_token , p_step_id)  [023]
+  api.adm_onboarding(p_token)  [023]
+  api.adm_onboarding_step_save(p_token , p_data)  [023]
 
 [Apps Script]
   00_Config.gs: 
@@ -278,6 +343,10 @@
         017_presence_cooldown.sql
         018_servicesit_link.sql
         019_servicesit_sso.sql
+        020_insights_rank_wishlist.sql
+        021_engage_round2.sql
+        022_new_systems.sql
+        023_hr_round4.sql
       verify/
         v3_verify.sql
   ci/
@@ -308,14 +377,19 @@
         common.js
         content.js
         dashboard.js
+        documents.js
         health.js
         homepage.js
+        hr.js
         logs.js
         medals.js
         notify.js
         online.js
+        polls.js
         review.js
         settings.js
+        suggestions.js
+        trainings.js
         userdetail.js
         users.js
       admin.js
@@ -338,19 +412,26 @@
       views/
         calendar.js
         chat.js
+        directory.js
+        docs.js
         history.js
         home.js
+        hr.js
         inbox.js
         login.js
         medals.js
         missions.js
         more.js
         news.js
+        onboarding.js
+        polls.js
         profile.js
         ranking.js
         rewards.js
         settings.js
+        suggest.js
         team.js
+        training.js
     manifest.webmanifest
     sw.js
     version.json

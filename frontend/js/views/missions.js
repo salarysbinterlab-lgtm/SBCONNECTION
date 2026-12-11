@@ -20,20 +20,31 @@ export default async function missions(view) {
   load();
 }
 
+const PERIOD = () => ({ daily: L('รายวัน', 'Daily'), weekly: L('รายสัปดาห์', 'Weekly'), monthly: L('รายเดือน', 'Monthly') });
+/** เหลือเวลา: < 3 วันขึ้นป้ายเตือน */
+function left(end) {
+  const ms = new Date(end) - Date.now(); if (ms <= 0 || ms > 3 * 864e5) return '';
+  const h = Math.floor(ms / 36e5);
+  return `<span class="tag bad">${icon('clock', 12)} ${h >= 24 ? L(`เหลือ ${Math.floor(h / 24)} วัน`, `${Math.floor(h / 24)}d left`) : h >= 1 ? L(`เหลือ ${h} ชม.`, `${h}h left`) : L('ใกล้หมดเวลา', 'Ending soon')}</span>`;
+}
+
 function tile(m) {
   const full = m.done + m.pending >= m.max_per_user;
+  const per = PERIOD()[m.period];
   return `<div class="card tile">
     <div class="pic">${m.image ? `<img src="${esc(m.image)}" alt="" loading="lazy">` : icon('target', 48)}</div>
-    <div class="body"><div class="row"><span class="tag accent">+${num(m.points)} ${L('แต้ม', 'pts')}</span>${m.end_at ? `<span class="muted small">${L('ถึง', 'until')} ${date(m.end_at)}</span>` : ''}</div>
+    <div class="body"><div class="row wrap" style="gap:6px"><span class="tag accent">+${num(m.points)} ${L('แต้ม', 'pts')}</span>${per ? `<span class="tag">${icon('refresh', 12)} ${per}</span>` : ''}${m.team ? `<span class="tag ok">${icon('users', 12)} ${L('ภารกิจทีม', 'Team')}</span>` : ''}${left(m.end_at)}${m.end_at && !left(m.end_at) ? `<span class="muted small">${L('ถึง', 'until')} ${date(m.end_at)}</span>` : ''}</div>
       <h4>${esc(pick(m, 'title'))}</h4>
       <p class="muted small" style="margin:0">${esc(String(pick(m, 'detail') || '').slice(0, 140))}</p>
+      ${m.team && m.team_size ? `<div class="progress team"><i style="width:${Math.round((100 * m.team_done) / m.team_size)}%"></i></div><small class="muted">${L(`ทีมทำแล้ว ${m.team_done}/${m.team_size} คน`, `${m.team_done}/${m.team_size} teammates done`)}${per ? ' · ' + L('รอบนี้', 'this round') : ''}</small>` : ''}
+      ${per && full && m.resets_at ? `<small class="muted" style="display:block">${L('ทำได้อีกครั้ง', 'Available again')} ${date(m.resets_at, true)}</small>` : ''}
       ${m.max_per_user > 1 ? `<div class="progress"><i style="width:${Math.round((100 * m.done) / m.max_per_user)}%"></i></div><small class="muted">${L(`ทำแล้ว ${m.done}/${m.max_per_user}`, `${m.done}/${m.max_per_user} done`)}</small>` : ''}
     </div>
     <div class="foot">
       ${m.pending ? `<span class="tag warn">${L('รอตรวจ', 'Pending review')}</span>` : ''}
       ${m.done && full ? `<span class="tag ok">${icon('check', 12)} ${L('สำเร็จ', 'Done')}</span>` : ''}
       <span class="grow"></span>
-      <button class="btn ${full ? '' : 'primary'} sm" data-m="${m.id}" ${full ? 'disabled' : ''}>${full ? L('ครบแล้ว', 'Completed') : L('ส่งภารกิจ', 'Submit')}</button>
+      <button class="btn ${full ? '' : 'primary'} sm" data-m="${m.id}" ${full ? 'disabled' : ''}>${full ? (per ? L('ครบรอบนี้แล้ว', 'Done this round') : L('ครบแล้ว', 'Completed')) : L('ส่งภารกิจ', 'Submit')}</button>
     </div></div>`;
 }
 

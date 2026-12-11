@@ -45,7 +45,7 @@ export default async function chat(view, a, b) {
     const same = prev && prev.sender === m.sender && (new Date(m.at) - new Date(prev.at)) < 5 * 60e3 && !sep;
     return `${sep}<div class="msg ${m.me ? 'me' : ''}" data-id="${m.id}">${m.me ? '' : same ? '<span style="width:30px"></span>' : avatar(m.avatar, m.name, 30)}
       <div>${!m.me && !same && room?.startsWith('dept:') ? `<div class="meta">${esc(m.nick_th || m.name)}</div>` : ''}
-      <div class="bubble">${esc(m.body)}</div><div class="meta" style="${m.me ? 'text-align:right' : ''}">${time(m.at)}</div></div></div>`;
+      <div class="bubble">${esc(m.body).replace(/#\/news\/(\d+)/g, (_, id) => `<a href="#/news/${id}" class="chat-link">${L('เปิดอ่านข่าว', 'Open news')} →</a>`)}</div><div class="meta" style="${m.me ? 'text-align:right' : ''}">${time(m.at)}</div></div></div>`;
   };
   let msgs = [];
   const append = (items) => {

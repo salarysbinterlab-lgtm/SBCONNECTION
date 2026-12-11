@@ -8,7 +8,7 @@ export const ACCENTS = [
   { id: 'green',  color: '#16a34a', th: 'เขียว', en: 'Green' },
   { id: 'slate',  color: '#334155', th: 'เทาเข้ม', en: 'Slate' },
 ];
-export const DEFAULT_PREFS = { theme: 'light', accent: 'sb', density: 'comfortable', font: 'm', lang: 'th' };
+export const DEFAULT_PREFS = { theme: 'light', accent: 'sb', density: 'comfortable', font: 'm', lang: 'th', motion: 'full' };
 
 export function loadLocalPrefs() {
   try { return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem('sbc_prefs') || '{}') }; } catch { return { ...DEFAULT_PREFS }; }
@@ -23,7 +23,9 @@ export function applyTheme(p = loadLocalPrefs()) {
   const dark = p.theme === 'dark' || (p.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   root.dataset.theme = dark ? 'dark' : 'light';
   root.dataset.density = p.density === 'compact' ? 'compact' : 'comfortable';
-  root.style.fontSize = { s: '14px', m: '15px', l: '17px' }[p.font] || '15px';
+  root.style.fontSize = { s: '14px', m: '15px', l: '17px', xl: '19px' }[p.font] || '15px';
+  // ลดการเคลื่อนไหว: ตั้งเองในแอป หรือเครื่องตั้งไว้ (prefers-reduced-motion) ก็ลดตาม
+  root.dataset.motion = p.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduce' : 'full';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#070a0e' : '#ffffff');
 }
 

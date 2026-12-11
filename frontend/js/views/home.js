@@ -22,7 +22,23 @@ export async function doCheckin(btn) {
   return false;
 }
 
+/** การ์ด "รอคุณอยู่": onboarding พนักงานใหม่ · ประกาศที่ต้องรับทราบ · โพลที่ยังไม่ตอบ (โชว์เฉพาะที่มีจริง) */
+async function todoCard(view) {
+  const [ob, ak, pl] = await Promise.all([rpc('onboarding'), rpc('news_acks_mine'), rpc('poll_list')]);
+  const box = $('#todo', view); if (!box || !view.isConnected) return;
+  const rows = [];
+  if (ob.ok && ob.data.show_home) rows.push(['#/onboarding', 'star', L(`เริ่มงานกับเรา — ทำแล้ว ${ob.data.done}/${ob.data.total} ขั้นตอน`, `Getting started — ${ob.data.done}/${ob.data.total} steps done`),
+    `<div class="progress"><i style="width:${Math.round((100 * ob.data.done) / Math.max(1, ob.data.total))}%"></i></div>`]);
+  const pend = ak.ok ? ak.data.required.filter((id) => !ak.data.acked.includes(id)) : [];
+  if (pend.length) rows.push([`#/news/${pend[0]}`, 'pin', L(`ประกาศที่ต้องกดรับทราบ ${pend.length} เรื่อง`, `${pend.length} announcement(s) to acknowledge`), '']);
+  const open = pl.ok ? pl.data.items.filter((p) => p.open && !p.voted) : [];
+  if (open.length) rows.push(['#/polls', 'grid', L(`โพลรอคำตอบจากคุณ ${open.length} เรื่อง`, `${open.length} poll(s) waiting for you`), open.some((p) => p.points) ? `<small class="muted">${L('บางโพลได้แต้ม', 'Some give points')}</small>` : '']);
+  box.innerHTML = rows.length ? `<div class="card pad todo-card"><p class="card-title">${icon('bell', 14)} ${L('รอคุณอยู่', 'Waiting for you')}</p>
+    ${rows.map(([href, ic, t, extra]) => `<a class="list-item ud-rowlink" href="${href}"><span class="av brand-ic" style="--s:36px">${icon(ic, 18)}</span><div class="grow"><b>${esc(t)}</b>${extra}</div>${icon('right', 16)}</a>`).join('')}</div>` : '';
+}
+
 export default async function home(view) {
+  todoCard(view).catch(() => {});
   const me = S.me;
   const nick = me.nick_th || me.first_th || me.name;
   view.innerHTML = `
@@ -45,6 +61,7 @@ export default async function home(view) {
       </div>
 
       <div class="col center">
+        <div id="todo"></div>
         <div class="card notes" id="notes"><div class="skel" style="height:96px"></div></div>
         <div id="feature"></div>
         <div class="feed-divider" aria-hidden="true"><span>${L('ฟีดล่าสุด', 'Latest')}</span></div>

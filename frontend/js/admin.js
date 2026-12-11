@@ -14,9 +14,14 @@ export const SECTIONS = () => [
   { to: 'dashboard', ic: 'grid', t: L('แดชบอร์ด', 'Dashboard'), perm: 'admin.view' },
   { h: L('คน', 'People') },
   { to: 'users', ic: 'users', t: L('พนักงานและบัญชี', 'Employees & accounts'), perm: 'users.view' },
+  { to: 'suggestions', ic: 'sparkle', t: L('กล่องข้อเสนอแนะ', 'Suggestion box'), perm: 'suggestions.manage' },
+  { to: 'hr', ic: 'shield', t: L('HR: วันลา สวัสดิการ เริ่มงาน', 'HR: leave, benefits, onboarding'), perm: 'hr.manage' },
+  { to: 'trainings', ic: 'book', t: L('อบรมและใบเซอร์', 'Training & certificates'), perm: 'hr.manage' },
   { h: L('เนื้อหา', 'Content') },
   { to: 'homepage', ic: 'layout', t: L('จัดหน้าแรก', 'Home page'), perm: 'home.manage' },
   { to: 'news', ic: 'news', t: L('ข่าวสาร', 'News'), perm: 'news.manage' },
+  { to: 'polls', ic: 'grid', t: L('โพลและแบบสำรวจ', 'Polls & surveys'), perm: 'news.manage' },
+  { to: 'documents', ic: 'archive', t: L('เอกสารบริษัท', 'Company documents'), perm: 'news.manage' },
   { to: 'missions', ic: 'target', t: L('ภารกิจ', 'Missions'), perm: 'missions.manage' },
   { to: 'submissions', ic: 'check', t: L('ตรวจภารกิจ', 'Review submissions'), perm: 'missions.review' },
   { to: 'rewards', ic: 'gift', t: L('ของรางวัล', 'Rewards'), perm: 'rewards.manage' },
@@ -45,6 +50,11 @@ route('rewards', () => import('./admin/content.js').then((m) => ({ default: (v, 
 route('submissions', () => import('./admin/review.js').then((m) => ({ default: m.submissions })));
 route('redemptions', () => import('./admin/review.js').then((m) => ({ default: m.redemptions })));
 route('notify', () => import('./admin/notify.js'));
+route('polls', () => import('./admin/polls.js'));
+route('documents', () => import('./admin/documents.js'));
+route('suggestions', () => import('./admin/suggestions.js'));
+route('hr', () => import('./admin/hr.js'));
+route('trainings', () => import('./admin/trainings.js'));
 route('logs', () => import('./admin/logs.js'));
 route('health', () => import('./admin/health.js'));
 route('settings', () => import('./admin/settings.js'));
