@@ -607,3 +607,11 @@
          4) ที่ D:\SystemIT\web รัน  wrangler pages deploy . --project-name=servicesit
 ย้อนกลับ : ROLLBACK.bat · หรือล้างค่า servicesit.sso_secret ให้ว่าง = ปิด SSO ปุ่มกลับไปเป็นลิงก์ธรรมดา
 
+
+=== #0053 | 2026-12-11 11:38 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612111133 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
