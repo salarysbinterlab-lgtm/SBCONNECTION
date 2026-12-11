@@ -173,9 +173,18 @@ function menuLink(i) {
   return `<a class="dd-link" href="#/${i.to}">${navIc(i.to, i.ic, 20, 32)}<span>${esc(label)}${i.sub ? `<small>${esc(i.sub)}</small>` : ''}</span></a>`;
 }
 
-export function openExternal(kind) {
-  if (kind === 'servicesit' && servicesItUrl) return window.open(servicesItUrl, '_blank', 'noopener');
-  comingSoon(L('แจ้งปัญหา IT', 'IT service desk'));
+// เปิดระบบภายนอก (ServicesIT) ใน "แท็บเดิม" ตั้งใจให้ประวัติเบราว์เซอร์เป็นเส้นเดียว
+// → ผู้ใช้กดย้อนกลับจนสุดของระบบนั้น จะกลับเข้า SB CARE หน้าเดิมเอง (ไม่ต้องสลับแท็บ)
+// แนบ "ตั๋ว" ที่เซ็นลายเซ็นไว้ไปด้วย (อายุ 2 นาที ใช้ครั้งเดียว) ServicesIT ตรวจแล้วให้
+// พนักงานทั่วไปเข้าได้เลยไม่ต้องกรอกรหัสซ้ำ · ส่งทาง # เพราะไม่ติดไปกับ referer และไม่ขึ้น log ของเซิร์ฟเวอร์
+export async function openExternal(kind) {
+  if (kind !== 'servicesit' || !servicesItUrl) return comingSoon(L('แจ้งปัญหา IT', 'IT service desk'));
+  let url = servicesItUrl;
+  try {
+    const r = await rpc('servicesit_ticket');
+    if (r && r.ok && r.data && r.data.ticket) url += (url.includes('#') ? '&' : '#') + 'sso=' + encodeURIComponent(r.data.ticket);
+  } catch (e) { /* ขอตั๋วไม่ได้ (ยังไม่ตั้งกุญแจ/เน็ตสะดุด) → เข้าเว็บแล้วล็อกอินเองตามปกติ */ }
+  location.assign(url);
 }
 
 // เมนูสไลด์ (ปุ่ม 3 ขีด) — ซ้อนทับหน้า ไม่ไปบีบโครงหน้า

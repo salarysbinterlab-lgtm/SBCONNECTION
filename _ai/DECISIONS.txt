@@ -108,3 +108,20 @@
   แจ้งเตือนทุกคน = sys.banner (นับถอยหลัง) · Cooldown = sys.cooldown (dev เท่านั้น) เตะคนไม่ใช่ admin/dev + กันเข้า (bypass = perm system.bypass_cooldown)
   017 เขียนทับ api.ping(009)/auth_me(003)/app_info(003) — แก้ 3 ฟังก์ชันนี้ที่ 017 เท่านั้น · แท็บแอปเก่าอ่าน public.public_sessions (ก่อน cutover)
 
+[2026-12-11] D26 ระบบแจ้ง IT = ใช้ ServicesIT เดิม (servicesit-1zt.pages.dev · source D:\SystemIT) ไม่รวมเข้า SB CARE และไม่ทำ SSO
+  เปิดลิงก์ใน "แท็บเดิม" (location.assign ไม่ใช่ window.open) — ตั้งใจให้ประวัติเบราว์เซอร์เส้นเดียว กดย้อนกลับจนสุดแล้วกลับ SB CARE เอง
+  ล็อกอิน 2 ครั้งเป็นเรื่องยอมรับได้ในรอบนี้ (ผู้ใช้ตัดสิน) · ลิงก์เก็บที่ setting app.servicesit_url ว่าง = ปุ่มขึ้น "เร็วๆ นี้"
+  แนวทางที่ไม่เลือก: iframe (CSP ปัจจุบัน frame-ancestors none + ไม่มี frame-src · หัวซ้อน 2 ชั้นบนมือถือ)
+    / โดเมนเดียว path routing (เนียนสุด ทำ SSO ได้จริง แต่ต้องมีโดเมนบริษัท + ServicesIT ต้องเปลี่ยนลิงก์เป็น relative) — เก็บไว้พิจารณาภายหลัง
+  ถ้าจะทำ SSO วันหลัง: ห้ามส่งรหัสพนักงานเปล่าใน URL (ปลอมได้) ต้องเป็น token เซ็น HMAC อายุสั้น กุญแจอยู่ Script Properties ทั้งสองฝั่ง
+
+[2026-12-11] D27 SSO ไป ServicesIT = ตั๋วเซ็น HMAC-SHA256 ทางเดียว (SB CARE ออก · ServicesIT ตรวจ) ไม่ใช่ session ร่วม
+  เหตุผลที่ต้องเซ็น: ถ้าส่งรหัสพนักงานเปล่าใน URL ใครก็แก้เลขแล้วสวมเป็นคนอื่นได้
+  payload {e,x,n} · อายุ 2 นาที · ใช้ครั้งเดียว (nonce ใน CacheService 15 นาที) · ส่งทาง # ไม่ใช่ query (กัน referer/log)
+  กุญแจ: Supabase settings 'servicesit.sso_secret' (is_public=false) ↔ ServicesIT Script Properties 'SBCARE_SSO_SECRET'
+    019 สุ่มให้ครั้งแรกครั้งเดียว · ถ้าจะเปลี่ยนกุญแจต้องเปลี่ยนพร้อมกันทั้งสองฝั่ง ไม่งั้น SSO ตาย (ปุ่มยังใช้ได้ แค่ต้องล็อกอินเอง)
+  ขอบเขต: เข้าให้อัตโนมัติเฉพาะพนักงานทั่วไป · หัวหน้า/ผจก./IT ยังพิมพ์รหัสผ่านของ ServicesIT เอง (ผู้ใช้ตัดสิน)
+    เพราะคนกลุ่มนี้อนุมัติคำร้องได้ ต้องยืนยันตัวที่ระบบนั้นเอง · ServicesIT เคารพ cfg ALLOW_PASS_LOGIN เดิมด้วย
+  รหัสพนักงานสองระบบเทียบด้วย normId_ ของ ServicesIT (ตัวเลขล้วนตัดศูนย์นำหน้า) → '002' กับ '2' ถือเป็นคนเดียวกัน
+  พบระหว่างทาง: ServicesIT ตั้งใจให้ "กดย้อนหน้า = ออกจากระบบ" (sessGuard_) ยังไม่แตะ — ดู TODO
+

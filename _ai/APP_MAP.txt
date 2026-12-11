@@ -47,7 +47,7 @@
 
 
 ### AUTO START (scripts/build-map.mjs — อย่าแก้ส่วนนี้ด้วยมือ)
-อัปเดต: 2026-12-07 08:27
+อัปเดต: 2026-12-11 11:32
 
 [ID ที่ระบบใช้ — ค่าจริงอยู่ใน config/ids.json เท่านั้น]
   app.name
@@ -80,7 +80,7 @@
 [ตารางฐานข้อมูล sbc — 41 ตาราง]
   migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes, features, reactions, comments, medal_kinds, medals, medal_awards, kudos, visits
 
-[ฟังก์ชันที่เรียกได้ api.* — 111 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
+[ฟังก์ชันที่เรียกได้ api.* — 112 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
   api.app_info()  [003]
   api.auth_login(p_emp_id , p_password , p_user_agent ?)  [003]
   api.auth_logout(p_token)  [003]
@@ -192,6 +192,7 @@
   api.adm_online(p_token)  [017]
   api.adm_broadcast(p_token , p_message , p_minutes ?)  [017]
   api.adm_cooldown_set(p_token , p_minutes ?, p_message ?)  [017]
+  api.servicesit_ticket(p_token)  [019]
 
 [Apps Script]
   00_Config.gs: 
@@ -275,6 +276,8 @@
         015_admin_user_detail.sql
         016_profile_frames.sql
         017_presence_cooldown.sql
+        018_servicesit_link.sql
+        019_servicesit_sso.sql
       verify/
         v3_verify.sql
   ci/
