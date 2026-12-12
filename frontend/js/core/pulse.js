@@ -110,3 +110,14 @@ export async function mountGames(el) {
         quiz ? L(`ควิซวันนี้ +${q.data.points} แต้ม`, `Daily quiz +${q.data.points} pts`) : ''].filter(Boolean).join(' · ')}</small></span>
     <span class="tag accent">${L('เล่นเลย', 'Play')}</span></a>`;
 }
+
+// ── การ์ดน้องกระต่ายของฉัน (หน้าแรก) ──────────────────────────────────────────────────
+export async function mountBunny(el) {
+  const [{ bunnySvg }, r] = await Promise.all([import('./bunny.js'), rpc('bunny_get')]);
+  if (!el.isConnected || !r.ok) return;
+  const d = r.data;
+  el.innerHTML = `<a class="card pad bunny-cta" href="#/bunny"><span class="bunny-cta-art">${bunnySvg(d.outfit, 62)}</span>
+    <span class="grow"><b>${L('น้องกระต่ายของฉัน', 'My SB bunny')}</b>
+      <small class="muted" style="display:block">${d.next_at ? L(`อีก ${d.next_at - d.fire} ไฟ ปลดชุดใหม่`, `${d.next_at - d.fire} fires to the next set`) : L('ปลดครบทุกชุดแล้ว', 'All sets unlocked')}</small></span>
+    <span class="tag accent">${L('แต่งตัว', 'Dress up')}</span></a>`;
+}

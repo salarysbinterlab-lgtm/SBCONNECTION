@@ -1,8 +1,9 @@
-// js/views/chat.js — แชทข้อความล้วน: ห้องทีม (แผนก) + คุยสองคน
+// js/views/chat.js — แชทข้อความล้วน: ห้องทีม (แผนก) + คุยสองคน · ไฟแชท (คุยสองคน) · แชร์ข่าว/ภารกิจ (+ไฟโบนัส)
 // ดึงข้อความใหม่ทุก 4 วิ (เฉพาะห้องที่เปิด) · รายการห้องทุก 15 วิ · ข้อความในแอปเก็บ 3 วัน (ย้อนหลังทั้งหมดอยู่ใน Sheet)
 import { rpc, requestId } from '../core/api.js';
 import { S, emit } from '../core/state.js';
-import { L, esc, icon, avatar, time, date, ago, presenceText, report, empty, $ } from '../core/ui.js';
+import { L, esc, icon, avatar, time, date, ago, presenceText, report, empty, toast, modal, $ } from '../core/ui.js';
+import { fireChip, fireInfo, flameSvg } from '../core/fire.js';
 import { go } from '../core/router.js';
 
 export default async function chat(view, a, b) {
@@ -26,7 +27,7 @@ export default async function chat(view, a, b) {
   const paintRooms = () => {
     $('#rooms', view).innerHTML = rooms.length ? rooms.map((r) => `<div class="room ${r.room === room ? 'on' : ''}" data-room="${esc(r.room)}">
         ${r.kind === 'team' ? `<span class="av brand-ic" style="--s:44px">${icon('users', 22)}</span>` : avatar(r.avatar, r.title, 44, r.presence)}
-        <div class="grow"><div class="row"><b class="ellipsis grow">${esc(r.kind === 'team' ? L('ทีม ', 'Team ') + (S.prefs.lang === 'en' && r.title_en ? r.title_en : r.title || '') : r.title)}</b>
+        <div class="grow"><div class="row"><b class="ellipsis grow">${esc(r.kind === 'team' ? L('ทีม ', 'Team ') + (S.prefs.lang === 'en' && r.title_en ? r.title_en : r.title || '') : r.title)}</b>${fireChip(r.fire)}
           <small class="muted">${r.last_at ? ago(r.last_at) : ''}</small></div>
           <div class="row"><span class="last ellipsis grow">${r.last_body ? esc((r.last_sender === S.me.emp_id ? L('คุณ: ', 'You: ') : '') + r.last_body) : L('ยังไม่มีข้อความ', 'No messages yet')}</span>
           ${r.unread ? `<span class="badge inline">${r.unread}</span>` : ''}</div></div></div>`).join('')
@@ -45,7 +46,28 @@ export default async function chat(view, a, b) {
     const same = prev && prev.sender === m.sender && (new Date(m.at) - new Date(prev.at)) < 5 * 60e3 && !sep;
     return `${sep}<div class="msg ${m.me ? 'me' : ''}" data-id="${m.id}">${m.me ? '' : same ? '<span style="width:30px"></span>' : avatar(m.avatar, m.name, 30)}
       <div>${!m.me && !same && room?.startsWith('dept:') ? `<div class="meta">${esc(m.nick_th || m.name)}</div>` : ''}
-      <div class="bubble">${esc(m.body).replace(/#\/news\/(\d+)/g, (_, id) => `<a href="#/news/${id}" class="chat-link">${L('เปิดอ่านข่าว', 'Open news')} →</a>`)}</div><div class="meta" style="${m.me ? 'text-align:right' : ''}">${time(m.at)}</div></div></div>`;
+      ${m.share ? shareCard(m) : `<div class="bubble">${esc(m.body).replace(/#\/news\/(\d+)/g, (_, id) => `<a href="#/news/${id}" class="chat-link">${L('เปิดอ่านข่าว', 'Open news')} →</a>`)}</div>`}<div class="meta" style="${m.me ? 'text-align:right' : ''}">${time(m.at)}</div></div></div>`;
+  };
+  // การ์ดข่าว/ภารกิจที่แชร์ · ฝั่งรับเห็น "+ไฟ" ถ้ายังไม่เปิดและเป็นของวันนี้
+  const shareCard = (m) => {
+    const sh = m.share, isNews = sh.kind === 'news', can = !m.me && !sh.opened && sh.today;
+    return `<button class="share-card ${sh.kind}" data-share="${sh.id}" data-kind="${sh.kind}" data-ref="${sh.ref_id}">
+      <span class="share-ic">${icon(isNews ? 'news' : 'target', 20)}</span>
+      <span class="grow"><small>${isNews ? L('แชร์ข่าวบริษัท', 'Shared company news') : L('ชวนทำภารกิจ', 'Mission invite')}</small><b>${esc(sh.title || '')}</b>
+        <em>${m.me ? (sh.opened ? L('เพื่อนเปิดแล้ว ✓', 'Opened ✓') : L('รอเพื่อนเปิด', 'Not opened yet'))
+          : can ? (isNews ? L(`เปิดอ่าน รับไฟโบนัส`, 'Read for a bonus fire') : L('ส่งงานวันนี้ รับไฟโบนัส', 'Submit today for a bonus fire')) : L('เปิดดู', 'Open')}</em></span>
+      ${can ? `<span class="share-bonus">${flameSvg(null, 16)}+</span>` : icon('right', 16)}</button>`;
+  };
+  let fire = null;
+  const paintFire = () => {
+    const box = $('#fireHead', view); if (!box) return;
+    box.innerHTML = fire && fire.show ? fireChip(fire, 20) : fire && fire.count ? `<span class="fire-chip dim">${flameSvg(null, 18, true)}<b>${fire.count}</b></span>` : `<span class="fire-chip ghost">${flameSvg(null, 18, true)}</span>`;
+    box.title = L('ไฟแชท — กดดูกติกา', 'Chat fire — tap for rules');
+  };
+  const loadFire = async () => {
+    if (!room?.startsWith('dm:')) return;
+    const r = await rpc('chat_fire', { p_room: room });
+    if (r.ok && view.isConnected) { fire = r.data; paintFire(); }
   };
   let msgs = [];
   const append = (items) => {
@@ -61,7 +83,7 @@ export default async function chat(view, a, b) {
     busy = true;
     const r = await rpc('chat_messages', { p_room: room, p_after_id: lastId || null });
     busy = false;
-    if (r.ok && view.isConnected) append(r.data.items.filter((m) => m.id > lastId));
+    if (r.ok && view.isConnected) { const nw = r.data.items.filter((m) => m.id > lastId); append(nw); if (nw.some((m) => !m.me)) loadFire(); }
   };
 
   const openRoom = async () => {
@@ -71,12 +93,13 @@ export default async function chat(view, a, b) {
     $('#thread', view).innerHTML = `<div class="thread-head">
         <a class="icon-btn" href="#/chat" aria-label="back">${icon('left')}</a>
         ${room.startsWith('dept:') ? `<span class="av brand-ic" style="--s:40px">${icon('users', 20)}</span>` : avatar(info.avatar, info.title || '?', 40, info.presence)}
-        <div class="grow"><b>${esc(title)}</b><br><small class="muted">${room.startsWith('dept:') ? L('ทุกคนในแผนก', 'Everyone in your department') : presenceText(info.presence)}</small></div></div>
+        <div class="grow"><b>${esc(title)}</b><br><small class="muted">${room.startsWith('dept:') ? L('ทุกคนในแผนก', 'Everyone in your department') : presenceText(info.presence)}</small></div>
+        ${room.startsWith('dm:') ? `<button class="fire-head" id="fireHead" data-fire aria-label="${L('ไฟแชท', 'Chat fire')}"></button>` : ''}</div>
       <div class="msgs" id="msgs"><div class="view-loading" style="min-height:120px"><div class="spinner"></div></div></div>
       <div class="chat-note">${L('ข้อความในแอปแสดงย้อนหลัง 3 วัน', 'Messages are kept in the app for 3 days')}</div>
-      <form class="composer-bar" id="send"><textarea class="input" id="txt" maxlength="1000" rows="1" placeholder="${L('พิมพ์ข้อความ…', 'Type a message…')}"></textarea>
+      <form class="composer-bar" id="send">${room.startsWith('dm:') ? `<button type="button" class="icon-btn share-open" id="shareBtn" title="${L('แชร์ข่าว/ภารกิจ ให้เพื่อน (+ไฟโบนัส)', 'Share news / a mission (+bonus fire)')}" aria-label="${L('แชร์', 'Share')}">${icon('plus', 20)}</button>` : ''}<textarea class="input" id="txt" maxlength="1000" rows="1" placeholder="${L('พิมพ์ข้อความ…', 'Type a message…')}"></textarea>
         <button class="btn primary" aria-label="send" style="width:46px;padding:0">${icon('send', 18)}</button></form>`;
-    msgs = []; lastId = 0;
+    msgs = []; lastId = 0; fire = null; paintFire(); loadFire();
     const r = await rpc('chat_messages', { p_room: room });
     if (!view.isConnected) return;
     if (!r.ok) { report(r); return go('chat'); }
@@ -100,12 +123,47 @@ export default async function chat(view, a, b) {
       if (!report(s)) return;
       txt.value = ''; txt.style.height = '';
       await poll();
-      loadRooms();
+      loadRooms(); loadFire();
     });
     S.badges.chat = Math.max(0, (S.badges.chat || 0) - (info.unread || 0)); emit('badges');
   };
 
+  // แชร์ข่าว/ภารกิจ (เฉพาะคุยสองคน)
+  const sharePick = async () => {
+    const o = await rpc('chat_share_options'); if (!report(o)) return;
+    const row = (k, x) => `<button class="pick-row" data-pk="${k}" data-pid="${x.id}">${icon(k === 'news' ? 'news' : 'target', 18)}<span class="grow ellipsis">${esc(S.prefs.lang === 'en' && x.title_en ? x.title_en : x.title)}</span>${k === 'mission' && x.points ? `<small class="muted">+${x.points}</small>` : x.at ? `<small class="muted">${ago(x.at)}</small>` : ''}</button>`;
+    let done = false;
+    await modal({ title: L('แชร์ให้เพื่อน', 'Share with your friend'), body: `<p class="muted small" style="margin:0 0 10px">${L(`เพื่อนเปิดอ่านข่าว หรือส่งงานภารกิจวันนี้ = ไฟโบนัส +${fire?.bonus || 2} (วันละครั้งต่อคู่)`, `Friend reads it / submits the mission today = +${fire?.bonus || 2} bonus fire (once a day)`)}</p>
+      <p class="card-title">${icon('news', 16)} ${L('ข่าวบริษัท', 'Company news')}</p><div class="pick-list">${o.data.news.map((x) => row('news', x)).join('') || `<p class="muted small">${L('ยังไม่มีข่าว', 'No news')}</p>`}</div>
+      <p class="card-title" style="margin-top:12px">${icon('target', 16)} ${L('ภารกิจ', 'Missions')}</p><div class="pick-list">${o.data.missions.map((x) => row('mission', x)).join('') || `<p class="muted small">${L('ไม่มีภารกิจที่เปิดอยู่', 'No open missions')}</p>`}</div>`,
+      onOpen: (m) => m.addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-pk]'); if (!b || done) return;
+        done = true; b.disabled = true;
+        const r = await rpc('chat_share', { p_room: room, p_kind: b.dataset.pk, p_ref: Number(b.dataset.pid) });
+        if (report(r, L('แชร์แล้ว', 'Shared'))) { m.querySelector('[data-x]')?.click(); await poll(); loadRooms(); } else done = false;
+      }) });
+  };
+  const openShare = async (b) => {
+    const r = await rpc('chat_share_open', { p_id: Number(b.dataset.share) });
+    if (!report(r)) return;
+    const d = r.data;
+    if (d.result === 'added') toast(L(`ได้ไฟโบนัส +${fire?.bonus || 2} 🔥`, `Bonus fire +${fire?.bonus || 2} 🔥`));
+    else if (d.result === 'pending') toast(L('ไฟโบนัสรออยู่ — ส่งข้อความหาเพื่อนวันนี้ด้วยนะ', 'Bonus waiting — send your friend a message today too'));
+    else if (d.result === 'mission') toast(L('ส่งงานภารกิจนี้วันนี้ เพื่อรับไฟโบนัส', 'Submit this mission today for a bonus fire'));
+    go(d.kind === 'news' ? 'news/' + d.ref_id : 'missions');
+  };
+  // หน้าต่างไฟ: กระต่ายของเราสองคนยืนข้างไฟ
+  const openFire = async () => {
+    const info = rooms.find((x) => x.room === room) || {};
+    const other = info.other || room.split(':').slice(1).find((x) => x !== S.me.emp_id);
+    const [{ bunnySvg }, b] = await Promise.all([import('../core/bunny.js'), rpc('bunnies', { p_emps: [S.me.emp_id, other] })]);
+    const duo = b.ok ? { me: bunnySvg(b.data[S.me.emp_id] || {}, 78), other: bunnySvg(b.data[other] || {}, 78) } : null;
+    fireInfo(fire, info.title || '', duo);
+  };
   view.addEventListener('click', (e) => {
+    const sh = e.target.closest('[data-share]'); if (sh) return openShare(sh);
+    if (e.target.closest('#shareBtn')) return sharePick();
+    if (e.target.closest('[data-fire]')) { if (fire) openFire(); return; }
     const r = e.target.closest('[data-room]');
     if (r) go('chat/' + encodeURIComponent(r.dataset.room));
   });

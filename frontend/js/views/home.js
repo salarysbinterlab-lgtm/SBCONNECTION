@@ -122,13 +122,13 @@ export default async function home(view) {
   import('../core/community.js').then((m) => { const c = $('#community', view); if (c) m.mountCommunity(c); });
 
   // สปอตไลต์ (อารมณ์วันนี้อยู่บนสุด) · มือถือ: ย้าย "เกมวันนี้" + "อารมณ์วันนี้" มาไว้ในแท็บฟีดใต้โน้ต (แท็บสปอตไลต์คนไม่ค่อยกด)
-  const mob = matchMedia('(max-width: 900px)').matches, fun = `<div id="gamesCta"></div><div id="mood"></div>`;
+  const mob = matchMedia('(max-width: 900px)').matches, fun = `<div id="gamesCta"></div><div id="mood"></div><div id="bunnyCta"></div>`;
   $('#spot', view).innerHTML = (mob ? '' : fun) + `<div id="celeb"></div>` + spotlightHtml(spot, x);
   if (mob) $('#mFun', view).innerHTML = fun;
   import('../core/pulse.js').then((m) => {
     if (!view.isConnected) return;
-    const mo = $('#mood', view), on = $('#online', view), mt = $('#moment', view), gm = $('#gamesCta', view);
-    if (mo) m.mountMood(mo); if (on) m.mountOnline(on); if (mt) m.mountMoments(mt); if (gm) m.mountGames(gm);
+    const mo = $('#mood', view), on = $('#online', view), mt = $('#moment', view), gm = $('#gamesCta', view), bn = $('#bunnyCta', view);
+    if (mo) m.mountMood(mo); if (on) m.mountOnline(on); if (mt) m.mountMoments(mt); if (gm) m.mountGames(gm); if (bn) m.mountBunny(bn);
   }).catch(() => {});
   paintExtras(view, me);
 }

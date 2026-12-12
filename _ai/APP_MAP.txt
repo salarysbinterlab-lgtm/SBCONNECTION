@@ -47,7 +47,7 @@
 
 
 ### AUTO START (scripts/build-map.mjs — อย่าแก้ส่วนนี้ด้วยมือ)
-อัปเดต: 2026-12-12 08:48
+อัปเดต: 2026-12-12 10:18
 
 [ID ที่ระบบใช้ — ค่าจริงอยู่ใน config/ids.json เท่านั้น]
   app.name
@@ -78,10 +78,10 @@
   github.work_branch
   github.live_branch
 
-[ตารางฐานข้อมูล sbc — 67 ตาราง]
-  migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes, features, reactions, comments, medal_kinds, medals, medal_awards, kudos, visits, wishlist, notify_batches, notify_templates, monthly_stars, news_bookmarks, polls, poll_votes, news_acks, documents, document_opens, suggestions, suggestion_limits, hr_policies, trainings, certificates, onboarding_steps, onboarding_done, festivals, festival_dates, moods, dept_champs, wheel_slots, wheel_bank, wheel_spins, quiz_questions, quiz_answers
+[ตารางฐานข้อมูล sbc — 73 ตาราง]
+  migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes, features, reactions, comments, medal_kinds, medals, medal_awards, kudos, visits, wishlist, notify_batches, notify_templates, monthly_stars, news_bookmarks, polls, poll_votes, news_acks, documents, document_opens, suggestions, suggestion_limits, hr_policies, trainings, certificates, onboarding_steps, onboarding_done, festivals, festival_dates, moods, dept_champs, wheel_slots, wheel_bank, wheel_spins, quiz_questions, quiz_answers, fire_tiers, chat_fires, chat_fire_days, fire_points, chat_shares, bunnies
 
-[ฟังก์ชันที่เรียกได้ api.* — 204 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
+[ฟังก์ชันที่เรียกได้ api.* — 219 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
   api.app_info()  [003]
   api.auth_login(p_emp_id , p_password , p_user_agent ?)  [003]
   api.auth_logout(p_token)  [003]
@@ -286,6 +286,21 @@
   api.adm_quiz_save(p_token , p_data)  [027]
   api.adm_quiz_question_save(p_token , p_data)  [027]
   api.sys_medals_run()  [027]
+  api.chat_rooms(p_token)  [028]
+  api.chat_messages(p_token , p_room , p_after_id ?)  [028]
+  api.chat_fire(p_token , p_room)  [028]
+  api.chat_share_options(p_token)  [028]
+  api.chat_share(p_token , p_room , p_kind , p_ref)  [028]
+  api.chat_share_open(p_token , p_id)  [028]
+  api.fire_pairs(p_token , p_emp ?)  [028]
+  api.adm_fire(p_token)  [028]
+  api.adm_fire_save(p_token , p_data)  [028]
+  api.sys_medals_run()  [028]
+  api.adm_medal_save(p_token , p_data)  [029]
+  api.moments(p_token)  [029]
+  api.bunny_get(p_token , p_emp ?)  [030]
+  api.bunnies(p_token , p_emps)  [030]
+  api.bunny_set(p_token , p_outfit)  [030]
 
 [Apps Script]
   00_Config.gs: 
@@ -379,6 +394,9 @@
         025_festivals.sql
         026_community_fun.sql
         027_games_battle.sql
+        028_chat_fire.sql
+        029_medal_tiers10.sql
+        030_bunny.sql
       verify/
         v3_verify.sql
   ci/
@@ -411,6 +429,7 @@
         dashboard.js
         documents.js
         festivals.js
+        fires.js
         games.js
         health.js
         homepage.js
@@ -431,9 +450,11 @@
       core/
         api.js
         art.js
+        bunny.js
         community.js
         config.js
         festive.js
+        fire.js
         frame.js
         fx.js
         idcard.js
@@ -444,8 +465,10 @@
         state.js
         theme.js
         ui.js
+        update.js
       intro.js
       views/
+        bunny.js
         calendar.js
         chat.js
         directory.js

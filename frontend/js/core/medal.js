@@ -1,5 +1,6 @@
 // js/core/medal.js — วาดเหรียญ (SVG ในเครื่อง ไม่โหลดรูป) + ป๊อปอัป "ได้เหรียญใหม่" + กล่องชื่นชมเพื่อน
-// รูปทรงตามระดับ: บรอนซ์/ซิลเวอร์ = วงกลม · โกลด์ = ดาวแฉก · แพลทินัม = หกเหลี่ยม · ไดมอนด์ = เพชร+ประกาย · ตรากลาง = emblem
+// รูปทรงตามระดับ: บรอนซ์/ซิลเวอร์ = วงกลม · โกลด์ = ดาวแฉก · แพลทินัม = หกเหลี่ยม · ไดมอนด์ = เพชร+ประกาย
+//   รูบี้ = แปดเหลี่ยม · มรกต = หกเหลี่ยมแนวนอน · แซฟไฟร์ = ดาว 8 แฉก · อเมทิสต์ = โล่ · มาสเตอร์ = ดาว 16 แฉกดำ-ทอง + มงกุฎ · ตรากลาง = emblem
 import { rpc } from './api.js';
 import { L, esc, icon, modal, toast, report } from './ui.js';
 
@@ -9,9 +10,15 @@ export const TIERS = {
   gold: { th: 'โกลด์', en: 'Gold', a: '#ffe08a', b: '#d39b1a', rim: '#a87512' },
   platinum: { th: 'แพลทินัม', en: 'Platinum', a: '#dffaf6', b: '#3fb8ad', rim: '#11807a' },
   diamond: { th: 'ไดมอนด์', en: 'Diamond', a: '#d6f4ff', b: '#5b7cff', rim: '#3c49c9' },
+  ruby: { th: 'รูบี้', en: 'Ruby', a: '#ffd6df', b: '#e0245e', rim: '#9d1240' },
+  emerald: { th: 'มรกต', en: 'Emerald', a: '#d3f8e2', b: '#16a34a', rim: '#0d6a34' },
+  sapphire: { th: 'แซฟไฟร์', en: 'Sapphire', a: '#dbe7ff', b: '#1d4ed8', rim: '#132f8c' },
+  amethyst: { th: 'อเมทิสต์', en: 'Amethyst', a: '#f0e2ff', b: '#8b3fd9', rim: '#561c96' },
+  master: { th: 'มาสเตอร์', en: 'Master', a: '#4a4f5c', b: '#111821', rim: '#d9a521' },
   legendary: { th: 'ตำนาน', en: 'Legendary', a: '#fff3c4', b: '#d39b1a', rim: '#a87512' },
 };
-export const TIER_ORDER = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'legendary'];
+export const TIER_ORDER = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'ruby', 'emerald', 'sapphire', 'amethyst', 'master', 'legendary'];
+const HIGH = new Set(['diamond', 'ruby', 'emerald', 'sapphire', 'amethyst', 'master']);   // มีประกาย
 
 // น้องกระต่าย SB แบบเวกเตอร์ (ชุดเดียวกับ img/ui/sb-bunny.svg)
 const BUNNY = `<g transform="rotate(-10 38 26)"><ellipse cx="38" cy="24" rx="9.5" ry="21" fill="#fff" stroke="#dfe8ec" stroke-width="1.6"/><ellipse cx="38" cy="26" rx="4.6" ry="14" fill="#bff0ea"/></g>   <g transform="rotate(10 62 26)"><ellipse cx="62" cy="24" rx="9.5" ry="21" fill="#fff" stroke="#dfe8ec" stroke-width="1.6"/><ellipse cx="62" cy="26" rx="4.6" ry="14" fill="#bff0ea"/></g>   <ellipse cx="50" cy="55" rx="27" ry="24" fill="#fff" stroke="#dfe8ec" stroke-width="1.6"/>   <path d="M43 33c1-7 9-10 13-5-4-1-6 1-6 4 3-3 8-2 9 2-5-2-10 0-16-1z" fill="#8fe3d8"/>   <circle cx="34.5" cy="62" r="4.2" fill="#ffd0dc"/><circle cx="65.5" cy="62" r="4.2" fill="#ffd0dc"/>   <ellipse cx="41" cy="52.5" rx="4.4" ry="5.2" fill="#2b2a33"/><ellipse cx="59" cy="52.5" rx="4.4" ry="5.2" fill="#2b2a33"/>   <circle cx="42.4" cy="50.6" r="1.5" fill="#fff"/><circle cx="60.4" cy="50.6" r="1.5" fill="#fff"/>   <ellipse cx="50" cy="59.5" rx="2.6" ry="1.8" fill="#2b2a33"/>   <path d="M46.3 62.6q3.7 3.2 7.4 0" fill="none" stroke="#2b2a33" stroke-width="1.5" stroke-linecap="round"/>   <path d="M28 74q22 10 44 0l-7 7-15 12-15-12z" fill="#00c3b3"/>   <path d="M48 80h4M48.8 80v3.2l-2.4 4.2h7.2l-2.4-4.2V80" fill="none" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>`;
@@ -61,18 +68,24 @@ export const EMBLEMS = {
   leaf: 'M5 19c0-8 5-13 14-14 0 9-5 14-14 14zM5 19l8-8',
 };
 
+const star = (n, ro, ri, rot = -Math.PI / 2) => {
+  let d = '';
+  for (let i = 0; i < n * 2; i++) {
+    const r = i % 2 ? ri : ro; const a = (Math.PI * i) / n + rot;
+    d += `${i ? 'L' : 'M'}${(50 + r * Math.cos(a)).toFixed(1)} ${(46 + r * Math.sin(a)).toFixed(1)}`;
+  }
+  return d + 'Z';
+};
 function outline(tier) {
   switch (tier) {
-    case 'gold': { // ดาวแฉก 12
-      let d = '';
-      for (let i = 0; i < 24; i++) {
-        const r = i % 2 ? 40 : 46; const a = (Math.PI * 2 * i) / 24 - Math.PI / 2;
-        d += `${i ? 'L' : 'M'}${(50 + r * Math.cos(a)).toFixed(1)} ${(46 + r * Math.sin(a)).toFixed(1)}`;
-      }
-      return d + 'Z';
-    }
+    case 'gold': return star(12, 46, 40);
     case 'platinum': return 'M50 2 90 24v44L50 90 10 68V24z';
     case 'diamond': return 'M26 6h48l22 26-46 58L4 32z';
+    case 'ruby': return 'M32 4h36l26 26v32L68 88H32L6 62V30z';
+    case 'emerald': return 'M28 6h44l24 40-24 40H28L4 46z';
+    case 'sapphire': return star(8, 47, 34, -Math.PI / 2);
+    case 'amethyst': return 'M50 2 90 14v30c0 24-17 40-40 47C27 84 10 68 10 44V14z';
+    case 'master': return star(16, 47, 40);
     default: return 'M50 4a42 42 0 1 1 0 84 42 42 0 0 1 0-84z';
   }
 }
@@ -85,14 +98,16 @@ export function medalSvg(m, size = 64, locked = false) {
   const id = `md${++uid}`;
   const a = locked ? '#eef1f4' : t.a; const b = locked ? '#c4ccd4' : t.b; const rim = locked ? '#aab4be' : t.rim;
   const em = EMBLEMS[m.emblem] || EMBLEMS.medal;
-  return `<svg class="medal-svg ${locked ? 'locked' : ''}" width="${size}" height="${size * 1.12}" viewBox="0 0 100 112" aria-hidden="true">
+  return `<svg class="medal-svg ${locked ? 'locked' : ''}" width="${size}" height="${size * 1.12}" viewBox="0 ${m.tier === 'master' ? -8 : 0} 100 ${m.tier === 'master' ? 120 : 112}" aria-hidden="true">
     <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
     <path d="M34 78 26 110l12-7 8 9 6-30M66 78l8 32-12-7-8 9-6-30" fill="${locked ? '#cfd6dd' : '#111821'}" opacity="${locked ? 1 : 0.9}"/>
     <path d="M38 80h24" stroke="${locked ? '#cfd6dd' : '#00c3b3'}" stroke-width="6"/>
     <path d="${outline(m.tier)}" fill="url(#${id})" stroke="${rim}" stroke-width="3" stroke-linejoin="round"/>
-    <circle cx="50" cy="46" r="25" fill="${rim}" opacity="${locked ? 0.35 : 0.9}"/>
+    <circle cx="50" cy="46" r="25" fill="${m.tier === 'master' && !locked ? '#b8860b' : rim}" opacity="${locked ? 0.35 : 0.9}"/>
     <g transform="translate(32 28) scale(1.5)" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${em}"/></g>
-    ${m.tier === 'diamond' && !locked ? '<path d="M84 8l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM14 60l1.5 3.5L19 65l-3.5 1.5L14 70l-1.5-3.5L9 65l3.5-1.5z" fill="#fff"/>' : ''}
+    ${m.tier === 'master' ? `<path d="${outline('master')}" fill="none" stroke="${locked ? '#c4ccd4' : '#f5d76e'}" stroke-width="1.2" transform="translate(5 4.6) scale(.9)"/>
+      <path d="M36 2l5 8 9-9 9 9 5-8 1 13H35z" fill="${locked ? '#c4ccd4' : '#f2c94c'}" stroke="${rim}" stroke-width="1.5" stroke-linejoin="round" transform="translate(0 -6)"/>` : ''}
+    ${HIGH.has(m.tier) && !locked ? '<path d="M84 8l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM14 60l1.5 3.5L19 65l-3.5 1.5L14 70l-1.5-3.5L9 65l3.5-1.5z" fill="#fff"/>' : ''}
   </svg>`;
 }
 

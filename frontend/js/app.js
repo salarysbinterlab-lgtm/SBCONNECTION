@@ -1,5 +1,6 @@
 // js/app.js — แอปพนักงาน: เข้าสู่ระบบ → โครงหน้าจอ (แถบบน, แถบไอคอนซ้าย, มือถือ) → เส้นทางแต่ละหน้า
 import { CONFIG } from './core/config.js';
+import { watchUpdates } from './core/update.js';
 import { rpc } from './core/api.js';
 import { S, loadMe, loadPrefsFromServer, startPing, signOutLocal, onChange, isAdmin, savePrefs } from './core/state.js';
 import { applyTheme } from './core/theme.js';
@@ -26,6 +27,7 @@ export const MENUS = () => [
     { to: 'medals', ic: 'trophy', th: 'เหรียญของฉัน', en: 'My medals', sub: L('สะสมเหรียญ ปลดล็อกระดับ', 'Collect and level up') },
     { to: 'history', ic: 'history', th: 'ประวัติแต้ม', en: 'Points history', sub: L('ได้-ใช้แต้มจากอะไร', 'Where points came and went') },
     { to: 'games', ic: 'star', th: 'เกม', en: 'Games', sub: L('วงล้อเสี่ยงโชค · ควิซรายวัน', 'Lucky wheel · daily quiz') },
+    { to: 'bunny', ic: 'gift', th: 'น้องกระต่าย', en: 'SB bunny', sub: L('แต่งตัวน้อง ปลดชุดด้วยไฟแชท', 'Dress up — unlock with chat fires') },
   ] },
   { id: 'people', th: 'คนและทีม', en: 'People', items: [
     { to: 'team', ic: 'users', th: 'ทีมของฉัน', en: 'My team', sub: L('คนในแผนก สถิติทีม', 'Your department and team stats') },
@@ -57,6 +59,7 @@ route('missions', () => import('./views/missions.js'));
 route('rewards', () => import('./views/rewards.js'));
 route('ranking', () => import('./views/ranking.js'));
 route('games', () => import('./views/games.js'));
+route('bunny', () => import('./views/bunny.js'));
 route('team', () => import('./views/team.js'));
 route('chat', () => import('./views/chat.js'));
 route('inbox', () => import('./views/inbox.js'));
@@ -314,7 +317,10 @@ export const rerender = () => render();
 export { mountShell };
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+watchUpdates();
 boot();
+
+
 
 /** ธีมเทศกาล (พื้นสีอ่อน + เอฟเฟกต์ + ทักทาย) — ปิดได้ในตั้งค่า */
 export async function loadFestival() {

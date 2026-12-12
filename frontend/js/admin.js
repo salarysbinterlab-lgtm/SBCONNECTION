@@ -1,5 +1,6 @@
 // js/admin.js — ระบบแอดมิน: โครงเดียวกับแอปพนักงาน แต่เรียบ สะอาด เมนูตามสิทธิ์ (ฐานตรวจซ้ำทุกครั้ง)
 import { CONFIG } from './core/config.js';
+import { watchUpdates } from './core/update.js';
 import { rpc } from './core/api.js';
 import { S, loadMe, loadPrefsFromServer, can, signOutLocal, savePrefs } from './core/state.js';
 import { applyTheme } from './core/theme.js';
@@ -21,6 +22,7 @@ export const SECTIONS = () => [
   { to: 'homepage', ic: 'layout', t: L('จัดหน้าแรก', 'Home page'), perm: 'home.manage' },
   { to: 'festivals', ic: 'star', t: L('ธีมเทศกาล', 'Festival themes'), perm: 'home.manage' },
   { to: 'games', ic: 'gift', t: L('เกม (วงล้อ/ควิซ)', 'Games (wheel/quiz)'), perm: 'rewards.manage' },
+  { to: 'fires', ic: 'star', t: L('ไฟแชท', 'Chat fire'), perm: 'rewards.manage' },
   { to: 'news', ic: 'news', t: L('ข่าวสาร', 'News'), perm: 'news.manage' },
   { to: 'polls', ic: 'grid', t: L('โพลและแบบสำรวจ', 'Polls & surveys'), perm: 'news.manage' },
   { to: 'documents', ic: 'archive', t: L('เอกสารบริษัท', 'Company documents'), perm: 'news.manage' },
@@ -46,6 +48,7 @@ route('online', () => import('./admin/online.js'));
 route('homepage', () => import('./admin/homepage.js'));
 route('festivals', () => import('./admin/festivals.js'));
 route('games', () => import('./admin/games.js'));
+route('fires', () => import('./admin/fires.js'));
 route('medals', () => import('./admin/medals.js'));
 route('calendar', () => import('./admin/calendar.js'));
 route('news', () => import('./admin/content.js').then((m) => ({ default: (v, ...a) => m.default(v, 'news', ...a) })));
@@ -104,4 +107,6 @@ async function boot() {
   startRouter();
 }
 let booted = false;
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+watchUpdates();
 boot();

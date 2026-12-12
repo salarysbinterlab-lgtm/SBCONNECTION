@@ -91,6 +91,24 @@ with checks(name, ok) as (values
                              and to_regprocedure('api.moments(text)') is not null
                              and to_regprocedure('api.reactions_who(text,text,bigint)') is not null
                              and not has_table_privilege('anon', 'sbc.moods', 'select')),
+  ('chat_fire_ready',        to_regprocedure('api.chat_fire(text,text)') is not null
+                             and to_regprocedure('api.chat_share(text,text,text,bigint)') is not null
+                             and to_regprocedure('api.chat_share_open(text,bigint)') is not null
+                             and to_regprocedure('api.fire_pairs(text,text)') is not null
+                             and exists (select 1 from pg_trigger where tgname = 'chat_fire_trg' and tgrelid = 'sbc.chat_messages'::regclass)
+                             and exists (select 1 from pg_trigger where tgname = 'mission_fire_trg' and tgrelid = 'sbc.mission_submissions'::regclass)
+                             and (select count(*) from sbc.fire_tiers) >= 5
+                             and not has_table_privilege('anon', 'sbc.chat_fires', 'select')
+                             and not has_table_privilege('anon', 'sbc.fire_points', 'select')),
+  ('medal_tier10_ready',     to_regprocedure('sbc.medal_tier_rank(text)') is not null
+                             and sbc.medal_tier_rank('master') = 10 and sbc.medal_tier_rank('legendary') = 11
+                             and not exists (select 1 from sbc.medal_kinds k where k.kind <> 'manual'
+                                              and (select count(distinct m.tier) from sbc.medals m where m.kind = k.kind and m.active and m.tier <> 'legendary') < 10)),
+  ('bunny_ready',            to_regprocedure('api.bunny_get(text,text)') is not null
+                             and to_regprocedure('api.bunny_set(text,jsonb)') is not null
+                             and to_regprocedure('api.bunnies(text,jsonb)') is not null
+                             and sbc.bunny_sets_for(0) = 1 and sbc.bunny_sets_for(sbc.bunny_step()) = 2
+                             and not has_table_privilege('anon', 'sbc.bunnies', 'select')),
   ('games_ready',            to_regprocedure('api.wheel_spin(text)') is not null
                              and to_regprocedure('api.quiz_answer(text,integer)') is not null
                              and to_regprocedure('api.dept_battle(text)') is not null

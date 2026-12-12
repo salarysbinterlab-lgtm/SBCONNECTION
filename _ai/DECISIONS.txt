@@ -206,3 +206,33 @@
   ควิซ: ตอบแล้วยึด quiz_answers.question_id เป็นข้อของวันนั้นสำหรับคนนั้น
   streak_board: set-based (window ต่อคนในคิวรีเดียว) แทนเรียก sbc.streak() ทีละคน
   มือถือ (≤900px): การ์ดเกม + อารมณ์ อยู่แท็บฟีดใต้โน้ต · จอใหญ่อยู่คอลัมน์ขวาเหมือนเดิม
+
+[2026-12-12] D35 รอบ 6A — ไฟแชท (028)
+  นับ: trigger หลัง insert chat_messages (เฉพาะ dm:) → sbc.chat_fire_days (a_sent/b_sent) → sbc.fire_settle ครบสองฝั่ง = credited
+  ต่อเนื่อง: last_day = sbc.fire_prev(วันนี้) (ข้ามอาทิตย์) → +1 · ไม่งั้นเริ่ม 1 · อาทิตย์ trigger ข้ามทั้งหมด
+  ยังติด = last_day >= fire_prev(วันนี้) — หน้าเว็บเช็กเองทุกครั้ง (ดับ "ทันที") · sys_medals_run → fire_sweep ตั้ง 0 + แจ้งเตือน (รายชั่วโมง)
+  โบนัส: chat_fire_days.bonus_pending/bonus = วันละครั้งต่อคู่ · ได้เมื่อ credited วันนั้น · ข่าว = เปิดการ์ด (chat_share_open) · ภารกิจ = trigger ส่งงาน
+  ไฟสะสม sbc.fire_points ไม่ลด (สำหรับปลดชุดกระต่าย 6B) · ห้องที่ไฟติดยังโชว์ในรายการแชทแม้ข้อความเกิน 3 วัน
+  ระดับแจ้งเตือนครั้งเดียวต่อรอบไฟ (level_min) · ดับแล้วเริ่มใหม่แจ้งใหม่
+
+[2026-12-12] D36 รอบ 6A+ — แคช
+  sw.js: same-origin = stale-while-revalidate (cache sbc-static-v2) · Drive/googleusercontent รูป = cache-first (sbc-img-v1, ≤120 opaque) · ฟอนต์ cache-first
+    version.json / sw.js ไม่แคช · หน้า navigate ที่ไม่เคยแคช + ออฟไลน์ → index.html · activate ลบแคชชื่ออื่นทั้งหมด
+  อัปเดต: core/update.js เทียบ version.json กับ CONFIG.version (gen-config เขียนทั้งคู่ตอน PUSH) → postMessage purge → reload · sessionStorage sbc_upd กันวน
+    warm: หน้าเว็บส่ง performance resource URLs ให้ SW เก็บ (ครั้งแรก SW ยังไม่คุมหน้า)
+  ข้อมูล: api.js READ = {fn: [ttl ms, keep]} · ttl = memory · keep = localStorage sbc_cache:* ใช้เฉพาะ E_NETWORK (stale:true)
+    เรียก fn ที่ไม่อยู่ใน READ/QUIET/NOCLEAR = ถือว่าเขียน → ล้าง memory · setToken เปลี่ยน = ล้างทั้งหมด
+    เพิ่มหน้าใหม่ที่อ่านอย่างเดียว: ใส่ใน READ (จำ) หรือ NOCLEAR (ไม่จำ) ไม่งั้นจะล้างแคชทุกครั้งที่เรียก (ไม่ผิด แค่ช้าลง)
+    rpc(fn, p, { fresh: true }) = ข้ามแคช
+
+[2026-12-12] D37 รอบ 6M — เหรียญ 10 ระดับ (029)
+  sbc.medal_tier_rank(tier) 1..10 + legendary 11 = แหล่งเดียวของลำดับระดับ (constraint/เรียง/กรอง) · sbc.medal_tier_points = แต้มตั้งต้น
+  ระดับใหม่อยู่ "เหนือไดมอนด์ ต่ำกว่าตำนาน" · ไม่เปลี่ยนเกณฑ์เหรียญเดิม (คนที่ได้แล้วไม่เสียสิทธิ์) · ยกเว้นภารกิจ 10 เหรียญจัดระดับใหม่ (เกณฑ์เดิม)
+  ย้อนหลังครั้งเดียว (settings medals.tier10_backfilled) source=backfill ไม่ให้แต้ม
+  หน้าเว็บ: TIERS (medal.js) เรียงตามลำดับ ตำนานไว้ท้าย — ที่ไหนวน Object.keys(TIERS) ได้ระดับใหม่อัตโนมัติ
+
+[2026-12-12] D38 รอบ 6B — น้องกระต่าย (030)
+  ภาพทั้งหมดอยู่ในหน้าเว็บ js/core/bunny.js (ITEMS) · ฐานข้อมูลเก็บแค่รหัสชิ้น {head,top,bottom,acc}
+  รหัส '<ช่อง>-<ชุด>-<ลำดับ>' → ฐานข้อมูลอ่านชุดจากรหัสเพื่อเช็กปลดล็อก (ไม่ต้องมีตารางของ) · เพิ่มชิ้นใหม่ = เพิ่มใน ITEMS ด้วยรหัสชุดที่ถูกต้อง
+  ปลดชุด = 1 + ไฟสะสม ÷ step (bunny.config.step=100) จำกัด bunny.config.sets (5) · แจ้งเตือนใน sbc.fire_add_points ตอนข้ามชุด
+  ชั้นภาพ: back acc → หู → ตัว → กางเกง → แขน → เสื้อ (มีแขนเสื้อทับแขน) → ผ้าพันคอ → หัว → หมวก → front acc
