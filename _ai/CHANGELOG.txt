@@ -1232,3 +1232,11 @@
            · เปิด admin.html ตอนยังไม่ล็อกอิน → ล็อกอิน → หน้าแอดมิน · admin4 ต้องตั้งรหัสใหม่ → ตั้งแล้วไปหน้าแอดมิน · 0 error · smoke 1440/390 = 0 error · check.mjs ผ่าน
 กระทบ   : DB=ไม่ · ต้อง deploy=ใช่ · ถ้าหลัง PUSH บัญชีไหนยังไม่ไปหน้าแอดมิน = บทบาทในระบบไม่ใช่ admin (dev แก้ที่ แอดมิน → พนักงาน → เปลี่ยน Role)
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0092 | 2026-12-12 16:44 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612121641 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
