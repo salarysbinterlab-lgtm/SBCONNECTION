@@ -29,7 +29,7 @@ const show = (s) => {
   const v = s.value;
   if (typeof v === 'boolean') return v ? `<span class="tag ok">${L('เปิด', 'On')}</span>` : `<span class="tag">${L('ปิด', 'Off')}</span>`;
   if (v === null || v === '') return `<span class="muted">${L('(ว่าง)', '(empty)')}</span>`;
-  if (typeof v === 'object') return Object.entries(v).map(([k, x]) => `<span class="set-kv"><small>${esc(KEYNAME[k] || k)}</small> ${esc(typeof x === 'object' ? JSON.stringify(x) : String(x))}</span>`).join('');
+  if (typeof v === 'object') return Object.entries(v).map(([k, x]) => `<span class="cfg-kv"><small>${esc(KEYNAME[k] || k)}</small> ${esc(typeof x === 'object' ? JSON.stringify(x) : String(x))}</span>`).join('');
   return `<b>${esc(String(v))}</b>`;
 };
 // ช่องกรอกตามชนิด
@@ -59,13 +59,13 @@ export default async function settings(view) {
     items = r.data.items;
     const by = new Map(GROUPS.map((g) => [g[0], []]));
     items.forEach((s) => by.get(groupOf(s)[0]).push(s));
-    $('#list', view).innerHTML = GROUPS.filter((g) => by.get(g[0]).length).map((g) => `<details class="card pad set-group" ${g[0] === 'system' ? '' : 'open'}>
+    $('#list', view).innerHTML = GROUPS.filter((g) => by.get(g[0]).length).map((g) => `<details class="card pad cfg-group" ${g[0] === 'system' ? '' : 'open'}>
       <summary class="card-title">${g[1]} ${esc(L(g[2], g[3]))} <span class="muted small" style="font-weight:500">${by.get(g[0]).length}</span></summary>
-      ${by.get(g[0]).map((s) => `<div class="set-row">
-        <div class="grow"><div class="set-desc">${esc(s.description || s.key)}</div><code class="muted small">${esc(s.key)}</code>
+      ${by.get(g[0]).map((s) => `<div class="cfg-row">
+        <div class="grow"><div class="cfg-desc">${esc(s.description || s.key)}</div><code class="muted small">${esc(s.key)}</code>
           <span class="tag ${LEVEL[s.level]?.[0] || ''}">${LEVEL[s.level]?.[1] || s.level}</span><small class="muted"> · ${date(s.updated_at)}</small></div>
-        <div class="set-val">${show(s)}</div>
-        <div class="set-act">${s.editable ? `<button class="btn sm" data-k="${esc(s.key)}">${icon('edit', 14)} ${L('แก้', 'Edit')}</button>`
+        <div class="cfg-val">${show(s)}</div>
+        <div class="cfg-act">${s.editable ? `<button class="btn sm" data-k="${esc(s.key)}">${icon('edit', 14)} ${L('แก้', 'Edit')}</button>`
           : s.page && PAGE[s.page] ? (s.page === 'settings' ? '' : `<a class="btn sm ghost" href="#/${s.page}">${L('แก้ที่หน้า', 'Edit in')} ${esc(PAGE[s.page])} →</a>`)
           : `<span class="muted small">${icon('lock', 12)} ${s.level === 'system' ? L('ระบบ', 'System') : L('dev', 'Dev')}</span>`}</div></div>`).join('')}</details>`).join('');
   };

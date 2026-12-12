@@ -1,5 +1,5 @@
 // js/views/chat.js — แชทข้อความล้วน: ห้องทีม (แผนก) + คุยสองคน · ไฟแชท + น้องกระต่ายประจำคู่ (คุยสองคน) · แชร์ข่าว/ภารกิจ (+ไฟโบนัส)
-// ดึงข้อความใหม่ทุก 4 วิ (เฉพาะห้องที่เปิด) · รายการห้องทุก 15 วิ · ข้อความในแอปเก็บ 3 วัน (ย้อนหลังทั้งหมดอยู่ใน Sheet)
+// ดึงข้อความใหม่ทุก 4 วิ (เฉพาะห้องที่เปิด) เงียบนานค่อยๆ ห่างเป็น 6 → 10 วิ มีข้อความใหม่กลับมา 4 วิ · รายการห้องทุก 60 วิ · แอปอยู่เบื้องหลัง = หยุด · ข้อความในแอปเก็บ 3 วัน (ย้อนหลังทั้งหมดอยู่ใน Sheet)
 import { rpc, requestId } from '../core/api.js';
 import { S, emit } from '../core/state.js';
 import { L, esc, icon, avatar, time, date, ago, presenceText, report, empty, toast, modal, $ } from '../core/ui.js';
@@ -82,12 +82,27 @@ export default async function chat(view, a, b) {
     if (atBottom || items.some((m) => m.me)) box.scrollTop = box.scrollHeight;
   };
   const poll = async () => {
-    if (!room || busy || document.hidden) return;
+    if (!room || busy || document.hidden) return false;
     busy = true;
     const r = await rpc('chat_messages', { p_room: room, p_after_id: lastId || null });
     busy = false;
-    if (r.ok && view.isConnected) { const nw = r.data.items.filter((m) => m.id > lastId); append(nw); if (nw.some((m) => !m.me || m.kind === 'pet')) loadFire(); }
+    if (!r.ok || !view.isConnected) return false;
+    const nw = r.data.items.filter((m) => m.id > lastId); append(nw);
+    if (nw.some((m) => !m.me || m.kind === 'pet')) { loadFire(); loadRooms(); }
+    return nw.length > 0;
   };
+  // ความถี่ปรับเอง: มีข้อความ = 4 วิ · เงียบ ~25 วิ = 6 วิ · เงียบ ~1 นาที = 10 วิ
+  let quiet = 0, pollT = 0, alive = true;
+  const nextDelay = () => (quiet < 6 ? 4000 : quiet < 12 ? 6000 : 10000);
+  const loop = async () => {
+    if (!alive) return;
+    const got = await poll().catch(() => false);
+    quiet = got ? 0 : quiet + 1;
+    if (alive) pollT = setTimeout(loop, nextDelay());
+  };
+  const kick = () => { quiet = 0; clearTimeout(pollT); if (alive) pollT = setTimeout(loop, 300); };
+  const onVis = () => { if (!document.hidden) { kick(); loadRooms(); } };
+  document.addEventListener('visibilitychange', onVis);
 
   const openRoom = async () => {
     let saved = {}; try { saved = JSON.parse(sessionStorage.getItem('sbc_room_' + room) || '{}'); } catch {}
@@ -131,7 +146,7 @@ export default async function chat(view, a, b) {
       btn.disabled = false;
       if (!report(s)) return;
       txt.value = ''; txt.style.height = '';
-      await poll();
+      await poll(); kick();
       loadRooms(); loadFire();
     });
     S.badges.chat = Math.max(0, (S.badges.chat || 0) - (info.unread || 0)); emit('badges');
@@ -176,6 +191,7 @@ export default async function chat(view, a, b) {
 
   await loadRooms();
   if (room) await openRoom();
-  timers.push(setInterval(poll, 4000), setInterval(loadRooms, 15000));
-  return () => { timers.forEach(clearInterval); pet?.destroy(); };
+  pollT = setTimeout(loop, 4000);
+  timers.push(setInterval(() => { if (!document.hidden) loadRooms(); }, 60000));
+  return () => { alive = false; clearTimeout(pollT); document.removeEventListener('visibilitychange', onVis); timers.forEach(clearInterval); pet?.destroy(); };
 }

@@ -14,10 +14,11 @@ export function setToken(t) {
   try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch { /* private mode */ }
 }
 
-// ── แคชข้อมูล (ให้สลับหน้าลื่น + เน็ตหลุดยังเห็นข้อมูลล่าสุด) ─────────────────────────────
-//   ttl = จำในหน่วยความจำกี่ ms (เปิดหน้าเดิมซ้ำภายในเวลานี้ = ทันที ไม่เรียกเซิร์ฟเวอร์)
-//   keep = เก็บลงเครื่อง (localStorage) ใช้ตอนเน็ตหลุดเท่านั้น
-//   เรียกฟังก์ชันที่ "เขียน" (นอกรายการนี้และนอก QUIET) → ล้างแคชในหน่วยความจำทั้งหมดทันที
+// ── แคชข้อมูล (รอบ 10 #0087: ในหน่วยความจำเท่านั้น) ──────────────────────────────────────
+//   ttl = จำในหน่วยความจำกี่ ms (สูงสุด 60 วิ) · ไม่เก็บลงเครื่อง (localStorage) · ปิดแท็บ/รีเฟรช = หายหมด
+//   คำขออ่านเดียวกันที่ยิงพร้อมกัน → รวมเป็นครั้งเดียว · คืนสำเนา (กันหน้าไหนแก้ข้อมูลในแคช)
+//   เรียกฟังก์ชันที่ "เขียน" (นอกรายการนี้ นอก NOCLEAR นอก QUIET) → ล้างแคชทั้งหมดทันที
+//   คอลัมน์ที่ 2 (keep) ไม่ใช้แล้ว — คงไว้ให้อ่านง่าย
 const S30 = 30e3, M1 = 60e3, M5 = 300e3;
 const READ = {
   home: [S30, 1], home_extra: [S30, 1], home_feed: [S30, 1], community_feed: [S30, 1], spotlight: [M1, 1], celebrations: [M5, 1],
@@ -26,31 +27,33 @@ const READ = {
   medals_mine: [M1, 1], medals_insights: [M1, 0], profile: [S30, 1], fire_pairs: [S30, 0], directory: [M5, 1], my_team: [M1, 1],
   my_team_stats: [M1, 0], calendar: [M5, 1], documents: [M5, 1], poll_list: [S30, 0], training_list: [M1, 0], hr_info: [M5, 1],
   onboarding: [M1, 0], app_info: [M5, 1], festival_now: [M5, 1], auth_me: [0, 1], bunny_get: [S30, 0],
+  rank_board: [S30, 0], pet_list: [S30, 0], pet_context: [M1, 0],
 };
+const TTL_MAX = 60e3;
 // อ่านอย่างเดียว แต่ไม่จำ (ข้อมูลสด) — เรียกแล้วไม่ล้างแคช
 const NOCLEAR = new Set(['news_acks_mine', 'mood_today', 'online_now', 'moments', 'wheel_status', 'quiz_today', 'notifications', 'chat_fire',
-  'chat_share_options', 'bunnies', 'reactions_who', 'comments', 'news_get', 'news_detail', 'my_points', 'servicesit_ticket']);
+  'chat_share_options', 'bunnies', 'reactions_who', 'comments', 'news_get', 'news_detail', 'my_points', 'servicesit_ticket',
+  'chat_rooms', 'chat_messages', 'ping', 'adm_settings2', 'adm_db_stats']);
 const MEM = new Map();
 const LS = 'sbc_cache:';
-// ปิดแคชข้อมูล (#0074 ผู้ใช้สั่ง "เอาแคชออก"): ทุกครั้งดึงสดจากเซิร์ฟเวอร์ · ล้างของที่เคยเก็บในเครื่อง · เปิดคืน = true
-const CACHE_ON = false;
+// เปิดแคชในหน่วยความจำ (#0087) · ปิด = false (ดึงสดทุกครั้ง)
+const CACHE_ON = true;
+const INFLIGHT = new Map();
+let GEN = 0;   // เพิ่มทุกครั้งที่มีการเขียน → ผลอ่านที่เริ่มก่อนการเขียนไม่ถูกจำ
 const keyOf = (fn, params) => fn + JSON.stringify(params, Object.keys(params).sort());
 export function clearCache(all = false) {
   MEM.clear();
   if (all) try { Object.keys(localStorage).filter((k) => k.startsWith(LS)).forEach((k) => localStorage.removeItem(k)); } catch { /* ignore */ }
 }
-if (!CACHE_ON) clearCache(true);
+clearCache(true);   // ล้างสำเนาที่แคชรุ่น 6A+ เคยเก็บลงเครื่อง (ไม่ใช้แล้ว)
+const copy = (x) => { try { return structuredClone(x); } catch { return JSON.parse(JSON.stringify(x)); } };
 function remember(fn, key, data) {
-  const [ttl, keep] = READ[fn];
-  if (ttl) MEM.set(key, { at: Date.now(), data });
-  if (keep) try { const v = JSON.stringify(data); if (v.length < 250e3) localStorage.setItem(LS + key, v); } catch { /* เต็ม/โหมดส่วนตัว */ }
+  const ttl = Math.min(READ[fn][0], TTL_MAX);
+  if (ttl) MEM.set(key, { at: Date.now(), ttl, data: copy(data) });
 }
 function recall(fn, key) {
-  const [ttl] = READ[fn], m = MEM.get(key);
-  return ttl && m && Date.now() - m.at < ttl ? m.data : null;
-}
-function offlineCopy(key) {
-  try { const v = localStorage.getItem(LS + key); return v ? { ...JSON.parse(v), stale: true } : null; } catch { return null; }
+  const m = MEM.get(key);
+  return m && Date.now() - m.at < m.ttl ? copy(m.data) : null;
 }
 
 const netErr = (en) => ({ ok: false, code: 'E_NETWORK', th: 'เชื่อมต่อไม่ได้ กรุณาลองใหม่', en });
@@ -59,19 +62,13 @@ const netErr = (en) => ({ ok: false, code: 'E_NETWORK', th: 'เชื่อม�
 export async function rpc(fn, params = {}, { withToken = true, timeoutMs = 15000, fresh = false } = {}) {
   const read = CACHE_ON && Object.hasOwn(READ, fn), ck = read ? keyOf(fn, params) : '';
   if (read && !fresh) { const hit = recall(fn, ck); if (hit) return hit; }
-  if (CACHE_ON && !read && !QUIET.has(fn) && !NOCLEAR.has(fn)) MEM.clear();   // เขียนข้อมูล → ข้อมูลที่จำไว้อาจเก่าแล้ว
-  const res = await rpcNet(fn, params, { withToken, timeoutMs });
-  if (read) {
-    if (res.ok) remember(fn, ck, res);
-    else if (res.code === 'E_NETWORK') { const off = offlineCopy(ck); if (off) { offlineNotice(); return off; } }
-  }
+  if (CACHE_ON && !read && !QUIET.has(fn) && !NOCLEAR.has(fn)) { MEM.clear(); INFLIGHT.clear(); GEN++; }   // เขียนข้อมูล → ข้อมูลที่จำไว้อาจเก่าแล้ว
+  if (read && INFLIGHT.has(ck)) return copy(await INFLIGHT.get(ck));   // คำขอเดียวกันกำลังวิ่งอยู่ → รอผลเดียวกัน
+  const g = GEN, p = rpcNet(fn, params, { withToken, timeoutMs });
+  if (read) INFLIGHT.set(ck, p);
+  const res = await p;
+  if (read) { if (INFLIGHT.get(ck) === p) INFLIGHT.delete(ck); if (res.ok && g === GEN) remember(fn, ck, res); }
   return res;
-}
-let offlineShown = 0;
-function offlineNotice() {
-  if (Date.now() - offlineShown < 60e3) return;
-  offlineShown = Date.now();
-  import('./ui.js').then((u) => u.toast(u.L('ออฟไลน์อยู่ — แสดงข้อมูลล่าสุดที่เคยโหลด', 'Offline — showing the last data you loaded'), 'bad')).catch(() => {});
 }
 
 async function rpcNet(fn, params, { withToken, timeoutMs }) {
