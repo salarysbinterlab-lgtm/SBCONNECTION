@@ -109,6 +109,16 @@ with checks(name, ok) as (values
                              and to_regprocedure('api.bunnies(text,jsonb)') is not null
                              and sbc.bunny_sets_for(0) = 1 and sbc.bunny_sets_for(sbc.bunny_step()) = 2
                              and not has_table_privilege('anon', 'sbc.bunnies', 'select')),
+  ('pair_pet_ready',         to_regprocedure('api.pet_dress(text,text,jsonb)') is not null
+                             and to_regprocedure('api.pet_name(text,text,text)') is not null
+                             and to_regprocedure('api.fire_restore(text,text)') is not null
+                             and to_regprocedure('api.pet_list(text)') is not null
+                             and exists (select 1 from information_schema.columns where table_schema = 'sbc' and table_name = 'chat_messages' and column_name = 'kind')
+                             and sbc.fire_restore_max() between 0 and 10
+                             and sbc.fire_status('2026-12-11'::date, null, 10, 'dm:x:y', '2026-12-14'::date) in ('pending', 'dead')
+                             and sbc.fire_status('2026-12-11'::date, null, 10, 'dm:x:y', '2026-12-15'::date) = 'dead'
+                             and not has_table_privilege('anon', 'sbc.pair_pets', 'select')
+                             and not has_table_privilege('anon', 'sbc.fire_restores', 'select')),
   ('games_ready',            to_regprocedure('api.wheel_spin(text)') is not null
                              and to_regprocedure('api.quiz_answer(text,integer)') is not null
                              and to_regprocedure('api.dept_battle(text)') is not null

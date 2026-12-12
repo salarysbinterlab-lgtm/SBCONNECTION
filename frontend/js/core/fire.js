@@ -37,12 +37,12 @@ const todayText = (s) => ({
 }[s] || '');
 
 /** หน้าต่างรายละเอียดไฟของห้อง + กติกา + ระดับทั้งหมด */
-export function fireInfo(f, partner, duo = null) {
+export function fireInfo(f, partner, petHtml = '') {
   const tiers = f.tiers || [];
   const next = f.next, pct = next ? Math.min(100, Math.round((100 * f.count) / next.min)) : 100;
   modal({ title: L(`ไฟแชทกับ ${partner}`, `Chat fire with ${partner}`), body: `
-    ${duo ? `<div class="fire-duo">${duo.me}<span class="fire-duo-mid">${flameSvg(f.tier || ORANGE, 64, !f.show)}</span>${duo.other}</div>` : ''}
-    <div class="fire-hero">${duo ? '' : flameSvg(f.tier || ORANGE, 72, !f.show)}<div><b class="fire-big">${num(f.count)}</b> ${L('ดวง', 'fires')}
+    ${petHtml ? `<div class="fire-duo">${petHtml}<span class="fire-duo-mid">${flameSvg(f.tier || ORANGE, 64, !f.show)}</span></div>` : ''}
+    <div class="fire-hero">${petHtml ? '' : flameSvg(f.tier || ORANGE, 72, !f.show)}<div><b class="fire-big">${num(f.count)}</b> ${L('ดวง', 'fires')}
       <div class="muted small">${f.tier ? esc(L(f.tier.name_th, f.tier.name_en || f.tier.name_th)) : L('ยังไม่ติดไฟ', 'No fire yet')} · ${L('สูงสุด', 'best')} ${num(f.best)}</div>
       <div class="small" style="margin-top:4px">${todayText(f.today)}</div></div></div>
     ${next ? `<div class="fire-next"><div class="row small"><span class="grow">${L(`อีก ${num(next.min - f.count)} ดวง → ${esc(next.name_th)}`, `${num(next.min - f.count)} to ${esc(next.name_en || next.name_th)}`)}</span>${flameSvg(next, 18)}</div>
@@ -51,7 +51,8 @@ export function fireInfo(f, partner, duo = null) {
       <li>${L('ส่งข้อความหากันทั้งสองฝั่ง วันละอย่างน้อยคนละ 1 ข้อความ = +1 ดวง', 'Both of you send at least one message a day = +1')}</li>
       <li>${L(`แชร์ข่าวบริษัท/ภารกิจให้เพื่อน แล้วเพื่อนเปิดอ่าน/ส่งงาน = +${f.bonus || 2} ดวง (วันละครั้ง ต้องแชทกันในวันนั้นด้วย)`, `Share company news / a mission and your friend reads / submits it = +${f.bonus || 2} (once a day, you must also chat that day)`)}</li>
       <li>${L('วันอาทิตย์ไม่นับและไม่ดับ · วันหยุดนักขัตฤกษ์นับปกติ', 'Sundays don\'t count and can\'t break it · public holidays count')}</li>
-      <li>${L('ขาดวันไหน ไฟดับทันที ตราคู่หายทั้งสองคน', 'Miss a day and the fire goes out — the pair badge disappears for both')}</li></ul>
+      <li>${L(`ขาดวันไหน กดกู้ไฟได้ภายในวันนับถัดไป (คู่ละ ${f.restore?.max ?? 3} ครั้ง/เดือน) ไม่กู้ = ไฟดับ ตราคู่หาย`, `Miss a day? Restore it by the end of the next counted day (${f.restore?.max ?? 3} per pair per month) — otherwise the fire goes out and the pair badge disappears`)}</li>
+      <li>${L('น้องกระต่ายของคู่: 🥚 ไข่ → ฟักเมื่อไฟครบ 3 วัน · 😴 หลับเมื่อวันนี้ยังไม่คุยกัน · ไฟดับ = กลับเป็นไข่ (ล้างชื่อ ถอดชุด) · ทุก 100 ไฟปลดชุดใหม่', 'Your pair bunny: 🥚 hatches at 3 days · 😴 sleeps until you both chat today · fire out = back to an egg (name and outfit reset) · every 100 fires unlocks a new outfit set')}</li></ul>
     <div class="fire-tiers">${tiers.map((t) => `<div class="fire-tier ${f.count >= t.min ? 'got' : ''}">${flameSvg(t, 30, f.count < t.min)}<b>${num(t.min)}</b><small>${esc(L(t.name_th, t.name_en || t.name_th))}</small></div>`).join('')}</div>`,
     actions: [{ label: L('ปิด', 'Close') }] });
 }

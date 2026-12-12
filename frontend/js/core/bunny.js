@@ -22,6 +22,24 @@ const HEAD = `<path d="M15 95c0-23 20-40 45-40s45 17 45 40c0 3-1 6-2 9 2 3 1 7-2
   <ellipse cx="60" cy="104" rx="4.2" ry="2.9" fill="#3a2a24"/><path d="M54 109q6 6 12 0" fill="none" stroke="#3a2a24" stroke-width="1.9" stroke-linecap="round"/>
   <ellipse cx="32" cy="108" rx="6.5" ry="3.8" fill="#ffc9cf" opacity=".9"/><ellipse cx="88" cy="108" rx="6.5" ry="3.8" fill="#ffc9cf" opacity=".9"/>`;
 
+// หลับ: ตาปิดเป็นเส้นโค้ง (ใช้แทน HEAD)
+const HEAD_SLEEP = HEAD
+  .replace(/<ellipse cx="43" cy="95"[^>]*\/><circle cx="45.6"[^>]*\/><circle cx="41"[^>]*\/>/, '<path d="M36 95q7 6 14 0" fill="none" stroke="#4a2c1f" stroke-width="2.6" stroke-linecap="round"/>')
+  .replace(/<ellipse cx="77" cy="95"[^>]*\/><circle cx="79.6"[^>]*\/><circle cx="75"[^>]*\/>/, '<path d="M70 95q7 6 14 0" fill="none" stroke="#4a2c1f" stroke-width="2.6" stroke-linecap="round"/>')
+  .replace('<path d="M54 109q6 6 12 0"', '<path d="M56 109q4 3 8 0"');
+
+/** ไข่น้องกระต่าย (ก่อนฟัก) · crack = 0..2 (ใกล้ฟัก = ร้าวมากขึ้น) */
+export function eggSvg(size = 80, crack = 0) {
+  return `<svg class="egg-svg" width="${size}" height="${Math.round(size * 1.2)}" viewBox="0 0 100 120" role="img" aria-label="${L('ไข่น้องกระต่าย', 'Bunny egg')}">
+    <ellipse cx="50" cy="112" rx="30" ry="5" fill="#000" opacity=".08"/>
+    <path d="M50 6C26 6 12 44 12 72c0 24 17 40 38 40s38-16 38-40C88 44 74 6 50 6z" fill="#fff" stroke="${LINE}" stroke-width="2"/>
+    <ellipse cx="34" cy="52" rx="7" ry="9" fill="#7fe0d2"/><ellipse cx="64" cy="40" rx="5" ry="6" fill="#bff0e8"/><ellipse cx="66" cy="80" rx="9" ry="7" fill="#7fe0d2"/>
+    <ellipse cx="38" cy="90" rx="5" ry="4" fill="#bff0e8"/><path d="M28 30q6-10 16-12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".9"/>
+    ${crack >= 1 ? `<path d="M30 62l8 6 6-8 8 7 7-6" fill="none" stroke="${LINE}" stroke-width="2" stroke-linejoin="round"/>` : ''}
+    ${crack >= 2 ? `<path d="M59 61l7 8 8-6" fill="none" stroke="${LINE}" stroke-width="2" stroke-linejoin="round"/>` : ''}
+  </svg>`;
+}
+
 // ── ของแต่งตัว (ชุดที่ 1 = ฟรี) ────────────────────────────────────────────────────
 // [รหัส, ชั้น ('back'|'front'), ไทย, อังกฤษ, svg]
 const SHORTS = (c) => `M32 155h56l-3 17H64l-4-8-4 8H35z`;
@@ -141,10 +159,10 @@ export const setOf = (k) => Number(String(k).split('-')[1] || 1);
 export const hasItem = (k) => BY_KEY.has(k);
 
 /** วาดกระต่ายใส่ชุด · outfit = {head,top,bottom,acc} · size = ความกว้าง px */
-export function bunnySvg(outfit = {}, size = 120, { gray = false, title = '' } = {}) {
+export function bunnySvg(outfit = {}, size = 120, { gray = false, title = '', sleep = false } = {}) {
   const it = (slot) => BY_KEY.get(outfit?.[slot]);
   const part = (slot, layer) => { const x = it(slot); return x && x[1] === layer ? x[4] : ''; };
   return `<svg class="bunny-svg ${gray ? 'gray' : ''}" width="${size}" height="${Math.round(size * 1.5)}" viewBox="-6 -10 132 198" role="img" aria-label="${title || L('น้องกระต่าย SB', 'SB bunny')}">
-    ${part('acc', 'back')}${EARS}${BODY}${it('bottom') ? it('bottom')[4] : ''}${ARMS}${it('top') ? it('top')[4] : ''}${SCARF}${HEAD}${it('head') ? it('head')[4] : ''}${part('acc', 'front')}
+    ${part('acc', 'back')}${EARS}${BODY}${it('bottom') ? it('bottom')[4] : ''}${ARMS}${it('top') ? it('top')[4] : ''}${SCARF}${sleep ? HEAD_SLEEP : HEAD}${it('head') ? it('head')[4] : ''}${part('acc', 'front')}
   </svg>`;
 }

@@ -7,8 +7,8 @@ import { flameSvg } from '../core/fire.js';
 export default async function firesAdmin(view) {
   let D = null; const del = [];
   view.innerHTML = head('star', L('ไฟแชท', 'Chat fire'))
-    + `<p class="muted small" style="margin:-6px 2px 12px">${L('แชทส่วนตัวหากันทุกวัน (เว้นอาทิตย์) = +1 ดวง · แชร์ข่าว/ภารกิจแล้วเพื่อนเปิด/ส่งงาน = โบนัส (วันละครั้งต่อคู่) · ขาดวัน = ดับ ตราคู่หาย',
-      'Both chat every day (Sundays skipped) = +1 · share news/missions and the friend opens/submits = bonus (once a day per pair) · miss a day = out')}</p>
+    + `<p class="muted small" style="margin:-6px 2px 12px">${L('แชทส่วนตัวหากันทุกวัน (เว้นอาทิตย์) = +1 ดวง · แชร์ข่าว/ภารกิจแล้วเพื่อนเปิด/ส่งงาน = โบนัส (วันละครั้งต่อคู่) · ขาดวัน = กดกู้ได้ภายในวันนับถัดไป (โควต้าต่อคู่ต่อเดือน) ไม่กู้ = ดับ ตราคู่หาย น้องกระต่ายของคู่กลับเป็นไข่',
+      'Both chat every day (Sundays skipped) = +1 · share news/missions and the friend opens/submits = bonus (once a day per pair) · miss a day = restore it by the next counted day (monthly quota per pair) or it goes out and the pair bunny turns back into an egg')}</p>
     <div id="box"><div class="card pad"><div class="skel"></div></div></div>`;
 
   const row = (t) => `<tr data-tid="${t.id ?? ''}">
@@ -26,11 +26,12 @@ export default async function firesAdmin(view) {
 
   const paint = () => {
     const c = D.config || {};
-    $('#box', view).innerHTML = `<div class="card pad"><p class="card-title">⚙️ ${L('ตั้งค่า', 'Settings')}<span class="spacer"></span><span class="muted small" style="font-weight:500">${L('คู่ที่ไฟติดตอนนี้', 'Pairs on fire now')} ${num(D.alive)}</span></p>
+    $('#box', view).innerHTML = `<div class="card pad"><p class="card-title">⚙️ ${L('ตั้งค่า', 'Settings')}<span class="spacer"></span><span class="muted small" style="font-weight:500">${L('คู่ที่ไฟติดตอนนี้', 'Pairs on fire now')} ${num(D.alive)} · ${L('น้องที่ฟักแล้ว', 'Hatched bunnies')} ${num(D.pets || 0)} · ${L('กู้ไฟเดือนนี้', 'Restores this month')} ${num(D.restores_month || 0)}</span></p>
         <div class="row wrap" style="gap:16px;align-items:end">
           <label class="f" style="width:170px"><span>${L('เริ่มเห็นไฟที่ (ดวง)', 'Show fire from')}</span><input class="input" type="number" min="1" max="30" id="cMin" value="${c.min_show ?? 3}"></label>
           <label class="f" style="width:170px"><span>${L('ไฟโบนัสจากการแชร์', 'Share bonus')}</span><input class="input" type="number" min="0" max="10" id="cBonus" value="${c.bonus ?? 2}"></label>
-          <label class="f" style="width:190px"><span>${L('เตือนไฟใกล้ดับ ตั้งแต่ (โมง)', 'Remind from (hour)')}</span><input class="input" type="number" min="8" max="18" id="cHour" value="${c.remind_hour ?? 15}"></label></div></div>
+          <label class="f" style="width:190px"><span>${L('เตือนไฟใกล้ดับ ตั้งแต่ (โมง)', 'Remind from (hour)')}</span><input class="input" type="number" min="8" max="18" id="cHour" value="${c.remind_hour ?? 15}"></label>
+          <label class="f" style="width:190px"><span>${L('กู้ไฟได้ (ครั้ง/คู่/เดือน)', 'Restores per pair / month')}</span><input class="input" type="number" min="0" max="10" id="cRest" value="${c.restores ?? 3}"></label></div></div>
       <div class="card pad" style="margin-top:var(--gap)"><p class="card-title">🔥 ${L('ระดับไฟ', 'Fire tiers')}<span class="spacer"></span><button class="btn sm" id="add">${icon('plus', 14)} ${L('เพิ่มระดับ', 'Add tier')}</button></p>
         <div class="table-wrap"><table class="t"><thead><tr><th></th><th>${L('ตั้งแต่ (ดวง)', 'From')}</th><th>${L('ชื่อ (ไทย)', 'Name (TH)')}</th><th>EN</th><th>${L('สีนอก / ใน', 'Colours')}</th>
           <th>Legend</th><th>${L('ตราคู่', 'Badge')}</th><th>${L('ใช้', 'On')}</th><th>${L('คู่', 'Pairs')}</th><th></th></tr></thead>
@@ -60,7 +61,7 @@ export default async function firesAdmin(view) {
       });
       if (tiers.some((t) => !t.min_count || !t.name_th.trim())) return toast(L('ใส่จำนวนดวงและชื่อให้ครบทุกระดับ', 'Every tier needs a count and a name'), 'err');
       if (new Set(tiers.map((t) => t.min_count)).size !== tiers.length) return toast(L('จำนวนดวงซ้ำกัน', 'Duplicate counts'), 'err');
-      const r = await rpc('adm_fire_save', { p_data: { config: { min_show: Number($('#cMin', view).value), bonus: Number($('#cBonus', view).value), remind_hour: Number($('#cHour', view).value) }, tiers, delete: del } });
+      const r = await rpc('adm_fire_save', { p_data: { config: { min_show: Number($('#cMin', view).value), bonus: Number($('#cBonus', view).value), remind_hour: Number($('#cHour', view).value), restores: Number($('#cRest', view).value) }, tiers, delete: del } });
       if (report(r, L('บันทึกแล้ว', 'Saved'))) load();
     }
   });

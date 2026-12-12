@@ -1,9 +1,10 @@
-// js/views/chat.js — แชทข้อความล้วน: ห้องทีม (แผนก) + คุยสองคน · ไฟแชท (คุยสองคน) · แชร์ข่าว/ภารกิจ (+ไฟโบนัส)
+// js/views/chat.js — แชทข้อความล้วน: ห้องทีม (แผนก) + คุยสองคน · ไฟแชท + น้องกระต่ายประจำคู่ (คุยสองคน) · แชร์ข่าว/ภารกิจ (+ไฟโบนัส)
 // ดึงข้อความใหม่ทุก 4 วิ (เฉพาะห้องที่เปิด) · รายการห้องทุก 15 วิ · ข้อความในแอปเก็บ 3 วัน (ย้อนหลังทั้งหมดอยู่ใน Sheet)
 import { rpc, requestId } from '../core/api.js';
 import { S, emit } from '../core/state.js';
 import { L, esc, icon, avatar, time, date, ago, presenceText, report, empty, toast, modal, $ } from '../core/ui.js';
 import { fireChip, fireInfo, flameSvg } from '../core/fire.js';
+import { mountPet, petLineHtml, petArt } from '../core/pet.js';
 import { go } from '../core/router.js';
 
 export default async function chat(view, a, b) {
@@ -18,6 +19,7 @@ export default async function chat(view, a, b) {
   let lastId = 0;
   let timers = [];
   let busy = false;
+  let pet = null;   // น้องกระต่ายประจำคู่ (เฉพาะห้องคุยสองคน)
 
   view.innerHTML = `<div class="page" style="padding-bottom:0"><div class="card chat ${room ? 'in-room' : ''}" id="chat">
     <div class="rooms"><div class="search"><a class="btn block sm" href="#/team/search">${icon('plus', 16)} ${L('เริ่มแชทใหม่', 'New chat')}</a></div><div id="rooms"><div class="skel" style="margin:12px"></div></div></div>
@@ -43,7 +45,8 @@ export default async function chat(view, a, b) {
   const msgHtml = (m, prev) => {
     const day = new Date(m.at).toDateString();
     const sep = !prev || new Date(prev.at).toDateString() !== day ? `<div class="day-sep">${date(m.at)}</div>` : '';
-    const same = prev && prev.sender === m.sender && (new Date(m.at) - new Date(prev.at)) < 5 * 60e3 && !sep;
+    if (m.kind === 'pet') return sep + petLineHtml(m);   // บรรทัดระบบของน้อง (ทั้งคู่เห็นเหมือนกัน)
+    const same = prev && prev.kind !== 'pet' && prev.sender === m.sender && (new Date(m.at) - new Date(prev.at)) < 5 * 60e3 && !sep;
     return `${sep}<div class="msg ${m.me ? 'me' : ''}" data-id="${m.id}">${m.me ? '' : same ? '<span style="width:30px"></span>' : avatar(m.avatar, m.name, 30)}
       <div>${!m.me && !same && room?.startsWith('dept:') ? `<div class="meta">${esc(m.nick_th || m.name)}</div>` : ''}
       ${m.share ? shareCard(m) : `<div class="bubble">${esc(m.body).replace(/#\/news\/(\d+)/g, (_, id) => `<a href="#/news/${id}" class="chat-link">${L('เปิดอ่านข่าว', 'Open news')} →</a>`)}</div>`}<div class="meta" style="${m.me ? 'text-align:right' : ''}">${time(m.at)}</div></div></div>`;
@@ -67,7 +70,7 @@ export default async function chat(view, a, b) {
   const loadFire = async () => {
     if (!room?.startsWith('dm:')) return;
     const r = await rpc('chat_fire', { p_room: room });
-    if (r.ok && view.isConnected) { fire = r.data; paintFire(); }
+    if (r.ok && view.isConnected) { fire = r.data; paintFire(); pet?.update(fire); }
   };
   let msgs = [];
   const append = (items) => {
@@ -83,7 +86,7 @@ export default async function chat(view, a, b) {
     busy = true;
     const r = await rpc('chat_messages', { p_room: room, p_after_id: lastId || null });
     busy = false;
-    if (r.ok && view.isConnected) { const nw = r.data.items.filter((m) => m.id > lastId); append(nw); if (nw.some((m) => !m.me)) loadFire(); }
+    if (r.ok && view.isConnected) { const nw = r.data.items.filter((m) => m.id > lastId); append(nw); if (nw.some((m) => !m.me || m.kind === 'pet')) loadFire(); }
   };
 
   const openRoom = async () => {
@@ -99,7 +102,13 @@ export default async function chat(view, a, b) {
       <div class="chat-note">${L('ข้อความในแอปแสดงย้อนหลัง 3 วัน', 'Messages are kept in the app for 3 days')}</div>
       <form class="composer-bar" id="send">${room.startsWith('dm:') ? `<button type="button" class="icon-btn share-open" id="shareBtn" title="${L('แชร์ข่าว/ภารกิจ ให้เพื่อน (+ไฟโบนัส)', 'Share news / a mission (+bonus fire)')}" aria-label="${L('แชร์', 'Share')}">${icon('plus', 20)}</button>` : ''}<textarea class="input" id="txt" maxlength="1000" rows="1" placeholder="${L('พิมพ์ข้อความ…', 'Type a message…')}"></textarea>
         <button class="btn primary" aria-label="send" style="width:46px;padding:0">${icon('send', 18)}</button></form>`;
-    msgs = []; lastId = 0; fire = null; paintFire(); loadFire();
+    msgs = []; lastId = 0; fire = null; paintFire();
+    pet?.destroy(); pet = null;
+    if (room.startsWith('dm:')) {
+      pet = mountPet($('#thread', view), $('#msgs', view), { room, partner: info.title || '', onChange: () => { loadFire(); poll(); } });
+      pet.el.hidden = true;   // รอข้อมูลไฟก่อนค่อยโผล่
+    }
+    loadFire();
     const r = await rpc('chat_messages', { p_room: room });
     if (!view.isConnected) return;
     if (!r.ok) { report(r); return go('chat'); }
@@ -152,13 +161,10 @@ export default async function chat(view, a, b) {
     else if (d.result === 'mission') toast(L('ส่งงานภารกิจนี้วันนี้ เพื่อรับไฟโบนัส', 'Submit this mission today for a bonus fire'));
     go(d.kind === 'news' ? 'news/' + d.ref_id : 'missions');
   };
-  // หน้าต่างไฟ: กระต่ายของเราสองคนยืนข้างไฟ
-  const openFire = async () => {
+  // หน้าต่างไฟ: น้องกระต่ายของคู่นี้ยืนข้างไฟ
+  const openFire = () => {
     const info = rooms.find((x) => x.room === room) || {};
-    const other = info.other || room.split(':').slice(1).find((x) => x !== S.me.emp_id);
-    const [{ bunnySvg }, b] = await Promise.all([import('../core/bunny.js'), rpc('bunnies', { p_emps: [S.me.emp_id, other] })]);
-    const duo = b.ok ? { me: bunnySvg(b.data[S.me.emp_id] || {}, 78), other: bunnySvg(b.data[other] || {}, 78) } : null;
-    fireInfo(fire, info.title || '', duo);
+    fireInfo(fire, info.title || '', petArt(fire.pet, 78));
   };
   view.addEventListener('click', (e) => {
     const sh = e.target.closest('[data-share]'); if (sh) return openShare(sh);
@@ -171,5 +177,5 @@ export default async function chat(view, a, b) {
   await loadRooms();
   if (room) await openRoom();
   timers.push(setInterval(poll, 4000), setInterval(loadRooms, 15000));
-  return () => timers.forEach(clearInterval);
+  return () => { timers.forEach(clearInterval); pet?.destroy(); };
 }

@@ -236,3 +236,21 @@
   รหัส '<ช่อง>-<ชุด>-<ลำดับ>' → ฐานข้อมูลอ่านชุดจากรหัสเพื่อเช็กปลดล็อก (ไม่ต้องมีตารางของ) · เพิ่มชิ้นใหม่ = เพิ่มใน ITEMS ด้วยรหัสชุดที่ถูกต้อง
   ปลดชุด = 1 + ไฟสะสม ÷ step (bunny.config.step=100) จำกัด bunny.config.sets (5) · แจ้งเตือนใน sbc.fire_add_points ตอนข้ามชุด
   ชั้นภาพ: back acc → หู → ตัว → กางเกง → แขน → เสื้อ (มีแขนเสื้อทับแขน) → ผ้าพันคอ → หัว → หมวก → front acc
+
+[2026-12-12] D39 รอบ 6A+ ถอดออก — ไม่ใช้ service worker แคช
+  สาเหตุ 1: fetch() ใน sw.js ถูกคุมด้วย CSP connect-src ของไฟล์ sw.js เอง (Cloudflare ใส่ _headers ทุกไฟล์) → รูป Drive/ฟอนต์โดนบล็อก (แก้ CSP แล้ว #0073 ยังเก็บไว้)
+  สาเหตุ 2: stale-while-revalidate กับ ES modules = ไฟล์เก่า/ใหม่ปนกันหลัง PUSH → "Failed to fetch dynamically imported module"
+  ตอนนี้: sw.js = ตัวล้าง (ลบแคช + unregister + reload) · ห้ามลบไฟล์นี้ · app.js/admin.js ไม่ register · api.js CACHE_ON=false
+  ถ้าจะทำแคชใหม่: network-first สำหรับ html/js/css · ไม่แคชรูปข้ามโดเมน (opaque แยก error ไม่ได้) · ตัวจำลองต้องส่ง header เหมือน Cloudflare (แก้แล้ว)
+
+[2026-12-12] D40 รอบ 7 — น้องกระต่ายประจำคู่แชท (031)
+  น้องอยู่ที่ sbc.pair_pets (room = 'dm:a:b') · ทั้งคู่เห็นตัวเดียวกัน · sbc.bunnies/api.bunny_* (030) เลิกใช้ในหน้าเว็บ (ตารางยังอยู่)
+  สถานะไฟ = sbc.fire_status(last_day, gap_day, count, room, วันนี้) → none/ok/pending/dead (แหล่งเดียว ใช้ทุกที่แทน fire_alive)
+    pending = พลาด 1 วันนับ + ไฟ ≥ min_show + โควต้าเหลือ (fire_restores เดือนเวลาไทย) · หน้าต่างกู้ = จนจบวันนับถัดไป (fire_next_day)
+    คุยระหว่างรอกู้ → นับวันนั้น + gap_day = วันที่พลาด (ยังต้องกดกู้ในวันนั้น) · ผ่านไปไม่กู้ → dead
+    dead → sbc.fire_kill: ไฟ 0 + น้องกลับเป็นไข่ (ล้างชื่อ/ชุด/hatched_at) — เรียกจาก sweep รายชั่วโมง และจาก fire_settle (กันช่วงก่อน sweep)
+  ฟัก = ไฟถึง min_show ครั้งแรก (hatched_at) · stage: egg / awake (วันนี้ครบหรืออาทิตย์) / sleep (ยังไม่ครบ หรือรอกู้)
+  ชุดปลดตามไฟปัจจุบัน (bunny_sets_for(count)) · ชิ้นที่เกินชุดถูกซ่อน (pet_visible) แต่ยังเก็บ — pet_dress ส่ง null มาในช่องที่ล็อกอยู่ = เก็บของเดิม
+  บรรทัดระบบ: chat_messages.kind='pet' + meta.ev (hatch/dress/name/level/pending/restored/dead) · sender = คนทำ หรือฝั่ง a
+    trigger ไฟข้าม kind<>'text' · badge/unread/ห้องล่าสุด นับเฉพาะ text · แต่งตัวรัวใน 10 นาที = อัปเดตบรรทัดเดิม
+  หน้าเว็บ: js/core/pet.js (ลอย ลาก ติดขอบ ตำแหน่งจำต่อคนต่อห้องใน localStorage sbc_pet:<room>) · js/core/petlines.js (คำพูด + pet_context)

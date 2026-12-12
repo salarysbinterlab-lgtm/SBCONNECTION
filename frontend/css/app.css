@@ -240,7 +240,7 @@ main#view { min-width: 0; padding-bottom: 40px; }
 .room { display: flex; gap: 10px; align-items: center; padding: 12px 14px; cursor: pointer; border-bottom: 1px solid var(--line); }
 .room:hover, .room.on { background: var(--brand-50); }
 .room .last { color: var(--muted); font-size: .85em; }
-.thread { display: flex; flex-direction: column; min-width: 0; }
+.thread { display: flex; flex-direction: column; min-width: 0; position: relative; }
 .thread-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 .msgs { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 6px; background: var(--bg); }
 .msg { display: flex; gap: 8px; max-width: 78%; align-items: flex-end; }
@@ -1336,3 +1336,78 @@ html[data-motion="reduce"] .flame.legend circle:first-child { animation: none; }
 [data-theme="dark"] .bunny-cta { background: var(--card); border-color: var(--line); }
 .fire-duo { display: flex; align-items: flex-end; justify-content: center; gap: 4px; margin: -4px 0 6px; }
 .fire-duo-mid { padding-bottom: 26px; }
+
+/* ── รอบ 7B: น้องกระต่ายประจำคู่แชท (ลอยในห้องคุยสองคน) ───────────────────────────── */
+.pet-float { position: absolute; left: 0; top: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; touch-action: none; user-select: none; -webkit-user-select: none; will-change: transform; }
+.pet-float.anim { transition: transform .38s cubic-bezier(.2, 1.35, .4, 1); }
+.pet-float[hidden] { display: none; }
+.pet-body { position: relative; cursor: grab; line-height: 0; filter: drop-shadow(0 6px 10px rgba(17, 24, 33, .18)); outline: none; }
+.pet-body:focus-visible { box-shadow: 0 0 0 3px var(--brand); border-radius: 18px; }
+.pet-float.drag .pet-body { cursor: grabbing; transform: scale(1.07) rotate(-3deg); }
+.pet-x { position: absolute; top: -6px; right: -6px; z-index: 2; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; padding: 0;
+  background: var(--card); color: var(--muted); border: 1px solid var(--line); box-shadow: var(--shadow); cursor: pointer; opacity: .9; }
+.pet-x:hover { color: var(--ink); opacity: 1; }
+.pet-tag { margin-top: -2px; line-height: 1; pointer-events: none; }
+.pet-tag span { display: inline-block; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+  background: var(--card); color: var(--ink); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.pet-tag .warn { color: #fff; background: #f97316; border-color: #f97316; animation: petPulse 1.6s ease-in-out infinite; }
+/* สถานะ */
+.pet-float.st-awake .pet-body > svg { animation: petBob 2.6s ease-in-out infinite; transform-origin: 50% 100%; }
+.pet-float.st-egg .pet-body > svg { animation: petWobble 3.2s ease-in-out infinite; transform-origin: 50% 90%; }
+.pet-float.st-sleep .bunny-svg.gray { filter: grayscale(1) opacity(.82); }
+.pet-float.boing .pet-body > svg { animation: petBoing .45s ease; }
+.pet-zzz { position: absolute; top: 6px; right: -4px; font-weight: 800; color: #7d8590; font-size: 14px; line-height: 1; pointer-events: none; }
+.pet-zzz b, .pet-zzz i { font-style: normal; display: inline-block; animation: petZ 2.4s ease-in-out infinite; }
+.pet-zzz b { font-size: 11px; animation-delay: .4s; } .pet-zzz i { font-size: 9px; animation-delay: .8s; }
+.pet-float.pend .pet-body::after { content: ''; position: absolute; inset: 10% 8% 0; border-radius: 50%; box-shadow: 0 0 0 3px #f97316; opacity: .55; animation: petPulse 1.6s ease-in-out infinite; pointer-events: none; }
+/* ย่อ */
+.pet-float.min .pet-x, .pet-float.min .pet-tag { display: none; }
+.pet-float.min .pet-body { width: 46px; height: 46px; border-radius: 50%; overflow: hidden; background: var(--card); border: 2px solid var(--brand); box-shadow: var(--shadow); display: grid; place-items: center; cursor: pointer; filter: none; }
+.pet-mini { display: block; line-height: 0; transform: translateY(14px); font-size: 24px; }
+.pet-float.min .pet-mini:only-child, .pet-float.min.st-egg .pet-mini { transform: none; line-height: 1; }
+.pet-dot { position: absolute; top: 3px; right: 3px; width: 10px; height: 10px; border-radius: 50%; background: #f97316; border: 2px solid var(--card); }
+.pet-float.min.pend .pet-body::after { display: none; }
+/* กล่องคำพูด */
+.pet-bubble { position: absolute; z-index: 3; width: min(230px, 70vw); padding: 10px 12px; border-radius: 16px; background: var(--card); color: var(--ink);
+  border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(17, 24, 33, .18); line-height: 1.45; animation: petPop .18s ease-out; }
+.pet-bubble[hidden] { display: none; }
+.pet-bubble p { margin: 0; font-size: 14px; }
+.pet-float[data-edge="right"] .pet-bubble { right: calc(100% + 6px); top: 6px; }
+.pet-float[data-edge="left"] .pet-bubble { left: calc(100% + 6px); top: 6px; }
+.pet-float[data-edge="top"] .pet-bubble { top: calc(100% + 4px); left: 50%; transform: translateX(-50%); }
+.pet-float[data-edge="bottom"] .pet-bubble { bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); }
+.pet-acts { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.pet-acts button, .pet-restore { font: inherit; font-size: 12.5px; font-weight: 700; border-radius: 999px; padding: 5px 10px; cursor: pointer; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.pet-acts button:hover { border-color: var(--brand); }
+.pet-restore { display: block; width: 100%; margin-top: 8px; background: #f97316; border-color: #f97316; color: #fff; }
+/* ตู้เสื้อผ้าในแชท */
+.pet-ward { display: grid; grid-template-columns: 180px 1fr; gap: 14px; align-items: start; }
+.pet-ward-prev { display: grid; place-items: center; padding: 10px; border-radius: 16px; background: radial-gradient(circle at 50% 70%, var(--brand-50), transparent 70%); }
+.pet-ward-side { min-width: 0; }
+.pet-grid { max-height: 330px; overflow: auto; margin-top: 10px; padding: 2px; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); }
+.pet-grid .bn-item.none { min-height: 110px; }
+@media (max-width: 640px) {
+  .pet-ward { grid-template-columns: 1fr; }
+  .pet-ward-prev svg { width: 110px; height: auto; }
+  .pet-grid { max-height: 260px; }
+}
+/* บรรทัดระบบในแชท */
+.sys-line { display: flex; justify-content: center; margin: 8px 0; padding: 0 8px; }
+.sys-line > span { display: inline-flex; align-items: center; gap: 6px; max-width: 92%; padding: 6px 12px; border-radius: 14px; font-size: 12.5px; line-height: 1.4; text-align: center;
+  color: var(--ink-2, var(--ink)); background: color-mix(in srgb, var(--brand) 9%, var(--card)); border: 1px solid color-mix(in srgb, var(--brand) 22%, transparent); }
+.sys-line.ev-pending > span, .sys-line.ev-dead > span { background: color-mix(in srgb, #f97316 10%, var(--card)); border-color: color-mix(in srgb, #f97316 35%, transparent); }
+.sys-pet { flex: none; line-height: 0; margin: -4px 0; }
+.sys-pet svg { height: 30px; width: auto; }
+@keyframes petBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes petWobble { 0%, 80%, 100% { transform: rotate(0); } 85% { transform: rotate(-7deg); } 90% { transform: rotate(6deg); } 95% { transform: rotate(-3deg); } }
+@keyframes petBoing { 0% { transform: scale(1); } 35% { transform: scale(1.12, .88); } 65% { transform: scale(.94, 1.08); } 100% { transform: scale(1); } }
+@keyframes petZ { 0% { opacity: 0; transform: translate(0, 4px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translate(6px, -10px); } }
+@keyframes petPulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@keyframes petPop { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pet-float .pet-body > svg, .pet-zzz b, .pet-zzz i, .pet-tag .warn, .pet-float.pend .pet-body::after { animation: none !important; } .pet-float.anim { transition: none; } }
+.fire-pair-pet { flex: none; line-height: 0; margin: -6px 0; }
+.fire-pair-pet svg { height: 40px; width: auto; }
+.bunny-cta-art.pets { display: flex; align-items: flex-end; }
+.pet-mini-cta { line-height: 0; margin-right: -10px; } .pet-mini-cta svg { height: 52px; width: auto; }
+.bunny-cta.pend { border-color: #fdba74; background: linear-gradient(135deg, #fff7ed, #fff); }
+[data-theme="dark"] .bunny-cta.pend { background: var(--card); border-color: #f97316; }

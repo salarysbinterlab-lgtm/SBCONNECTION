@@ -90,7 +90,6 @@ export default async function profile(view, id) {
             ${medalSvg(m, 64)}<small>${esc(medalName(m))}</small></div>`).join('')}</div>`
           : empty(p.me ? L('ยังไม่มีเหรียญ — ทำภารกิจ เช็คอิน ชื่นชมเพื่อน เพื่อปลดล็อก', 'No medals yet — complete missions, check in, send kudos') : L('ยังไม่มีเหรียญ', 'No medals yet'), 'trophy')}
       </section>
-      <section class="card pad pf-bunny" id="pfBunny" hidden></section>
       <section class="card pad" id="pfFire" hidden></section>
       <section class="card pad">
         <p class="card-title">👏 ${L('คำชื่นชมล่าสุด', 'Recent kudos')}</p>
@@ -101,7 +100,7 @@ export default async function profile(view, id) {
       </section></div>
     </div></div>`;
   wireIdCards(view);
-  paintFirePairs(view, p); paintBunny(view, p);
+  paintFirePairs(view, p);
   $('#dm', view)?.addEventListener('click', () => go('chat/with/' + encodeURIComponent(p.emp_id)));
   $('#cv', view)?.addEventListener('click', async () => { if (await coverPicker(p)) profile(view, id); });
   $('#kd', view)?.addEventListener('click', async () => { if (await kudosDialog(p)) profile(view, id); });
@@ -109,7 +108,7 @@ export default async function profile(view, id) {
 
 // ── คู่ไฟ (ไฟแชทที่ยังติด + ตราคู่) — ทั้งบริษัทเห็น ─────────────────────────────────
 async function paintFirePairs(view, p) {
-  const [{ flameSvg, pairBadge }, r] = await Promise.all([import('../core/fire.js'), rpc('fire_pairs', { p_emp: p.emp_id })]);
+  const [{ flameSvg, pairBadge }, { petArt }, r] = await Promise.all([import('../core/fire.js'), import('../core/pet.js'), rpc('fire_pairs', { p_emp: p.emp_id })]);
   const box = $('#pfFire', view);
   if (!box || !r.ok || (!r.data.items.length && !p.me)) return;
   box.hidden = false;
@@ -117,18 +116,7 @@ async function paintFirePairs(view, p) {
     ${r.data.items.length ? `<div class="fire-pairs">${r.data.items.map((x) => `<a class="fire-pair" href="#/people/${encodeURIComponent(x.emp_id)}">
         ${avatar(x.avatar, x.name, 40)}<span class="grow"><b class="ellipsis">${esc(x.nick_th || x.name)}</b>
         <small style="color:${esc(x.tier?.color || '#ff7a1a')}">${esc(L(x.tier?.name_th || '', x.tier?.name_en || x.tier?.name_th || ''))}</small></span>
+        ${x.pet && x.pet.stage !== 'egg' ? `<span class="fire-pair-pet" title="${esc(x.pet.name || L('น้องกระต่ายของคู่', 'Pair bunny'))}">${petArt(x.pet, 30)}</span>` : ''}
         ${pairBadge(x.tier, 26) || flameSvg(x.tier, 22)}<b class="fire-n">${num(x.count)}</b></a>`).join('')}</div>`
       : `<p class="muted small" style="margin:0">${L('ยังไม่มีคู่ไฟ — แชทกับเพื่อนทุกวัน (เว้นวันอาทิตย์) 3 วันติดเพื่อจุดไฟ', 'No fire pairs yet — chat with a friend 3 days in a row (Sundays skipped) to light one')}</p>`}`;
-}
-
-// ── น้องกระต่าย SB ของคนนี้ ─────────────────────────────────────────────────────────
-async function paintBunny(view, p) {
-  const [{ bunnySvg }, r] = await Promise.all([import('../core/bunny.js'), rpc('bunny_get', { p_emp: p.emp_id })]);
-  const box = $('#pfBunny', view);
-  if (!box || !r.ok) return;
-  box.hidden = false;
-  box.innerHTML = `<div class="pf-bunny-art">${bunnySvg(r.data.outfit, 110)}</div>
-    <div class="grow"><p class="card-title" style="margin-bottom:4px">🐰 ${p.me ? L('น้องกระต่ายของฉัน', 'My SB bunny') : L(`น้องกระต่ายของ ${esc(p.nick_th || p.name)}`, `${esc(p.nick_en || p.name)}'s bunny`)}</p>
-      <p class="muted small" style="margin:0 0 10px">${L(`ปลดชุดแล้ว ${r.data.sets}/${r.data.max_sets} · ไฟสะสม ${num(r.data.fire)}`, `${r.data.sets}/${r.data.max_sets} sets · ${num(r.data.fire)} fires`)}</p>
-      ${p.me ? `<a class="btn sm primary" href="#/bunny">${icon('edit', 14)} ${L('แต่งตัว', 'Dress up')}</a>` : ''}</div>`;
 }

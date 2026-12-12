@@ -111,13 +111,20 @@ export async function mountGames(el) {
     <span class="tag accent">${L('เล่นเลย', 'Play')}</span></a>`;
 }
 
-// ── การ์ดน้องกระต่ายของฉัน (หน้าแรก) ──────────────────────────────────────────────────
+// ── การ์ดน้องกระต่ายประจำคู่ (หน้าแรก · รอบ 7): คู่ไหนรอกู้ไฟ / ยังไม่เติมไฟวันนี้ → กดเข้าแชทนั้น ──────────
 export async function mountBunny(el) {
-  const [{ bunnySvg }, r] = await Promise.all([import('./bunny.js'), rpc('bunny_get')]);
+  const [{ petArt }, r] = await Promise.all([import('./pet.js'), rpc('pet_list')]);
   if (!el.isConnected || !r.ok) return;
-  const d = r.data;
-  el.innerHTML = `<a class="card pad bunny-cta" href="#/bunny"><span class="bunny-cta-art">${bunnySvg(d.outfit, 62)}</span>
-    <span class="grow"><b>${L('น้องกระต่ายของฉัน', 'My SB bunny')}</b>
-      <small class="muted" style="display:block">${d.next_at ? L(`อีก ${d.next_at - d.fire} ไฟ ปลดชุดใหม่`, `${d.next_at - d.fire} fires to the next set`) : L('ปลดครบทุกชุดแล้ว', 'All sets unlocked')}</small></span>
-    <span class="tag accent">${L('แต่งตัว', 'Dress up')}</span></a>`;
+  const items = r.data.items, first = items[0];
+  const name = (x) => esc(x.other.nick_th || x.other.name);
+  const msg = !first ? L('แชทกับเพื่อนครบ 3 วัน เพื่อฟักน้องกระต่ายของคู่', 'Chat with a friend 3 days in a row to hatch a pair bunny')
+    : first.fire.status === 'pending' ? L(`น้องของคุณกับ ${name(first)} รอกู้ไฟ! 🛟`, `Your bunny with ${name(first)} needs a restore! 🛟`)
+    : first.fire.pet.stage === 'sleep' ? L(`น้องกับ ${name(first)} ยังหลับ — เติมไฟวันนี้กัน`, `Your bunny with ${name(first)} is asleep — chat today`)
+    : first.fire.pet.stage === 'egg' ? L(`ไข่กับ ${name(first)} อีก ${Math.max(1, (first.fire.pet.hatch_at || 3) - first.fire.count)} วันฟัก`, `Egg with ${name(first)} hatches in ${Math.max(1, (first.fire.pet.hatch_at || 3) - first.fire.count)} day(s)`)
+    : L('น้องทุกคู่ตื่นแล้ว เติมไฟครบวันนี้ 😊', 'Every pair bunny is awake today 😊');
+  const href = first ? '#/chat/' + encodeURIComponent(first.room) : '#/chat';
+  el.innerHTML = `<a class="card pad bunny-cta ${first?.fire.status === 'pending' ? 'pend' : ''}" href="${href}">
+    <span class="bunny-cta-art pets">${items.slice(0, 3).map((x) => `<span class="pet-mini-cta">${petArt(x.fire.pet, 40)}</span>`).join('') || petArt({ stage: 'egg' }, 52)}</span>
+    <span class="grow"><b>${L('น้องกระต่ายประจำคู่', 'Pair bunnies')}</b><small class="muted" style="display:block">${msg}</small></span>
+    <span class="tag accent">${first ? L('ไปแชท', 'Open chat') : L('เริ่มแชท', 'Start')}</span></a>`;
 }

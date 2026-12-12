@@ -27,7 +27,6 @@ export const MENUS = () => [
     { to: 'medals', ic: 'trophy', th: 'เหรียญของฉัน', en: 'My medals', sub: L('สะสมเหรียญ ปลดล็อกระดับ', 'Collect and level up') },
     { to: 'history', ic: 'history', th: 'ประวัติแต้ม', en: 'Points history', sub: L('ได้-ใช้แต้มจากอะไร', 'Where points came and went') },
     { to: 'games', ic: 'star', th: 'เกม', en: 'Games', sub: L('วงล้อเสี่ยงโชค · ควิซรายวัน', 'Lucky wheel · daily quiz') },
-    { to: 'bunny', ic: 'gift', th: 'น้องกระต่าย', en: 'SB bunny', sub: L('แต่งตัวน้อง ปลดชุดด้วยไฟแชท', 'Dress up — unlock with chat fires') },
   ] },
   { id: 'people', th: 'คนและทีม', en: 'People', items: [
     { to: 'team', ic: 'users', th: 'ทีมของฉัน', en: 'My team', sub: L('คนในแผนก สถิติทีม', 'Your department and team stats') },
@@ -59,7 +58,7 @@ route('missions', () => import('./views/missions.js'));
 route('rewards', () => import('./views/rewards.js'));
 route('ranking', () => import('./views/ranking.js'));
 route('games', () => import('./views/games.js'));
-route('bunny', () => import('./views/bunny.js'));
+route('bunny', () => import('./views/bunny.js'));   // ลิงก์เก่า → แชท (น้องย้ายไปอยู่ในแชทแต่ละคู่ รอบ 7)
 route('team', () => import('./views/team.js'));
 route('chat', () => import('./views/chat.js'));
 route('inbox', () => import('./views/inbox.js'));
