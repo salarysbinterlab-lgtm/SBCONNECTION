@@ -77,7 +77,10 @@ route('training', () => import('./views/training.js'));
 route('onboarding', () => import('./views/onboarding.js'));
 
 // ── เริ่ม ─────────────────────────────────────────────────────────────────────
-async function boot() {
+// บัญชีแอดมิน (admin / admin_it / dev) → หลังเข้าสู่ระบบไปหน้าแอดมินเลย · พนักงานทั่วไป (รหัสพนักงาน) และหัวหน้า/HR/ผู้บริหาร อยู่หน้าแอปตามเดิม
+const ADMIN_ROLES = ['admin', 'admin_it', 'dev'];
+const toAdmin = () => ADMIN_ROLES.includes(S.me?.role) && isAdmin();
+async function boot(fromLogin = false) {
   const st = await loadMe();
   if (st === 'login') return renderLogin(root, afterLogin);
   if (st === 'offline') {
@@ -87,13 +90,14 @@ async function boot() {
     $('#retry').onclick = boot;
     return;
   }
-  if (st === 'must_change') return renderSetPassword(root, () => boot(), logout);
+  if (st === 'must_change') return renderSetPassword(root, () => boot(fromLogin), logout);
+  if (fromLogin && toAdmin()) { location.replace('admin.html#/dashboard'); return; }
   await mountShell();
 }
 async function afterLogin(d) {
   S.me = d.user;
-  if (d.must_change) { S.mustChange = true; return renderSetPassword(root, () => boot(), logout); }
-  boot();
+  if (d.must_change) { S.mustChange = true; return renderSetPassword(root, () => boot(true), logout); }
+  boot(true);
 }
 
 export async function logout(everywhere = false) {
