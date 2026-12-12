@@ -1089,3 +1089,11 @@
            สถานการณ์ฐานข้อมูล 38/38 · v3_verify 43/43 (t2 + vclean) · smoke 1440/390 = 0 error · check.mjs ผ่าน
 กระทบ   : DB=ใช่ (031 — ถ้า PUSH 7A ไปแล้วจะรันใหม่อัตโนมัติเพราะไฟล์เปลี่ยน) · ต้อง deploy=ใช่ → พร้อม PUSH แล้ว
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0080 | 2026-12-12 13:48 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612121343 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
