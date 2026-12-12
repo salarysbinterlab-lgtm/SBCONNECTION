@@ -1,10 +1,12 @@
 // sw.js — แคชแอปให้เปิดเร็วและเสถียร (มือถือ/คอม) · ไม่แคชข้อมูล API (POST ไม่ผ่านที่นี่)
 //   ไฟล์หน้าเว็บ (html/js/css/รูปในแอป): เปิดจากแคชทันที แล้วอัปเดตเบื้องหลัง (stale-while-revalidate)
 //   รูปจาก Google Drive / ฟอนต์: เก็บไว้ในเครื่อง (cache-first) จำกัด 120 รูปล่าสุด
+//     ⚠ fetch() ในไฟล์นี้ถูกคุมด้วย CSP connect-src ของ sw.js เอง → _headers ต้องอนุญาต Drive/googleusercontent/ฟอนต์ (#0073)
+//     รูปที่แคชไว้แต่เสีย (Drive ตอบ error แบบ opaque แยกไม่ออก) → หน้าเว็บส่ง 'drop' มาลบ ครั้งหน้าโหลดใหม่
 //   เวอร์ชันใหม่หลัง PUSH: หน้าเว็บเทียบ version.json กับ CONFIG.version → ส่ง 'purge' มาล้างแคช แล้วโหลดใหม่ 1 ครั้ง
 //   เน็ตหลุด: ใช้ของในแคช · หน้าเว็บที่ไม่เคยเปิด → index.html
 const STATIC = 'sbc-static-v2';
-const IMAGES = 'sbc-img-v1';
+const IMAGES = 'sbc-img-v2';   // v2: ทิ้งแคชรูปรุ่นที่โดน CSP บล็อก
 const KEEP = [STATIC, IMAGES];
 const IMG_MAX = 120;   // รูปข้ามโดเมนเป็น opaque เบราว์เซอร์คิดโควตาเผื่อต่อรูปมาก — จำกัดไว้กันพื้นที่เต็มบนมือถือ
 const IMG_HOSTS = /(^|\.)(drive\.google\.com|googleusercontent\.com)$/;
@@ -20,6 +22,7 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
 })()));
 
 self.addEventListener('message', (e) => {
+  if (e.data?.type === 'drop' && typeof e.data.url === 'string') e.waitUntil(caches.open(IMAGES).then((c) => c.delete(e.data.url)));
   if (e.data?.type === 'purge') e.waitUntil(caches.delete(STATIC).then(() => e.source?.postMessage({ type: 'purged' })));
   // หน้าเว็บส่งรายชื่อไฟล์ที่โหลดไปก่อน SW เริ่มคุม (ครั้งแรก) → เก็บเข้าแคชย้อนหลัง ให้เปิดตอนออฟไลน์ได้ครบ
   if (e.data?.type === 'warm' && Array.isArray(e.data.urls)) e.waitUntil((async () => {

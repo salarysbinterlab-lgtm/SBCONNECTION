@@ -8,13 +8,27 @@ export async function checkUpdate() {
     if (!v?.version || !CONFIG.version || v.version === CONFIG.version) return;
     if (sessionStorage.getItem('sbc_upd') === v.version) return;          // ลองแล้วรอบนี้ กันวนโหลด
     sessionStorage.setItem('sbc_upd', v.version);
-    const reg = await navigator.serviceWorker?.getRegistration();
+    let reg = await navigator.serviceWorker?.getRegistration();
+    if (reg) { await freshWorker(reg); reg = await navigator.serviceWorker.getRegistration(); }
     if (reg?.active) await new Promise((ok) => {
       navigator.serviceWorker.addEventListener('message', (e) => { if (e.data?.type === 'purged') ok(); });
       reg.active.postMessage({ type: 'purge' }); setTimeout(ok, 1500);
     });
     location.reload();
   } catch { /* ออฟไลน์ — ใช้ของในแคชต่อ */ }
+}
+// รอ sw.js ตัวใหม่ขึ้นทำงานก่อนโหลดหน้าใหม่ (ไม่งั้นหน้าที่โหลดใหม่ยังวิ่งผ่าน sw.js ตัวเก่า 1 รอบ · #0073) — ไม่เกิน 5 วินาที
+async function freshWorker(reg) {
+  try {
+    await reg.update();
+    const nw = reg.installing || reg.waiting;
+    if (!nw) return;
+    await new Promise((ok) => {
+      const t = setTimeout(ok, 5000), done = () => { clearTimeout(t); ok(); };
+      navigator.serviceWorker.addEventListener('controllerchange', done, { once: true });
+      nw.addEventListener('statechange', () => { if (nw.state === 'activated' || nw.state === 'redundant') done(); });
+    });
+  } catch { /* อัปเดต sw ไม่ได้ (ออฟไลน์) — โหลดใหม่ตามเดิม */ }
 }
 let hiddenAt = 0;
 export function watchUpdates() {

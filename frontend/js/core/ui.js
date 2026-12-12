@@ -121,9 +121,13 @@ export function avatar(url, name, size = 40, presence = '') {
   return `<span class="av" style="--s:${size}px;--c:${c}">${inner}${presence ? `<i class="dot ${esc(presence)}"></i>` : ''}</span>`;
 }
 // รูปโหลดไม่ได้ → แสดงตัวย่อแทน (ไม่ใช้ onerror ใน HTML เพราะ CSP ห้าม inline script)
+// รูปจาก Drive ที่เสีย → บอก sw.js ลบออกจากแคช (กันรูปพังค้างถาวร) แล้วครั้งหน้าจะโหลดใหม่
+const DRIVE_IMG = /^https:\/\/([^/]+\.)?(drive\.google\.com|googleusercontent\.com)\//;
 document.addEventListener('error', (e) => {
   const img = e.target;
-  if (img?.tagName === 'IMG' && img.dataset.ini !== undefined) img.replaceWith(Object.assign(document.createElement('span'), { textContent: img.dataset.ini }));
+  if (img?.tagName !== 'IMG') return;
+  if (DRIVE_IMG.test(img.src)) { try { navigator.serviceWorker?.controller?.postMessage({ type: 'drop', url: img.src }); } catch { /* ไม่มี SW */ } }
+  if (img.dataset.ini !== undefined) img.replaceWith(Object.assign(document.createElement('span'), { textContent: img.dataset.ini }));
 }, true);
 // สถานะอีโมจิข้างชื่อ (ผูกกับโน้ต · หายเองเมื่อโน้ตหมดอายุ)
 export const STATUSES = [
