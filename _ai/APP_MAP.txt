@@ -47,7 +47,7 @@
 
 
 ### AUTO START (scripts/build-map.mjs — อย่าแก้ส่วนนี้ด้วยมือ)
-อัปเดต: 2026-12-12 14:31
+อัปเดต: 2026-12-12 15:07
 
 [ID ที่ระบบใช้ — ค่าจริงอยู่ใน config/ids.json เท่านั้น]
   app.name
@@ -78,10 +78,10 @@
   github.work_branch
   github.live_branch
 
-[ตารางฐานข้อมูล sbc — 75 ตาราง]
-  migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes, features, reactions, comments, medal_kinds, medals, medal_awards, kudos, visits, wishlist, notify_batches, notify_templates, monthly_stars, news_bookmarks, polls, poll_votes, news_acks, documents, document_opens, suggestions, suggestion_limits, hr_policies, trainings, certificates, onboarding_steps, onboarding_done, festivals, festival_dates, moods, dept_champs, wheel_slots, wheel_bank, wheel_spins, quiz_questions, quiz_answers, fire_tiers, chat_fires, chat_fire_days, fire_points, chat_shares, bunnies, pair_pets, fire_restores
+[ตารางฐานข้อมูล sbc — 76 ตาราง]
+  migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes, features, reactions, comments, medal_kinds, medals, medal_awards, kudos, visits, wishlist, notify_batches, notify_templates, monthly_stars, news_bookmarks, polls, poll_votes, news_acks, documents, document_opens, suggestions, suggestion_limits, hr_policies, trainings, certificates, onboarding_steps, onboarding_done, festivals, festival_dates, moods, dept_champs, wheel_slots, wheel_bank, wheel_spins, quiz_questions, quiz_answers, fire_tiers, chat_fires, chat_fire_days, fire_points, chat_shares, bunnies, pair_pets, fire_restores, perm_patches
 
-[ฟังก์ชันที่เรียกได้ api.* — 230 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
+[ฟังก์ชันที่เรียกได้ api.* — 232 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
   api.app_info()  [003]
   api.auth_login(p_emp_id , p_password , p_user_agent ?)  [003]
   api.auth_logout(p_token)  [003]
@@ -312,6 +312,8 @@
   api.adm_fire_save(p_token , p_data)  [031]
   api.pet_context(p_token)  [031]
   api.rank_board(p_token , p_kind , p_period ?, p_offset ?, p_limit ?)  [032]
+  api.adm_settings2(p_token)  [033]
+  api.adm_setting_save(p_token , p_key , p_value)  [033]
 
 [Apps Script]
   00_Config.gs: 
@@ -410,6 +412,7 @@
         030_bunny.sql
         031_pair_pet.sql
         032_rank_boards.sql
+        033_admin_perms.sql
       verify/
         v3_verify.sql
   ci/

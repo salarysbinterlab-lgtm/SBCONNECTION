@@ -84,16 +84,16 @@ function render(view, d, empId) {
           <button class="btn" data-a="card">${icon('user', 16)} ${L('ดูบัตรพนักงาน', 'Employee card')}</button>
           ${can('users.manage') ? `
           <button class="btn" data-a="temp">${icon('lock', 16)} ${L('ออกรหัสชั่วคราว', 'Issue temp password')}</button>
-          <div class="ud-act-row"><select class="input" id="role">${ROLES.map(([v, t]) => `<option value="${v}" ${p.role === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
-            <button class="btn" data-a="role">${L('เปลี่ยน Role', 'Set role')}</button></div>
-          <div class="ud-act-row"><select class="input" id="frame"><option>${L('กำลังโหลด…', 'Loading…')}</option></select>
-            <button class="btn" data-a="frame">${L('ตั้งกรอบ', 'Set frame')}</button></div>` : ''}
+          ${can('users.role') ? `<div class="ud-act-row"><select class="input" id="role">${ROLES.map(([v, t]) => `<option value="${v}" ${p.role === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+            <button class="btn" data-a="role">${L('เปลี่ยน Role', 'Set role')}</button></div>` : ''}
+          ${can('users.sensitive') ? `<div class="ud-act-row"><select class="input" id="frame"><option>${L('กำลังโหลด…', 'Loading…')}</option></select>
+            <button class="btn" data-a="frame">${L('ตั้งกรอบ', 'Set frame')}</button></div>` : ''}` : ''}
           ${can('points.adjust') ? `<div class="ud-act-row"><input class="input" type="number" id="pd" placeholder="+10 / -5" style="width:96px">
             <input class="input" id="pn" placeholder="${L('เหตุผล', 'Reason')}"><button class="btn" data-a="pts">${L('ปรับแต้ม', 'Adjust')}</button></div>` : ''}
-          ${sens ? `<hr class="ud-hr"><p class="muted small">${icon('shield', 13)} ${L('เฉพาะ Dev / IT (การกระทำที่กระทบตัวบุคคล)', 'Dev / IT only — sensitive')}</p>
+          ${sens ? `<hr class="ud-hr"><p class="muted small">${icon('shield', 13)} ${L('เฉพาะ Dev (การกระทำที่กระทบตัวบุคคล)', 'Dev only — sensitive')}</p>
           ${p.avatar ? `<button class="btn danger" data-a="avatar">${icon('image', 16)} ${L('ลบรูปโปรไฟล์', 'Remove profile photo')}</button>` : ''}
           <button class="btn ${p.locked ? '' : 'danger'}" data-a="lock">${icon(p.locked ? 'unlock' : 'ban', 16)} ${p.locked ? L('ปลดล็อกบัญชี', 'Unlock account') : L('ล็อก/แบนบัญชี', 'Lock / ban account')}</button>`
-          : (can('users.manage') ? `<p class="muted small">${icon('info', 13)} ${L('การล็อกบัญชีและลบรูป ทำได้เฉพาะ Dev / IT', 'Locking and photo removal are Dev / IT only')}</p>` : '')}
+          : (can('users.manage') ? `<p class="muted small">${icon('info', 13)} ${L('เปลี่ยนบทบาท ตั้งกรอบ ล็อกบัญชี ลบรูป และปรับแต้ม ทำได้เฉพาะ Dev', 'Role, frame, lock, photo removal and point adjustments are Dev only')}</p>` : '')}
         </div>
       </div>
     </div>`;
@@ -112,7 +112,7 @@ function render(view, d, empId) {
       modal({ title: L('รหัสชั่วคราว', 'Temporary password'),
         body: `<p>${L('แจ้งรหัสนี้ให้พนักงานโดยตรง (แสดงครั้งเดียว)', 'Give this to the employee directly (shown once)')}</p>
           <div class="card pad" style="font-size:1.6rem;font-weight:800;letter-spacing:.08em;text-align:center;user-select:all">${esc(r.data.temp_password)}</div>
-          <p class="muted small" style="margin-top:10px">${L(`ใช้ได้ ${r.data.hours} ชั่วโมง`, `Valid for ${r.data.hours} hours`)}</p>`,
+          <p class="muted small" style="margin-top:10px">${L(`ใช้ได้ ${r.data.hours} ชั่วโมง · พนักงานต้องตั้งรหัสใหม่ทันทีที่เข้า · ทุกเครื่องที่ค้างอยู่ถูกออกจากระบบแล้ว`, `Valid for ${r.data.hours} hours · the employee must set a new password on sign-in · all existing sessions were signed out`)}</p>`,
         actions: [{ label: L('คัดลอก', 'Copy'), run: async () => { await navigator.clipboard?.writeText(r.data.temp_password); toast(L('คัดลอกแล้ว', 'Copied')); return false; } }, { label: L('ปิด', 'Close'), kind: 'primary' }] });
     }
     if (a === 'role') {
@@ -136,7 +136,7 @@ function render(view, d, empId) {
       if (report(await rpc('adm_user_lock', { p_emp_id: empId, p_locked: !p.locked }), L('บันทึกแล้ว', 'Saved'))) reload();
     }
   });
-  if (can('users.manage')) loadFrame(view, empId);
+  if (can('users.sensitive')) loadFrame(view, empId);
 }
 
 async function loadFrame(view, empId) {

@@ -120,6 +120,25 @@ with checks(name, ok) as (values
                              and not has_table_privilege('anon', 'sbc.pair_pets', 'select')
                              and not has_table_privilege('anon', 'sbc.fire_restores', 'select')),
   ('rank_boards_ready',      to_regprocedure('api.rank_board(text,text,text,integer,integer)') is not null),
+  ('admin_perms_ready',      to_regprocedure('api.adm_settings2(text)') is not null
+                             and to_regprocedure('api.adm_setting_save(text,text,jsonb)') is not null
+                             and (select count(*) from sbc.employees where role = 'dev' and lower(emp_id) <> 'admin') = 0
+                             and not exists (select 1 from sbc.role_perms where role <> 'dev'
+                                              and perm in ('users.sensitive', 'users.role', 'points.adjust', 'settings.manage', 'auth.manage', 'system.cooldown'))
+                             and not exists (select 1 from sbc.settings where level is null)
+                             and (select prosrc ~ 'users.role' from pg_proc where oid = 'api.adm_user_set_role(text,text,text)'::regprocedure)
+                             and exists (select 1 from pg_trigger where tgname = 'self_approve_trg')
+                             and exists (select 1 from pg_trigger where tgname = 'points_cap_trg')),
+  ('security_public_api',    (select coalesce(array_agg(p.proname order by p.proname), '{}') from pg_proc p where p.pronamespace = 'api'::regnamespace
+                               and p.proname not like 'sys\_%' and p.prosrc !~ '(session_emp|admin_emp|session_code)')
+                             = array['app_info', 'auth_login', 'auth_logout', 'festival_now']::name[]),
+  ('security_definer_path',  not exists (select 1 from pg_proc p where p.pronamespace in ('api'::regnamespace, 'sbc'::regnamespace) and p.prosecdef
+                               and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%'))),
+  ('security_sys_private',   not exists (select 1 from pg_proc p where p.pronamespace = 'api'::regnamespace and p.proname like 'sys\_%'
+                               and has_function_privilege('anon', p.oid, 'execute'))
+                             and not exists (select 1 from pg_proc p where p.pronamespace = 'sbc'::regnamespace and has_function_privilege('anon', p.oid, 'execute'))
+                             and not exists (select 1 from pg_class c where c.relnamespace = 'sbc'::regnamespace and c.relkind in ('r', 'v', 'm')
+                               and (has_table_privilege('anon', c.oid, 'select') or has_table_privilege('authenticated', c.oid, 'select')))),
   ('games_ready',            to_regprocedure('api.wheel_spin(text)') is not null
                              and to_regprocedure('api.quiz_answer(text,integer)') is not null
                              and to_regprocedure('api.dept_battle(text)') is not null

@@ -37,7 +37,7 @@ export const SECTIONS = () => [
   { to: 'online', ic: 'bell', t: L('ออนไลน์ / ปิดปรับปรุง', 'Online / maintenance'), perm: 'users.view' },
   { to: 'logs', ic: 'history', t: L('บันทึกกิจกรรม', 'Activity log'), perm: 'logs.view' },
   { to: 'health', ic: 'shield', t: L('สุขภาพระบบ', 'System health'), perm: 'health.view' },
-  { to: 'settings', ic: 'cog', t: L('ตั้งค่าระบบ', 'System settings'), perm: 'settings.manage' },
+  { to: 'settings', ic: 'cog', t: L('ตั้งค่าระบบ', 'System settings'), perm: 'settings.view' },
 ];
 
 route('dashboard', () => import('./admin/dashboard.js'));

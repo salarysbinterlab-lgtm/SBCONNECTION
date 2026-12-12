@@ -11,6 +11,11 @@ revoke all on all functions in schema api from public, anon, authenticated;
 revoke all on all functions in schema sbc from public, anon, authenticated;
 revoke all on all tables    in schema sbc from public, anon, authenticated;
 
+-- ฟังก์ชันเก่าที่เปลี่ยนสิทธิ์ (033) — ใส่ซ้ำทุกครั้ง กัน migration เก่าที่รันใหม่เขียนทับ
+do $$ begin
+  if to_regprocedure('sbc.apply_perm_patches()') is not null then perform sbc.apply_perm_patches(); end if;
+end $$;
+
 do $$
 declare f record;
 begin

@@ -254,3 +254,23 @@
   บรรทัดระบบ: chat_messages.kind='pet' + meta.ev (hatch/dress/name/level/pending/restored/dead) · sender = คนทำ หรือฝั่ง a
     trigger ไฟข้าม kind<>'text' · badge/unread/ห้องล่าสุด นับเฉพาะ text · แต่งตัวรัวใน 10 นาที = อัปเดตบรรทัดเดิม
   หน้าเว็บ: js/core/pet.js (ลอย ลาก ติดขอบ ตำแหน่งจำต่อคนต่อห้องใน localStorage sbc_pet:<room>) · js/core/petlines.js (คำพูด + pet_context)
+
+[2026-12-12] D41 รอบ 9A — สิทธิ์แอดมินรอบสุดท้าย (033)
+  dev = ไอดี 'admin' คนเดียว: trigger sbc.employees_dev_guard ห้าม role dev กับคนอื่น · has_perm(dev) = true ทุกสิทธิ์ · role_perms_dev_mirror ใส่สิทธิ์ใหม่ให้ dev อัตโนมัติ
+  dev เท่านั้น: users.role (เปลี่ยนบทบาท) · users.sensitive (ล็อก ลบรูป กรอบโปรไฟล์) · points.adjust · settings.manage (หน้าตั้งค่าเก่า) · auth.manage · system.cooldown
+  แอดมิน: + health.view · settings.view (ดูทุกค่า ค่าลับปิด) · settings.edit (แก้ได้เฉพาะ level='admin')
+  ผู้ทำรายการ: sbc.admin_emp() set_config('sbc.actor', 'sbc.actor_role') ในธุรกรรม → sbc.actor_is_dev() (ไม่มีผู้ทำ = ระบบ = ไม่จำกัด)
+  กันแต้มอ้อม (ระดับฐานข้อมูล ครอบทุกฟังก์ชันแอดมิน):
+    self_approve_trg: mission_submissions / certificates (status→approved) · medal_awards (source='admin') ของตัวเอง → E_SELF_APPROVE
+    add_points: p_source='admin' และ p_actor = p_emp และไม่ใช่ dev → E_SELF_APPROVE
+    points_cap_trg: news missions medals polls trainings onboarding_steps wheel_slots monthly_stars · points > settings points.content_cap (100) → E_POINTS_CAP
+  ค่าตั้งค่า: settings.level = admin / dev / system · ค่าใหม่ในอนาคต = dev โดยปริยาย (ต้องระบุเองถ้าจะให้แอดมินแก้)
+    ค่าที่มีหน้าเฉพาะ (sbc.setting_page) แก้ที่หน้านั้นเท่านั้น (มีตัวตรวจค่า) · ค่าลับ (sbc.setting_secret) ไม่ส่งค่าจริงออกไป · log ค่าลับเป็น ***
+    API ใหม่ adm_settings2 / adm_setting_save · adm_settings / adm_setting_set เดิม = dev เท่านั้น
+  ฟังก์ชันเก่าที่เปลี่ยนสิทธิ์: sbc.perm_patches + sbc.apply_perm_patches() — 008_grants เรียกทุก PUSH (กัน migration เก่าที่รันใหม่เขียนทับ)
+
+[2026-12-12] D42 รอบ 9D — ตรวจความปลอดภัยรอบสุดท้าย (กันถอยหลังด้วย v3_verify ทุก PUSH)
+  security_public_api: api ที่เรียกได้โดยไม่ล็อกอิน = app_info · auth_login · auth_logout · festival_now เท่านั้น (เพิ่มฟังก์ชันสาธารณะใหม่ ต้องแก้รายการนี้โดยตั้งใจ)
+  security_definer_path: ฟังก์ชัน security definer ทุกตัวต้อง set search_path
+  security_sys_private: api.sys_* + sbc.* ฟังก์ชัน/ตาราง anon/authenticated แตะไม่ได้
+  หน้าเว็บ: ข้อความจากผู้ใช้/แอดมินต้องผ่าน esc() ก่อนลง innerHTML (modal title escape ให้แล้ว) · CSP script-src 'self' ไม่มี inline script

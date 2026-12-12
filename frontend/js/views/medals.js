@@ -58,7 +58,7 @@ export default async function medals(view) {
         <div class="row"><p class="card-title grow" style="margin:0">${esc(L(k.label_th, k.label_en))}</p>
           ${val != null ? `<span class="tag accent">${L('ตอนนี้', 'Now')} ${num(val)} ${esc(L(k.unit_th, k.unit_en))}</span>` : ''}</div>
         ${next && val != null ? `<div class="medal-next"><div class="progress"><i style="width:${Math.min(100, Math.round(100 * val / Math.max(next.threshold, 1)))}%"></i></div>
-          <small class="muted">${L(`อีก ${num(Math.max(next.threshold - val, 0))} ${k.unit_th} ได้ "${next.name_th}"`, `${num(Math.max(next.threshold - val, 0))} ${k.unit_en} to "${next.name_en || next.name_th}"`)}${next.points ? ` · +${next.points} ${L('แต้ม', 'pts')}` : ''}</small></div>` : ''}
+          <small class="muted">${esc(L(`อีก ${num(Math.max(next.threshold - val, 0))} ${k.unit_th} ได้ "${next.name_th}"`, `${num(Math.max(next.threshold - val, 0))} ${k.unit_en} to "${next.name_en || next.name_th}"`))}${next.points ? ` · +${next.points} ${L('แต้ม', 'pts')}` : ''}</small></div>` : ''}
         <div class="medal-grid">${k.medals.filter((m) => m.tier !== 'legendary').map((m) => `<div class="medal-cell ${m.earned ? '' : 'off'}" title="${esc(medalName(m))} · ${esc(tierName(m.tier))}${m.points ? ` · +${m.points}` : ''}">
           ${medalSvg(m, 60, !m.earned)}<small>${esc(medalName(m))}</small>
           <small class="muted">${m.earned ? date(m.awarded_at) : (k.kind === 'manual' ? L('แอดมินมอบ', 'By admin') : `${num(m.threshold)} ${esc(L(k.unit_th, k.unit_en))}`)}</small></div>`).join('')}</div>

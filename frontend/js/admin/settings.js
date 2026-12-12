@@ -1,19 +1,75 @@
-// js/admin/settings.js — ค่าระบบ (แต้มเช็คอิน, อายุ session, ข้อความต้อนรับ, ลิงก์ ServicesIT …) + รหัสกลางเข้าครั้งแรก
+// js/admin/settings.js — ค่าตั้งค่าระบบ (รอบ 9B): แบ่งตามระบบ · ช่องกรอกปกติ (ไม่ต้องพิมพ์ JSON)
+//   ระดับ: 🟢 แอดมินแก้ได้ · 🔒 เฉพาะ dev · ⚙️ ระบบเขียนเอง (ดูอย่างเดียว) · ค่าที่มีหน้าเฉพาะ → ลิงก์ไปแก้ที่หน้านั้น (มีตัวตรวจค่า)
+//   ค่าลับ (กุญแจ/hash) ไม่ส่งค่าจริงมาหน้าเว็บ — dev ตั้งค่าใหม่ทับได้อย่างเดียว · รหัสกลางเข้าครั้งแรก = dev
 import { rpc } from '../core/api.js';
+import { can } from '../core/state.js';
 import { L, esc, icon, date, report, modal, $ } from '../core/ui.js';
-import { head, table } from './common.js';
+import { head } from './common.js';
+
+const GROUPS = [
+  ['app', '📱', 'แอปและหน้าเข้าสู่ระบบ', 'App & sign-in page', /^(app|ui)\./],
+  ['points', '🪙', 'แต้ม', 'Points', /^points\./],
+  ['medals', '🏅', 'เหรียญ คำชื่นชม ดาวเด่น', 'Medals, kudos, stars', /^(medals\.enabled|kudos\.|stars\.)/],
+  ['fire', '🔥', 'ไฟแชทและน้องกระต่าย', 'Chat fire & bunny', /^(fire|bunny)\./],
+  ['games', '🎡', 'เกม', 'Games', /^game\./],
+  ['home', '🏠', 'หน้าแรก', 'Home page', /^home\./],
+  ['hr', '🧑‍💼', 'HR และพนักงานใหม่', 'HR & onboarding', /^(hr|onboarding)\./],
+  ['chat', '💬', 'แชท', 'Chat', /^chat\./],
+  ['auth', '🔐', 'เข้าสู่ระบบ รหัสผ่าน session', 'Sign-in, passwords, sessions', /^(auth|session)\./],
+  ['link', '🔗', 'เชื่อมระบบอื่น', 'Integrations', /^servicesit\./],
+  ['system', '⚙️', 'ค่าที่ระบบเขียนเอง (ดูอย่างเดียว)', 'System-written (read only)', /./],
+];
+const PAGE = { fires: L('ไฟแชท', 'Chat fire'), games: L('เกม', 'Games'), homepage: L('จัดหน้าแรก', 'Home page'), hr: 'HR', medals: L('เหรียญและคำชื่นชม', 'Medals & kudos'), online: L('ออนไลน์ / ปิดปรับปรุง', 'Online / maintenance'), settings: L('รหัสเข้าครั้งแรก', 'First-login password') };
+const LEVEL = { admin: ['ok', L('แอดมินแก้ได้', 'Admin')], dev: ['warn', L('เฉพาะ dev', 'Dev only')], system: ['', L('ระบบ', 'System')] };
+const KEYNAME = { step: L('ไฟต่อ 1 ชุด', 'Fires per set'), sets: L('จำนวนชุด', 'Sets'), enabled: L('เปิดใช้', 'Enabled'), points: L('แต้ม', 'Points') };
+
+const groupOf = (s) => (s.level === 'system' ? GROUPS[GROUPS.length - 1] : GROUPS.find((g) => g[4].test(s.key)) || GROUPS[GROUPS.length - 1]);
+const show = (s) => {
+  if (s.secret) return s.is_set ? `<span class="muted">•••••• ${L('(ตั้งค่าแล้ว)', '(set)')}</span>` : `<span class="muted">${L('(ยังไม่ตั้ง)', '(not set)')}</span>`;
+  const v = s.value;
+  if (typeof v === 'boolean') return v ? `<span class="tag ok">${L('เปิด', 'On')}</span>` : `<span class="tag">${L('ปิด', 'Off')}</span>`;
+  if (v === null || v === '') return `<span class="muted">${L('(ว่าง)', '(empty)')}</span>`;
+  if (typeof v === 'object') return Object.entries(v).map(([k, x]) => `<span class="set-kv"><small>${esc(KEYNAME[k] || k)}</small> ${esc(typeof x === 'object' ? JSON.stringify(x) : String(x))}</span>`).join('');
+  return `<b>${esc(String(v))}</b>`;
+};
+// ช่องกรอกตามชนิด
+const field = (id, v, label) => {
+  const lab = label ? `<span>${esc(label)}</span>` : '';
+  if (typeof v === 'boolean') return `<label class="check"><input type="checkbox" data-f="${id}" ${v ? 'checked' : ''}> ${label ? esc(label) : L('เปิดใช้', 'Enabled')}</label>`;
+  if (typeof v === 'number') return `<label class="f">${lab}<input class="input" type="number" min="0" step="any" data-f="${id}" value="${esc(String(v))}"></label>`;
+  if (typeof v === 'string') return `<label class="f">${lab}${v.length > 80 ? `<textarea class="input" rows="3" data-f="${id}">${esc(v)}</textarea>` : `<input class="input" data-f="${id}" value="${esc(v)}">`}</label>`;
+  return `<label class="f">${lab}<textarea class="input" rows="3" data-f="${id}" data-json="1">${esc(JSON.stringify(v))}</textarea></label>`;
+};
+const readField = (el, orig) => {
+  if (el.type === 'checkbox') return el.checked;
+  if (typeof orig === 'number') return Number(el.value);
+  if (el.dataset.json) return JSON.parse(el.value);
+  return el.value;
+};
 
 export default async function settings(view) {
-  view.innerHTML = head('cog', L('ตั้งค่าระบบ', 'System settings'), `<button class="btn" id="fp">${icon('lock', 16)} ${L('รหัสเข้าครั้งแรก', 'First-login password')}</button>`) +
-    `<div class="card pad" id="list"><div class="skel"></div></div>`;
+  const dev = can('auth.manage');
+  view.innerHTML = head('cog', L('ตั้งค่าระบบ', 'System settings'), dev ? `<button class="btn" id="fp">${icon('lock', 16)} ${L('รหัสเข้าครั้งแรก', 'First-login password')}</button>` : '') +
+    `<p class="muted small" style="margin:-6px 2px 12px">${L('🟢 แอดมินแก้ได้ · 🔒 เฉพาะ dev · ⚙️ ระบบเขียนเอง · ค่าที่มีหน้าเฉพาะ กดลิงก์ไปแก้ที่หน้านั้น (มีตัวตรวจค่า) · ทุกการแก้ถูกบันทึกในบันทึกกิจกรรม',
+      '🟢 admin can edit · 🔒 dev only · ⚙️ system-written · settings with their own page link there · every change is logged')}</p><div id="list"><div class="card pad"><div class="skel"></div></div></div>`;
   let items = [];
   const load = async () => {
-    const r = await rpc('adm_settings');
+    const r = await rpc('adm_settings2');
     if (!report(r) || !view.isConnected) return;
     items = r.data.items;
-    $('#list', view).innerHTML = table([L('คีย์', 'Key'), L('ค่า', 'Value'), L('คำอธิบาย', 'Description'), L('แก้ล่าสุด', 'Updated'), ''],
-      items.map((s) => [`<code>${esc(s.key)}</code>`, `<code>${esc(JSON.stringify(s.value))}</code>`, esc(s.description || ''), date(s.updated_at), `<button class="btn sm" data-k="${esc(s.key)}">${icon('edit', 14)}</button>`]));
+    const by = new Map(GROUPS.map((g) => [g[0], []]));
+    items.forEach((s) => by.get(groupOf(s)[0]).push(s));
+    $('#list', view).innerHTML = GROUPS.filter((g) => by.get(g[0]).length).map((g) => `<details class="card pad set-group" ${g[0] === 'system' ? '' : 'open'}>
+      <summary class="card-title">${g[1]} ${esc(L(g[2], g[3]))} <span class="muted small" style="font-weight:500">${by.get(g[0]).length}</span></summary>
+      ${by.get(g[0]).map((s) => `<div class="set-row">
+        <div class="grow"><div class="set-desc">${esc(s.description || s.key)}</div><code class="muted small">${esc(s.key)}</code>
+          <span class="tag ${LEVEL[s.level]?.[0] || ''}">${LEVEL[s.level]?.[1] || s.level}</span><small class="muted"> · ${date(s.updated_at)}</small></div>
+        <div class="set-val">${show(s)}</div>
+        <div class="set-act">${s.editable ? `<button class="btn sm" data-k="${esc(s.key)}">${icon('edit', 14)} ${L('แก้', 'Edit')}</button>`
+          : s.page && PAGE[s.page] ? (s.page === 'settings' ? '' : `<a class="btn sm ghost" href="#/${s.page}">${L('แก้ที่หน้า', 'Edit in')} ${esc(PAGE[s.page])} →</a>`)
+          : `<span class="muted small">${icon('lock', 12)} ${s.level === 'system' ? L('ระบบ', 'System') : L('dev', 'Dev')}</span>`}</div></div>`).join('')}</details>`).join('');
   };
+
   view.addEventListener('click', async (e) => {
     if (e.target.closest('#fp')) {
       return modal({ title: L('รหัสผ่านเข้าครั้งแรก (รหัสกลาง)', 'First-login password'),
@@ -22,17 +78,19 @@ export default async function settings(view) {
         actions: [{ label: L('ยกเลิก', 'Cancel'), value: false }, { label: L('บันทึก', 'Save'), kind: 'primary', run: async (m) => report(await rpc('adm_first_password_set', { p_plain: m.querySelector('#v').value.trim() }), L('บันทึกแล้ว', 'Saved')) || false }] });
     }
     const b = e.target.closest('[data-k]'); if (!b) return;
-    const s = items.find((x) => x.key === b.dataset.k);
-    const typ = typeof s.value;
-    await modal({ title: s.key, body: `<p class="muted">${esc(s.description || '')}</p>
-        ${typ === 'boolean' ? `<label class="check"><input type="checkbox" id="v" ${s.value ? 'checked' : ''}> ${L('เปิดใช้', 'Enabled')}</label>`
-          : `<label class="f"><span>${L('ค่า', 'Value')} (${typ})</span><input class="input" id="v" ${typ === 'number' ? 'type="number"' : ''} value="${esc(typ === 'string' ? s.value : JSON.stringify(s.value))}"></label>`}`,
+    const s = items.find((x) => x.key === b.dataset.k); if (!s) return;
+    const obj = s.value && typeof s.value === 'object' && !Array.isArray(s.value);
+    const body = s.secret ? `<label class="f"><span>${L('ค่าใหม่ (ค่าเดิมไม่แสดง)', 'New value (current value hidden)')}</span><input class="input" data-f="v" autocomplete="off" value=""></label>`
+      : obj ? Object.entries(s.value).map(([k, v]) => field(k, v, KEYNAME[k] || k)).join('') : field('v', s.value, '');
+    await modal({ title: s.description || s.key, body: `<p class="muted small"><code>${esc(s.key)}</code> · <span class="tag ${LEVEL[s.level]?.[0] || ''}">${LEVEL[s.level]?.[1]}</span></p>${body}`,
       actions: [{ label: L('ยกเลิก', 'Cancel'), value: false }, { label: L('บันทึก', 'Save'), kind: 'primary', run: async (m) => {
-        const el = m.querySelector('#v');
         let v;
-        if (typ === 'boolean') v = el.checked; else if (typ === 'number') v = Number(el.value); else if (typ === 'string') v = el.value;
-        else { try { v = JSON.parse(el.value); } catch { return false; } }
-        if (!report(await rpc('adm_setting_set', { p_key: s.key, p_value: v }), L('บันทึกแล้ว', 'Saved'))) return false;
+        try {
+          if (s.secret) { v = m.querySelector('[data-f="v"]').value.trim(); if (!v) return false; }
+          else if (obj) { v = {}; m.querySelectorAll('[data-f]').forEach((el) => { v[el.dataset.f] = readField(el, s.value[el.dataset.f]); }); }
+          else v = readField(m.querySelector('[data-f="v"]'), s.value);
+        } catch { report({ ok: false, code: 'E_INVALID' }); return false; }
+        if (!report(await rpc('adm_setting_save', { p_key: s.key, p_value: v }), L('บันทึกแล้ว', 'Saved'))) return false;
         load(); return true;
       } }] });
   });
