@@ -1,12 +1,12 @@
 // js/views/team.js — ทีมของฉัน (คนในแผนก + สถานะออนไลน์) และค้นหาเพื่อนร่วมงานทั้งบริษัท
 import { rpc } from '../core/api.js';
-import { L, esc, icon, avatar, num, pick, presenceText, report, empty, $ } from '../core/ui.js';
+import { L, esc, icon, avatar, num, pick, presenceText, report, empty, stEmoji, stText, $ } from '../core/ui.js';
 import { go } from '../core/router.js';
 import { kudosDialog } from '../core/medal.js';
 
 const card = (m) => `<div class="list-item" data-person="${esc(m.emp_id)}" style="cursor:pointer">${avatar(m.avatar, m.name, 44, m.presence)}
-  <div class="grow"><b>${esc(m.name)}</b>${m.nick_th ? ` <span class="muted">(${esc(m.nick_th)})</span>` : ''}<br>
-  <small class="muted">${esc(pick(m, 'pos') || '')}${m.dept_th ? ' · ' + esc(pick(m, 'dept')) : ''} · ${presenceText(m.presence)}</small></div>
+  <div class="grow"><b>${esc(m.name)}</b>${m.nick_th ? ` <span class="muted">(${esc(m.nick_th)})</span>` : ''} ${stEmoji(m.status)}<br>
+  <small class="muted">${esc(pick(m, 'pos') || '')}${m.dept_th ? ' · ' + esc(pick(m, 'dept')) : ''} · ${m.status ? esc(stText(m.status)) : presenceText(m.presence)}</small></div>
   <button class="btn sm ghost" data-kd="${esc(m.emp_id)}" data-nm="${esc(m.nick_th || m.name)}" title="${L('ชื่นชม', 'Kudos')}" aria-label="${L('ชื่นชม', 'Kudos')}">${icon('heart', 16)}</button>
   <button class="btn sm" data-dm="${esc(m.emp_id)}">${icon('chat', 16)} ${L('แชท', 'Chat')}</button></div>`;
 

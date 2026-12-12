@@ -77,5 +77,15 @@ async function load(view) {
     </div>
     <div class="card pad" style="margin-top:var(--gap)"><p class="card-title">${icon('layout', 14)} ${L('สัดส่วนคนเข้าใช้ตามแผนก', 'Usage rate by department')}
       <span class="muted small" style="font-weight:500"> · ${L('แผนกที่มี 2 คนขึ้นไป', 'departments with 2+ people')}</span></p>
-      <div class="dash-depts">${hbarList(d.depts.map((x) => ({ k: x.name, n: Number(x.rate), sub: `${x.active}/${x.members} ${L('คน', 'people')}` })), (v) => v + '%')}</div></div>`;
+      <div class="dash-depts">${hbarList(d.depts.map((x) => ({ k: x.name, n: Number(x.rate), sub: `${x.active}/${x.members} ${L('คน', 'people')}` })), (v) => v + '%')}</div></div>
+    <div class="card pad" style="margin-top:var(--gap)" id="moodTrend"><p class="card-title">${icon('heart', 14)} ${L('อารมณ์ทีมรายวัน (เฉลี่ย 1–5 · ไม่ระบุตัวตน)', 'Daily team mood (avg 1–5 · anonymous)')}</p><div class="skel" style="height:120px"></div></div>`;
+  const mt = await rpc('adm_mood_trend', { p_days: Math.max(d.days, 14) });
+  const moodBox = $('#moodTrend', view);
+  if (moodBox && mt.ok) {
+    const pts = mt.data.items.filter((x) => x.avg != null).map((x) => ({ t: x.t, v: Number(x.avg) }));
+    const td = mt.data.today;
+    moodBox.innerHTML = `<p class="card-title">${icon('heart', 14)} ${L('อารมณ์ทีมรายวัน (เฉลี่ย 1–5 · ไม่ระบุตัวตน)', 'Daily team mood (avg 1–5 · anonymous)')}
+        <span class="muted small" style="font-weight:500"> · ${L(`วันนี้ตอบ ${num(td.n)} คน`, `${num(td.n)} answers today`)}${td.n >= 5 ? ` · ${L('เฉลี่ย', 'avg')} ${td.avg}` : ''}</span></p>
+      ${pts.length ? areaChart(pts, L('คะแนน', 'score')) : `<div class="ch-empty">${L('ยังไม่มีวันที่ตอบครบ 5 คน (วันที่ตอบน้อยกว่า 5 คนไม่แสดง เพื่อไม่ให้เดาตัวคนได้)', 'No day with 5+ answers yet (smaller days are hidden to protect anonymity)')}</div>`}`;
+  }
 }

@@ -1,7 +1,7 @@
 // js/views/profile.js — หน้าโปรไฟล์ (#/people/<รหัส>) : ข้อมูลงาน · เหรียญ · คำชื่นชม · ปุ่มชื่นชม/แชท
 import { rpc, uploadImage } from '../core/api.js';
 import { S } from '../core/state.js';
-import { L, esc, icon, avatar, num, ago, empty, presenceText, report, modal, shrinkImage, $ } from '../core/ui.js';
+import { L, esc, icon, avatar, num, ago, empty, presenceText, report, modal, shrinkImage, $, stEmoji, stText } from '../core/ui.js';
 import { go } from '../core/router.js';
 import { medalSvg, medalName, tierName, kudosDialog } from '../core/medal.js';
 import { idCardHtml, wireIdCards } from '../core/idcard.js';
@@ -59,7 +59,7 @@ export default async function profile(view, id) {
       <div class="prof-main">
         ${framedAvatar(p.avatar_big || p.avatar, p.name, 116, p.presence, p.frame)}
         <div class="grow">
-          <h2>${esc(p.name)}${nick ? ` <small class="muted">(${esc(nick)})</small>` : ''}</h2>
+          <h2>${esc(p.name)}${nick ? ` <small class="muted">(${esc(nick)})</small>` : ''} ${stEmoji(p.status)}</h2>${p.status ? `<p class="pf-status">${esc(stText(p.status))}</p>` : ''}
           <p class="muted">${esc(L(p.pos_th, p.pos_en || p.pos_th) || '')}${p.dept_th ? ` · ${esc(L(p.dept_th, p.dept_en || p.dept_th))}` : ''}</p>
           <div class="row wrap prof-tags">
             ${p.presence ? `<span class="tag">${esc(presenceText(p.presence))}</span>` : ''}

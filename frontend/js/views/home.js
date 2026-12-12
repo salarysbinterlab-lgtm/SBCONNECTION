@@ -1,7 +1,7 @@
 // js/views/home.js — หน้าแรก: แบนเนอร์ · โปรไฟล์ · App launcher · ทีมของฉัน · ฟีดข่าว · สปอตไลต์
 import { rpc } from '../core/api.js';
 import { S, emit } from '../core/state.js';
-import { L, esc, icon, navIc, avatar, num, ago, date, pick, toast, report, presenceText, empty, $ } from '../core/ui.js';
+import { L, esc, icon, navIc, avatar, num, ago, date, pick, toast, report, presenceText, empty, stEmoji, stText, STATUSES, $ } from '../core/ui.js';
 import { go } from '../core/router.js';
 import { artUrl } from '../core/art.js';
 import { socialBar, initSocial } from '../core/social.js';
@@ -61,12 +61,13 @@ export default async function home(view) {
       </div>
 
       <div class="col center">
+        <div id="moment"></div>
+        <div id="online"></div>
         <div id="todo"></div>
         <div class="card notes" id="notes"><div class="skel" style="height:96px"></div></div>
+        <div id="mFun"></div>
         <div id="feature"></div>
-        <div class="feed-divider" aria-hidden="true"><span>${L('ฟีดล่าสุด', 'Latest')}</span></div>
-        <div id="feed" class="stack"><div class="skel" style="height:220px"></div></div>
-        <section id="community" class="community"></section>
+        <section id="community" class="community"><div class="skel" style="height:220px"></div></section>
       </div>
 
       <div class="col right" id="spot"><div class="card pad"><div class="skel"></div></div></div>
@@ -74,8 +75,8 @@ export default async function home(view) {
 
   view.addEventListener('click', onClick);
   initSocial();
-  const [h, x, team, news, spot, mis, hf] = await Promise.all([
-    rpc('home'), rpc('home_extra'), rpc('my_team'), rpc('news_list', { p_limit: 6 }), rpc('spotlight'), rpc('mission_list'), rpc('home_feed'),
+  const [h, x, team, spot, mis, hf] = await Promise.all([
+    rpc('home'), rpc('home_extra'), rpc('my_team'), rpc('spotlight'), rpc('mission_list'), rpc('home_feed'),
   ]);
   loadNotes(view);
   if (!view.isConnected) return;
@@ -102,7 +103,7 @@ export default async function home(view) {
   const members = team.ok ? team.data.members.filter((m) => !m.me) : [];
   $('#team', view).innerHTML = `<p class="card-title">${L('ทีมของฉัน', 'My team')}${team.ok && team.data.dept_th ? ` · ${esc(pick(team.data, 'dept'))}` : ''}<a href="#/team">${L('ทั้งหมด', 'All')}</a></p>
     ${members.length ? `<ul class="team-list">${members.slice(0, 8).map((m) => `<li data-person="${esc(m.emp_id)}" title="${L('ดูโปรไฟล์', 'View profile')} ${esc(m.name)}">
-        ${avatar(m.avatar, m.name, 30)}<span class="nm ellipsis">${esc(m.name)}${m.nick_th ? ` (${esc(m.nick_th)})` : ''}<small>${esc(pick(m, 'pos') || '')}</small></span>
+        ${avatar(m.avatar, m.name, 30)}<span class="nm ellipsis">${esc(m.name)}${m.nick_th ? ` (${esc(m.nick_th)})` : ''} ${stEmoji(m.status)}<small>${esc(pick(m, 'pos') || '')}</small></span>
         <span class="pdot ${m.presence}" title="${presenceText(m.presence)}"></span></li>`).join('')}</ul>
       ${team.ok && team.data.room ? `<button class="btn sm block" style="margin-top:10px" data-room="${esc(team.data.room)}">${icon('chat', 16)} ${L('แชทกลุ่มทีม', 'Team chat')}</button>` : ''}`
       : `<p class="muted small">${L('ยังไม่มีเพื่อนในแผนกเดียวกัน', 'No teammates yet')}</p>`}`;
@@ -117,14 +118,18 @@ export default async function home(view) {
   }
   $('#feature', view).innerHTML = cards.length ? `<div class="features ${cards.length > 1 ? 'multi' : ''}">${cards.map(featureCard).join('')}</div>` : '';
 
-  // ฟีดข่าว
-  const items = news.ok ? news.data.items : [];
-  $('#feed', view).innerHTML = items.length ? items.map(postCard).join('') + `<a class="btn block" href="#/news">${L('ดูข่าวทั้งหมด', 'All news')}</a>`
-    : `<div class="card">${emptyFeed()}</div>`;
+  // ฟีดรวม (ข่าว + ความเคลื่อนไหว) — ข่าวปักหมุดอยู่บนสุด
   import('../core/community.js').then((m) => { const c = $('#community', view); if (c) m.mountCommunity(c); });
 
-  // สปอตไลต์
-  $('#spot', view).innerHTML = `<div id="celeb"></div>` + spotlightHtml(spot, x);
+  // สปอตไลต์ (อารมณ์วันนี้อยู่บนสุด) · มือถือ: ย้าย "เกมวันนี้" + "อารมณ์วันนี้" มาไว้ในแท็บฟีดใต้โน้ต (แท็บสปอตไลต์คนไม่ค่อยกด)
+  const mob = matchMedia('(max-width: 900px)').matches, fun = `<div id="gamesCta"></div><div id="mood"></div>`;
+  $('#spot', view).innerHTML = (mob ? '' : fun) + `<div id="celeb"></div>` + spotlightHtml(spot, x);
+  if (mob) $('#mFun', view).innerHTML = fun;
+  import('../core/pulse.js').then((m) => {
+    if (!view.isConnected) return;
+    const mo = $('#mood', view), on = $('#online', view), mt = $('#moment', view), gm = $('#gamesCta', view);
+    if (mo) m.mountMood(mo); if (on) m.mountOnline(on); if (mt) m.mountMoments(mt); if (gm) m.mountGames(gm);
+  }).catch(() => {});
   paintExtras(view, me);
 }
 
@@ -196,7 +201,6 @@ const greeting = () => {
     : h < 17 ? L('สู้ๆ นะ บ่ายนี้ก็ทำได้', 'Good afternoon, keep it up') : L('เหนื่อยไหม พักผ่อนบ้างนะ', 'Good evening, take a rest');
 };
 
-const emptyFeed = () => empty(L('ยังไม่มีข่าว แวะมาใหม่นะ', 'No news yet — check back soon'), 'bunny');
 
 export function postCard(n) {
   const au = n.author;
@@ -205,7 +209,7 @@ export function postCard(n) {
     <div class="post-head">${au ? avatar(au.avatar, au.name, 42) : avatar('img/brand/sb-icon-en.png', 'SB', 42)}
       <div class="grow"><span class="nm">${esc(au ? au.name : 'SB Interlab')}</span> ${ann ? L('โพสต์ประกาศ', 'posted an announcement') : L('โพสต์ข่าว', 'posted news')}
       <small>${n.pinned ? `${icon('pin', 12)} ${L('ปักหมุด', 'Pinned')} · ` : ''}${ago(n.publish_at)}${n.points ? ` · ${n.read ? L('รับแต้มแล้ว', 'Points received') : L(`อ่านรับ ${n.points} แต้ม`, `Read for ${n.points} pts`)}` : ''}</small></div>
-      ${ann ? `<span class="tag accent">📢 ${L('ประกาศ', 'Notice')}</span>` : ''}${!n.read ? ` <span class="tag warn">${L('ใหม่', 'New')}</span>` : ''}</div>
+      ${ann ? `<span class="tag accent">📢 ${L('ประกาศ', 'Notice')}</span>` : ''}${n.requires_ack ? ` <span class="tag warn">📌 ${L('ต้องรับทราบ', 'Acknowledge')}</span>` : ''}${!n.read ? ` <span class="tag warn">${L('ใหม่', 'New')}</span>` : ''}</div>
     <div class="post-body"><b class="post-title">${esc(pick(n, 'title'))}</b>${n.body ? `<div class="clamp">${esc(pick(n, 'body'))}</div>` : ''}</div>
     ${n.image ? `<img class="post-img" src="${esc(n.image)}" alt="" loading="lazy">` : ''}
     ${socialBar('news', n.id, n.social)}
@@ -246,52 +250,104 @@ async function onClick(e) {
   const hr = t.closest('[data-href]'); if (hr) return window.open(hr.dataset.href, '_blank', 'noopener');
 }
 
-// ── โน้ต "กำลังคิดอะไรอยู่" (แบบ Notes ของ Facebook) — สั้น ≤ 60 ตัว หายเองใน 24 ชม. ──────
-let myNote = null;
-const bubble = (txt, empty) => `<span class="note-bubble ${empty ? 'empty' : ''}">${esc(txt)}</span>`;
+// ── โน้ต "กำลังคิดอะไรอยู่" + สถานะอีโมจิ — เรียงตามความสนิท · เลื่อนซ้าย-ขวา · ดูทั้งหมด ────────────────
+let myNote = null, allNotes = [];
+const ROW_MAX = 20;
+const bubble = (txt, empty, st) => `<span class="note-bubble ${empty ? 'empty' : ''}">${st ? `<b class="note-st">${stEmoji(st)}</b>` : ''}${esc(txt)}</span>`;
+const noteItem = (n) => `<button class="note-item" data-dm="${esc(n.emp_id)}" title="${L('ตอบกลับทางแชท', 'Reply in chat')} · ${esc(ago(n.at))}">
+  ${n.body || n.status ? bubble(n.body || stText(n.status).replace(/^\S+\s/, ''), false, n.status) : ''}<span class="note-av">${avatar(n.avatar, n.name, 56, n.presence)}</span>
+  <span class="note-nm">${esc(n.nick_th || n.name.split(' ')[0])}</span></button>`;
 
 async function loadNotes(view) {
   const box = $('#notes', view); if (!box) return;
-  const r = await rpc('notes_feed');
+  const r = await rpc('notes_feed', { p_limit: 300 });
   if (!box.isConnected) return;
   if (!r.ok) { box.innerHTML = ''; box.hidden = true; return; }
-  const me = S.me; myNote = r.data.mine;
-  const others = r.data.items;
-  box.innerHTML = `<p class="card-title">${L('โน้ต', 'Notes')}<span class="muted small">${L('หายเองใน 24 ชม.', 'Disappear after 24h')}</span></p>
-    <div class="notes-row">
-      <button class="note-item" data-note-me title="${L('เขียนโน้ต', 'Write a note')}">
-        ${myNote ? bubble(myNote.body) : bubble(L('คิดอะไรอยู่?', "What's on your mind?"), true)}
-        <span class="note-av">${avatar(me.avatar, me.name, 56)}${myNote ? '' : `<span class="note-plus">${icon('plus', 14)}</span>`}</span>
-        <span class="note-nm">${L('โน้ตของคุณ', 'Your note')}</span></button>
-      ${others.map((n) => `<button class="note-item" data-dm="${esc(n.emp_id)}" title="${L('ตอบกลับทางแชท', 'Reply in chat')} · ${esc(ago(n.at))}">
-        ${bubble(n.body)}<span class="note-av">${avatar(n.avatar, n.name, 56, n.presence)}</span>
-        <span class="note-nm">${esc(n.name.split(' ')[0])}</span></button>`).join('')}
-      ${others.length ? '' : `<p class="muted small notes-empty">${L('ยังไม่มีโน้ตจากเพื่อน — เขียนของคุณเป็นคนแรก', 'No notes from colleagues yet — be the first')}</p>`}
+  const me = S.me; myNote = r.data.mine; allNotes = r.data.items;
+  const row = allNotes.slice(0, ROW_MAX), rest = allNotes.length - row.length;
+  box.innerHTML = `<p class="card-title">${L('โน้ต', 'Notes')}<span class="muted small">${L('คนที่คุณคุยด้วยบ่อยขึ้นก่อน', 'People you talk to most come first')}</span>
+      ${allNotes.length > 6 ? `<button class="link small" data-notes-all>${L(`ดูทั้งหมด ${allNotes.length}`, `See all ${allNotes.length}`)}</button>` : ''}</p>
+    <div class="notes-wrap">
+      <button class="notes-arrow left" data-nscroll="-1" aria-label="${L('เลื่อนซ้าย', 'Scroll left')}" hidden>${icon('left', 18)}</button>
+      <div class="notes-row" id="notesRow">
+        <button class="note-item" data-note-me title="${L('เขียนโน้ต / ตั้งสถานะ', 'Write a note / set status')}">
+          ${myNote ? bubble(myNote.body || stText(myNote.status).replace(/^\S+\s/, ''), false, myNote.status) : bubble(L('คิดอะไรอยู่?', "What's on your mind?"), true)}
+          <span class="note-av">${avatar(me.avatar, me.name, 56)}${myNote ? '' : `<span class="note-plus">${icon('plus', 14)}</span>`}</span>
+          <span class="note-nm">${L('โน้ตของคุณ', 'Your note')}</span></button>
+        ${row.map(noteItem).join('')}
+        ${rest > 0 ? `<button class="note-item note-more" data-notes-all><span class="note-av"><span class="av" style="--s:56px;--c:var(--brand)"><span>+${rest}</span></span></span><span class="note-nm">${L('ดูทั้งหมด', 'See all')}</span></button>` : ''}
+        ${allNotes.length ? '' : `<p class="muted small notes-empty">${L('ยังไม่มีโน้ตจากเพื่อน — เขียนของคุณเป็นคนแรก', 'No notes from colleagues yet — be the first')}</p>`}
+      </div>
+      <button class="notes-arrow right" data-nscroll="1" aria-label="${L('เลื่อนขวา', 'Scroll right')}" hidden>${icon('right', 18)}</button>
     </div>`;
+  const rowEl = $('#notesRow', box);
+  const arrows = () => {
+    const l = box.querySelector('.notes-arrow.left'), rr = box.querySelector('.notes-arrow.right');
+    if (!l || !rr) return;
+    l.hidden = rowEl.scrollLeft < 8;
+    rr.hidden = rowEl.scrollLeft + rowEl.clientWidth >= rowEl.scrollWidth - 8;
+  };
+  rowEl.addEventListener('scroll', arrows, { passive: true });
+  box.onclick = (e) => {
+    const a = e.target.closest('[data-nscroll]');
+    if (a) { e.stopPropagation(); rowEl.scrollBy({ left: Number(a.dataset.nscroll) * rowEl.clientWidth * 0.8, behavior: 'smooth' }); }
+    if (e.target.closest('[data-notes-all]')) { e.stopPropagation(); notesAll(); }
+  };
+  requestAnimationFrame(arrows);
+}
+
+/** หน้าต่างรวมโน้ตทุกคน (ค้นหาชื่อได้) */
+async function notesAll() {
+  const { modal } = await import('../core/ui.js');
+  modal({ title: L(`โน้ตทั้งหมด (${allNotes.length})`, `All notes (${allNotes.length})`), wide: true,
+    body: `<input class="input" id="nq" placeholder="${L('ค้นหาชื่อ…', 'Search name…')}" autocomplete="off" style="margin-bottom:12px">
+      <div class="notes-grid" id="ng">${allNotes.map(noteItem).join('')}</div>`,
+    actions: [{ label: L('ปิด', 'Close'), kind: 'primary' }],
+    onOpen: (m) => {
+      m.querySelector('#nq').addEventListener('input', (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        m.querySelector('#ng').innerHTML = allNotes.filter((n) => !q || `${n.name} ${n.nick_th || ''} ${n.body}`.toLowerCase().includes(q)).map(noteItem).join('')
+          || `<p class="muted small">${L('ไม่พบ', 'No match')}</p>`;
+      });
+      m.addEventListener('click', (e) => { const d = e.target.closest('[data-dm]'); if (d) { m.closest('.modal-bg')?.remove(); go('chat/with/' + encodeURIComponent(d.dataset.dm)); } });
+    } });
 }
 
 export async function editNote() {
   const { modal } = await import('../core/ui.js');
   const cur = myNote?.body || '';
+  let st = myNote?.status || '', days = 1;
   const actions = [];
-  if (myNote) actions.push({ label: L('ลบโน้ต', 'Delete note'), kind: 'ghost', run: () => saveNote('') });
-  actions.push({ label: L('แชร์', 'Share'), kind: 'primary', run: (m) => saveNote(m.querySelector('#nt').value) });
+  if (myNote) actions.push({ label: L('ลบโน้ต', 'Delete note'), kind: 'ghost', run: () => saveNote('', '', 1) });
+  actions.push({ label: L('แชร์', 'Share'), kind: 'primary', run: (m) => saveNote(m.querySelector('#nt').value, st, days) });
   modal({
-    title: L('โน้ตของคุณ', 'Your note'),
+    title: L('โน้ตและสถานะของคุณ', 'Your note & status'),
     body: `<div class="note-edit">
-        <span class="note-bubble big"><textarea id="nt" maxlength="60" rows="2" placeholder="${L('คิดอะไรอยู่? เช่น ประชุมทั้งวัน, WFH วันนี้', "What's on your mind? e.g. In meetings all day")}">${esc(cur)}</textarea></span>
+        <span class="note-bubble big"><textarea id="nt" maxlength="60" rows="2" placeholder="${L('คิดอะไรอยู่? เช่น ประชุมทั้งวัน (ไม่ใส่ก็ได้ ถ้าเลือกสถานะ)', "What's on your mind? (optional if you pick a status)")}">${esc(cur)}</textarea></span>
         ${avatar(S.me.avatar, S.me.name, 64)}
-        <p class="muted small"><span id="ntc">${[...cur].length}</span>/60 · ${L('เพื่อนร่วมงานเห็นได้ หายเองใน 24 ชม.', 'Visible to colleagues · disappears after 24h')}</p></div>`,
+        <p class="muted small"><span id="ntc">${[...cur].length}</span>/60</p></div>
+      <p class="card-title" style="margin:10px 0 6px">${L('สถานะข้างชื่อ', 'Status next to your name')}</p>
+      <div class="st-pick" id="stp">${STATUSES.map(([k, e, th, en]) => `<button type="button" class="chip ${st === k ? 'on' : ''}" data-st="${k}">${e} ${L(th, en)}</button>`).join('')}</div>
+      <p class="card-title" style="margin:12px 0 6px">${L('แสดงนาน', 'Show for')}</p>
+      <div class="seg" id="dyp">${[[1, L('1 วัน', '1 day')], [3, L('3 วัน', '3 days')], [7, L('7 วัน', '7 days')]].map(([v, t]) => `<button type="button" data-dy="${v}" class="${v === 1 ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <p class="muted small" style="margin-top:10px">${L('เพื่อนร่วมงานเห็นโน้ตและอีโมจิข้างชื่อคุณ · หมดเวลาแล้วหายเอง', 'Colleagues see your note and the emoji next to your name · it disappears automatically')}</p>`,
     actions,
-    onOpen: (m) => { const t = m.querySelector('#nt'); t.addEventListener('input', () => { m.querySelector('#ntc').textContent = [...t.value].length; }); },
+    onOpen: (m) => {
+      const t = m.querySelector('#nt'); t.addEventListener('input', () => { m.querySelector('#ntc').textContent = [...t.value].length; });
+      m.querySelector('#stp').onclick = (e) => { const b = e.target.closest('[data-st]'); if (!b) return; st = st === b.dataset.st ? '' : b.dataset.st;
+        m.querySelectorAll('[data-st]').forEach((x) => x.classList.toggle('on', x.dataset.st === st)); };
+      m.querySelector('#dyp').onclick = (e) => { const b = e.target.closest('[data-dy]'); if (!b) return; days = Number(b.dataset.dy);
+        m.querySelectorAll('[data-dy]').forEach((x) => x.classList.toggle('on', x === b)); };
+    },
   });
 }
 
-async function saveNote(text) {
-  const r = await rpc('note_set', { p_body: text });
+async function saveNote(text, st, days) {
+  if (!String(text || '').trim() && !st && myNote === null) { toast(L('ใส่ข้อความหรือเลือกสถานะก่อน', 'Write something or pick a status'), 'bad'); return false; }
+  const r = await rpc('note_set', { p_body: text, p_status: st || null, p_days: days || 1 });
   if (!report(r)) return false;
   myNote = r.data.note;
-  toast(myNote ? L('แชร์โน้ตแล้ว', 'Note shared') : L('ลบโน้ตแล้ว', 'Note deleted'));
+  toast(myNote ? L('แชร์แล้ว', 'Shared') : L('ลบโน้ตแล้ว', 'Note deleted'));
   const v = document.getElementById('view');
   if (v && document.getElementById('notes')) loadNotes(v); else go('home');
   return true;

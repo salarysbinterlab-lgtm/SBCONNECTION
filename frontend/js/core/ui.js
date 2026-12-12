@@ -99,7 +99,7 @@ const NAV_IMG = {
   home: 'img/brand/sb-interlab-3d.png', news: 'img/menu/news.png', missions: 'img/menu/missions.png',
   rewards: 'img/menu/transfer.png', ranking: 'img/menu/ranking.png', history: 'img/menu/points.png',
   checkin: 'img/ui/ic-checkin.webp', calendar: 'img/ui/ic-calendar.webp', chat: 'img/ui/ic-chat.webp',
-  it: 'img/ui/ic-itdesk.webp', medals: 'img/ui/ic-medals.webp',
+  it: 'img/ui/ic-itdesk.webp', medals: 'img/ui/ic-medals.webp', games: 'img/game/coin-128.png',
 };
 /** รูปเมนูของหน้า `to` ถ้ามี ไม่งั้นใช้ไอคอนเส้น `ic` */
 export const navIc = (to, ic, size = 20, imgSize = size) => NAV_IMG[to]
@@ -125,6 +125,16 @@ document.addEventListener('error', (e) => {
   const img = e.target;
   if (img?.tagName === 'IMG' && img.dataset.ini !== undefined) img.replaceWith(Object.assign(document.createElement('span'), { textContent: img.dataset.ini }));
 }, true);
+// สถานะอีโมจิข้างชื่อ (ผูกกับโน้ต · หายเองเมื่อโน้ตหมดอายุ)
+export const STATUSES = [
+  ['wfh', '🏠', 'ทำงานที่บ้าน (WFH)', 'Working from home'], ['leave', '🌴', 'ลาพักร้อน', 'On leave'], ['focus', '🎯', 'โฟกัสงาน', 'Focusing'],
+  ['meeting', '📅', 'ประชุม', 'In meetings'], ['onsite', '🏭', 'อยู่หน้างาน/ไลน์ผลิต', 'On site'], ['travel', '✈️', 'เดินทาง/ต่างจังหวัด', 'Travelling'],
+  ['sick', '🤒', 'ลาป่วย', 'Sick leave'], ['busy', '⛔', 'ไม่ว่าง', 'Busy'],
+];
+const ST_MAP = Object.fromEntries(STATUSES.map((x) => [x[0], x]));
+/** อีโมจิสถานะ (ว่าง = ไม่แสดง) */
+export const stEmoji = (code) => { const x = ST_MAP[code]; return x ? `<span class="st-emo" title="${esc(L(x[2], x[3]))}" aria-label="${esc(L(x[2], x[3]))}">${x[1]}</span>` : ''; };
+export const stText = (code) => { const x = ST_MAP[code]; return x ? `${x[1]} ${L(x[2], x[3])}` : ''; };
 export const presenceText = (p) => ({ online: L('ออนไลน์', 'Online'), away: L('ไม่อยู่ชั่วคราว', 'Away'), offline: L('ออฟไลน์', 'Offline') }[p] || '');
 
 // ── toast ────────────────────────────────────────────────────────────────────

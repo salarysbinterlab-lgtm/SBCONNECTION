@@ -1069,3 +1069,196 @@ table.t tr:hover td { background: var(--brand-50); }
 .ob-step.done .ob-n { background: var(--ok); color: #fff; }
 .todo-card .list-item { padding: 10px 4px; } .todo-card .progress { max-width: 220px; }
 .dir-contact a { color: var(--brand-text); margin-right: 10px; white-space: nowrap; }
+
+/* ═══ รอบ 5A: เลย์เอาต์แบบฟีด (เมนูข้างนิ่ง ตรงกลางเลื่อน) ═══════════════════════════ */
+.home-grid { align-items: start; }
+@media (min-width: 901px) {
+  .home-grid .col.left { position: sticky; top: calc(var(--top-h) + 14px); max-height: calc(100vh - var(--top-h) - 24px);
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: 8px; }
+  .home-grid .col.left::-webkit-scrollbar { width: 0; }
+  .home-grid .col.left:hover { scrollbar-width: thin; }
+}
+@media (min-width: 1281px) {
+  .home-grid .col.right { position: sticky; top: calc(var(--top-h) + 14px); max-height: calc(100vh - var(--top-h) - 24px);
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: 8px; }
+  .home-grid .col.right::-webkit-scrollbar { width: 0; }
+  .home-grid .col.right:hover { scrollbar-width: thin; }
+}
+/* สถานะอีโมจิข้างชื่อ */
+.st-emo { display: inline-block; font-size: .95em; line-height: 1; vertical-align: -1px; cursor: default; }
+.pf-status { margin: 2px 0 0; color: var(--ink-2); font-size: .9rem; }
+.st-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.st-pick .chip { height: 32px; cursor: pointer; border: 0; }
+.note-st { margin-right: 3px; font-weight: 400; }
+/* โน้ต: ลูกศร + ดูทั้งหมด */
+.notes .card-title { display: flex; align-items: center; gap: 8px; }
+.notes .card-title .link { margin-left: auto; }
+.notes-wrap { position: relative; }
+.notes-row { scroll-behavior: smooth; scrollbar-width: none; }
+.notes-row::-webkit-scrollbar { height: 0; }
+.notes-arrow { position: absolute; top: 34px; z-index: 2; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line);
+  background: var(--card); color: var(--ink); display: grid; place-items: center; cursor: pointer; box-shadow: 0 4px 14px rgba(17,24,33,.16); }
+.notes-arrow.left { left: -6px; } .notes-arrow.right { right: -6px; }
+.notes-arrow:hover { border-color: var(--brand); color: var(--brand-text); }
+.note-more .av span { font-weight: 800; color: #fff; }
+.notes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 14px 6px; max-height: 60vh; overflow: auto; padding: 4px; }
+@media (max-width: 900px) { .notes-arrow { display: none; } }
+/* การ์ดฟีดใหม่ */
+.c-ic { font-size: 2rem; width: 52px; height: 52px; flex: none; display: grid; place-items: center; border-radius: 14px; background: var(--brand-50); }
+.c-reward-pic { width: 64px; height: 64px; flex: none; border-radius: 14px; overflow: hidden; background: var(--brand-50); display: grid; place-items: center; color: var(--brand-text); }
+.c-reward-pic img { width: 100%; height: 100%; object-fit: cover; }
+.c-star { background: linear-gradient(135deg, color-mix(in srgb, #f59e0b 14%, var(--card)), var(--card) 60%); }
+.c-stars { display: flex; justify-content: center; align-items: flex-end; gap: 18px; padding: 10px 0 4px; }
+.c-star-p { display: flex; flex-direction: column; align-items: center; gap: 4px; color: inherit; max-width: 120px; position: relative; }
+.c-star-p.r1 { order: 2; } .c-star-p.r2 { order: 1; } .c-star-p.r3 { order: 3; }
+.c-star-medal { font-size: 1.4rem; line-height: 1; }
+.c-star-p b { max-width: 110px; }
+.c-cert .c-line b { color: var(--brand-text); }
+.c-star > .c-kicker { padding: 16px 18px 0; }
+.home-grid .col > * { flex-shrink: 0; }
+
+/* ═══ รอบ 5B: ธีมเทศกาล (พื้นสีอ่อน · ของลอยบางเบา · มาสคอตทักทาย) ═════════════════════ */
+html[data-fest] body { background: linear-gradient(180deg, color-mix(in srgb, var(--fest) 75%, var(--bg)) 0, color-mix(in srgb, var(--fest) 35%, var(--bg)) 420px, var(--bg) 1000px) fixed; }
+[data-theme="dark"][data-fest] body { background: linear-gradient(180deg, color-mix(in srgb, var(--fest) 14%, var(--bg)) 0, var(--bg) 700px) fixed; }
+html[data-fest] .hero::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--fest) 80%, transparent), transparent 85%); }
+[data-theme="dark"][data-fest] .hero::before { background: linear-gradient(180deg, color-mix(in srgb, var(--fest) 18%, transparent), transparent 85%); }
+.fest-fx { position: fixed; inset: 0; pointer-events: none; z-index: 30; overflow: hidden; }
+.fest-fx i { position: absolute; top: -40px; display: block; font-style: normal; line-height: 1; will-change: transform;
+  animation: fx-fall var(--d) linear var(--delay) infinite; }
+@keyframes fx-fall { from { transform: translate3d(0, -40px, 0) scale(var(--s)) rotate(0deg); } to { transform: translate3d(var(--drift), 112vh, 0) scale(var(--s)) rotate(300deg); } }
+@keyframes fx-rise { from { transform: translate3d(0, 0, 0) scale(var(--s)); } to { transform: translate3d(var(--drift), -118vh, 0) scale(var(--s)); } }
+@keyframes fx-twinkle { 0%, 100% { opacity: .15; transform: scale(.6); } 50% { opacity: .9; transform: scale(1.1); } }
+@keyframes fx-burst { 0% { transform: scale(.1); opacity: 0; } 6% { opacity: 1; } 40% { transform: scale(1.15); opacity: .85; } 62%, 100% { transform: scale(1.35); opacity: 0; } }
+.fx-snow i { width: 8px; height: 8px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px rgba(110, 150, 210, .75); opacity: .9; }
+.fx-snow i:not(:empty) { width: auto; height: auto; background: none; box-shadow: none; color: #fff; font-size: 15px; text-shadow: 0 0 5px rgba(110, 150, 210, .95); }
+.fx-petals i { width: 12px; height: 9px; border-radius: 12px 0 12px 0; background: var(--fx); opacity: .72; }
+.fx-hearts i { color: #f472b6; font-size: 14px; opacity: .65; }
+.fx-water i { width: 7px; height: 11px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; background: linear-gradient(#cffafe, #38bdf8); opacity: .7; animation-duration: calc(var(--d) * .55); }
+.fx-leaves i { font-size: 15px; opacity: .8; }
+.fx-confetti i { width: 7px; height: 12px; opacity: .78; border-radius: 2px; }
+.fx-confetti i:nth-child(4n) { background: #f59e0b; } .fx-confetti i:nth-child(4n+1) { background: #ec4899; }
+.fx-confetti i:nth-child(4n+2) { background: #3b82f6; } .fx-confetti i:nth-child(4n+3) { background: #10b981; }
+.fx-lanterns i { top: auto; bottom: -60px; width: 14px; height: 18px; border-radius: 6px 6px 8px 8px; opacity: .85; animation-name: fx-rise;
+  background: radial-gradient(circle at 50% 40%, #fff7ae, #fb923c 60%, #dc2626); box-shadow: 0 0 14px 4px rgba(251, 146, 60, .45); }
+.fx-stars i { top: var(--top); width: 4px; height: 4px; border-radius: 50%; background: #fde68a; box-shadow: 0 0 8px #fde68a; animation: fx-twinkle 3s ease-in-out var(--delay) infinite; }
+.fx-fireworks i { top: var(--top); width: 5px; height: 5px; border-radius: 50%; background: #fde68a; opacity: 0;
+  box-shadow: 0 -34px 0 #f59e0b, 24px -24px 0 #ef4444, 34px 0 0 #3b82f6, 24px 24px 0 #10b981, 0 34px 0 #ec4899, -24px 24px 0 #f59e0b, -34px 0 0 #8b5cf6, -24px -24px 0 #06b6d4;
+  animation: fx-burst calc(var(--d) * .4) ease-out var(--delay) infinite; }
+.fest-greet { position: fixed; right: 20px; bottom: 20px; z-index: 60; display: flex; align-items: center; gap: 12px; max-width: 380px;
+  padding: 12px 40px 12px 14px; border-radius: 18px; color: var(--ink);
+  background: color-mix(in srgb, var(--fest) 55%, var(--card)); border: 1px solid color-mix(in srgb, var(--fest-strong) 45%, transparent);
+  box-shadow: 0 14px 40px rgba(17, 24, 33, .18); animation: fg-in .5s cubic-bezier(.2, .9, .3, 1.3) both; }
+[data-theme="dark"] .fest-greet { background: color-mix(in srgb, var(--fest) 14%, var(--card)); }
+.fest-greet.out { animation: fg-out .3s ease forwards; }
+.fg-mascot { display: flex; flex: none; } .fg-mascot b { font-size: 2.2rem; line-height: 1; display: inline-block; font-weight: 400; animation: fg-bob 2.4s ease-in-out infinite; }
+.fg-mascot b + b { animation-delay: .6s; margin-left: -4px; }
+.fg-text { min-width: 0; } .fg-text small { display: block; color: var(--ink-2); font-size: .78rem; } .fg-text b { font-size: .95rem; line-height: 1.35; }
+.fg-x { position: absolute; top: 4px; right: 8px; border: 0; background: none; font-size: 1.3rem; color: var(--muted); cursor: pointer; line-height: 1; padding: 4px; }
+.fest-greet.solemn .fg-mascot b { animation: none; }
+@keyframes fg-in { from { transform: translateY(30px) scale(.92); opacity: 0; } }
+@keyframes fg-out { to { transform: translateY(20px); opacity: 0; } }
+@keyframes fg-bob { 0%, 100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(-5px) rotate(5deg); } }
+@media (max-width: 900px) { .fest-greet { left: 12px; right: 12px; bottom: 84px; max-width: none; } }
+@media print { .fest-fx, .fest-greet { display: none; } }
+.fest-sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--line); vertical-align: -2px; }
+.fest-now { background: color-mix(in srgb, var(--fest) 60%, var(--card)); margin-bottom: var(--gap); }
+.switch { display: inline-block; vertical-align: middle; }
+
+/* ═══ รอบ 5C: รีแอคชัน (มือถือแตะเปิด · ดูว่าใครกด · อีโมจิลอย) ═══════════════════════════ */
+.react-wrap.open .react-pick { opacity: 1; transform: none; pointer-events: auto; }
+@media (pointer: coarse) { .react-wrap:hover .react-pick { opacity: 0; pointer-events: none; } .react-wrap.open .react-pick { opacity: 1; pointer-events: auto; }
+  .react-pick button { width: 46px; height: 46px; } }
+.rchips { display: inline-flex; gap: 4px; flex-wrap: wrap; border: 0; background: none; padding: 0; cursor: pointer; font: inherit; color: inherit; }
+.rchips:hover .rchip { border-color: var(--brand); }
+.rw-av { position: relative; display: inline-block; } .rw-em { position: absolute; right: -4px; bottom: -4px; font-size: .95rem; }
+.react-burst { position: fixed; z-index: 120; pointer-events: none; font-size: 1.4rem; animation: rb-up 1s ease-out forwards; }
+@keyframes rb-up { from { transform: translate(-50%, 0) scale(.6); opacity: 1; } to { transform: translate(calc(-50% + var(--dx)), -90px) scale(1.2); opacity: 0; } }
+/* ออนไลน์ตอนนี้ */
+.online-strip { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 16px; border: 0; cursor: pointer; font: inherit; color: inherit; text-align: left; }
+.online-strip:hover { box-shadow: 0 0 0 2px var(--brand); }
+.on-dot { width: 10px; height: 10px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 0 rgba(34,197,94,.6); animation: on-pulse 2s infinite; flex: none; }
+@keyframes on-pulse { 70% { box-shadow: 0 0 0 8px rgba(34,197,94,0); } 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); } }
+.on-avs { display: flex; } .on-avs > span { margin-left: -8px; border: 2px solid var(--card); border-radius: 50%; display: inline-flex; } .on-avs > span:first-child { margin-left: 4px; }
+/* เช็กอารมณ์ */
+.mood-pick { display: flex; justify-content: space-between; gap: 4px; }
+.mood-pick button { flex: 1; height: 46px; font-size: 1.6rem; border: 1px solid var(--line); background: var(--card); border-radius: 12px; cursor: pointer; transition: transform .12s, border-color .12s; }
+.mood-pick button:hover { transform: translateY(-2px) scale(1.06); border-color: var(--brand); }
+.mood-pick button.on { border-color: var(--brand); background: var(--brand-50); transform: scale(1.06); }
+.mood-sum { margin-top: 12px; }
+.mood-vibe { display: flex; gap: 10px; align-items: center; } .mood-vibe > b { font-size: 2rem; }
+.mood-bars { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; height: 64px; margin-top: 10px; align-items: end; }
+.mood-bar { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 2px; }
+.mood-bar i { width: 100%; max-width: 26px; background: color-mix(in srgb, var(--brand) 55%, transparent); border-radius: 6px 6px 2px 2px; }
+.mood-bar span { font-size: .85rem; }
+/* โมเมนต์ฉลอง */
+.moment { display: flex; align-items: center; gap: 12px; padding: 12px 40px 12px 14px; position: relative; overflow: hidden;
+  background: linear-gradient(110deg, color-mix(in srgb, #f59e0b 18%, var(--card)), var(--card) 70%); animation: fg-in .5s cubic-bezier(.2,.9,.3,1.3) both; }
+.moment.star { background: linear-gradient(110deg, color-mix(in srgb, #facc15 26%, var(--card)), var(--card) 70%); }
+.moment.anniversary { background: linear-gradient(110deg, color-mix(in srgb, #ec4899 16%, var(--card)), var(--card) 70%); }
+.moment-av { position: relative; flex: none; display: inline-flex; } .moment-badge { position: absolute; right: -6px; bottom: -6px; font-size: 1.2rem; }
+.moment-x { position: absolute; top: 6px; right: 8px; border: 0; background: none; font-size: 1.3rem; color: var(--muted); cursor: pointer; }
+
+/* ═══ รอบ 5D: เกม (วงล้อ/ควิซ) · แผนกปะทะ · streak ═══════════════════════════════════ */
+.games-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--gap); align-items: start; }
+@media (max-width: 860px) { .games-grid { grid-template-columns: 1fr; } }
+.wheel-wrap { position: relative; width: min(340px, 100%); aspect-ratio: 1; margin: 8px auto 0; }
+.wheel-rot { width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 10px 30px rgba(15, 23, 42, .18), 0 0 0 8px var(--card), 0 0 0 10px var(--line); will-change: transform; }
+.wheel-svg { width: 100%; height: 100%; display: block; }
+.wheel-pin { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); z-index: 2; width: 0; height: 0;
+  border-left: 15px solid transparent; border-right: 15px solid transparent; border-top: 28px solid var(--ink); filter: drop-shadow(0 2px 3px rgba(0,0,0,.25)); }
+.wheel-hub { position: absolute; inset: 0; margin: auto; width: 82px; height: 82px; border-radius: 50%; border: 5px solid #fff; z-index: 2;
+  background: var(--brand); color: #fff; font-weight: 800; font-size: 1.05rem; box-shadow: 0 4px 14px rgba(0,0,0,.22); cursor: pointer; transition: transform .15s; }
+.wheel-hub:not(:disabled):hover { transform: scale(1.06); }
+.wheel-hub:disabled { background: var(--muted); cursor: default; }
+.wheel-res { min-height: 8px; }
+.wheel-win { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--soft); text-align: center; font-weight: 600; }
+.wheel-win.yes { background: linear-gradient(135deg, #fef3c7, #fce7f3); color: #92400e; animation: winPop .45s ease-out; }
+@keyframes winPop { from { transform: scale(.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.wheel-hist { margin-top: 12px; } .wheel-hist summary { cursor: pointer; }
+.quiz-q { font-size: 1.08rem; font-weight: 700; margin: 4px 0 12px; line-height: 1.5; }
+.quiz-ch { display: grid; gap: 8px; }
+.quiz-opt { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 11px 12px; border-radius: 12px; border: 1.5px solid var(--line);
+  background: var(--card); color: var(--ink); font: inherit; cursor: pointer; transition: border-color .15s, background .15s; }
+.quiz-opt:not(:disabled):hover { border-color: var(--brand); background: var(--brand-50); }
+.quiz-opt:disabled { cursor: default; }
+.quiz-opt.right { border-color: #16a34a; background: #dcfce7; color: #14532d; font-weight: 600; }
+.quiz-opt.wrong { border-color: #dc2626; background: #fee2e2; color: #7f1d1d; }
+.quiz-opt.dim { opacity: .55; }
+.quiz-k { flex: none; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: var(--brand-50); color: var(--brand-text); font-weight: 700; font-size: .85rem; }
+.quiz-res { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--soft); }
+.quiz-res.yes { background: #dcfce7; color: #14532d; }
+.games-cta { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; margin-bottom: var(--gap);
+  background: linear-gradient(135deg, #fdf2f8, #eff6ff); border: 1px solid #fbcfe8; }
+.games-cta:hover { box-shadow: var(--shadow); }
+.games-cta-ic { font-size: 1.8rem; line-height: 1; animation: ctaSpin 6s linear infinite; }
+@keyframes ctaSpin { 0%, 80% { transform: rotate(0); } 100% { transform: rotate(360deg); } }
+html[data-motion="reduce"] .games-cta-ic { animation: none; }
+.battle-me { padding: 10px 12px; border-radius: 12px; background: var(--brand-50); color: var(--brand-text); font-weight: 600; margin-bottom: 10px; }
+.battle-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 6px; border-top: 1px solid var(--line); }
+.battle-row.me { background: var(--brand-50); border-radius: 10px; }
+.battle-row .rank-no { margin-top: 2px; }
+.battle-bar, .battle-rate { height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; margin: 6px 0 4px; }
+.battle-rate { height: 4px; margin: 4px 0 0; background: transparent; }
+.battle-bar > i, .battle-rate > i { display: block; height: 100%; border-radius: inherit; }
+.battle-bar > i { background: linear-gradient(90deg, var(--brand), #f59e0b); transition: width .6s ease; }
+.battle-rate > i { background: #93c5fd; }
+.streak-me { display: flex; gap: 14px; align-items: center; background: linear-gradient(135deg, #fff7ed, #fef9c3); border: 1px solid #fde68a; }
+.streak-flame { font-size: 2.4rem; line-height: 1; }
+.streak-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); margin-top: var(--gap); }
+@media (max-width: 760px) { .streak-grid { grid-template-columns: 1fr; } }
+[data-theme="dark"] .wheel-win.yes, [data-theme="dark"] .quiz-res.yes, [data-theme="dark"] .quiz-opt.right { background: #14532d; color: #dcfce7; }
+[data-theme="dark"] .quiz-opt.wrong { background: #7f1d1d; color: #fee2e2; }
+[data-theme="dark"] .games-cta, [data-theme="dark"] .streak-me { background: var(--card); border-color: var(--line); }
+.seg.seg-scroll { max-width: 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+.seg.seg-scroll::-webkit-scrollbar { display: none; }
+.seg.seg-scroll button { white-space: nowrap; flex: none; }
+/* 5E: แถบสรุปรีแอคชันที่ว่าง (ไม่มีใครกด + ไม่มีคอมเมนต์) ไม่ต้องเว้นที่ */
+.social.nocmt .social-sum:not(:has(.rchips)) { display: none; }
+/* 5E: หัวการ์ดประกาศบนมือถือ — ป้ายลงบรรทัดใหม่ ไม่บีบชื่อจนตัดทีละคำ */
+@media (max-width: 600px) {
+  .post .post-head { flex-wrap: wrap; row-gap: 6px; }
+  .post .post-head > .grow { flex: 1 1 calc(100% - 60px); }
+  .post .post-head > .grow + .tag { margin-left: 54px; }
+}
+#mFun > div:not(:empty) { margin-bottom: var(--gap); }

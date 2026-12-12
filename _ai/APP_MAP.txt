@@ -47,7 +47,7 @@
 
 
 ### AUTO START (scripts/build-map.mjs — อย่าแก้ส่วนนี้ด้วยมือ)
-อัปเดต: 2026-12-11 17:00
+อัปเดต: 2026-12-12 08:41
 
 [ID ที่ระบบใช้ — ค่าจริงอยู่ใน config/ids.json เท่านั้น]
   app.name
@@ -78,10 +78,10 @@
   github.work_branch
   github.live_branch
 
-[ตารางฐานข้อมูล sbc — 58 ตาราง]
-  migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes, features, reactions, comments, medal_kinds, medals, medal_awards, kudos, visits, wishlist, notify_batches, notify_templates, monthly_stars, news_bookmarks, polls, poll_votes, news_acks, documents, document_opens, suggestions, suggestion_limits, hr_policies, trainings, certificates, onboarding_steps, onboarding_done
+[ตารางฐานข้อมูล sbc — 67 ตาราง]
+  migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes, features, reactions, comments, medal_kinds, medals, medal_awards, kudos, visits, wishlist, notify_batches, notify_templates, monthly_stars, news_bookmarks, polls, poll_votes, news_acks, documents, document_opens, suggestions, suggestion_limits, hr_policies, trainings, certificates, onboarding_steps, onboarding_done, festivals, festival_dates, moods, dept_champs, wheel_slots, wheel_bank, wheel_spins, quiz_questions, quiz_answers
 
-[ฟังก์ชันที่เรียกได้ api.* — 176 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
+[ฟังก์ชันที่เรียกได้ api.* — 204 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
   api.app_info()  [003]
   api.auth_login(p_emp_id , p_password , p_user_agent ?)  [003]
   api.auth_logout(p_token)  [003]
@@ -258,6 +258,34 @@
   api.onboarding_done(p_token , p_step_id)  [023]
   api.adm_onboarding(p_token)  [023]
   api.adm_onboarding_step_save(p_token , p_data)  [023]
+  api.note_set(p_token , p_body , p_status ?, p_days ?)  [024]
+  api.my_team(p_token)  [024]
+  api.directory(p_token)  [024]
+  api.notes_feed(p_token , p_limit ?)  [024]
+  api.community_feed(p_token , p_scope ?, p_before timestamptz?, p_limit ?)  [024]
+  api.festival_now(p_token ?)  [025]
+  api.adm_festivals(p_token)  [025]
+  api.adm_festival_save(p_token , p_data)  [025]
+  api.adm_festival_date_set(p_token , p_id , p_year , p_start , p_end ?)  [025]
+  api.me_prefs_set(p_token , p_prefs)  [025]
+  api.reactions_who(p_token , p_type , p_id)  [026]
+  api.online_now(p_token)  [026]
+  api.mood_today(p_token)  [026]
+  api.mood_set(p_token , p_mood)  [026]
+  api.adm_mood_trend(p_token , p_days ?)  [026]
+  api.moments(p_token)  [026]
+  api.dept_battle(p_token)  [027]
+  api.streak_board(p_token)  [027]
+  api.wheel_status(p_token)  [027]
+  api.wheel_spin(p_token)  [027]
+  api.adm_games(p_token)  [027]
+  api.adm_wheel_save(p_token , p_data)  [027]
+  api.adm_wheel_fulfill(p_token , p_id)  [027]
+  api.quiz_today(p_token)  [027]
+  api.quiz_answer(p_token , p_choice)  [027]
+  api.adm_quiz_save(p_token , p_data)  [027]
+  api.adm_quiz_question_save(p_token , p_data)  [027]
+  api.sys_medals_run()  [027]
 
 [Apps Script]
   00_Config.gs: 
@@ -347,6 +375,10 @@
         021_engage_round2.sql
         022_new_systems.sql
         023_hr_round4.sql
+        024_feed_notes_status.sql
+        025_festivals.sql
+        026_community_fun.sql
+        027_games_battle.sql
       verify/
         v3_verify.sql
   ci/
@@ -378,6 +410,8 @@
         content.js
         dashboard.js
         documents.js
+        festivals.js
+        games.js
         health.js
         homepage.js
         hr.js
@@ -399,10 +433,12 @@
         art.js
         community.js
         config.js
+        festive.js
         frame.js
         fx.js
         idcard.js
         medal.js
+        pulse.js
         router.js
         social.js
         state.js
@@ -414,6 +450,7 @@
         chat.js
         directory.js
         docs.js
+        games.js
         history.js
         home.js
         hr.js

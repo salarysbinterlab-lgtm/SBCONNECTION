@@ -1,10 +1,10 @@
 // js/views/directory.js — สมุดรายชื่อ (ค้นหา/กรองแผนก) + ผังองค์กร (หัวหน้าเรียงตามระดับตำแหน่ง) · ไม่แสดงเบอร์/อีเมล
 import { rpc } from '../core/api.js';
-import { L, esc, icon, num, avatar, pick, presenceText, report, empty, $, $$ } from '../core/ui.js';
+import { L, esc, icon, num, avatar, pick, presenceText, report, empty, stEmoji, $, $$ } from '../core/ui.js';
 
 const dn = (d) => L(d.name_th, d.name_en || d.name_th);
 const person = (m, size = 40) => `<div class="list-item" data-person="${esc(m.emp_id)}" style="cursor:pointer">${avatar(m.avatar, m.name, size, m.presence)}
-  <div class="grow"><b>${esc(m.name)}</b>${m.nick_th ? ` <span class="muted">(${esc(L(m.nick_th, m.nick_en || m.nick_th))})</span>` : ''}<br><small class="muted">${esc(pick(m, 'pos') || '')}${m.dept ? ' · ' + esc(m.dept) : ''}</small>
+  <div class="grow"><b>${esc(m.name)}</b>${m.nick_th ? ` <span class="muted">(${esc(L(m.nick_th, m.nick_en || m.nick_th))})</span>` : ''} ${stEmoji(m.status)}<br><small class="muted">${esc(pick(m, 'pos') || '')}${m.dept ? ' · ' + esc(m.dept) : ''}</small>
     ${m.phone || m.email ? `<br><small class="dir-contact">${m.phone ? `<a href="tel:${esc(m.phone.replace(/[^\d+]/g, ''))}">${icon('chat', 12)} ${esc(m.phone)}</a>` : ''}${m.email ? ` <a href="mailto:${esc(m.email)}">${icon('send', 12)} ${esc(m.email)}</a>` : ''}</small>` : ''}</div>
   <button class="btn sm ghost" data-dm="${esc(m.emp_id)}" aria-label="${L('แชท', 'Chat')}">${icon('chat', 16)}</button></div>`;
 
@@ -40,7 +40,7 @@ export default async function directory(view, mode) {
       const leads = d.members.filter((m) => m.level >= 5), rest = d.members.filter((m) => m.level < 5);
       const isOpen = open.has(String(d.id)) || !!q || !!dept;
       return `<section class="card pad org-dept"><div class="row"><p class="card-title grow" style="margin:0">${esc(dn(d))}</p><span class="tag">${d.members.length} ${L('คน', 'people')}</span></div>
-        ${leads.length ? `<div class="org-leads">${leads.map((m) => `<button class="org-lead" data-person="${esc(m.emp_id)}">${avatar(m.avatar, m.name, 54, m.presence)}<b class="ellipsis">${esc(m.nick_th || m.name)}</b><small class="muted ellipsis">${esc(pick(m, 'pos') || '')}</small></button>`).join('')}</div>`
+        ${leads.length ? `<div class="org-leads">${leads.map((m) => `<button class="org-lead" data-person="${esc(m.emp_id)}">${avatar(m.avatar, m.name, 54, m.presence)}<b class="ellipsis">${esc(m.nick_th || m.name)} ${stEmoji(m.status)}</b><small class="muted ellipsis">${esc(pick(m, 'pos') || '')}</small></button>`).join('')}</div>`
           : `<p class="muted small">${L('ยังไม่ระบุหัวหน้า (ดูจากชื่อตำแหน่งใน Sheet)', 'No lead identified (based on position titles)')}</p>`}
         ${rest.length ? `<div class="org-line"></div>${isOpen ? `<div class="org-members">${rest.filter((m) => hit({ ...m, dept: dn(d) })).map((m) => `<span class="org-m" data-person="${esc(m.emp_id)}" title="${esc(m.name)} · ${esc(pick(m, 'pos') || '')}">${avatar(m.avatar, m.name, 34, m.presence)}<small class="ellipsis">${esc(m.nick_th || m.name.split(' ')[0])}</small></span>`).join('')}</div>`
           : `<button class="btn sm ghost block" data-open="${d.id}">${L(`ดูสมาชิก ${rest.length} คน`, `Show ${rest.length} members`)} ${icon('down', 14)}</button>`}` : ''}</section>`;

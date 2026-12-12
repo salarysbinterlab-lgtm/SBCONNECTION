@@ -42,12 +42,13 @@ export function pop(kind = 'success', title, sub = '', { ms = 1900, burst } = {}
 
 // ── คอนเฟตติ / พลุ (canvas ชั่วคราว ลบเองเมื่อจบ) ──────────────────────────────────
 let cvs = null; let parts = []; let raf = 0;
+// ถอด listener ตอนลบ canvas (เดิมค้างไว้ → resize หลังคอนเฟตติจบ error "setting 'width'")
+const fit = () => { if (!cvs) return; const d = Math.min(devicePixelRatio || 1, 2); cvs.width = innerWidth * d; cvs.height = innerHeight * d; cvs.getContext('2d').setTransform(d, 0, 0, d, 0, 0); };
 function ensureCanvas() {
   if (cvs) return cvs;
   cvs = document.createElement('canvas');
   cvs.className = 'fx-canvas'; cvs.setAttribute('aria-hidden', 'true');
   document.body.append(cvs);
-  const fit = () => { const d = Math.min(devicePixelRatio || 1, 2); cvs.width = innerWidth * d; cvs.height = innerHeight * d; cvs.getContext('2d').setTransform(d, 0, 0, d, 0, 0); };
   fit(); addEventListener('resize', fit);
   return cvs;
 }
@@ -61,7 +62,7 @@ function loop() {
     if (p.spark) { ctx.beginPath(); ctx.arc(0, 0, p.s, 0, 6.283); ctx.fill(); } else ctx.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * 0.6);
     ctx.restore();
   }
-  if (parts.length) raf = requestAnimationFrame(loop); else { cancelAnimationFrame(raf); raf = 0; cvs?.remove(); cvs = null; }
+  if (parts.length) raf = requestAnimationFrame(loop); else { cancelAnimationFrame(raf); raf = 0; removeEventListener('resize', fit); cvs?.remove(); cvs = null; }
 }
 const start = () => { if (!raf) raf = requestAnimationFrame(loop); };
 

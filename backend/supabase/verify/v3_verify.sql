@@ -79,6 +79,26 @@ with checks(name, ok) as (values
                              and exists (select 1 from sbc.roles where role = 'hr')
                              and exists (select 1 from sbc.role_perms where role = 'hr' and perm = 'suggestions.manage')
                              and not has_table_privilege('anon', 'sbc.certificates', 'select')),
+  ('feed_status_ready',      to_regprocedure('api.note_set(text,text,text,integer)') is not null
+                             and exists (select 1 from information_schema.columns where table_schema = 'sbc' and table_name = 'notes' and column_name = 'status')
+                             and pg_get_constraintdef((select oid from pg_constraint where conname = 'reactions_target_type_check')) like '%poll%'),
+  ('festivals_ready',        to_regprocedure('api.festival_now(text)') is not null
+                             and (select count(*) from sbc.festivals) >= 20
+                             and has_function_privilege('anon', 'api.festival_now(text)', 'execute')
+                             and not has_table_privilege('anon', 'sbc.festivals', 'select')),
+  ('community_fun_ready',    to_regprocedure('api.mood_set(text,integer)') is not null
+                             and to_regprocedure('api.online_now(text)') is not null
+                             and to_regprocedure('api.moments(text)') is not null
+                             and to_regprocedure('api.reactions_who(text,text,bigint)') is not null
+                             and not has_table_privilege('anon', 'sbc.moods', 'select')),
+  ('games_ready',            to_regprocedure('api.wheel_spin(text)') is not null
+                             and to_regprocedure('api.quiz_answer(text,integer)') is not null
+                             and to_regprocedure('api.dept_battle(text)') is not null
+                             and to_regprocedure('api.streak_board(text)') is not null
+                             and (select count(*) from sbc.wheel_slots) = 5
+                             and sbc.setting('game.wheel') is not null and sbc.setting('game.quiz') is not null
+                             and not has_table_privilege('anon', 'sbc.wheel_spins', 'select')
+                             and not has_table_privilege('anon', 'sbc.quiz_questions', 'select')),
   ('migrations_recorded',    (select count(*) from sbc.migrations where name ~ '^0[0-9]{2}_') >= 18),
   ('notes_private',          not has_table_privilege('anon', 'sbc.notes', 'select')),
   ('app_name_sbcare',        (select value #>> '{}' from sbc.settings where key = 'app.name') is not null)

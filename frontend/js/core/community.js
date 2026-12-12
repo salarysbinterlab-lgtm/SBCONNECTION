@@ -1,7 +1,8 @@
-// js/core/community.js — ฟีดชุมชน (ต่อจากข่าวในหน้าแรก)
-// การ์ด: เพื่อนได้เหรียญ · ได้รับคำชม · โน้ต · นัดในปฏิทิน · วันเกิด/ครบรอบ/คนใหม่ · แท็บ ทั้งบริษัท / ทีมของฉัน · เลื่อนแล้วโหลดเพิ่ม
+// js/core/community.js — ฟีดรวมหน้าแรก (ข่าว + ความเคลื่อนไหว) · ข่าวปักหมุดอยู่บน
+// การ์ด: ข่าว · เพื่อนได้เหรียญ · ได้รับคำชม · โน้ต (แท็บทีม) · นัดในปฏิทิน · โพลใหม่ · ของรางวัลใหม่ · ดาวเด่นประจำเดือน · ผ่านอบรม
+//        วันเกิด/ครบรอบ/คนใหม่ · แท็บ ทั้งบริษัท / ทีมของฉัน · เลื่อนถึงท้ายแล้วโหลดต่อเอง
 import { rpc } from './api.js';
-import { L, esc, icon, avatar, ago, empty, $ } from './ui.js';
+import { L, esc, icon, avatar, ago, num, pick, empty, stEmoji, $ } from './ui.js';
 import { socialBar, initSocial } from './social.js';
 import { medalSvg, medalName, tierName, kudosDialog } from './medal.js';
 
@@ -13,10 +14,43 @@ const dateTile = (iso) => {
 };
 const lang543 = (y) => L(String(y + 543), String(y));
 const who = (p, me) => `<a class="c-who" href="#/people/${encodeURIComponent(p.emp_id)}">${avatar(p.avatar, p.name, 40)}</a>
-  <div class="grow"><a class="c-name" href="#/people/${encodeURIComponent(p.emp_id)}">${esc(p.name)}</a>${me ? ` <span class="tag">${L('คุณ', 'You')}</span>` : ''}`;
+  <div class="grow"><a class="c-name" href="#/people/${encodeURIComponent(p.emp_id)}">${esc(p.name)}</a> ${stEmoji(p.status)}${me ? ` <span class="tag">${L('คุณ', 'You')}</span>` : ''}`;
+let postCardFn = null;   // จาก views/home.js (โหลดตอน mount)
 
 function card(i) {
   const t = i.type;
+  if (t === 'news') return postCardFn ? postCardFn({ ...i, publish_at: i.at }) : '';
+  if (t === 'poll') {
+    return `<article class="card c-card c-poll"><div class="c-row"><span class="c-ic">🗳️</span>
+        <div class="grow"><p class="c-kicker">${i.team ? L('โพลใหม่ของทีม', 'New team poll') : L('โพลใหม่', 'New poll')}${i.points ? ` · <span class="tag accent">+${num(i.points)} ${L('แต้ม', 'pts')}</span>` : ''}</p>
+          <p class="c-title">${esc(L(i.question, i.question_en || i.question))}</p>
+          <small class="muted">${L(`ตอบแล้ว ${num(i.total)} คน`, `${num(i.total)} responses`)} · ${ago(i.at)}</small></div>
+        <a class="btn ${i.open && !i.voted ? 'primary' : ''} sm" href="#/polls">${i.voted ? L('ดูผล', 'Results') : i.open ? L('ร่วมโหวต', 'Vote') : L('ปิดแล้ว', 'Closed')}</a></div>
+      ${socialBar('poll', i.id, i.social, false, false)}</article>`;
+  }
+  if (t === 'reward') {
+    return `<article class="card c-card c-reward"><div class="c-row">
+        <span class="c-reward-pic">${i.image ? `<img src="${esc(i.image)}" alt="" loading="lazy">` : icon('gift', 30)}</span>
+        <div class="grow"><p class="c-kicker">🎁 ${L('ของรางวัลใหม่มาแล้ว!', 'New reward just landed!')}</p>
+          <p class="c-title">${esc(L(i.name, i.name_en || i.name))}</p>
+          <small class="muted">${num(i.cost)} ${L('แต้ม', 'pts')} · ${L('เหลือ', 'left')} ${num(i.stock)} · ${ago(i.at)}</small></div>
+        <a class="btn sm" href="#/rewards">${L('ดูของรางวัล', 'View')}</a></div>
+      ${socialBar('reward', i.id, i.social, false, false)}</article>`;
+  }
+  if (t === 'star') {
+    const mo = new Date(i.month).toLocaleDateString(L('th-TH', 'en-GB'), { month: 'long', year: 'numeric' });
+    return `<article class="card c-card c-star"><p class="c-kicker">⭐ ${L('ดาวเด่นประจำเดือน', 'Stars of the month')} · ${esc(mo)}</p>
+      <div class="c-stars">${i.items.map((x) => `<a class="c-star-p r${x.rank}" href="#/people/${encodeURIComponent(x.who.emp_id)}">
+          <span class="c-star-medal">${['🥇', '🥈', '🥉'][x.rank - 1]}</span>${avatar(x.who.avatar, x.who.name, x.rank === 1 ? 64 : 52)}
+          <b class="ellipsis">${esc(x.who.nick_th || x.who.name)}</b><small class="muted">${num(x.points)} ${L('แต้ม', 'pts')}</small></a>`).join('')}</div>
+      ${socialBar('star', i.id, i.social, false, false)}</article>`;
+  }
+  if (t === 'cert') {
+    return `<article class="card c-card c-cert"><div class="c-row">${who(i.who, i.me)}
+        <p class="c-line">🎓 ${L('ผ่านการอบรม', 'completed')} <b>${esc(L(i.training, i.training_en || i.training))}</b></p>
+        <small class="muted">${i.provider ? esc(i.provider) + ' · ' : ''}${ago(i.at)}</small></div></div>
+      ${socialBar('cert', i.id, i.social, false, false)}</article>`;
+  }
   if (t === 'medal') {
     const m = i.medal;
     return `<article class="card c-card c-medal tier-${esc(m.tier)}">
@@ -69,13 +103,14 @@ function todayStrip(list) {
       ${c.note ? `<small class="muted" style="display:block">${esc(c.note)}</small>` : ''}</li>`).join('')}</ul></div>`;
 }
 
-/** วางฟีดชุมชนลงใน el (ต่อจากข่าว) */
-export function mountCommunity(el) {
+/** วางฟีดรวมลงใน el */
+export async function mountCommunity(el) {
   initSocial();
+  if (!postCardFn) postCardFn = (await import('../views/home.js')).postCard;
   let scope = 'all'; let cursor = null; let busy = false; let more = true; let obs = null;
-  el.innerHTML = `<div class="c-head"><h3>${L('ความเคลื่อนไหวของเพื่อนๆ', 'Community')}</h3>
+  el.innerHTML = `<div class="c-head"><h3>${L('ฟีด', 'Feed')}</h3>
       <div class="tabs sm" role="tablist"><button data-scope="all" class="on">${L('ทั้งบริษัท', 'Everyone')}</button><button data-scope="team">${L('ทีมของฉัน', 'My team')}</button></div></div>
-    <div id="cToday"></div><div id="cList" class="stack"></div><div id="cMore" class="c-more"></div>`;
+    <div id="cPinned" class="stack"></div><div id="cToday"></div><div id="cList" class="stack"></div><div id="cMore" class="c-more"></div>`;
   const list = $('#cList', el); const moreEl = $('#cMore', el);
   const load = async (reset) => {
     if (busy || (!reset && !more)) return;
@@ -86,7 +121,10 @@ export function mountCommunity(el) {
     busy = false;
     if (!el.isConnected) return;
     if (!r.ok) { moreEl.innerHTML = ''; if (reset) list.innerHTML = ''; return; }
-    if (reset) { list.innerHTML = ''; $('#cToday', el).innerHTML = todayStrip(r.data.today); }
+    if (reset) {
+      list.innerHTML = ''; $('#cToday', el).innerHTML = todayStrip(r.data.today);
+      $('#cPinned', el).innerHTML = (r.data.pinned || []).map((n) => postCardFn ? postCardFn(n) : '').join('');
+    }
     const items = r.data.items;
     list.insertAdjacentHTML('beforeend', items.map(card).join(''));
     more = !!r.data.more && items.length > 0;

@@ -1,4 +1,4 @@
-// js/views/ranking.js — อันดับ: เดือนนี้ / ปีนี้ / ตลอดกาล · โพเดียม 3 อันดับ · ท็อป 10 · อันดับของฉัน + คนรอบตัว · อันดับแผนก
+// js/views/ranking.js — อันดับ: เดือนนี้ / ปีนี้ / ตลอดกาล · โพเดียม 3 อันดับ · ท็อป 10 · อันดับของฉัน + คนรอบตัว · อันดับแผนก · แผนกปะทะ · streak
 // ไม่แสดงทั้งตาราง (ลดแรงกดดันคนอันดับท้าย) — ตามแผนพัฒนา
 import { rpc } from '../core/api.js';
 import { S } from '../core/state.js';
@@ -14,13 +14,14 @@ const row = (x) => `<div class="rank-row ${x.me ? 'me' : ''}" data-person="${esc
   <div class="grow"><b class="ellipsis" style="display:block">${esc(x.name)}${x.nick_th ? ` (${esc(x.nick_th)})` : ''}${x.me ? ` <span class="tag accent">${L('คุณ', 'You')}</span>` : ''}</b><small class="muted">${esc(dname(x))}</small></div>
   <span class="pts">${num(x.score)}</span></div>`;
 
-export default async function ranking(view) {
-  let period = 'month', mode = 'people', dept = null, deptList = [];
+export default async function ranking(view, tab) {
+  let period = 'month', mode = ['dept', 'battle', 'streak'].includes(tab) ? tab : 'people', dept = null, deptList = [];
   view.innerHTML = `<div class="page" style="max-width:900px">
     <div class="page-head"><h2>${icon('trophy', 26)} ${L('อันดับแต้ม', 'Points ranking')}</h2><img class="head-art" src="img/ui/rank-trophy.webp" alt="" aria-hidden="true" loading="lazy"><span class="spacer"></span><span id="mine"></span></div>
     <div class="row wrap" style="gap:10px;margin-bottom:14px">
       <div class="seg" id="per">${PERIODS().map(([v, t]) => `<button data-p="${v}" class="${v === period ? 'on' : ''}">${t}</button>`).join('')}</div>
-      <div class="seg" id="mode"><button data-m="people" class="on">${L('รายคน', 'People')}</button><button data-m="dept">${L('รายแผนก', 'Departments')}</button></div>
+      <div class="seg seg-scroll" id="mode">${[['people', L('รายคน', 'People')], ['dept', L('รายแผนก', 'Departments')], ['battle', '🔥 ' + L('แผนกปะทะ', 'Dept battle')], ['streak', '⚡ Streak']]
+        .map(([v, t]) => `<button data-m="${v}" class="${v === mode ? 'on' : ''}">${t}</button>`).join('')}</div>
       <span class="grow"></span><select class="input" id="dsel" style="width:auto;min-width:180px;height:36px"><option value="">${L('ทุกแผนก', 'All departments')}</option></select></div>
     <div id="stars"></div>
     <div id="body"><div class="card pad"><div class="skel" style="height:160px"></div></div></div></div>`;
@@ -31,6 +32,10 @@ export default async function ranking(view) {
   });
 
   const load = async () => {
+    const extra = mode === 'battle' || mode === 'streak';
+    $('#per', view).hidden = extra; $('#dsel', view).hidden = extra || mode === 'dept';
+    if (mode === 'battle') return battle(view);
+    if (mode === 'streak') return streaks(view);
     const r = await rpc('ranking2', { p_period: period, p_dept: dept });
     if (!report(r) || !view.isConnected) return;
     const d = r.data, me = d.me;
@@ -41,7 +46,6 @@ export default async function ranking(view) {
         .map((x) => `<option value="${x.dept_id}">${esc((S.prefs.lang === 'en' && x.name_en) || x.name_th)}</option>`).join('');
     }
     $('#dsel', view).value = dept ?? '';
-    $('#dsel', view).hidden = mode === 'dept';
     $('#mine', view).innerHTML = me && me.score > 0 ? `<span class="balance-pill">#${me.rank} · ${num(me.score)} ${L('แต้ม', 'pts')}</span>` : '';
 
     if (mode === 'dept') {
@@ -78,4 +82,60 @@ export default async function ranking(view) {
   });
   view.addEventListener('change', (e) => { if (e.target.id === 'dsel') { dept = e.target.value ? Number(e.target.value) : null; load(); } });
   load();
+}
+
+// ข้อความสถานะแผนกของฉัน: ต้นเดือนยังไม่มีแต้ม · นำ · เสมอ · ตามหลัง
+function battleMsg(it, mi, nm) {
+  const mine = it[mi], top = Number(it[0].avg);
+  if (!top) return L('🏁 เดือนใหม่เริ่มแล้ว ทุกแผนกเริ่มที่ 0 — ทำภารกิจ/ชื่นชมเพื่อนให้แผนกออกตัวก่อน!', '🏁 New month — every team starts at 0. Get your team off the line first!');
+  const above = it.slice(0, mi).reverse().find((x) => Number(x.avg) > Number(mine.avg));
+  const tied = it.filter((x) => x !== mine && Number(x.avg) === Number(mine.avg));
+  if (!above) return tied.length ? L(`🤝 แผนกคุณเสมออันดับ 1 กับ ${esc(nm(tied[0]))} — แต้มเดียวก็แซงได้!`, `🤝 Tied for #1 with ${esc(nm(tied[0]))} — one point breaks it!`)
+    : L('🏆 แผนกคุณนำอยู่! รักษาไว้จนสิ้นเดือน', '🏆 Your team is leading — hold it till month-end!');
+  const gap = (Number(above.avg) - Number(mine.avg)).toFixed(1);
+  return L(`แผนกคุณอันดับ ${mine.rank} · อีก ${gap} แต้ม/คน จะแซง ${esc(nm(above))}`, `Your team is #${mine.rank} · ${gap} pts/person to pass ${esc(nm(above))}`);
+}
+
+// ── แผนกปะทะแผนก (เดือนนี้): แต้มเฉลี่ย/คน · อัตราการมีส่วนร่วม · ห่างจากแผนกข้างบน · แชมป์เดือนก่อน ──────────
+async function battle(view) {
+  const r = await rpc('dept_battle'); if (!report(r) || !view.isConnected) return;
+  const d = r.data, it = d.items, nm = (x) => (S.prefs.lang === 'en' && x.name_en) || x.name_th;
+  const max = Math.max(1, ...it.map((x) => Number(x.avg)));
+  const mi = it.findIndex((x) => x.mine), mine = it[mi];
+  const months = [...new Set(d.champs.map((c) => c.month))];
+  $('#mine', view).innerHTML = mine ? `<span class="balance-pill">#${mine.rank} · ${esc(nm(mine))}</span>` : '';
+  $('#body', view).innerHTML = `<div class="card pad battle">
+      <p class="card-title">🔥 ${L('แผนกปะทะแผนก — เดือนนี้', 'Department battle — this month')}<span class="spacer"></span><span class="tag">${L(`เหลือ ${d.days_left} วัน`, `${d.days_left} days left`)}</span></p>
+      <p class="muted small" style="margin:0 0 10px">${L('วัดจากแต้มเฉลี่ยต่อคน (ยุติธรรมกับแผนกเล็ก) · แถบสีอ่อน = % คนในแผนกที่เข้าแอปเดือนนี้ · ปิดเดือนแผนกที่ 1 ได้ประกาศเป็นแชมป์',
+        'Average points per person (fair to small teams) · light bar = % of the team active this month · #1 at month-end is champion')}</p>
+      ${mine ? `<div class="battle-me">${battleMsg(it, mi, nm)}</div>` : ''}
+      ${it.length ? it.map((x) => `<div class="battle-row ${x.mine ? 'me' : ''}">
+        <span class="rank-no top${x.rank}">${x.rank}</span>
+        <div class="grow"><div class="row" style="gap:8px"><b class="ellipsis grow">${esc(nm(x))}${x.mine ? ` <span class="tag accent">${L('แผนกคุณ', 'Yours')}</span>` : ''}</b>
+          <span class="pts">${num(x.avg)}<small class="muted" style="font-weight:500">/${L('คน', 'p')}</small></span></div>
+          <div class="battle-bar"><i style="width:${(100 * x.avg / max).toFixed(1)}%"></i></div>
+          <small class="muted">${num(x.members)} ${L('คน', 'people')} · ${L('เข้าแอป', 'active')} ${x.rate}% · ${L('รวม', 'total')} ${num(x.total)}</small>
+          <div class="battle-rate"><i style="width:${x.rate}%"></i></div></div></div>`).join('') : empty(L('ยังไม่มีข้อมูลเดือนนี้', 'No data this month yet'), 'trophy')}
+    </div>
+    ${months.length ? `<div class="card pad" style="margin-top:var(--gap)"><p class="card-title">🏆 ${L('แชมป์ย้อนหลัง', 'Past champions')}</p>
+      ${months.map((m) => `<div class="row wrap small" style="gap:10px;padding:6px 0;border-top:1px solid var(--line)"><b style="min-width:110px">${esc(new Date(m).toLocaleDateString(L('th-TH', 'en-GB'), { month: 'long', year: 'numeric' }))}</b>
+        ${d.champs.filter((c) => c.month === m).map((c) => `<span class="${c.mine ? 'tag accent' : ''}">${['🥇', '🥈', '🥉'][c.rank - 1]} ${esc(nm(c))} <span class="muted">${num(c.avg)}</span></span>`).join('')}</div>`).join('')}</div>` : ''}`;
+}
+
+// ── กระดาน streak: เข้าแอปติดต่อกันนานสุดตอนนี้ · สถิติสูงสุดตลอดกาล ────────────────────────────
+async function streaks(view) {
+  const r = await rpc('streak_board'); if (!report(r) || !view.isConnected) return;
+  const d = r.data;
+  $('#mine', view).innerHTML = `<span class="balance-pill">⚡ ${num(d.mine.current)} ${L('วันติด', 'day streak')}</span>`;
+  const list = (rows, unit) => rows.length ? rows.map((x, i) => `<div class="rank-row ${x.me ? 'me' : ''}" data-person="${esc(x.emp_id)}" style="cursor:pointer">
+      <span class="rank-no top${i + 1}">${i + 1}</span>${avatar(x.avatar, x.name, 36)}
+      <div class="grow"><b class="ellipsis" style="display:block">${esc(x.nick_th || x.name)}${x.me ? ` <span class="tag accent">${L('คุณ', 'You')}</span>` : ''}</b><small class="muted">${esc(x.dept_th || '')}</small></div>
+      <span class="pts">${i < 3 ? '🔥' : ''}${num(x.n)} <small class="muted" style="font-weight:500">${unit}</small></span></div>`).join('')
+    : empty(L('ยังไม่มีใครติดต่อกันหลายวัน — เข้าแอปทุกวันเพื่อขึ้นกระดาน', 'No streaks yet — open the app daily to get on the board'), 'trophy');
+  $('#body', view).innerHTML = `<div class="card pad streak-me"><div class="streak-flame" aria-hidden="true">⚡</div>
+      <div class="grow"><b style="font-size:1.25rem">${L(`เข้าแอปติดต่อกัน ${num(d.mine.current)} วัน`, `${num(d.mine.current)}-day streak`)}</b>
+      <small class="muted" style="display:block">${L(`สถิติสูงสุดของคุณ ${num(d.mine.best)} วัน · เข้าทุกวันเพื่อไม่ให้ขาด (วันหยุดก็นับ)`, `Your best: ${num(d.mine.best)} days · open daily to keep it going`)}</small></div></div>
+    <div class="streak-grid">
+      <div class="card pad"><p class="card-title">🔥 ${L('ติดต่อกันตอนนี้', 'Current streaks')}</p>${list(d.current, L('วัน', 'd'))}</div>
+      <div class="card pad"><p class="card-title">🏅 ${L('สถิติสูงสุดตลอดกาล', 'All-time best')}</p>${list(d.best, L('วัน', 'd'))}</div></div>`;
 }

@@ -99,7 +99,8 @@ function security(box) {
 
 function appearance(box) {
   const p = S.prefs;
-  const seg = (key, opts) => `<div class="seg" data-key="${key}">${opts.map(([v, t]) => `<button data-v="${v}" class="${(p[key] || opts[0][0]) === v ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>`;
+  const cur = (key, def) => key === 'festive' ? (p.festive === false ? 'off' : 'on') : (p[key] || def);
+  const seg = (key, opts) => `<div class="seg" data-key="${key}">${opts.map(([v, t]) => `<button data-v="${v}" class="${cur(key, opts[0][0]) === v ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>`;
   box.innerHTML = `<h3>${L('ธีมและการแสดงผล', 'Theme & display')}</h3>
     <div class="set-row"><div class="grow"><h4>${L('โหมด', 'Mode')}</h4><p>${L('สว่าง มืด หรือตามเครื่อง', 'Light, dark or follow device')}</p></div>
       ${seg('theme', [['light', L('สว่าง', 'Light')], ['dark', L('มืด', 'Dark')], ['auto', L('ตามเครื่อง', 'Auto')]])}</div>
@@ -111,11 +112,23 @@ function appearance(box) {
       ${seg('density', [['comfortable', L('สบายตา', 'Comfortable')], ['compact', L('กระชับ', 'Compact')]])}</div>
     <div class="set-row"><div class="grow"><h4>${L('ขนาดตัวอักษร', 'Text size')}</h4></div>
       ${seg('font', [['s', 'A-'], ['m', 'A'], ['l', 'A+'], ['xl', 'A++']])}</div>
+    <div class="set-row"><div class="grow"><h4>${L('เอฟเฟกต์เทศกาล', 'Festival effects')}</h4><p>${L('หิมะ กลีบดอก โคมลอย และการ์ดทักทายช่วงเทศกาล (พื้นสีอ่อนยังอยู่)', 'Snow, petals, lanterns and greetings during festivals (the soft background stays)')}</p></div>
+      ${seg('festive', [['on', L('เปิด', 'On')], ['off', L('ปิด', 'Off')]])}</div>
     <div class="set-row"><div class="grow"><h4>${L('ลดการเคลื่อนไหว', 'Reduce motion')}</h4><p>${L('ปิดแอนิเมชัน พลุ และการเลื่อนหน้าแบบนุ่ม — สบายตา และเร็วขึ้นบนเครื่องรุ่นเก่า', 'Turn off animations, confetti and smooth transitions — easier on the eyes and faster on older phones')}</p></div>
       ${seg('motion', [['full', L('ปกติ', 'Normal')], ['reduce', L('ลด', 'Reduce')]])}</div>`;
   box.onclick = async (e) => {
     const b = e.target.closest('.seg button');
-    if (b) { const key = b.parentElement.dataset.key; await savePrefs({ [key]: b.dataset.v }); return appearance(box); }
+    if (b) {
+      const key = b.parentElement.dataset.key;
+      if (key === 'festive') {
+        await savePrefs({ festive: b.dataset.v === 'on' });
+        import('../app.js').then((m) => m.loadFestival());
+        return appearance(box);
+      }
+      await savePrefs({ [key]: b.dataset.v });
+      if (key === 'motion') import('../app.js').then((m) => m.loadFestival());
+      return appearance(box);
+    }
     const a = e.target.closest('[data-accent]');
     if (a) { await savePrefs({ accent: a.dataset.accent }); return appearance(box); }
   };

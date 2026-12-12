@@ -8,7 +8,7 @@ const KIND_IC = { mission: 'target', redeem: 'gift', admin: 'bell', news: 'news'
 const KIND_NAME = () => ({ admin: L('จากบริษัท', 'Company'), mission: L('ภารกิจ', 'Missions'), redeem: L('ของรางวัล', 'Rewards'), news: L('ข่าว', 'News'),
   medal: L('เหรียญ', 'Medals'), kudos: L('คำชื่นชม', 'Kudos'), system: L('ระบบ', 'System') });
 const MUTABLE = ['mission', 'redeem', 'news', 'medal', 'kudos'];
-const TARGET = { mission: 'missions', redemption: 'rewards/mine', reward: 'rewards/wish', news: 'news', medal: 'medals', profile: 'people', poll: 'polls', suggestion: 'suggest', training: 'training' };
+const TARGET = { mission: 'missions', redemption: 'rewards/mine', reward: 'rewards/wish', news: 'news', medal: 'medals', profile: 'people', poll: 'polls', suggestion: 'suggest', training: 'training', battle: 'ranking/battle', games: 'games' };
 
 /** กลุ่มวัน (เวลาไทย) */
 function dayGroup(at) {
@@ -93,6 +93,7 @@ export default async function inbox(view) {
       S.badges.notifications = Math.max(0, (S.badges.notifications || 0) - same.length); emit('badges');
     }
     if (n.ref_type === 'suggestion_admin') { location.href = 'admin.html#/suggestions'; return; }
+    if (n.ref_type === 'wheel_admin') { location.href = 'admin.html#/games'; return; }
     if (TARGET[n.ref_type]) go(n.ref_type === 'news' ? 'news/' + n.ref_id : n.ref_type === 'profile' ? 'people/' + encodeURIComponent(n.ref_id) : TARGET[n.ref_type]); else paint();
   });
   load();

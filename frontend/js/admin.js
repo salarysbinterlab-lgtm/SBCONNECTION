@@ -19,6 +19,8 @@ export const SECTIONS = () => [
   { to: 'trainings', ic: 'book', t: L('อบรมและใบเซอร์', 'Training & certificates'), perm: 'hr.manage' },
   { h: L('เนื้อหา', 'Content') },
   { to: 'homepage', ic: 'layout', t: L('จัดหน้าแรก', 'Home page'), perm: 'home.manage' },
+  { to: 'festivals', ic: 'star', t: L('ธีมเทศกาล', 'Festival themes'), perm: 'home.manage' },
+  { to: 'games', ic: 'gift', t: L('เกม (วงล้อ/ควิซ)', 'Games (wheel/quiz)'), perm: 'rewards.manage' },
   { to: 'news', ic: 'news', t: L('ข่าวสาร', 'News'), perm: 'news.manage' },
   { to: 'polls', ic: 'grid', t: L('โพลและแบบสำรวจ', 'Polls & surveys'), perm: 'news.manage' },
   { to: 'documents', ic: 'archive', t: L('เอกสารบริษัท', 'Company documents'), perm: 'news.manage' },
@@ -42,6 +44,8 @@ route('users', () => import('./admin/users.js'));
 route('user', () => import('./admin/userdetail.js'));
 route('online', () => import('./admin/online.js'));
 route('homepage', () => import('./admin/homepage.js'));
+route('festivals', () => import('./admin/festivals.js'));
+route('games', () => import('./admin/games.js'));
 route('medals', () => import('./admin/medals.js'));
 route('calendar', () => import('./admin/calendar.js'));
 route('news', () => import('./admin/content.js').then((m) => ({ default: (v, ...a) => m.default(v, 'news', ...a) })));

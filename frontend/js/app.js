@@ -25,7 +25,7 @@ export const MENUS = () => [
     { to: 'ranking', ic: 'trophy', th: 'อันดับ', en: 'Ranking', sub: L('ใครแต้มสูงสุด', 'Top point earners') },
     { to: 'medals', ic: 'trophy', th: 'เหรียญของฉัน', en: 'My medals', sub: L('สะสมเหรียญ ปลดล็อกระดับ', 'Collect and level up') },
     { to: 'history', ic: 'history', th: 'ประวัติแต้ม', en: 'Points history', sub: L('ได้-ใช้แต้มจากอะไร', 'Where points came and went') },
-    { soon: true, ic: 'star', th: 'เกม', en: 'Games' },
+    { to: 'games', ic: 'star', th: 'เกม', en: 'Games', sub: L('วงล้อเสี่ยงโชค · ควิซรายวัน', 'Lucky wheel · daily quiz') },
   ] },
   { id: 'people', th: 'คนและทีม', en: 'People', items: [
     { to: 'team', ic: 'users', th: 'ทีมของฉัน', en: 'My team', sub: L('คนในแผนก สถิติทีม', 'Your department and team stats') },
@@ -56,6 +56,7 @@ route('news', () => import('./views/news.js'));
 route('missions', () => import('./views/missions.js'));
 route('rewards', () => import('./views/rewards.js'));
 route('ranking', () => import('./views/ranking.js'));
+route('games', () => import('./views/games.js'));
 route('team', () => import('./views/team.js'));
 route('chat', () => import('./views/chat.js'));
 route('inbox', () => import('./views/inbox.js'));
@@ -177,6 +178,7 @@ async function mountShell() {
   startPing(() => { toast(L('หมดเวลาการใช้งาน กรุณาเข้าสู่ระบบใหม่', 'Session ended, please sign in again'), 'info'); logout(); });
   startRouter();
   import('./core/medal.js').then((m) => m.visitOnce()).catch(() => {});
+  loadFestival();
   document.title = `${CONFIG.appName} · ${nm}`;
 }
 
@@ -313,3 +315,13 @@ export { mountShell };
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 boot();
+
+/** ธีมเทศกาล (พื้นสีอ่อน + เอฟเฟกต์ + ทักทาย) — ปิดได้ในตั้งค่า */
+export async function loadFestival() {
+  try {
+    const [{ applyFestival }, r] = await Promise.all([import('./core/festive.js'), rpc('festival_now')]);
+    if (!r.ok) return;
+    const me = S.me || {};
+    applyFestival(r.data.festival, { enabled: S.prefs.festive !== false, nick: L(me.nick_th || me.first_th || '', me.nick_en || me.first_en || me.nick_th || '') });
+  } catch { /* ไม่มีธีมก็ใช้งานได้ปกติ */ }
+}
