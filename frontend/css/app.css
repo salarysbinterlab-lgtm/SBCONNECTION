@@ -1411,3 +1411,9 @@ html[data-motion="reduce"] .flame.legend circle:first-child { animation: none; }
 .pet-mini-cta { line-height: 0; margin-right: -10px; } .pet-mini-cta svg { height: 52px; width: auto; }
 .bunny-cta.pend { border-color: #fdba74; background: linear-gradient(135deg, #fff7ed, #fff); }
 [data-theme="dark"] .bunny-cta.pend { background: var(--card); border-color: #f97316; }
+/* ── รอบ 8: กระดานคู่ไฟ / ภารกิจ / อ่านข่าว ── */
+.pair-avs { display: inline-flex; flex: none; } .pair-avs .av + .av { margin-left: -12px; box-shadow: 0 0 0 2px var(--card); border-radius: 50%; }
+.pod-pair { position: relative; padding-bottom: 4px; } .pod-pair .pair-avs .av + .av { margin-left: -16px; }
+.pod-pet { position: absolute; right: -14px; bottom: -6px; line-height: 0; }
+.rk-fire { display: inline-flex; align-items: center; gap: 2px; }
+.rk-all { max-height: 62vh; overflow: auto; }

@@ -1,8 +1,11 @@
 // js/views/ranking.js — อันดับ: เดือนนี้ / ปีนี้ / ตลอดกาล · โพเดียม 3 อันดับ · ท็อป 10 · อันดับของฉัน + คนรอบตัว · อันดับแผนก · แผนกปะทะ · streak
+// + รอบ 8: 🔥 คู่ไฟ · 🎯 ภารกิจที่สำเร็จ · 📰 อ่านข่าว (api.rank_board) — โพเดียม + ท็อป 10 + อันดับของฉัน + ปุ่ม "ดูทั้งหมด"
 // ไม่แสดงทั้งตาราง (ลดแรงกดดันคนอันดับท้าย) — ตามแผนพัฒนา
 import { rpc } from '../core/api.js';
 import { S } from '../core/state.js';
-import { L, esc, icon, num, avatar, report, empty, $, $$ } from '../core/ui.js';
+import { L, esc, icon, num, avatar, report, empty, modal, $, $$ } from '../core/ui.js';
+import { flameSvg } from '../core/fire.js';
+import { petArt } from '../core/pet.js';
 
 const PERIODS = () => [['month', L('เดือนนี้', 'This month')], ['year', L('ปีนี้', 'This year')], ['all', L('ตลอดกาล', 'All-time')]];
 const dname = (x) => (S.prefs.lang === 'en' && x.dept_en) || x.dept_th || '';
@@ -15,12 +18,12 @@ const row = (x) => `<div class="rank-row ${x.me ? 'me' : ''}" data-person="${esc
   <span class="pts">${num(x.score)}</span></div>`;
 
 export default async function ranking(view, tab) {
-  let period = 'month', mode = ['dept', 'battle', 'streak'].includes(tab) ? tab : 'people', dept = null, deptList = [];
+  let period = 'month', mode = ['dept', 'battle', 'streak', 'pairs', 'missions', 'news'].includes(tab) ? tab : 'people', dept = null, deptList = [];
   view.innerHTML = `<div class="page" style="max-width:900px">
     <div class="page-head"><h2>${icon('trophy', 26)} ${L('อันดับแต้ม', 'Points ranking')}</h2><img class="head-art" src="img/ui/rank-trophy.webp" alt="" aria-hidden="true" loading="lazy"><span class="spacer"></span><span id="mine"></span></div>
     <div class="row wrap" style="gap:10px;margin-bottom:14px">
       <div class="seg" id="per">${PERIODS().map(([v, t]) => `<button data-p="${v}" class="${v === period ? 'on' : ''}">${t}</button>`).join('')}</div>
-      <div class="seg seg-scroll" id="mode">${[['people', L('รายคน', 'People')], ['dept', L('รายแผนก', 'Departments')], ['battle', '🔥 ' + L('แผนกปะทะ', 'Dept battle')], ['streak', '⚡ Streak']]
+      <div class="seg seg-scroll" id="mode">${[['people', L('รายคน', 'People')], ['dept', L('รายแผนก', 'Departments')], ['battle', '🔥 ' + L('แผนกปะทะ', 'Dept battle')], ['streak', '⚡ Streak'], ['pairs', '💞 ' + L('คู่ไฟ', 'Fire pairs')], ['missions', '🎯 ' + L('ภารกิจ', 'Missions')], ['news', '📰 ' + L('อ่านข่าว', 'News readers')]]
         .map(([v, t]) => `<button data-m="${v}" class="${v === mode ? 'on' : ''}">${t}</button>`).join('')}</div>
       <span class="grow"></span><select class="input" id="dsel" style="width:auto;min-width:180px;height:36px"><option value="">${L('ทุกแผนก', 'All departments')}</option></select></div>
     <div id="stars"></div>
@@ -32,8 +35,9 @@ export default async function ranking(view, tab) {
   });
 
   const load = async () => {
-    const extra = mode === 'battle' || mode === 'streak';
-    $('#per', view).hidden = extra; $('#dsel', view).hidden = extra || mode === 'dept';
+    const extra = mode === 'battle' || mode === 'streak' || mode === 'pairs';
+    $('#per', view).hidden = extra; $('#dsel', view).hidden = extra || mode === 'dept' || BOARD[mode];
+    if (BOARD[mode]) return board(view, BOARD[mode], period);
     if (mode === 'battle') return battle(view);
     if (mode === 'streak') return streaks(view);
     const r = await rpc('ranking2', { p_period: period, p_dept: dept });
@@ -138,4 +142,89 @@ async function streaks(view) {
     <div class="streak-grid">
       <div class="card pad"><p class="card-title">🔥 ${L('ติดต่อกันตอนนี้', 'Current streaks')}</p>${list(d.current, L('วัน', 'd'))}</div>
       <div class="card pad"><p class="card-title">🏅 ${L('สถิติสูงสุดตลอดกาล', 'All-time best')}</p>${list(d.best, L('วัน', 'd'))}</div></div>`;
+}
+
+// ── กระดานเพิ่ม (รอบ 8): คู่ไฟ / ภารกิจที่สำเร็จ / อ่านข่าว ───────────────────────────────────
+const BOARD = { pairs: 'fire', missions: 'missions', news: 'news' };
+const unitOf = (k) => ({ fire: L('ดวง', 'fires'), missions: L('ภารกิจ', 'missions'), news: L('ข่าว', 'news') })[k];
+const nm = (x) => esc(x.nick_th || x.name);
+const youTag = () => ` <span class="tag accent">${L('คุณ', 'You')}</span>`;
+const pairAvs = (x, s) => `<span class="pair-avs">${avatar(x.a.avatar, x.a.name, s)}${avatar(x.b.avatar, x.b.name, s)}</span>`;
+const partnerOf = (x) => (x.a.emp_id === S.me?.emp_id ? x.b.emp_id : x.a.emp_id);
+const tierLabel = (t) => (t ? esc(L(t.name_th, t.name_en || t.name_th)) : '');
+
+function boardRow(k, x) {
+  if (k === 'fire') return `<div class="rank-row ${x.me ? 'me' : ''}" data-person="${esc(partnerOf(x))}" style="cursor:pointer">
+    <span class="rank-no top${x.rank}">${x.rank}</span>${pairAvs(x, 34)}
+    <div class="grow"><b class="ellipsis" style="display:block">${nm(x.a)} &amp; ${nm(x.b)}${x.me ? youTag() : ''}</b>
+      <small style="color:${esc(x.tier?.color || '#ff7a1a')};font-weight:600">${tierLabel(x.tier)}${x.pet?.name ? ` <span class="muted">· 🐰 ${esc(x.pet.name)}</span>` : ''}</small></div>
+    ${x.pet && x.pet.stage !== 'egg' ? `<span class="fire-pair-pet">${petArt(x.pet, 26)}</span>` : ''}
+    <span class="pts rk-fire">${flameSvg(x.tier, 18)}${num(x.score)}</span></div>`;
+  return `<div class="rank-row ${x.me ? 'me' : ''}" data-person="${esc(x.emp_id)}" style="cursor:pointer">
+    <span class="rank-no top${x.rank}">${x.rank}</span>${avatar(x.avatar, x.name, 38)}
+    <div class="grow"><b class="ellipsis" style="display:block">${esc(x.name)}${x.nick_th ? ` (${esc(x.nick_th)})` : ''}${x.me ? youTag() : ''}</b><small class="muted">${esc((S.prefs.lang === 'en' && x.dept_en) || x.dept_th || '')}</small></div>
+    <span class="pts">${num(x.score)} <small class="muted" style="font-weight:500">${unitOf(k)}</small></span></div>`;
+}
+function boardPod(k, x, cls) {
+  if (!x) return '<div></div>';
+  const big = cls === 'p1';
+  if (k === 'fire') return `<div class="p ${cls}" data-person="${esc(partnerOf(x))}"><span class="pod-av pod-pair">${pairAvs(x, big ? 58 : 46)}
+      ${x.pet && x.pet.stage !== 'egg' ? `<span class="pod-pet">${petArt(x.pet, big ? 34 : 28)}</span>` : ''}</span>
+    <b class="ellipsis" style="max-width:100%">${nm(x.a)} &amp; ${nm(x.b)}</b><span class="pts rk-fire">${flameSvg(x.tier, 18)}${num(x.score)}</span><div class="stand">${x.rank}</div></div>`;
+  return `<div class="p ${cls}" data-person="${esc(x.emp_id)}"><span class="pod-av">${avatar(x.avatar, x.name, big ? 76 : 60)}<img class="pod-frame" src="img/ui/rank-${cls.slice(1)}.webp" alt="" aria-hidden="true"></span>
+    <b class="ellipsis" style="max-width:100%">${nm(x)}</b><span class="pts">${num(x.score)} <small class="muted" style="font-weight:500">${unitOf(k)}</small></span><div class="stand">${x.rank}</div></div>`;
+}
+const boardNote = (k) => ({
+  fire: L('คู่แชทที่ไฟยังติด (หรือรอกู้) ตั้งแต่ 3 วัน · เรียงตามไฟตอนนี้ · กดที่แถวเพื่อดูโปรไฟล์', 'Chat pairs with a live (or restorable) fire of 3+ days · sorted by current fire'),
+  missions: L('นับภารกิจที่อนุมัติแล้ว · เท่ากันดูแต้มจากภารกิจ แล้วดูว่าใครทำครบก่อน', 'Approved missions · ties go to mission points, then who got there first'),
+  news: L('นับข่าวบริษัทที่เปิดอ่าน · เท่ากันดูว่าใครอ่านถึงก่อน', 'Company news read · ties go to who got there first'),
+})[k];
+const boardEmpty = (k) => ({
+  fire: L('ยังไม่มีคู่ไฟ — แชทกับเพื่อนครบ 3 วันเพื่อขึ้นกระดาน', 'No fire pairs yet — chat with a friend 3 days in a row'),
+  missions: L('ยังไม่มีใครทำภารกิจสำเร็จในช่วงนี้ — มาเป็นคนแรกกัน!', 'No completed missions yet — be the first!'),
+  news: L('ยังไม่มีใครอ่านข่าวในช่วงนี้ — ไปอ่านข่าวกัน!', 'Nobody has read news this period — go read!'),
+})[k];
+
+async function board(view, k, period) {
+  const r = await rpc('rank_board', { p_kind: k, p_period: period, p_offset: 0, p_limit: 10 });
+  if (!report(r) || !view.isConnected) return;
+  const d = r.data, top = d.items, me = d.me;
+  $('#mine', view).innerHTML = me ? `<span class="balance-pill">#${me.rank} · ${num(me.score)} ${unitOf(k)}</span>` : '';
+  if (!top.length) { $('#body', view).innerHTML = `<div class="card pad">${empty(boardEmpty(k), 'trophy')}</div>`; return; }
+  const gap = top.length >= 10 && me ? Math.max(1, top[9].score - me.score + 1) : 0;
+  const mineBlock = me && me.rank > 10 ? `<div class="card pad" style="margin-top:var(--gap)"><p class="card-title">${icon('user', 14)} ${k === 'fire' ? L('คู่ของคุณ', 'Your best pair') : L('อันดับของคุณ', 'Your position')}</p>
+      ${boardRow(k, me)}<p class="muted small" style="margin:10px 2px 0">${L(`อีก ${num(gap)} ${unitOf(k)}จะติดท็อป 10`, `${num(gap)} more ${unitOf(k)} to reach the top 10`)}</p></div>` : '';
+  $('#body', view).innerHTML = `
+    <div class="card pad"><p class="muted small" style="margin:0 0 6px">${boardNote(k)}</p>
+      <div class="podium has-stage">${boardPod(k, top[1], 'p2')}${boardPod(k, top[0], 'p1')}${boardPod(k, top[2], 'p3')}</div></div>
+    ${top.length > 3 ? `<div class="card pad" style="margin-top:var(--gap)"><p class="card-title">${icon('trophy', 14)} ${L('ท็อป 10', 'Top 10')}
+      <span class="muted small" style="font-weight:500"> · ${num(d.participants)} ${k === 'fire' ? L('คู่', 'pairs') : L('คน', 'people')}</span></p>${top.slice(3).map((x) => boardRow(k, x)).join('')}</div>` : ''}
+    ${d.participants > top.length ? `<button class="btn block" id="rkAll" style="margin-top:var(--gap)">${icon('grid', 16)} ${L(`ดูทั้งหมด (${num(d.participants)})`, `See all (${num(d.participants)})`)}</button>` : ''}
+    ${mineBlock}`;
+  $('#rkAll', view)?.addEventListener('click', () => boardAll(k, period, d.participants));
+}
+
+// รายการทั้งหมด (โหลดทีละ 50)
+async function boardAll(k, period, total) {
+  let off = 0, busy = false;
+  const title = { fire: L('อันดับคู่ไฟทั้งหมด', 'All fire pairs'), missions: L('อันดับภารกิจทั้งหมด', 'All mission ranks'), news: L('อันดับอ่านข่าวทั้งหมด', 'All news readers') }[k];
+  await modal({ title, wide: true, body: `<div class="rk-all" id="rkList"><div class="skel" style="height:120px"></div></div>
+      <button class="btn block ghost" id="rkMore" hidden style="margin-top:10px">${L('โหลดเพิ่ม', 'Load more')}</button>`,
+    actions: [{ label: L('ปิด', 'Close') }],
+    onOpen: (m, close) => {
+      const list = m.querySelector('#rkList'), more = m.querySelector('#rkMore');
+      const next = async () => {
+        if (busy) return; busy = true; more.disabled = true;
+        const r = await rpc('rank_board', { p_kind: k, p_period: period, p_offset: off, p_limit: 50 });
+        busy = false; more.disabled = false;
+        if (!r.ok) return report(r);
+        if (!off) list.innerHTML = '';
+        list.insertAdjacentHTML('beforeend', r.data.items.map((x) => boardRow(k, x)).join(''));
+        off += r.data.items.length;
+        more.hidden = off >= (r.data.participants || total) || !r.data.items.length;
+      };
+      more.addEventListener('click', next);
+      list.addEventListener('click', (e) => { if (e.target.closest('[data-person]')) close(null); });
+      next();
+    } });
 }

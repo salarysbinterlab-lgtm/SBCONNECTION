@@ -119,6 +119,7 @@ with checks(name, ok) as (values
                              and sbc.fire_status('2026-12-11'::date, null, 10, 'dm:x:y', '2026-12-15'::date) = 'dead'
                              and not has_table_privilege('anon', 'sbc.pair_pets', 'select')
                              and not has_table_privilege('anon', 'sbc.fire_restores', 'select')),
+  ('rank_boards_ready',      to_regprocedure('api.rank_board(text,text,text,integer,integer)') is not null),
   ('games_ready',            to_regprocedure('api.wheel_spin(text)') is not null
                              and to_regprocedure('api.quiz_answer(text,integer)') is not null
                              and to_regprocedure('api.dept_battle(text)') is not null
