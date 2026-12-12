@@ -1120,3 +1120,11 @@
            migration รันซ้ำ 2 รอบ · v3_verify 44/44 (t2 + vclean) · smoke 1440/390 = 0 error · check.mjs ผ่าน
 กระทบ   : DB=ใช่ (032 ฟังก์ชันอย่างเดียว ไม่มีตารางใหม่) · ต้อง deploy=ใช่
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0083 | 2026-12-12 14:29 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612121424 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
