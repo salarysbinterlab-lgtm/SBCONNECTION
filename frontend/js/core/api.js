@@ -32,11 +32,14 @@ const NOCLEAR = new Set(['news_acks_mine', 'mood_today', 'online_now', 'moments'
   'chat_share_options', 'bunnies', 'reactions_who', 'comments', 'news_get', 'news_detail', 'my_points', 'servicesit_ticket']);
 const MEM = new Map();
 const LS = 'sbc_cache:';
+// ปิดแคชข้อมูล (#0074 ผู้ใช้สั่ง "เอาแคชออก"): ทุกครั้งดึงสดจากเซิร์ฟเวอร์ · ล้างของที่เคยเก็บในเครื่อง · เปิดคืน = true
+const CACHE_ON = false;
 const keyOf = (fn, params) => fn + JSON.stringify(params, Object.keys(params).sort());
 export function clearCache(all = false) {
   MEM.clear();
   if (all) try { Object.keys(localStorage).filter((k) => k.startsWith(LS)).forEach((k) => localStorage.removeItem(k)); } catch { /* ignore */ }
 }
+if (!CACHE_ON) clearCache(true);
 function remember(fn, key, data) {
   const [ttl, keep] = READ[fn];
   if (ttl) MEM.set(key, { at: Date.now(), data });
@@ -54,9 +57,9 @@ const netErr = (en) => ({ ok: false, code: 'E_NETWORK', th: 'เชื่อม�
 
 /** เรียกฟังก์ชัน api.<fn> — ใส่ p_token ให้เองถ้า withToken */
 export async function rpc(fn, params = {}, { withToken = true, timeoutMs = 15000, fresh = false } = {}) {
-  const read = Object.hasOwn(READ, fn), ck = read ? keyOf(fn, params) : '';
+  const read = CACHE_ON && Object.hasOwn(READ, fn), ck = read ? keyOf(fn, params) : '';
   if (read && !fresh) { const hit = recall(fn, ck); if (hit) return hit; }
-  if (!read && !QUIET.has(fn) && !NOCLEAR.has(fn)) MEM.clear();   // เขียนข้อมูล → ข้อมูลที่จำไว้อาจเก่าแล้ว
+  if (CACHE_ON && !read && !QUIET.has(fn) && !NOCLEAR.has(fn)) MEM.clear();   // เขียนข้อมูล → ข้อมูลที่จำไว้อาจเก่าแล้ว
   const res = await rpcNet(fn, params, { withToken, timeoutMs });
   if (read) {
     if (res.ok) remember(fn, ck, res);

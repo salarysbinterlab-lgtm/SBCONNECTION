@@ -107,6 +107,8 @@ async function boot() {
   startRouter();
 }
 let booted = false;
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// ปิดแคช (#0074): ไม่ลงทะเบียน sw.js แล้ว · ถอดตัวที่ค้างในเครื่อง + ลบแคชเก่า
+if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {});
+if (self.caches) caches.keys().then((ks) => ks.forEach((k) => caches.delete(k))).catch(() => {});
 watchUpdates();
 boot();

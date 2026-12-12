@@ -1,4 +1,4 @@
-// js/core/update.js — เวอร์ชันใหม่หลัง PUSH: ไฟล์เปิดจากแคชก่อน (เร็ว) แล้วเทียบ version.json → ถ้าใหม่กว่า ล้างแคช + โหลดใหม่ 1 ครั้ง
+// js/core/update.js — เวอร์ชันใหม่หลัง PUSH: เทียบ version.json → ถ้าใหม่กว่า โหลดใหม่ 1 ครั้ง (ส่วน sw ใช้เฉพาะเครื่องที่ยังติดตัวเก่า · ปิดแคชแล้ว #0074)
 // ใช้ทั้งหน้าพนักงาน (app.js) และหน้าแอดมิน (admin.js)
 import { CONFIG } from './config.js';
 
@@ -33,20 +33,8 @@ async function freshWorker(reg) {
 let hiddenAt = 0;
 export function watchUpdates() {
   checkUpdate();
-  warmCache();
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) hiddenAt = Date.now();
     else if (hiddenAt && Date.now() - hiddenAt > 20 * 60e3) checkUpdate();   // กลับมาเปิดแอปหลังพักนาน → เช็กเวอร์ชัน
   });
-}
-
-// ส่งรายชื่อไฟล์ที่หน้านี้โหลดแล้วให้ SW เก็บ (ไฟล์ที่โหลดก่อน SW เริ่มคุมหน้าจะไม่ผ่าน SW)
-async function warmCache() {
-  try {
-    const reg = await navigator.serviceWorker?.ready;
-    if (!reg?.active) return;
-    const send = () => reg.active.postMessage({ type: 'warm', urls: [location.href.split('#')[0], ...performance.getEntriesByType('resource').map((r) => r.name)] });
-    setTimeout(send, 4000);                // หลังหน้าแรกโหลดเสร็จ
-    setTimeout(send, 60e3);                // อีกรอบ (หน้าที่เปิดเพิ่ม)
-  } catch { /* ไม่รองรับ */ }
 }
