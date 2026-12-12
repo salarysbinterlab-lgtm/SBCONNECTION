@@ -1175,3 +1175,11 @@
            สิทธิ์ 41/41 · รอบ 7 38/38 · v3_verify 48/48 (t2 + vclean) · smoke 1440/390 (บัญชี dev) = 0 error · check.mjs ผ่าน
 กระทบ   : DB=ไม่ (033 ใน #0085) · ต้อง deploy=ใช่ — PUSH ครั้งนี้รวม #0085 + #0086
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0087 | 2026-12-12 15:12 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612121507 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
