@@ -61,6 +61,7 @@ export default async function home(view) {
       </div>
 
       <div class="col center">
+        <div id="gifts"></div>
         <div id="moment"></div>
         <div id="online"></div>
         <div id="todo"></div>
@@ -125,6 +126,7 @@ export default async function home(view) {
   const mob = matchMedia('(max-width: 900px)').matches, fun = `<div id="gamesCta"></div><div id="mood"></div><div id="bunnyCta"></div>`;
   $('#spot', view).innerHTML = (mob ? '' : fun) + `<div id="celeb"></div>` + spotlightHtml(spot, x);
   if (mob) $('#mFun', view).innerHTML = fun;
+  import('../core/gift.js').then((m) => { const g = $('#gifts', view); if (g) m.mountGifts(g); }).catch(() => {});
   import('../core/pulse.js').then((m) => {
     if (!view.isConnected) return;
     const mo = $('#mood', view), on = $('#online', view), mt = $('#moment', view), gm = $('#gamesCta', view), bn = $('#bunnyCta', view);

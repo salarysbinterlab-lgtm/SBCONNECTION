@@ -302,3 +302,14 @@
   แอดมินอัปเดต → trigger feed_broadcast บน news missions rewards trainings calendar → sbc.feed_broadcasts (ครั้งเดียวต่อรายการ) → sbc.notify_flush
     ตารางใหม่ที่อยากให้แจ้ง: เพิ่ม trigger + สาขาใน sbc.feed_broadcast_send · ห้ามแจ้งย้อนหลัง (ใส่ของเดิมเป็น sent ตอน migrate)
   กิจกรรมของฉัน = event_log (emp_id = ฉัน หรือ actor = ฉัน) · ไม่เขียนแจ้งเตือนเพิ่ม
+
+[2026-12-14] D46 รอบ 2026-12-14 บ่าย (#0098–#0102)
+  กล่องของขวัญ (037): เหรียญใหม่ + ของรางวัล approved/delivered · opened_at · นับหลัง gifts.since เท่านั้น (ห้ามย้อนเปิดของเก่าเป็นกล่อง)
+  หน้าเข้าสู่ระบบ (#0099): น้องกระต่าย SB (ห้ามใช้ตัวละครของคนอื่น เช่นแมว Mochi ในภาพตัวอย่าง) · กฎรหัสเดิมตาม SQL · ไม่มีป้าย ISO 27001 (ยังไม่ได้รับรอง)
+    จดจำฉัน = localStorage / ไม่ติ๊ก = sessionStorage (setToken(t, remember)) · สลับ พนักงาน/แอดมิน = sbc_login_mode ต่อเครื่อง (แอดมินเลือกพนักงาน = เข้าแอป)
+  แถบเมนูมือถือ (#0100): 5 ช่อง (+ ตรงกลาง) · ลำแสงเลื่อนตาม --i ที่ markActive ตั้ง · ปุ่ม + บนหัวจอซ่อนบนมือถือ
+  เชื่อมอีเมล (038): ไม่บังคับ · เมลในฐานมีแล้ว = ต้องตรง · Google ตรวจ id_token ที่ Apps Script (tokeninfo) แล้วฐานตรวจ aud = auth.google_client_id
+    ลืมรหัส = รหัสพนักงาน + อีเมลต้องตรง (ตอบกลางๆ) · ขอรีเซ็ตไม่ทำให้รหัสเดิมใช้ไม่ได้ · Google reset = session จำกัด
+    Client ID ไม่ใช่ค่าลับ (อยู่ในตั้งค่า public) · ห้ามเก็บ Client secret · CSP เปิดเฉพาะ accounts.google.com/gsi
+  มินิเกมปาแครอท (039): ฐานคำนวณผล (sbc.cg_sim) — แก้สูตรต้องแก้ทั้ง sbc.cg_sim และ sim() ใน carrot.js พร้อมกัน + ข้อ carrot_game_ready ใน v3_verify
+    ไม่ใช้ Supabase Realtime (ไม่มี Supabase Auth) — ล็อบบี้ 3 วิ · ในเกม 1 วิ · คำท้านอกหน้าเกมมาทาง ping · คำท้า 90 วิ · อันดับแยกไม่ให้แต้ม

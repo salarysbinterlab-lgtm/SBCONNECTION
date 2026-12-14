@@ -8,10 +8,14 @@ const QUIET = new Set(['ping', 'visit', 'people_search', 'chat_poll', 'chat_room
 
 const TOKEN_KEY = 'sbc_token';
 
-export function getToken() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } }
-export function setToken(t) {
+// จดจำฉัน (#0099): ติ๊ก = localStorage (อยู่ในระบบตามอายุ session) · ไม่ติ๊ก = sessionStorage (ปิดเบราว์เซอร์แล้วออก)
+export function getToken() { try { return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } }
+export function setToken(t, remember = true) {
   if ((getToken() || '') !== (t || '')) clearCache(true);   // เปลี่ยนคน/ออกจากระบบ → ล้างข้อมูลที่จำไว้
-  try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch { /* private mode */ }
+  try {
+    localStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(TOKEN_KEY);
+    if (t) (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, t);
+  } catch { /* private mode */ }
 }
 
 // ── แคชข้อมูล (รอบ 10 #0087: ในหน่วยความจำเท่านั้น) ──────────────────────────────────────
@@ -33,7 +37,7 @@ const TTL_MAX = 60e3;
 // อ่านอย่างเดียว แต่ไม่จำ (ข้อมูลสด) — เรียกแล้วไม่ล้างแคช
 const NOCLEAR = new Set(['news_acks_mine', 'mood_today', 'online_now', 'moments', 'wheel_status', 'quiz_today', 'notifications', 'chat_fire',
   'chat_share_options', 'bunnies', 'reactions_who', 'comments', 'news_get', 'news_detail', 'my_points', 'servicesit_ticket',
-  'chat_rooms', 'chat_messages', 'ping', 'adm_settings2', 'adm_db_stats', 'adm_emp_form', 'feed', 'feed_seen', 'feed_new_count', 'my_activity']);
+  'chat_rooms', 'chat_messages', 'ping', 'adm_settings2', 'adm_db_stats', 'adm_emp_form', 'feed', 'feed_seen', 'feed_new_count', 'my_activity', 'gifts', 'email_link_status', 'adm_email_link', 'cg_lobby', 'cg_state']);
 const MEM = new Map();
 const LS = 'sbc_cache:';
 // เปิดแคชในหน่วยความจำ (#0087) · ปิด = false (ดึงสดทุกครั้ง)

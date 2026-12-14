@@ -1,6 +1,6 @@
 // js/views/settings.js — ตั้งค่าทั้งหมดรวมที่เดียว: โปรไฟล์ · ความปลอดภัย · ธีม/สี · ภาษา · เกี่ยวกับ
 import { CONFIG } from '../core/config.js';
-import { rpc, uploadImage } from '../core/api.js';
+import { rpc, gas, uploadImage, errText } from '../core/api.js';
 import { S, savePrefs, isAdmin } from '../core/state.js';
 import { ACCENTS } from '../core/theme.js';
 import { L, esc, icon, avatar, pick, report, toast, modal, shrinkImage, lang, $, $$ } from '../core/ui.js';
@@ -9,6 +9,7 @@ import { go } from '../core/router.js';
 const SECTIONS = () => [
   ['profile', 'user', L('โปรไฟล์', 'Profile')],
   ['security', 'lock', L('รหัสผ่านและความปลอดภัย', 'Password & security')],
+  ['email', 'mail', L('เชื่อมต่ออีเมล', 'Link email')],
   ['appearance', 'palette', L('ธีมและการแสดงผล', 'Theme & display')],
   ['language', 'link', L('ภาษา', 'Language')],
   ['about', 'info', L('เกี่ยวกับ', 'About')],
@@ -26,7 +27,7 @@ export default async function settings(view, sec = 'profile') {
     if (e.target.closest('[data-logout]')) { e.preventDefault(); const { logout } = await import('../app.js'); logout(); }
   });
   const box = $('#sec', view);
-  ({ profile, security, appearance, language, about }[sec] || profile)(box);
+  ({ profile, security, email: emailLink, appearance, language, about }[sec] || profile)(box);
 }
 
 function profile(box) {
@@ -95,6 +96,56 @@ function security(box) {
       actions: [{ label: L('ยกเลิก', 'Cancel'), value: false }, { label: L('ออกทุกเครื่อง', 'Sign out all'), kind: 'danger', value: true }] });
     if (ok) { const { logout } = await import('../app.js'); logout(true); }
   };
+}
+
+// ── เชื่อมต่ออีเมล (#0101): ไม่บังคับ · Google หรือรหัส 6 หลักทางเมล · ใช้กับ "ลืมรหัสผ่าน" ──
+async function emailLink(box) {
+  box.innerHTML = '<div class="skel"></div>';
+  const r = await rpc('email_link_status');
+  if (!box.isConnected || !report(r)) return;
+  const d = r.data, has = !!d.email;
+  box.innerHTML = `<h3>${L('เชื่อมต่ออีเมล', 'Link email')}</h3>
+    <p class="muted">${L('ไม่บังคับ · เชื่อมแล้วใช้ "ลืมรหัสผ่าน" ตั้งรหัสใหม่เองได้ (ใส่รหัสพนักงาน + อีเมลนี้) หรือกดยืนยันด้วย Google · ไม่เชื่อมก็ให้แอดมินออกรหัสให้ได้เหมือนเดิม',
+      'Optional · once linked you can reset your own password ("Forgot password" with your employee ID + this email) or confirm with Google · admins can still issue a temporary password')}</p>
+    <div class="em-status ${d.verified ? 'ok' : ''}">${icon(d.verified ? 'check' : 'mail', 20)}
+      <div class="grow"><b>${d.verified ? L('ยืนยันอีเมลแล้ว', 'Email verified') : has ? L('ยังไม่ได้ยืนยันอีเมล', 'Email not verified yet') : L('ยังไม่มีอีเมลในระบบ', 'No email on file')}</b>
+        <small class="muted">${has ? esc(d.email) : L('เชื่อมอีเมลของคุณเองได้เลย', 'You can link your own email')}${d.google ? ' · Google ✓' : ''}</small></div></div>
+    ${d.google_enabled ? `<div class="em-block"><h4>${L('เชื่อมกับ Google', 'Link with Google')}</h4>
+        <p class="muted small">${has ? L('ใช้บัญชี Google ที่เป็นอีเมลเดียวกับในระบบ', 'Use the Google account with the same email as on file') : L('อีเมลของบัญชี Google จะถูกบันทึกเป็นอีเมลของคุณ', 'Your Google account email will be saved as your email')}</p>
+        ${d.google ? `<button class="btn" id="unG">${icon('x', 16)} ${L('ยกเลิกการเชื่อม Google', 'Unlink Google')}</button>` : '<div id="gBtn" class="em-gbtn"></div>'}</div>` : ''}
+    ${d.verified ? '' : `<div class="em-block"><h4>${L('ยืนยันด้วยรหัสทางอีเมล', 'Verify with an email code')}</h4>
+      <form id="ec" class="em-row" novalidate>
+        <input class="input" id="em" type="email" maxlength="120" value="${esc(d.email || '')}" ${has ? 'readonly' : ''} placeholder="name@example.com">
+        <button class="btn primary" id="send">${L('ส่งรหัส', 'Send code')}</button></form>
+      ${has ? `<p class="muted small">${L('อยากเปลี่ยนอีเมล? ให้แอดมินแก้ในระบบก่อน', 'Need a different email? Ask an admin to update it first')}</p>` : ''}
+      <form id="vc" class="em-row" novalidate ${d.pending ? '' : 'hidden'}>
+        <input class="input" id="code" inputmode="numeric" maxlength="6" placeholder="${L('รหัส 6 หลัก', '6-digit code')}" autocomplete="one-time-code">
+        <button class="btn primary">${L('ยืนยัน', 'Verify')}</button></form></div>`}`;
+  const reload = () => emailLink(box);
+  if (!d.verified) $('#ec', box).addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('#send', box); btn.disabled = true;
+    const x = await gas('email_code', { email: $('#em', box).value.trim() });
+    btn.disabled = false;
+    if (!x.ok) return toast(errText(x, lang()), 'bad', 6000);
+    toast(L(`ส่งรหัสไปที่ ${x.data.email} แล้ว (ใช้ได้ 15 นาที)`, `Code sent to ${x.data.email} (valid 15 min)`), 'ok', 6000);
+    $('#vc', box).hidden = false; $('#code', box).focus();
+  });
+  if (!d.verified) $('#vc', box).addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (report(await rpc('email_code_verify', { p_code: $('#code', box).value.trim() }), L('ยืนยันอีเมลแล้ว', 'Email verified'))) reload();
+  });
+  const un = $('#unG', box);
+  if (un) un.onclick = async () => { if (report(await rpc('email_unlink_google'), L('ยกเลิกการเชื่อม Google แล้ว', 'Google unlinked'))) reload(); };
+  const g = $('#gBtn', box);
+  if (g) {
+    const { googleButton, googleAuth } = await import('../core/google.js');
+    googleButton(g, async (idt) => {
+      const x = await googleAuth('link', idt);
+      if (!x.ok) return toast(errText(x, lang()), 'bad', 7000);
+      toast(L('เชื่อมกับ Google แล้ว', 'Linked with Google')); reload();
+    }, { text: 'continue_with' });
+  }
 }
 
 function appearance(box) {

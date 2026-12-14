@@ -4,7 +4,7 @@ import { watchUpdates } from './core/update.js';
 import { rpc } from './core/api.js';
 import { S, loadMe, loadPrefsFromServer, startPing, signOutLocal, onChange, isAdmin, savePrefs } from './core/state.js';
 import { applyTheme } from './core/theme.js';
-import { L, esc, icon, navIc, avatar, $, $$, comingSoon, setLang, lang, toast, presenceText } from './core/ui.js';
+import { L, esc, icon, navIc, avatar, $, $$, comingSoon, setLang, lang, toast, presenceText, modal } from './core/ui.js';
 import { route, startRouter, go, afterRender, render } from './core/router.js';
 import { renderLogin, renderSetPassword } from './views/login.js';
 
@@ -58,6 +58,7 @@ route('missions', () => import('./views/missions.js'));
 route('rewards', () => import('./views/rewards.js'));
 route('ranking', () => import('./views/ranking.js'));
 route('games', () => import('./views/games.js'));
+route('carrot', () => import('./views/carrot.js'));   // มินิเกมกระต่ายปาแครอท (#0102)
 route('bunny', () => import('./views/bunny.js'));   // ลิงก์เก่า → แชท (น้องย้ายไปอยู่ในแชทแต่ละคู่ รอบ 7)
 route('team', () => import('./views/team.js'));
 route('chat', () => import('./views/chat.js'));
@@ -79,7 +80,9 @@ route('onboarding', () => import('./views/onboarding.js'));
 // ── เริ่ม ─────────────────────────────────────────────────────────────────────
 // บัญชีแอดมิน (admin / admin_it / dev) → หลังเข้าสู่ระบบไปหน้าแอดมินเลย · พนักงานทั่วไป (รหัสพนักงาน) และหัวหน้า/HR/ผู้บริหาร อยู่หน้าแอปตามเดิม
 const ADMIN_ROLES = ['admin', 'admin_it', 'dev'];
-const toAdmin = () => ADMIN_ROLES.includes(S.me?.role) && isAdmin();
+// หน้าเข้าสู่ระบบมีปุ่มสลับ พนักงาน/ผู้ดูแลระบบ (#0099): แอดมินที่เลือก "พนักงาน" เอง → เข้าหน้าแอป
+const loginMode = () => { try { return localStorage.getItem('sbc_login_mode') || ''; } catch { return ''; } };
+const toAdmin = () => ADMIN_ROLES.includes(S.me?.role) && isAdmin() && loginMode() !== 'staff';
 async function boot(fromLogin = false) {
   const st = await loadMe();
   if (st === 'login') return renderLogin(root, afterLogin);
@@ -171,15 +174,16 @@ async function mountShell() {
     <main id="view"></main>
   </div>
 
-  <nav class="bottom-nav">
-    <a href="#/home" data-b="home">${icon('home', 24)}<span>${L('หน้าแรก', 'Home')}</span></a>
-    <a href="#/chat" data-b="chat">${icon('chat', 24)}<span>${L('แชท', 'Chat')}</span><span class="badge hide" data-badge="chat"></span></a>
-    <a href="#/inbox" data-b="inbox">${icon('bell', 24)}<span>${L('แจ้งเตือน', 'Inbox')}</span><span class="badge hide" data-badge="notifications"></span></a>
-    <a href="#/more" data-b="more">${icon('menu', 24)}<span>${L('เพิ่มเติม', 'More')}</span></a>
+  <nav class="bottom-nav nb" aria-label="${L('เมนูหลัก', 'Main menu')}"><span class="nb-beam" aria-hidden="true"></span>
+    <a href="#/home" data-b="home" data-i="0">${icon('home', 23)}<span>${L('หน้าแรก', 'Home')}</span></a>
+    <a href="#/chat" data-b="chat" data-i="1">${icon('chat', 23)}<span>${L('แชท', 'Chat')}</span><span class="badge hide" data-badge="chat"></span></a>
+    <button type="button" class="nb-plus" id="nbPlus" aria-label="${L('สร้าง', 'Create')}">${icon('plus', 24)}</button>
+    <a href="#/inbox" data-b="inbox" data-i="3">${icon('bell', 23)}<span>${L('แจ้งเตือน', 'Inbox')}</span><span class="badge hide" data-badge="notifications"></span></a>
+    <a href="#/more" data-b="more" data-i="4">${icon('menu', 23)}<span>${L('เพิ่มเติม', 'More')}</span></a>
   </nav>`;
 
-  if (!wired) { wired = true; wireShell(); onChange((w) => { if (w === 'badges') paintBadges(); }); afterRender(markActive); }
-  else { $('#mPlus').onclick = quickActions; wireLocal(); }
+  if (!wired) { wired = true; wireShell(); onChange((w) => { if (w === 'badges') { paintBadges(); cgInvitePopup(); } }); afterRender(markActive); }
+  else { $('#mPlus').onclick = quickActions; $('#nbPlus').onclick = quickActions; wireLocal(); }
   paintBadges();
   startPing(() => { toast(L('หมดเวลาการใช้งาน กรุณาเข้าสู่ระบบใหม่', 'Session ended, please sign in again'), 'info'); logout(); });
   startRouter();
@@ -252,6 +256,7 @@ function wireShell() {
 // ผูกกับ element ในโครงหน้าจอ (สร้างใหม่ทุกครั้งที่ mountShell)
 function wireLocal() {
   $('#mPlus').onclick = quickActions;
+  $('#nbPlus').onclick = quickActions;
   $('#mTabs').addEventListener('click', (e) => {
     const b = e.target.closest('[data-tab]'); if (!b) return;
     $$('#mTabs button').forEach((x) => x.classList.toggle('on', x === b));
@@ -310,6 +315,9 @@ function markActive(name) {
   drawer(false);
   $$('.rail a[data-r]').forEach((a) => a.classList.toggle('on', a.dataset.r === name));
   $$('.bottom-nav a').forEach((a) => a.classList.toggle('on', a.dataset.b === name || (a.dataset.b === 'more' && !['home', 'chat', 'inbox'].includes(name))));
+  // ลำแสงสปอตไลต์เลื่อนไปปุ่มที่เลือก (#0100)
+  const nb = $('.bottom-nav'), on = $('.bottom-nav a.on');
+  if (nb && on) { nb.style.setProperty('--i', on.dataset.i); nb.classList.add('lit'); }
   const tabs = $('#mTabs');
   if (tabs) tabs.style.display = name === 'home' ? '' : 'none';
   $$('#mTabs button').forEach((x, i) => x.classList.toggle('on', i === 0));
@@ -335,4 +343,19 @@ export async function loadFestival() {
     const me = S.me || {};
     applyFestival(r.data.festival, { enabled: S.prefs.festive !== false, nick: L(me.nick_th || me.first_th || '', me.nick_en || me.first_en || me.nick_th || '') });
   } catch { /* ไม่มีธีมก็ใช้งานได้ปกติ */ }
+}
+
+// คำท้ามินิเกมปาแครอท (#0102) — มาทาง ping (ทุก ~60 วิ) · เด้งครั้งเดียวต่อคำท้า · อยู่หน้าเกมอยู่แล้วไม่ต้องเด้ง (ล็อบบี้โชว์เอง)
+let cgShown = 0;
+async function cgInvitePopup() {
+  const inv = S.badges?.cg_invite;
+  if (!inv || inv.id === cgShown || location.hash.startsWith('#/carrot')) return;
+  cgShown = inv.id;
+  const ok = await modal({ title: L('🥕 มีคนท้าคุณปาแครอท!', '🥕 Carrot toss challenge!'),
+    body: `<div class="cg-pop">${avatar(inv.from.avatar, inv.from.name, 56)}<p><b>${esc(inv.from.name)}</b> ${L('ท้าคุณเล่นมินิเกมกระต่ายปาแครอท', 'challenges you to a carrot toss')}</p></div>`,
+    actions: [{ label: L('ไม่รับ', 'Decline'), value: 'no' }, { label: L('รับคำท้า', 'Accept'), kind: 'primary', value: 'yes' }] });
+  if (!ok) return;
+  const r = await rpc('cg_invite_answer', { p_id: inv.id, p_accept: ok === 'yes' });
+  if (!r.ok) return toast(r.th || r.code, 'bad');
+  if (r.data.accepted) go('carrot/' + r.data.game);
 }

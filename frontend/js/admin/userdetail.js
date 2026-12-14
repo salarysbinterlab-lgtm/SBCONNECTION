@@ -157,6 +157,7 @@ function render(view, d, empId) {
     }
   };
   if (can('users.sensitive')) loadFrame(view, empId);
+  if (mng) loadEmailLink(view, empId);
 }
 
 async function loadFrame(view, empId) {
@@ -170,3 +171,17 @@ async function loadFrame(view, empId) {
 }
 
 const lang_lbl = (x) => (document.documentElement.lang === 'en' ? x.label_en : x.label_th) || x.code;
+
+// สถานะเชื่อมอีเมล (#0101) + ปุ่มยกเลิกการเชื่อม
+async function loadEmailLink(view, empId) {
+  const act = view.querySelector('.ud-actions'); if (!act) return;
+  const box = document.createElement('div'); box.className = 'ud-email muted small'; act.appendChild(box);
+  const paint = (d) => {
+    box.innerHTML = `${icon('mail', 14)} ${d.verified ? L('เชื่อมอีเมลแล้ว', 'Email linked') + (d.google ? ' · Google' : '') : L('ยังไม่ได้เชื่อมอีเมล', 'Email not linked')}
+      ${d.verified ? ` <button class="btn sm ghost" data-unlink>${L('ยกเลิกการเชื่อม', 'Unlink')}</button>` : ''}`;
+    const b = box.querySelector('[data-unlink]');
+    if (b) b.onclick = async () => { const r = await rpc('adm_email_link', { p_emp_id: empId, p_action: 'unlink' }); if (report(r, L('ยกเลิกการเชื่อมแล้ว', 'Unlinked'))) paint(r.data); };
+  };
+  const r = await rpc('adm_email_link', { p_emp_id: empId, p_action: 'status' });
+  if (r.ok && box.isConnected) paint(r.data);
+}

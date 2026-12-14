@@ -5,7 +5,9 @@
  * POST /exec  {action, ...}
  *   หน้าเว็บ (ใช้ token ของผู้ใช้):
  *     upload           อัปโหลดรูป (profile / evidence / news / mission / reward)
- *     forgot           ลืมรหัสผ่าน → ส่งรหัสชั่วคราวทางอีเมล
+ *     forgot           ลืมรหัสผ่าน (รหัสพนักงาน + อีเมลต้องตรงกับในฐาน) → ส่งรหัสชั่วคราวทางอีเมล
+ *     email_code       ขอรหัส 6 หลักยืนยันอีเมล (ต้องล็อกอินอยู่) → ส่งทางอีเมล
+ *     google_auth      ตรวจ id_token กับ Google → เชื่อมบัญชี / เข้าสู่ระบบ / ลืมรหัส (#0101)
  *   PUSH.bat (ใช้ SYS_KEY):
  *     sys_setup        สร้าง/ตรวจโฟลเดอร์ + แท็บ Sheet + trigger
  *     ai_image         เจนภาพด้วย Gemini (แอดมินสิทธิ์ home.manage) → Drive img_ui
@@ -39,6 +41,8 @@ function doPost(e) {
   try {
     if (action === 'upload') return json_(handleUpload_(body));
     if (action === 'forgot') return json_(handleForgot_(body));
+    if (action === 'email_code') return json_(handleEmailCode_(body));
+    if (action === 'google_auth') return json_(handleGoogleAuth_(body));
     if (action === 'ai_image') return json_(handleAiImage_(body));
 
     if (action.indexOf('sys_') === 0) {

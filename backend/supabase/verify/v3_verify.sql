@@ -148,6 +148,18 @@ with checks(name, ok) as (values
                              and (select count(*) = 5 from pg_trigger where tgname = 'feed_broadcast')
                              and (select prosrc ~ 'feed_broadcasts' from pg_proc where oid = 'sbc.notify_flush()'::regprocedure)
                              and not has_table_privilege('anon', 'sbc.feed_seen', 'select')),
+  ('gifts_ready',            to_regprocedure('api.gifts(text)') is not null and to_regprocedure('api.gift_open(text,text,bigint)') is not null
+                             and exists (select 1 from information_schema.columns where table_schema = 'sbc' and table_name = 'medal_awards' and column_name = 'opened_at')
+                             and exists (select 1 from sbc.settings where key = 'gifts.since')),
+  ('email_link_ready',       to_regprocedure('api.sys_google_auth(text,text,text,text,boolean,text,text)') is not null
+                             and to_regprocedure('api.sys_reset_issue(text,text)') is not null and to_regprocedure('api.sys_reset_issue(text)') is null
+                             and to_regprocedure('api.email_code_verify(text,text)') is not null
+                             and exists (select 1 from information_schema.columns where table_schema = 'sbc' and table_name = 'employees' and column_name = 'google_sub')
+                             and not has_table_privilege('anon', 'sbc.email_codes', 'select')),
+  ('carrot_game_ready',      to_regprocedure('api.cg_throw(text,bigint,numeric,text)') is not null and to_regprocedure('api.cg_lobby(text)') is not null
+                             and (sbc.cg_sim('a', 0.83, 3)->>'hit') = 'head' and (sbc.cg_sim('a', 0.5, 0)->>'hit') = 'wall'
+                             and (select prosrc ~ 'cg_pending' from pg_proc where oid = 'api.ping(text)'::regprocedure)
+                             and not has_table_privilege('anon', 'sbc.cg_games', 'select')),
   ('security_public_api',    (select coalesce(array_agg(p.proname order by p.proname), '{}') from pg_proc p where p.pronamespace = 'api'::regnamespace
                                and p.proname not like 'sys\_%' and p.prosrc !~ '(session_emp|admin_emp|session_code)')
                              = array['app_info', 'auth_login', 'auth_logout', 'festival_now']::name[]),

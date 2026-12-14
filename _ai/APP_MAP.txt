@@ -47,7 +47,7 @@
 
 
 ### AUTO START (scripts/build-map.mjs — อย่าแก้ส่วนนี้ด้วยมือ)
-อัปเดต: 2026-12-14 09:18
+อัปเดต: 2026-12-14 11:56
 
 [ID ที่ระบบใช้ — ค่าจริงอยู่ใน config/ids.json เท่านั้น]
   app.name
@@ -78,10 +78,10 @@
   github.work_branch
   github.live_branch
 
-[ตารางฐานข้อมูล sbc — 81 ตาราง]
-  migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes, features, reactions, comments, medal_kinds, medals, medal_awards, kudos, visits, wishlist, notify_batches, notify_templates, monthly_stars, news_bookmarks, polls, poll_votes, news_acks, documents, document_opens, suggestions, suggestion_limits, hr_policies, trainings, certificates, onboarding_steps, onboarding_done, festivals, festival_dates, moods, dept_champs, wheel_slots, wheel_bank, wheel_spins, quiz_questions, quiz_answers, fire_tiers, chat_fires, chat_fire_days, fire_points, chat_shares, bunnies, pair_pets, fire_restores, perm_patches, feed_seen, rank_top, rank_events, job_state, feed_broadcasts
+[ตารางฐานข้อมูล sbc — 86 ตาราง]
+  migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes, features, reactions, comments, medal_kinds, medals, medal_awards, kudos, visits, wishlist, notify_batches, notify_templates, monthly_stars, news_bookmarks, polls, poll_votes, news_acks, documents, document_opens, suggestions, suggestion_limits, hr_policies, trainings, certificates, onboarding_steps, onboarding_done, festivals, festival_dates, moods, dept_champs, wheel_slots, wheel_bank, wheel_spins, quiz_questions, quiz_answers, fire_tiers, chat_fires, chat_fire_days, fire_points, chat_shares, bunnies, pair_pets, fire_restores, perm_patches, feed_seen, rank_top, rank_events, job_state, feed_broadcasts, email_codes, cg_lobby, cg_invites, cg_games, cg_stats
 
-[ฟังก์ชันที่เรียกได้ api.* — 250 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
+[ฟังก์ชันที่เรียกได้ api.* — 267 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
   api.app_info()  [003]
   api.auth_login(p_emp_id , p_password , p_user_agent ?)  [003]
   api.auth_logout(p_token)  [003]
@@ -332,13 +332,30 @@
   api.feed_new_count(p_token , p_since timestamptz)  [036]
   api.moments(p_token)  [036]
   api.my_activity(p_token , p_before ?, p_limit ?)  [036]
+  api.gifts(p_token)  [037]
+  api.gift_open(p_token , p_kind , p_id)  [037]
+  api.email_link_status(p_token)  [038]
+  api.email_unlink_google(p_token)  [038]
+  api.sys_email_code_issue(p_token , p_email)  [038]
+  api.email_code_verify(p_token , p_code)  [038]
+  api.sys_google_auth(p_mode , p_session , p_aud , p_email , p_email_verified , p_sub , p_user_agent ?)  [038]
+  api.sys_reset_issue(p_emp_id , p_email ?)  [038]
+  api.adm_email_link(p_token , p_emp_id , p_action ?)  [038]
+  api.cg_lobby(p_token)  [039]
+  api.cg_invite(p_token , p_to)  [039]
+  api.cg_invite_cancel(p_token , p_id)  [039]
+  api.cg_invite_answer(p_token , p_id , p_accept)  [039]
+  api.cg_state(p_token , p_id)  [039]
+  api.cg_throw(p_token , p_id , p_power numeric, p_item ?)  [039]
+  api.cg_forfeit(p_token , p_id)  [039]
+  api.ping(p_token)  [039]
 
 [Apps Script]
   00_Config.gs: 
   10_Core.gs: prop_, setProp_, json_, ok_, fail_, sbHeaders_, sb_, sameKey_, sha256Hex_, ss_, nowText_, idsFingerprint_
   20_Router.gs: doGet, doPost, healthDetail_
   30_Drive.gs: folder_, ensureFolders_, handleUpload_, replacePersonFiles_, saveBackup_, handleAiImage_
-  40_Mail.gs: handleForgot_
+  40_Mail.gs: handleForgot_, handleEmailCode_, handleGoogleAuth_
   50_Sheet.gs: ensureTab_, addMissingCols_, setupTabs_, protectWarn_, dropdownFrom_, lastDataRow_, exportMaster_, cellText_, rowHash_, syncInTab_, syncOutMaster_, syncOutLogs_, ensureLogTab_, syncOutChat_, syncOutPoints_, appendRows_, syncAll_, housekeepingHourly_, appendChangelog_, appendDeploy_
   90_Setup.gs: SB_SETUP, SB_SYNC_NOW, SB_SHOW_CONFIG, setupAll_, ensureTriggers_, sbTimer_, onOpen, menuSync_, menuSetup_
 
@@ -434,6 +451,9 @@
         034_performance.sql
         035_admin_employees.sql
         036_feed_v2.sql
+        037_gifts.sql
+        038_email_link.sql
+        039_carrot_game.sql
       verify/
         v3_verify.sql
   ci/
@@ -495,7 +515,10 @@
         fire.js
         frame.js
         fx.js
+        gift.js
+        google.js
         idcard.js
+        mascot.js
         medal.js
         pet.js
         petlines.js
@@ -510,6 +533,7 @@
       views/
         bunny.js
         calendar.js
+        carrot.js
         chat.js
         directory.js
         docs.js
