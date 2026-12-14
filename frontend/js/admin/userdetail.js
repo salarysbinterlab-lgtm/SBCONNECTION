@@ -1,6 +1,6 @@
 // js/admin/userdetail.js — หน้าสรุปพนักงานรายคน (การ์ด + กราฟ 4 แบบ + จัดการบัญชี)
 import { rpc, requestId } from '../core/api.js';
-import { can } from '../core/state.js';
+import { can, S } from '../core/state.js';
 import { L, esc, icon, avatar, num, ago, date, report, modal, confirmBox, toast, $ } from '../core/ui.js';
 import { pointsChart, donut, missionBars, dayStrip, wireCharts } from './charts.js';
 
@@ -29,6 +29,9 @@ function chartCard(title, ic, body) {
 
 function render(view, d, empId) {
   const p = d.profile, s = d.stats, sens = d.can_sensitive;
+  // แอดมินแก้ได้ทุกบัญชี ยกเว้นบัญชี dev (เฉพาะ dev) · ปิดบัญชีตัวเองไม่ได้
+  const isDev = S.me?.role === 'dev', self = S.me?.emp_id === p.emp_id;
+  const mng = can('users.manage') && (p.role !== 'dev' || isDev), active = p.status === 'active';
   const [pTxt, pClr] = PRESENCE[p.presence] || PRESENCE.offline;
   view.innerHTML = `
     <a class="back-link" href="#/users">${icon('left', 18)} ${L('กลับรายชื่อ', 'Back to list')}</a>
@@ -82,8 +85,10 @@ function render(view, d, empId) {
         <p class="card-title">${icon('cog', 14)} ${L('จัดการบัญชี', 'Manage account')}</p>
         <div class="ud-actions">
           <button class="btn" data-a="card">${icon('user', 16)} ${L('ดูบัตรพนักงาน', 'Employee card')}</button>
-          ${can('users.manage') ? `
-          <button class="btn" data-a="temp">${icon('lock', 16)} ${L('ออกรหัสชั่วคราว', 'Issue temp password')}</button>
+          ${mng ? `
+          <button class="btn" data-a="edit">${icon('edit', 16)} ${L('แก้ไขข้อมูล', 'Edit details')}</button>
+          ${active ? `<button class="btn" data-a="temp">${icon('lock', 16)} ${L('ออกรหัสชั่วคราว', 'Issue temp password')}</button>` : ''}
+          ${self ? '' : `<button class="btn ${active ? 'danger' : ''}" data-a="status">${icon(active ? 'ban' : 'check', 16)} ${active ? L('ตั้งเป็นพ้นสภาพ', 'Set inactive') : L('เปิดใช้งานอีกครั้ง', 'Reactivate')}</button>`}
           ${can('users.role') ? `<div class="ud-act-row"><select class="input" id="role">${ROLES.map(([v, t]) => `<option value="${v}" ${p.role === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
             <button class="btn" data-a="role">${L('เปลี่ยน Role', 'Set role')}</button></div>` : ''}
           ${can('users.sensitive') ? `<div class="ud-act-row"><select class="input" id="frame"><option>${L('กำลังโหลด…', 'Loading…')}</option></select>
@@ -93,18 +98,33 @@ function render(view, d, empId) {
           ${sens ? `<hr class="ud-hr"><p class="muted small">${icon('shield', 13)} ${L('เฉพาะ Dev (การกระทำที่กระทบตัวบุคคล)', 'Dev only — sensitive')}</p>
           ${p.avatar ? `<button class="btn danger" data-a="avatar">${icon('image', 16)} ${L('ลบรูปโปรไฟล์', 'Remove profile photo')}</button>` : ''}
           <button class="btn ${p.locked ? '' : 'danger'}" data-a="lock">${icon(p.locked ? 'unlock' : 'ban', 16)} ${p.locked ? L('ปลดล็อกบัญชี', 'Unlock account') : L('ล็อก/แบนบัญชี', 'Lock / ban account')}</button>`
-          : (can('users.manage') ? `<p class="muted small">${icon('info', 13)} ${L('เปลี่ยนบทบาท ตั้งกรอบ ล็อกบัญชี ลบรูป และปรับแต้ม ทำได้เฉพาะ Dev', 'Role, frame, lock, photo removal and point adjustments are Dev only')}</p>` : '')}
+          : (can('users.manage') ? `<p class="muted small">${icon('info', 13)} ${p.role === 'dev'
+            ? L('บัญชี Dev แก้ได้เฉพาะ Dev', 'Only Dev can change the Dev account')
+            : L('ตั้งกรอบ ล็อก/แบนบัญชี ลบรูป และปรับแต้ม ทำได้เฉพาะ Dev', 'Frames, lock/ban, photo removal and point adjustments are Dev only')}</p>` : '')}
         </div>
       </div>
     </div>`;
 
-  view.addEventListener('click', async (e) => {
+  // onclick (ไม่ใช่ addEventListener) — โหลดหน้าใหม่หลังบันทึกจะไม่ซ้อน handler
+  view.onclick = async (e) => {
     const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
     const reload = () => userDetail(view, empId);
     if (a === 'card') {
       const [{ idCardHtml, wireIdCards }, pr] = await Promise.all([import('../core/idcard.js'), rpc('profile', { p_emp: empId })]);
       if (!report(pr)) return;
       return modal({ title: L('บัตรพนักงาน', 'Employee card'), body: idCardHtml(pr.data), onOpen: (m) => wireIdCards(m) });
+    }
+    if (a === 'edit') {
+      const { openEmpForm } = await import('./empform.js');
+      if (await openEmpForm(empId)) reload();
+      return;
+    }
+    if (a === 'status') {
+      if (active && !(await confirmBox(L('ตั้งเป็นพ้นสภาพ?', 'Set as inactive?'),
+        p.name + L(' จะออกจากระบบทุกเครื่องและเข้าไม่ได้ · ข้อมูลและแต้มยังอยู่ครบ เปิดกลับได้', ' will be signed out and blocked. Data and points are kept; you can reactivate later.'),
+        L('พ้นสภาพ', 'Set inactive'), 'danger'))) return;
+      if (report(await rpc('adm_emp_status', { p_emp_id: empId, p_active: !active }), active ? L('ตั้งเป็นพ้นสภาพแล้ว', 'Set inactive') : L('เปิดใช้งานแล้ว', 'Reactivated'))) reload();
+      return;
     }
     if (a === 'temp') {
       if (!(await confirmBox(L('ออกรหัสชั่วคราว?', 'Issue temporary password?'), L('ผู้ใช้จะถูกออกจากระบบทุกเครื่อง', 'User will be signed out everywhere')))) return;
@@ -135,7 +155,7 @@ function render(view, d, empId) {
       if (!p.locked && !(await confirmBox(L('ล็อก/แบนบัญชีนี้?', 'Lock / ban this account?'), p.name + L(' จะเข้าระบบไม่ได้ทันที', ' will be signed out and blocked'), L('ล็อก', 'Lock'), 'danger'))) return;
       if (report(await rpc('adm_user_lock', { p_emp_id: empId, p_locked: !p.locked }), L('บันทึกแล้ว', 'Saved'))) reload();
     }
-  });
+  };
   if (can('users.sensitive')) loadFrame(view, empId);
 }
 

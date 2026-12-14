@@ -33,7 +33,7 @@ const TTL_MAX = 60e3;
 // อ่านอย่างเดียว แต่ไม่จำ (ข้อมูลสด) — เรียกแล้วไม่ล้างแคช
 const NOCLEAR = new Set(['news_acks_mine', 'mood_today', 'online_now', 'moments', 'wheel_status', 'quiz_today', 'notifications', 'chat_fire',
   'chat_share_options', 'bunnies', 'reactions_who', 'comments', 'news_get', 'news_detail', 'my_points', 'servicesit_ticket',
-  'chat_rooms', 'chat_messages', 'ping', 'adm_settings2', 'adm_db_stats']);
+  'chat_rooms', 'chat_messages', 'ping', 'adm_settings2', 'adm_db_stats', 'adm_emp_form', 'feed', 'feed_seen', 'feed_new_count', 'my_activity']);
 const MEM = new Map();
 const LS = 'sbc_cache:';
 // เปิดแคชในหน่วยความจำ (#0087) · ปิด = false (ดึงสดทุกครั้ง)

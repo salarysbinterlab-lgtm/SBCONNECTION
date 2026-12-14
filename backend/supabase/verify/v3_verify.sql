@@ -126,9 +126,28 @@ with checks(name, ok) as (values
                              and not exists (select 1 from sbc.role_perms where role <> 'dev'
                                               and perm in ('users.sensitive', 'users.role', 'points.adjust', 'settings.manage', 'auth.manage', 'system.cooldown'))
                              and not exists (select 1 from sbc.settings where level is null)
-                             and (select prosrc ~ 'users.role' from pg_proc where oid = 'api.adm_user_set_role(text,text,text)'::regprocedure)
+                             and (select prosrc ~ 'role_change_error' from pg_proc where oid = 'api.adm_user_set_role(text,text,text)'::regprocedure)
                              and exists (select 1 from pg_trigger where tgname = 'self_approve_trg')
                              and exists (select 1 from pg_trigger where tgname = 'points_cap_trg')),
+  ('admin_employees_ready',  to_regprocedure('api.adm_emp_form(text,text)') is not null
+                             and to_regprocedure('api.adm_emp_save(text,text,jsonb)') is not null
+                             and to_regprocedure('api.adm_emp_status(text,text,boolean)') is not null
+                             and to_regprocedure('api.adm_master_save(text,text,integer,text,text,boolean)') is not null
+                             and to_regprocedure('api.sys_master_pending(text)') is not null
+                             and to_regprocedure('api.sys_master_ack(text,jsonb)') is not null
+                             and not has_function_privilege('anon', 'api.sys_master_ack(text,jsonb)', 'execute')
+                             and not exists (select 1 from sbc.perm_patches where fn = 'api.adm_user_set_role(text,text,text)')
+                             and not ('admin_it' = any (sbc.assignable_roles('__nobody__')))
+                             and exists (select 1 from information_schema.columns where table_schema = 'sbc' and table_name = 'employees' and column_name = 'app_pending')),
+  ('feed_v2_ready',          to_regprocedure('api.feed(text,text,text,timestamp with time zone,integer)') is not null
+                             and to_regprocedure('api.feed_seen(text,jsonb)') is not null
+                             and to_regprocedure('api.feed_new_count(text,timestamp with time zone)') is not null
+                             and to_regprocedure('api.my_activity(text,bigint,integer)') is not null
+                             and to_regprocedure('sbc.rank_watch(boolean)') is not null
+                             and (select provolatile = 'v' from pg_proc where oid = 'api.moments(text)'::regprocedure)
+                             and (select count(*) = 5 from pg_trigger where tgname = 'feed_broadcast')
+                             and (select prosrc ~ 'feed_broadcasts' from pg_proc where oid = 'sbc.notify_flush()'::regprocedure)
+                             and not has_table_privilege('anon', 'sbc.feed_seen', 'select')),
   ('security_public_api',    (select coalesce(array_agg(p.proname order by p.proname), '{}') from pg_proc p where p.pronamespace = 'api'::regnamespace
                                and p.proname not like 'sys\_%' and p.prosrc !~ '(session_emp|admin_emp|session_code)')
                              = array['app_info', 'auth_login', 'auth_logout', 'festival_now']::name[]),

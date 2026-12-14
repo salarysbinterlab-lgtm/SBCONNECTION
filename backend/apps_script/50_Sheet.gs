@@ -3,6 +3,7 @@
  *
  * กติกา: ข้อมูลแต่ละอย่างมีเจ้าของเดียว ไหลทางเดียว
  *   Sheet → Supabase : EMPLOYEES  DEPARTMENTS  POSITIONS  EVENT_TYPES   (แก้ได้ใน Sheet)
+ *   Supabase → Sheet : EMPLOYEES  DEPARTMENTS  POSITIONS เฉพาะแถวที่แอดมินแก้ในแอป (ข้อมูลหลักอยู่ Supabase · ชนกันในรอบเดียว = แอปชนะ)
  *   Supabase → Sheet : LOG_YYYY_MM  CHAT_YYYY_MM  POINTS_SUMMARY  SYNC_RUNS  (อ่านอย่างเดียว)
  *   แชท: คัดลอกลง Sheet ก่อน แล้วฐานจึงลบข้อความที่เก่ากว่า 3 วัน (ย้อนหลังทั้งหมดอยู่ใน Sheet)
  *   PUSH → Sheet     : CHANGELOG  DEPLOY
@@ -194,7 +195,7 @@ function syncInTab_(name) {
       var src = batch[k];
       sh.getRange(rowNo, idx.sync_status + 1, 1, 4).setValues([[
         res.ok ? '✅' : '❌',
-        res.ok ? (res.code === 'SKIP' ? 'ไม่มีการเปลี่ยนแปลง' : 'บันทึกแล้ว') : (res.note || res.code),
+        res.ok ? (res.code === 'SKIP' ? 'ไม่มีการเปลี่ยนแปลง' : res.code === 'APP_NEWER' ? res.note : 'บันทึกแล้ว') : (res.note || res.code),
         res.ok ? src.hash : '',
         stamp
       ]]);
@@ -202,6 +203,57 @@ function syncInTab_(name) {
     });
   }
   return result;
+}
+
+// ── ฐาน → Sheet: แถวที่แอดมินเพิ่ม/แก้ในแอป → เขียนทับแถวเดิม (หาตามคอลัมน์แรก) หรือต่อท้าย ──────
+function syncOutMaster_(name) {
+  var r = sb_('sys_master_pending', { p_tab: name });
+  if (!r.ok) throw new Error('E_SYNC pending ' + name + ': ' + (r.th || r.code));
+  var rows = r.data.rows;
+  if (!rows.length) return { tab: name, rows: 0 };
+  var sh = ss_().getSheetByName(name);
+  if (!sh) return { tab: name, rows: 0, note: 'ไม่มีแท็บ' };
+  var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+  var cols = MASTER_TABS[name].cols;
+  var idx = {};
+  cols.concat(STATUS_COLS).forEach(function (c) {
+    idx[c] = head.indexOf(c);
+    if (idx[c] < 0) throw new Error('E_SHEET แท็บ ' + name + ' ไม่มีคอลัมน์ ' + c + ' (อย่าแก้แถว 1)');
+  });
+  var keyCol = idx[cols[0]];
+  var last = lastDataRow_(sh);
+  var data = last >= 3 ? sh.getRange(3, 1, last - 2, head.length).getValues() : [];
+  var at = {};
+  data.forEach(function (row, i) {
+    var k = cellText_(row[keyCol]).toLowerCase();
+    if (k && !(k in at)) at[k] = i;
+  });
+  var stamp = nowText_();
+  var acks = [], appended = 0, touched = {};
+  rows.forEach(function (x) {
+    var vals = cols.map(function (c) { return cellText_(x[c]); });
+    var h = rowHash_(vals);
+    var i = at[String(x._key).toLowerCase()];
+    var row;
+    if (i === undefined) {
+      row = head.map(function () { return ''; });
+      i = data.length; data.push(row); at[String(x._key).toLowerCase()] = i; appended++;
+    } else row = data[i];
+    cols.forEach(function (c, k) { row[idx[c]] = vals[k]; });
+    row[idx.sync_status] = '✅'; row[idx.sync_note] = 'อัปเดตจากแอป'; row[idx.row_hash] = h; row[idx.synced_at] = stamp;
+    touched[i] = true;
+    acks.push({ key: x._key, ver: x._ver, hash: h });
+  });
+  var need = 2 + data.length;
+  if (need > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), need - sh.getMaxRows());
+  // เขียนเฉพาะแถวที่เปลี่ยน (แถวอื่นไม่แตะ กันทับสิ่งที่คนกำลังพิมพ์ใน Sheet)
+  Object.keys(touched).forEach(function (k) {
+    var i = Number(k);
+    sh.getRange(3 + i, 1, 1, cols.length).setNumberFormat('@');
+    sh.getRange(3 + i, 1, 1, head.length).setValues([data[i]]);
+  });
+  var a = sb_('sys_master_ack', { p_tab: name, p_items: acks });
+  return { tab: name, rows: rows.length, appended: appended, acked: a.ok ? a.data.acked : null };
 }
 
 // ── ฐาน → Sheet: log รายเดือน + สรุปแต้ม ───────────────────────────────────────
@@ -304,6 +356,10 @@ function appendRows_(tab, rows) {
 function syncAll_() {
   var out = { in: [], out: {} };
   MASTER_ORDER.forEach(function (name) { out.in.push(syncInTab_(name)); });
+  // ค่าที่แอดมินแก้ในแอป → Sheet (หลังส่งเข้า เพื่อเขียนทับแถวที่ถูกข้ามเพราะแอปแก้ล่าสุด)
+  out.out.master = ['DEPARTMENTS', 'POSITIONS', 'EMPLOYEES'].map(function (name) {
+    try { return syncOutMaster_(name); } catch (err) { console.error('master out', name, err && err.stack || err); return { tab: name, rows: 0, error: String(err) }; }
+  });
   out.out.logs = syncOutLogs_();
   out.out.chat = syncOutChat_();
   out.out.points = syncOutPoints_();
@@ -311,7 +367,9 @@ function syncAll_() {
   var stamp = nowText_();
   appendRows_('SYNC_RUNS', out.in.filter(function (x) { return x.sent; }).map(function (x) {
     return [stamp, 'Sheet → DB', x.tab, x.sent, x.ok, x.err, 0, ''];
-  }).concat(out.out.logs.rows ? [[stamp, 'DB → Sheet', 'LOG', out.out.logs.rows, out.out.logs.rows, 0, 0, 'ถึง id ' + out.out.logs.last_id]] : [])
+  }).concat(out.out.master.filter(function (x) { return x.rows; }).map(function (x) {
+    return [stamp, 'DB → Sheet', x.tab, x.rows, x.acked === null ? 0 : x.acked, x.error ? 1 : 0, 0, 'ค่าที่แก้ในแอป · เพิ่มแถวใหม่ ' + (x.appended || 0)];
+  })).concat(out.out.logs.rows ? [[stamp, 'DB → Sheet', 'LOG', out.out.logs.rows, out.out.logs.rows, 0, 0, 'ถึง id ' + out.out.logs.last_id]] : [])
     .concat(out.out.chat.rows || out.out.chat.deleted_in_db ? [[stamp, 'DB → Sheet', 'CHAT', out.out.chat.rows, out.out.chat.rows, 0, 0,
       'ถึง id ' + out.out.chat.last_id + ' · ลบในฐาน (เกิน 3 วัน) ' + (out.out.chat.deleted_in_db || 0)]] : []));
   return out;

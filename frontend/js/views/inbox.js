@@ -1,14 +1,16 @@
-// js/views/inbox.js — แจ้งเตือน: ยังไม่อ่าน/ทั้งหมด · กรองประเภท · จัดกลุ่มตามวัน · รวมรายการซ้ำ · ตั้งค่าปิดรับบางประเภท
+// js/views/inbox.js — แจ้งเตือน: ยังไม่อ่าน/ทั้งหมด/กิจกรรมของฉัน · กรองประเภท · จัดกลุ่มตามวัน · รวมรายการซ้ำ · ตั้งค่าปิดรับบางประเภท
+// กิจกรรมของฉัน (#0095) = ทุกอย่างที่ตัวเองทำทุกระบบ (จาก api.my_activity) ไม่มีเลขแดง
 import { rpc } from '../core/api.js';
 import { S, emit, savePrefs } from '../core/state.js';
 import { L, esc, icon, ago, pick, report, empty, modal, $, $$ } from '../core/ui.js';
 import { go } from '../core/router.js';
 
-const KIND_IC = { mission: 'target', redeem: 'gift', admin: 'bell', news: 'news', system: 'info', medal: 'trophy', kudos: 'heart' };
+const KIND_IC = { mission: 'target', redeem: 'gift', admin: 'bell', news: 'news', system: 'info', medal: 'trophy', kudos: 'heart', rank: 'trophy' };
 const KIND_NAME = () => ({ admin: L('จากบริษัท', 'Company'), mission: L('ภารกิจ', 'Missions'), redeem: L('ของรางวัล', 'Rewards'), news: L('ข่าว', 'News'),
-  medal: L('เหรียญ', 'Medals'), kudos: L('คำชื่นชม', 'Kudos'), system: L('ระบบ', 'System') });
+  medal: L('เหรียญ', 'Medals'), kudos: L('คำชื่นชม', 'Kudos'), system: L('ระบบ', 'System'), rank: L('อันดับ', 'Ranking') });
 const MUTABLE = ['mission', 'redeem', 'news', 'medal', 'kudos'];
-const TARGET = { mission: 'missions', redemption: 'rewards/mine', reward: 'rewards/wish', news: 'news', medal: 'medals', profile: 'people', poll: 'polls', suggestion: 'suggest', training: 'training', battle: 'ranking/battle', games: 'games', bunny: 'chat' };
+const TARGET = { mission: 'missions', redemption: 'rewards/mine', reward: 'rewards/wish', news: 'news', medal: 'medals', profile: 'people', poll: 'polls', suggestion: 'suggest', training: 'training', battle: 'ranking/battle', games: 'games', bunny: 'chat',
+  rank: 'ranking', reward_new: 'rewards', calendar: 'calendar' };
 
 /** กลุ่มวัน (เวลาไทย) */
 function dayGroup(at) {
@@ -26,11 +28,41 @@ export default async function inbox(view) {
     <div class="page-head"><h2>${icon('bell', 26)} ${L('แจ้งเตือน', 'Notifications')}</h2><img class="head-art" src="img/ui/deco-badge.webp" alt="" aria-hidden="true" loading="lazy"><span class="spacer"></span>
       <button class="btn sm ghost" id="prefs" title="${L('ตั้งค่าการแจ้งเตือน', 'Notification settings')}">${icon('cog', 16)}</button>
       <button class="btn sm" id="all">${icon('check', 16)} ${L('อ่านทั้งหมด', 'Mark all read')}</button></div>
-    <div class="tabs" id="tabs"><button data-t="unread" class="on">${L('ยังไม่อ่าน', 'Unread')} <span class="tab-n" id="nU"></span></button><button data-t="all">${L('ทั้งหมด', 'All')}</button></div>
+    <div class="tabs" id="tabs"><button data-t="unread" class="on">${L('ยังไม่อ่าน', 'Unread')} <span class="tab-n" id="nU"></span></button><button data-t="all">${L('ทั้งหมด', 'All')}</button><button data-t="mine">${L('กิจกรรมของฉัน', 'My activity')}</button></div>
     <div class="chips-row" id="kinds" style="margin:0 0 12px"></div>
     <div class="card pad" id="list"><div class="skel"></div></div></div>`;
 
+  // ── กิจกรรมของฉัน ──
+  let act = null;
+  const ACT_IC = { app: 'check', admin: 'shield', system: 'info', sheet: 'info' };
+  const paintMine = async (more = false) => {
+    $('#kinds', view).innerHTML = '';
+    if (!more) { act = { items: [], before: null, more: true }; $('#list', view).innerHTML = '<div class="skel"></div>'; }
+    const r = await rpc('my_activity', { p_before: act.before, p_limit: 40 });
+    if (!view.isConnected || tab !== 'mine') return;
+    if (!report(r)) return;
+    act.items.push(...r.data.items); act.before = r.data.before; act.more = r.data.more;
+    if (!act.items.length) { $('#list', view).innerHTML = empty(L('ยังไม่มีกิจกรรม', 'No activity yet'), 'bell'); return; }
+    // รวมรายการเดียวกันที่ติดกันในวันเดียว (เช่น เข้าสู่ระบบ ×6)
+    const rows = [];
+    for (const a of act.items) {
+      const prev = rows.at(-1);
+      if (prev && prev.code === a.code && !a.points && !prev.points && dayGroup(prev.at) === dayGroup(a.at) && prev.by === a.by && prev.to === a.to) prev.n++;
+      else rows.push({ ...a, n: 1 });
+    }
+    let last = '';
+    $('#list', view).innerHTML = `<p class="muted small" style="margin:0 0 6px">${icon('info', 13)} ${L('ทุกอย่างที่คุณทำในแอป · ไม่นับเป็นแจ้งเตือนใหม่', 'Everything you did in the app · not counted as new notifications')}</p>`
+      + rows.map((a) => {
+        const g = dayGroup(a.at), h = g !== last ? `<p class="inbox-day">${esc(g)}</p>` : ''; last = g;
+        const who = a.by_other && a.by ? ` · ${L('โดย', 'by')} ${esc(a.by)}` : a.to ? ` · ${esc(a.to)}` : '';
+        return h + `<div class="list-item act-item"><span class="av brand-ic" style="--s:36px">${icon(ACT_IC[a.source] || 'check', 16)}</span>
+          <div class="grow"><b>${esc(L(a.label_th, a.label_en || a.label_th))}</b>${a.n > 1 ? ` <span class="tag">×${a.n}</span>` : ''}${a.points ? ` <span class="tag ${a.points > 0 ? 'accent' : 'warn'}">${a.points > 0 ? '+' : ''}${a.points} ${L('แต้ม', 'pts')}</span>` : ''}
+            <br><small class="muted">${ago(a.at)}${who}</small></div></div>`;
+      }).join('')
+      + (act.more ? `<p class="t-center"><button class="btn sm" data-actmore>${L('โหลดเพิ่ม', 'Load more')}</button></p>` : '');
+  };
   const paint = () => {
+    if (tab === 'mine') return paintMine();
     const unread = items.filter((n) => !n.read).length;
     $('#nU', view).textContent = unread ? unread : '';
     const kinds = [...new Set(items.map((n) => n.kind))];
@@ -81,6 +113,7 @@ export default async function inbox(view) {
       if (report(await rpc('notification_read', { p_id: null }), L('อ่านทั้งหมดแล้ว', 'All marked read'))) { S.badges.notifications = 0; emit('badges'); load(); }
       return;
     }
+    if (e.target.closest('[data-actmore]')) return paintMine(true);
     const t = e.target.closest('[data-t]');
     if (t) { tab = t.dataset.t; $$('#tabs button', view).forEach((b) => b.classList.toggle('on', b.dataset.t === tab)); return paint(); }
     const k = e.target.closest('[data-k]'); if (k) { kind = k.dataset.k; return paint(); }

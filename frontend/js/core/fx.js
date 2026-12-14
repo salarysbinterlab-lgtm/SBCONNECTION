@@ -129,5 +129,6 @@ export function checkRankUp(emp, rank) {
   if (!rank) return;
   const k = `sbc_rank_${emp}`; let prev = 0;
   try { prev = Number(localStorage.getItem(k)) || 0; localStorage.setItem(k, String(rank)); } catch { return; }
-  if (prev && rank < prev) setTimeout(() => pop('rankup', L(`อันดับคุณขึ้นเป็น #${rank}!`, `You're now #${rank}!`), L(`จากเดิม #${prev}`, `Up from #${prev}`), { ms: 2600 }), 900);
+  // เด้งเฉพาะตอนขึ้นท็อป 3 (#0095)
+  if (prev && rank < prev && rank <= 3) setTimeout(() => pop('rankup', L(`อันดับคุณขึ้นเป็น #${rank}!`, `You're now #${rank}!`), L(`จากเดิม #${prev}`, `Up from #${prev}`), { ms: 2600 }), 900);
 }

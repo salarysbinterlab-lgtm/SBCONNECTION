@@ -2,6 +2,7 @@
 import { rpc } from './api.js';
 import { L, esc, icon, avatar, num, report, modal, stEmoji } from './ui.js';
 import { go } from './router.js';
+import { S } from './state.js';
 
 // ── ออนไลน์ตอนนี้ ─────────────────────────────────────────────────────────────────
 let onlineTimer = null;
@@ -70,7 +71,16 @@ export async function mountMoments(el) {
     let body, cta = '';
     if (m.type === 'medal') {
       body = `<b>${m.me ? L('คุณ', 'You') : esc(m.who.nick_th || m.who.name)}</b> ${L('ได้เหรียญ', 'earned')} <b>${esc(L(m.medal.name_th, m.medal.name_en || m.medal.name_th))}</b> 🏅`;
-      if (!m.me) cta = `<button class="btn sm primary" data-cheer>${L('ร่วมยินดี', 'Congratulate')}</button>`;
+      // ยินดีได้ที่หน้าโปรไฟล์ (#0095)
+      if (!m.me) cta = `<a class="btn sm primary" href="#/people/${encodeURIComponent(m.who.emp_id)}">${L('ไปยินดี', 'Congratulate')}</a>`;
+    } else if (m.type === 'rank') {
+      // ขึ้นท็อป 3 / แซงในท็อป 3 ของเดือนนี้ (#0095)
+      const nm = (arr) => (arr || []).map((p) => `<b>${esc(p.nick_th || p.name)}</b>`).join(' & ');
+      const board = { points: L('แต้มเดือนนี้', 'monthly points'), fire: L('คู่ไฟแชท', 'chat fire pairs'), missions: L('ภารกิจสำเร็จ', 'missions'), news: L('นักอ่านข่าว', 'news readers') }[m.board] || '';
+      const ic = { points: '🏆', fire: '🔥', missions: '🎯', news: '📰' }[m.board] || '🏆';
+      body = `${ic} ${m.me ? L('คุณ', 'You') + (m.board === 'fire' ? ' & ' + nm(m.who.filter((p) => p.emp_id !== S.me?.emp_id)) : '') : nm(m.who)} ${L(`ขึ้นอันดับ ${m.rank}`, `moved to #${m.rank}`)} ${esc(board)}`
+        + (m.prev?.length ? ` <small class="muted">${L('แซง', 'passing')} ${nm(m.prev)}</small>` : '');
+      cta = `<a class="btn sm" href="#/ranking">${L('ดูอันดับ', 'Ranking')}</a>`;
     } else if (m.type === 'anniversary') {
       body = `<b>${m.me ? L('คุณ', 'You') : esc(m.who.nick_th || m.who.name)}</b> ${L(`ครบ ${m.years} ปีกับ SB วันนี้`, `${m.years} years at SB today`)} 🎉`;
       if (!m.me) cta = `<button class="btn sm primary" data-cheer>${L('อวยพร', 'Cheer')}</button>`;
@@ -79,8 +89,8 @@ export async function mountMoments(el) {
       body = `⭐ ${L(`ดาวเด่นเดือน${mo}`, `Stars of ${mo}`)}: ${m.items.map((x) => `<b>${esc(x.who.nick_th || x.who.name)}</b>`).join(' · ')}`;
       cta = `<a class="btn sm" href="#/ranking">${L('ดูอันดับ', 'Ranking')}</a>`;
     }
-    const who = m.who || m.items?.[0]?.who;
-    el.innerHTML = `<div class="moment card ${m.type}"><span class="moment-av">${who ? avatar(who.avatar, who.name, 46) : ''}<span class="moment-badge">${m.type === 'star' ? '⭐' : m.type === 'medal' ? '🏅' : '🎉'}</span></span>
+    const who = Array.isArray(m.who) ? m.who[0] : m.who || m.items?.[0]?.who;
+    el.innerHTML = `<div class="moment card ${m.type}"><span class="moment-av">${who ? avatar(who.avatar, who.name, 46) : ''}<span class="moment-badge">${m.type === 'star' ? '⭐' : m.type === 'medal' ? '🏅' : m.type === 'rank' ? m.rank : '🎉'}</span></span>
       <div class="grow">${body}${queue.length ? ` <small class="muted">· ${L(`อีก ${queue.length} เรื่อง`, `${queue.length} more`)}</small>` : ''}</div>${cta}
       <button class="moment-x" aria-label="${L('ปิด', 'Close')}">×</button></div>`;
     if (document.documentElement.dataset.motion !== 'reduce') import('./fx.js').then((f) => { const b = el.getBoundingClientRect(); f.confetti({ count: 40, x: b.left + b.width / 2, y: b.top + 30 }); }).catch(() => {});
