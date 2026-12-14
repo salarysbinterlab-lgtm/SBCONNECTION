@@ -46,6 +46,17 @@ export default async function chat(view, a, b) {
   let theme = 0, typingNames = [], seen = null, typingSent = 0, panelTab = 'emoji', emoCat = 0;
   const inv = new Map(); let invGo = 0;   // สถานะการ์ดคำท้า (id → ข้อมูล)
 
+  // #0120: มือถือเปิดห้องแชท = เต็มจอแบบ Messenger (ไม่มีหัวแอป/แถบเมนูล่างบัง · กล่องพิมพ์ติดล่าง · ขยับตามคีย์บอร์ด)
+  const fullOn = () => {
+    if (!room) return;
+    document.body.classList.add('chat-full');
+    const vv = window.visualViewport;
+    const fit = () => { const h = vv ? vv.height : innerHeight, top = vv ? vv.offsetTop : 0;
+      document.documentElement.style.setProperty('--chat-h', h + 'px'); document.documentElement.style.setProperty('--chat-top', top + 'px'); };
+    fit(); vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit); addEventListener('resize', fit);
+    fullOff = () => { document.body.classList.remove('chat-full'); vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit); removeEventListener('resize', fit); };
+  };
+  let fullOff = () => {};
   view.innerHTML = `<div class="page" style="padding-bottom:0"><div class="card chat ${room ? 'in-room' : ''}" id="chat">
     <div class="rooms"><div class="search"><a class="btn block sm" href="#/team/search">${icon('plus', 16)} ${L('เริ่มแชทใหม่', 'New chat')}</a></div><div id="rooms"><div class="skel" style="margin:12px"></div></div></div>
     <div class="thread" id="thread">${room ? '' : `<div class="empty" style="margin:auto">${icon('chat', 40)}<p>${L('เลือกห้องแชททางซ้าย', 'Pick a conversation')}</p></div>`}</div>
@@ -193,7 +204,7 @@ export default async function chat(view, a, b) {
     seen = d.seen || null; paintSeen();
   }
   const sendTyping = () => { if (Date.now() - typingSent < 3000) return; typingSent = Date.now(); rpc('chat_typing', { p_room: room }); kick(); };
-  const fitTxt = (t) => { t.style.height = 'auto'; const h = Math.min(140, t.scrollHeight); t.style.height = h + 'px'; t.style.overflowY = t.scrollHeight > 140 ? 'auto' : 'hidden'; };
+  const fitTxt = (t) => { if (!t.value) { t.style.height = ''; t.style.overflowY = 'hidden'; return; } t.style.height = 'auto'; const h = Math.min(140, t.scrollHeight); t.style.height = h + 'px'; t.style.overflowY = t.scrollHeight > 140 ? 'auto' : 'hidden'; };
   const insertAt = (t, str) => { const a = t.selectionStart ?? t.value.length, b = t.selectionEnd ?? t.value.length; t.value = t.value.slice(0, a) + str + t.value.slice(b); t.selectionStart = t.selectionEnd = a + str.length; fitTxt(t); t.focus(); };
   const panelHtml = () => {
     if (panelTab === 'sticker') return `<div class="ce-stickers">${STICKERS.map(([c, th, en]) => `<button type="button" class="ce-st" data-st="${c}" title="${esc(L(th, en))}">${stickerSvg(c, { scarf: deptColor(S.me), size: 78 })}</button>`).join('')}</div>`;
@@ -351,5 +362,6 @@ export default async function chat(view, a, b) {
   if (room) await openRoom();
   pollT = setTimeout(loop, 4000);
   timers.push(setInterval(() => { if (!document.hidden) loadRooms(); }, 60000));
-  return () => { alive = false; clearTimeout(pollT); document.removeEventListener('visibilitychange', onVis); timers.forEach(clearInterval); pet?.destroy(); };
+  fullOn();
+  return () => { fullOff(); alive = false; clearTimeout(pollT); document.removeEventListener('visibilitychange', onVis); timers.forEach(clearInterval); pet?.destroy(); };
 }

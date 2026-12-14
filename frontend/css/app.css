@@ -1834,3 +1834,23 @@ body.cg-play .cg-ctrl { flex-wrap: wrap; } body.cg-play .cg-gauge { flex: 1 1 10
 body:not(.cg-play) .cg-game .cg-stage canvas { width: auto; max-width: 100%; max-height: calc(100vh - var(--top-h, 64px) - 330px); min-height: 240px; margin: 0 auto; }
 body:not(.cg-play) .cg-game .cg-ctrl { margin-top: 8px; padding: 10px 14px; gap: 8px; }
 body:not(.cg-play) .cg-game .cg-throw { height: 54px; }
+
+/* ── #0120 มือถือ: ห้องแชทเต็มจอแบบ Messenger · ไม่มีหัวแอป/แถบเมนูล่างบัง · กล่องพิมพ์ติดล่าง · ขยับตามคีย์บอร์ด ── */
+@media (max-width: 900px) {
+  body.chat-full { overflow: hidden; overscroll-behavior: none; }
+  body.chat-full .bottom-nav, body.chat-full .m-head { display: none !important; }
+  body.chat-full .chat.in-room { position: fixed; left: 0; right: 0; top: var(--chat-top, 0); height: var(--chat-h, 100dvh); z-index: 60;
+    margin: 0; border: 0; border-radius: 0; box-shadow: none; min-height: 0; }
+  body.chat-full .chat.in-room .thread-head { padding-top: max(10px, env(safe-area-inset-top)); background: var(--card); }
+  body.chat-full .chat.in-room .msgs { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  body.chat-full .chat.in-room .composer-bar { padding-bottom: max(10px, env(safe-area-inset-bottom)); gap: 4px; }
+  body.chat-full .chat.in-room .composer-bar .icon-btn { width: 36px; height: 36px; flex: none; }
+  body.chat-full .chat.in-room .composer-bar textarea { font-size: 16px; }   /* iOS ไม่ซูมเข้าเองตอนแตะช่องพิมพ์ */
+  body.chat-full .chat.in-room .chat-note { display: none; }
+  body.chat-full .chat.in-room .ce-panel { bottom: calc(64px + env(safe-area-inset-bottom)); left: 8px; right: 8px; }
+  body.chat-full main#view { padding-bottom: 0; }
+  body.chat-full .fest-greet, body.chat-full #fxBar { display: none !important; }   /* การ์ดเทศกาล/แถบแจ้ง ห้ามบังกล่องพิมพ์ */
+  body.chat-full .chat.in-room .composer-bar { padding: 8px 8px max(8px, env(safe-area-inset-bottom)); align-items: center; }
+  body.chat-full .chat.in-room .composer-bar .icon-btn { width: 32px; height: 32px; font-size: 18px; }
+  body.chat-full .chat.in-room .composer-bar textarea { min-width: 0; padding: 9px 14px; height: 40px; min-height: 40px; }
+}
