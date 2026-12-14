@@ -1304,3 +1304,11 @@
              · มือถือ ok · smoke 1440/390 = 0 error · check.mjs ผ่าน
 กระทบ   : DB=ใช่ (ตารางใหม่ 5: feed_seen rank_top rank_events job_state feed_broadcasts · trigger 5 ตาราง · ไม่ลบ/ไม่แก้ข้อมูลเดิม) · ต้อง deploy=ใช่
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0096 | 2026-12-14 09:07 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612140902 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
