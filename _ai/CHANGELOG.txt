@@ -1457,3 +1457,26 @@
              ผลัดกันปาตรงกันสองจอ · ออกจากเกมจอกลับปกติ · หน้าเข้าสู่ระบบน้องตามอง/ปิดตา · 0 error
 กระทบ   : DB=ใช่ (ตารางใหม่ cg_qwins · คอลัมน์ใหม่ใน cg_stats/cg_games · ไม่แตะข้อมูลเดิม) · ต้อง deploy=ใช่ · แต้มบริษัทจากเกม = ปิดเป็นค่าเริ่ม
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0108 | 2026-12-14 14:57 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612141452 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
+
+=== #0109 | 2026-12-14 15:30 | feature | งานค้างให้ครบ: หน้านโยบายความเป็นส่วนตัว · Client ID ของ Google ใส่ให้อัตโนมัติ · ลิงก์ Google Branding · ลบโปรเจกต์ Google Cloud ที่สร้างซ้ำ ===
+โดย     : Claude (ผู้ใช้สั่ง: "ทำทั้งหมดอะไรที่ค้างไว้ให้สมบูรณ์ 100%")
+ไฟล์    : frontend/privacy.html (ใหม่) · frontend/js/privacy.js (ใหม่) · frontend/js/views/login.js · frontend/js/views/settings.js
+           backend/supabase/migrations/041_google_client_id.sql (ใหม่) · backend/supabase/verify/v3_verify.sql
+อะไร    : /privacy.html = นโยบายความเป็นส่วนตัว 2 ภาษา (ไทย/English · โทน SB) หน้าสาธารณะไม่ต้องเข้าสู่ระบบ
+             ข้อมูลที่เก็บ · การเชื่อม Google (ขอแค่ email + รหัสบัญชี Google · ไม่แตะ Gmail/Drive · ยกเลิกได้) · Google API Services User Data Policy (Limited Use) · PDPA · ติดต่อ
+           ลิงก์ไปหน้านี้: ท้ายหน้าเข้าสู่ระบบ (คอม) · ปุ่มช่วยเหลือ (มือถือ/คอม) · ตั้งค่า → เชื่อมต่ออีเมล
+           041: auth.google_client_id = Client "SB CARE Web" ของโปรเจกต์ sb-care-517705 — ใส่เฉพาะตอนยังว่าง (ไม่ทับค่าที่ dev ตั้งเอง) → ปุ่ม Google ใช้ได้ทันทีหลัง PUSH
+           Google Auth Platform (ทำในเบราว์เซอร์): Branding → privacy policy = https://sbconnection.salary-sbinterlab.workers.dev/privacy.html · สถานะ In production
+           ลบโปรเจกต์ "SB CARE" ที่ Claude สร้างซ้ำ (No organization · ว่างเปล่า) — Google เก็บไว้ในถังขยะ 30 วันก่อนลบจริง
+ทดสอบ   : v3_verify 55 ข้อ ok (เพิ่ม google_client_set) · e11 e12 e14 e15 e16 p9 a ผ่าน (e14 ล้าง client id ในธุรกรรมทดสอบเอง)
+           · เบราว์เซอร์: privacy.html ไทย/อังกฤษ/มือถือ · หน้าเข้าสู่ระบบมีลิงก์ + ช่องปุ่ม Google · เข้าสู่ระบบด้วยรหัสพนักงานปกติ · 0 error · check.mjs ผ่าน
+กระทบ   : DB=ใช่ (แก้ค่าตั้งค่า 1 ค่า ถ้ายังว่าง) · ต้อง deploy=ใช่ · การเข้าสู่ระบบแบบเดิมไม่เปลี่ยน
+ย้อนกลับ : ROLLBACK.bat

@@ -47,7 +47,7 @@
 
 
 ### AUTO START (scripts/build-map.mjs — อย่าแก้ส่วนนี้ด้วยมือ)
-อัปเดต: 2026-12-14 14:52
+อัปเดต: 2026-12-14 15:04
 
 [ID ที่ระบบใช้ — ค่าจริงอยู่ใน config/ids.json เท่านั้น]
   app.name
@@ -366,7 +366,7 @@
   DEPARTMENTS, POSITIONS, EVENT_TYPES, EMPLOYEES, POINTS_SUMMARY, SYNC_RUNS, CHANGELOG, DEPLOY, LOG_YYYY_MM
 
 [หน้าเว็บ]
-  frontend/: 404.html, admin.html, index.html
+  frontend/: 404.html, admin.html, index.html, privacy.html
   pages/: (ยังไม่ทำ)
   admin/: (ยังไม่ทำ)
 
@@ -458,6 +458,7 @@
         038_email_link.sql
         039_carrot_game.sql
         040_carrot_v2.sql
+        041_google_client_id.sql
       verify/
         v3_verify.sql
   ci/
@@ -534,6 +535,7 @@
         ui.js
         update.js
       intro.js
+      privacy.js
       views/
         bunny.js
         calendar.js
@@ -561,6 +563,7 @@
         team.js
         training.js
     manifest.webmanifest
+    privacy.html
     sw.js
     version.json
   logo/

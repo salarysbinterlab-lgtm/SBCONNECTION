@@ -319,3 +319,8 @@
   มาสคอตหลัก = core/bunny.js (EARS/HEAD/BODY) — ทุกที่ที่วาดน้องต้องยึดแบบนี้ (login mascot.js ลอกเส้นเดียวกัน) · เปลี่ยนสีผ้าพันคอผ่าน bunnySvg({scarf}) เท่านั้น ห้าม replace สีทั้ง SVG
   คะแนนเกมแยกจากวงล้อ: games.carrot_reward (แอดมิน) · ค่าเริ่ม give_points=false · กันปั๊ม: นับเฉพาะ KO/ยอมแพ้หลัง 30 วิ · คนเดิม 3/วัน · เพดานแต้ม/วัน
   มือถือ: เว็บสั่งหมุนเครื่องเองไม่ได้ทุกรุ่น → Android fullscreen+orientation.lock (ต้องมีแตะ 1 ครั้ง) · อื่นๆ หมุนสนามด้วย CSS เมื่อถือแนวตั้ง · ห้ามตั้ง orientation ใน manifest (กระทบทั้งแอป)
+
+[2026-12-14] D48 Google Sign-In ใช้จริง (#0109)
+  โปรเจกต์ Google Cloud = SB CARE (sb-care-517705 · ใต้ salary-sbinterlab-org) · Client "SB CARE Web" · External + In production · ขอแค่ openid/email/profile (ไม่ต้องให้ Google ตรวจแอป)
+  ห้ามใส่โลโก้ใน Branding (ใส่แล้วต้องส่ง Google ตรวจ) · เพิ่มโดเมนใหม่ = เพิ่มใน Authorized JavaScript origins ของ Client ด้วย
+  นโยบายความเป็นส่วนตัว = frontend/privacy.html (แก้เนื้อหา = แก้วันที่มีผล + แจ้งในแอป) · Client ID ไม่ใช่ค่าลับ เก็บใน settings ได้ · Client secret ไม่ใช้/ไม่เก็บ

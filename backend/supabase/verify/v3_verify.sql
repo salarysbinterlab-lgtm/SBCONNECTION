@@ -165,6 +165,7 @@ with checks(name, ok) as (values
                              and exists (select 1 from pg_trigger where tgname = 'cg_games_outfit')
                              and (select prosrc ~ 'cg_qwins' from pg_proc where oid = 'sbc.cg_finish(bigint,text,text)'::regprocedure)
                              and not has_table_privilege('anon', 'sbc.cg_qwins', 'select')),
+  ('google_client_set',      coalesce(sbc.setting('auth.google_client_id') #>> '{}', '') ~ '^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$'),
   ('security_public_api',    (select coalesce(array_agg(p.proname order by p.proname), '{}') from pg_proc p where p.pronamespace = 'api'::regnamespace
                                and p.proname not like 'sys\_%' and p.prosrc !~ '(session_emp|admin_emp|session_code)')
                              = array['app_info', 'auth_login', 'auth_logout', 'festival_now']::name[]),

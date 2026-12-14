@@ -106,7 +106,7 @@ async function emailLink(box) {
   const d = r.data, has = !!d.email;
   box.innerHTML = `<h3>${L('เชื่อมต่ออีเมล', 'Link email')}</h3>
     <p class="muted">${L('ไม่บังคับ · เชื่อมแล้วใช้ "ลืมรหัสผ่าน" ตั้งรหัสใหม่เองได้ (ใส่รหัสพนักงาน + อีเมลนี้) หรือกดยืนยันด้วย Google · ไม่เชื่อมก็ให้แอดมินออกรหัสให้ได้เหมือนเดิม',
-      'Optional · once linked you can reset your own password ("Forgot password" with your employee ID + this email) or confirm with Google · admins can still issue a temporary password')}</p>
+      'Optional · once linked you can reset your own password ("Forgot password" with your employee ID + this email) or confirm with Google · admins can still issue a temporary password')} · <a href="/privacy.html" target="_blank" rel="noopener">${L('นโยบายความเป็นส่วนตัว', 'Privacy policy')}</a></p>
     <div class="em-status ${d.verified ? 'ok' : ''}">${icon(d.verified ? 'check' : 'mail', 20)}
       <div class="grow"><b>${d.verified ? L('ยืนยันอีเมลแล้ว', 'Email verified') : has ? L('ยังไม่ได้ยืนยันอีเมล', 'Email not verified yet') : L('ยังไม่มีอีเมลในระบบ', 'No email on file')}</b>
         <small class="muted">${has ? esc(d.email) : L('เชื่อมอีเมลของคุณเองได้เลย', 'You can link your own email')}${d.google ? ' · Google ✓' : ''}</small></div></div>

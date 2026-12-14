@@ -81,7 +81,7 @@ function shell(inner, { mascot = true } = {}) {
             <span class="lg-on"><span class="lg-avs"><i></i><i></i><i></i></span><em>● Online</em></span></div>
         </div>
       </div>
-      <footer><span>© ${new Date().getFullYear()} SB Interlab · ${L('สำหรับพนักงานเท่านั้น', 'Employees only')}</span><span>${icon('shield', 14)} Secure SSL</span></footer>
+      <footer><span>© ${new Date().getFullYear()} SB Interlab · ${L('สำหรับพนักงานเท่านั้น', 'Employees only')} · <a href="/privacy.html" target="_blank" rel="noopener">${L('นโยบายความเป็นส่วนตัว', 'Privacy')}</a></span><span>${icon('shield', 14)} Secure SSL</span></footer>
     </aside>
     <section class="login-main lg-main">
       <div class="lg-top">
@@ -212,7 +212,8 @@ function help() {
       <li><b>${L('ลืมรหัสผ่าน', 'Forgot password')}</b> — ${L('กด "ลืมรหัสผ่าน?" หรือให้แอดมินออกรหัสชั่วคราวให้', 'Tap "Forgot password?" or ask an admin for a temporary password')}</li>
       <li><b>${L('ถูกล็อก', 'Locked out')}</b> — ${L('ผิด 5 ครั้งต้องรอ 15 นาที', 'After 5 wrong tries, wait 15 minutes')}</li>
       <li><b>${L('จดจำฉัน', 'Remember me')}</b> — ${L('ไม่ติ๊กเมื่อใช้เครื่องส่วนกลาง ปิดเบราว์เซอร์แล้วจะออกจากระบบเอง', 'Leave unticked on shared devices — closing the browser signs you out')}</li>
-    </ul>`,
+    </ul>
+    <p class="muted small"><a href="/privacy.html" target="_blank" rel="noopener">${L('นโยบายความเป็นส่วนตัว', 'Privacy policy')}</a> — ${L('ข้อมูลที่เก็บ และการเชื่อมบัญชี Google', 'what we keep and how Google linking works')}</p>`,
     actions: [{ label: L('เข้าใจแล้ว', 'Got it'), kind: 'primary' }],
   });
 }
