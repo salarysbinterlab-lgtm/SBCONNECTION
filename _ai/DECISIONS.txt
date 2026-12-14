@@ -324,3 +324,15 @@
   โปรเจกต์ Google Cloud = SB CARE (sb-care-517705 · ใต้ salary-sbinterlab-org) · Client "SB CARE Web" · External + In production · ขอแค่ openid/email/profile (ไม่ต้องให้ Google ตรวจแอป)
   ห้ามใส่โลโก้ใน Branding (ใส่แล้วต้องส่ง Google ตรวจ) · เพิ่มโดเมนใหม่ = เพิ่มใน Authorized JavaScript origins ของ Client ด้วย
   นโยบายความเป็นส่วนตัว = frontend/privacy.html (แก้เนื้อหา = แก้วันที่มีผล + แจ้งในแอป) · Client ID ไม่ใช่ค่าลับ เก็บใน settings ได้ · Client secret ไม่ใช้/ไม่เก็บ
+
+[2026-12-14] D49 มินิเกมปาแครอท รอบ 3 (#0112)
+  ฉาก = หน้าตาเท่านั้น (carrot_scene.js) · กำแพงทุกแบบต้องอยู่ในกรอบชน x 482–518 สูง 190 · เพิ่มฉากใหม่ = เพิ่มใน SCENES + THEMES และขยายสุ่มในฐาน (theme 0–9)
+  ไอเทมแก้ที่ api.cg_throw + sim() ใน carrot.js พร้อมกันเสมอ (โลโก้ยักษ์ = p_big +14) · last_shot.shots = ทุกลูกในตานั้น
+  ค่าเกมปาแครอท (games.*) แก้ที่การ์ดแอดมิน → เกม เท่านั้น (api.adm_cg_save · -1 = ไม่จำกัด) · หน้าตั้งค่ากลางห้ามแก้ (setting_page = games)
+  ล้างอันดับ = เก็บของเดิมใน cg_seasons ก่อนเสมอ · ไม่ลบ cg_games (ประวัติคู่ใครคู่มันใช้)
+
+[2026-12-14] D50 แชท รอบ 2 (#0113)
+  สติกเกอร์ = ข้อความ kind 'text' + meta.sticker (ห้ามเพิ่ม kind ใหม่ — ไฟ/ยังไม่อ่าน/ข้อความล่าสุด กรอง kind = 'text') · รหัสใหม่ต้องเพิ่มทั้ง sbc.chat_sticker_label และ STICKERS ใน stickers.js
+  บรรทัดระบบ (ธีม ฯลฯ) = kind 'pet' + meta.ev ผ่าน sbc.pet_line → ไม่นับไฟ/ยังไม่อ่าน
+  ธีมห้อง = ทั้งห้องเห็น · ห้องแผนก role ≠ user · ชื่อธีมต้องตรง sbc.chat_theme_name กับ CHAT_THEMES ใน chat.js
+  กำลังพิมพ์ = poll (ไม่มี realtime) · ส่ง ≤ 1 ครั้ง/3 วิ · หมดอายุ 6 วิ

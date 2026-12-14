@@ -6,6 +6,27 @@ import { L, esc, icon, avatar, time, date, ago, presenceText, report, empty, toa
 import { fireChip, fireInfo, flameSvg } from '../core/fire.js';
 import { mountPet, petLineHtml, petArt } from '../core/pet.js';
 import { go } from '../core/router.js';
+import { STICKERS, stickerSvg, deptColor } from '../core/stickers.js';
+
+// #0113: อ่านแล้ว · กำลังพิมพ์… · ธีมแชทต่อห้อง 10 แบบ (ทั้งห้องเห็น) · อีโมจิ · สติกเกอร์น้องกระต่าย SB · กล่องพิมพ์ไม่มีแถบเลื่อนจนกว่าจะยาว
+// ชื่อธีมต้องตรงกับ sbc.chat_theme_name (043) · [ไทย, อังกฤษ, สีตัวอย่าง (พื้น, กรอบข้อความของเรา)]
+export const CHAT_THEMES = () => [
+  [L('SB มิ้นต์', 'SB mint'), '#eef6f6', '#00c3b3'], [L('กรมท่า', 'Navy'), '#111821', '#00c3b3'], [L('ส้มพระอาทิตย์', 'Sunset'), '#ffe7cf', '#ff7a1a'],
+  [L('ซากุระ', 'Sakura'), '#ffeaf3', '#ec4899'], [L('ทะเล', 'Ocean'), '#d9f3ff', '#0284c7'], [L('ป่าสน', 'Pine'), '#e6f4e8', '#15803d'],
+  [L('ลาเวนเดอร์', 'Lavender'), '#f1ecff', '#7c3aed'], [L('ลายแล็บ', 'Lab'), '#eefaf8', '#0f766e'], [L('กลางคืนดาวระยิบ', 'Starry night'), '#0b1026', '#6366f1'],
+  [L('ลายน้องกระต่าย', 'Bunny'), '#f3fffc', '#14b8a6'],
+];
+const EMOJI = () => [
+  ['😊', L('หน้ายิ้ม', 'Smileys'), '😀 😃 😄 😁 😆 😅 🤣 😂 🙂 😉 😊 😇 🥰 😍 🤩 😘 😋 😛 😜 🤪 🤗 🤭 🤫 🤔 😐 😑 😶 🙄 😏 😴 😪 😮 😲 😳 🥺 😢 😭 😤 😡 🤯 😱 🥳 😎 🤓 🫡 🤝'],
+  ['👍', L('มือ', 'Hands'), '👍 👎 👌 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ ✋ 🖐️ 👋 🤚 👏 🙌 👐 🤲 🙏 💪 ✍️ 🫶'],
+  ['❤️', L('หัวใจ', 'Hearts'), '❤️ 🧡 💛 💚 💙 💜 🤍 🖤 🤎 💕 💞 💓 💗 💖 💘 💝 💯 ✨ ⭐ 🌟 🔥 🎉 🎊 🏆 🥇 🎁'],
+  ['🍜', L('อาหาร', 'Food'), '☕ 🧋 🍵 🥤 🍜 🍲 🍛 🍣 🍱 🍙 🍚 🍞 🥐 🍕 🍔 🍟 🌭 🍗 🥗 🍰 🎂 🍩 🍪 🍫 🍦 🍉 🍓 🍌 🥭 🥕'],
+  ['🧪', L('งาน/แล็บ', 'Work & lab'), '🧪 🧫 🧬 🔬 🥼 🧯 💊 🩺 📊 📈 📉 📋 📌 📎 📝 📁 📅 ⏰ ⌛ 💻 🖥️ 📱 ☎️ 📧 ✅ ❌ ⚠️ ❓ 💡 🔔'],
+  ['🐰', L('สัตว์', 'Animals'), '🐰 🐇 🐶 🐱 🐭 🐹 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🐔 🐧 🐦 🐤 🦄 🐝 🦋 🐢 🐙 🐬 🐳'],
+];
+const RECENT_KEY = 'sbc_emoji_recent';
+const recentEmoji = () => { try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch { return []; } };
+const pushRecent = (e) => { try { localStorage.setItem(RECENT_KEY, JSON.stringify([e, ...recentEmoji().filter((x) => x !== e)].slice(0, 24))); } catch { /* */ } };
 
 export default async function chat(view, a, b) {
   // #/chat/with/<emp> → เปิดห้อง DM แล้วเปลี่ยนเส้นทาง
@@ -20,6 +41,7 @@ export default async function chat(view, a, b) {
   let timers = [];
   let busy = false;
   let pet = null;   // น้องกระต่ายประจำคู่ (เฉพาะห้องคุยสองคน)
+  let theme = 0, typingNames = [], seen = null, typingSent = 0, panelTab = 'emoji', emoCat = 0;
 
   view.innerHTML = `<div class="page" style="padding-bottom:0"><div class="card chat ${room ? 'in-room' : ''}" id="chat">
     <div class="rooms"><div class="search"><a class="btn block sm" href="#/team/search">${icon('plus', 16)} ${L('เริ่มแชทใหม่', 'New chat')}</a></div><div id="rooms"><div class="skel" style="margin:12px"></div></div></div>
@@ -49,7 +71,7 @@ export default async function chat(view, a, b) {
     const same = prev && prev.kind !== 'pet' && prev.sender === m.sender && (new Date(m.at) - new Date(prev.at)) < 5 * 60e3 && !sep;
     return `${sep}<div class="msg ${m.me ? 'me' : ''}" data-id="${m.id}">${m.me ? '' : same ? '<span style="width:30px"></span>' : avatar(m.avatar, m.name, 30)}
       <div>${!m.me && !same && room?.startsWith('dept:') ? `<div class="meta">${esc(m.nick_th || m.name)}</div>` : ''}
-      ${m.share ? shareCard(m) : `<div class="bubble">${esc(m.body).replace(/#\/news\/(\d+)/g, (_, id) => `<a href="#/news/${id}" class="chat-link">${L('เปิดอ่านข่าว', 'Open news')} →</a>`)}</div>`}<div class="meta" style="${m.me ? 'text-align:right' : ''}">${time(m.at)}</div></div></div>`;
+      ${m.share ? shareCard(m) : m.meta?.sticker ? `<div class="sticker" title="${esc(m.body)}">${stickerSvg(m.meta.sticker, { scarf: deptColor(m), size: 128 })}</div>` : `<div class="bubble">${esc(m.body).replace(/#\/news\/(\d+)/g, (_, id) => `<a href="#/news/${id}" class="chat-link">${L('เปิดอ่านข่าว', 'Open news')} →</a>`)}</div>`}<div class="meta" style="${m.me ? 'text-align:right' : ''}">${time(m.at)}</div></div></div>`;
   };
   // การ์ดข่าว/ภารกิจที่แชร์ · ฝั่งรับเห็น "+ไฟ" ถ้ายังไม่เปิดและเป็นของวันนี้
   const shareCard = (m) => {
@@ -88,12 +110,13 @@ export default async function chat(view, a, b) {
     busy = false;
     if (!r.ok || !view.isConnected) return false;
     const nw = r.data.items.filter((m) => m.id > lastId); append(nw);
+    extras(r.data);
     if (nw.some((m) => !m.me || m.kind === 'pet')) { loadFire(); loadRooms(); }
     return nw.length > 0;
   };
   // ความถี่ปรับเอง: มีข้อความ = 4 วิ · เงียบ ~25 วิ = 6 วิ · เงียบ ~1 นาที = 10 วิ
   let quiet = 0, pollT = 0, alive = true;
-  const nextDelay = () => (quiet < 6 ? 4000 : quiet < 12 ? 6000 : 10000);
+  const nextDelay = () => (typingNames.length || Date.now() - typingSent < 8000 ? 2000 : quiet < 6 ? 3000 : quiet < 12 ? 6000 : 10000);
   const loop = async () => {
     if (!alive) return;
     const got = await poll().catch(() => false);
@@ -104,6 +127,63 @@ export default async function chat(view, a, b) {
   const onVis = () => { if (!document.hidden) { kick(); loadRooms(); } };
   document.addEventListener('visibilitychange', onVis);
 
+  // ── ธีม · กำลังพิมพ์ · อ่านแล้ว ──
+  const applyTheme = () => { const th = $('#thread', view); if (!th) return; th.className = th.className.replace(/\bcth-\d\b/g, '').trim() + ` cth-${theme}`; th.classList.toggle('cth-dark', theme === 1 || theme === 8); };
+  const paintTyping = () => {
+    const el = $('#typing', view); if (!el) return;
+    el.hidden = !typingNames.length;
+    el.innerHTML = typingNames.length ? `<span class="tdots"><i></i><i></i><i></i></span> ${esc(typingNames.slice(0, 3).join(', '))}${typingNames.length > 3 ? ' +' + (typingNames.length - 3) : ''} ${L('กำลังพิมพ์…', typingNames.length > 1 ? 'are typing…' : 'is typing…')}` : '';
+  };
+  const paintSeen = () => {
+    const box = $('#msgs', view); if (!box) return;
+    box.querySelectorAll('.seen').forEach((x) => x.remove());
+    if (!seen) return;
+    if (room.startsWith('dm:')) {
+      const mine = msgs.filter((m) => m.me && m.kind === 'text' && m.id <= (seen.upto || 0));
+      const last = mine[mine.length - 1]; if (!last) return;
+      box.querySelector(`.msg[data-id="${last.id}"] > div`)?.insertAdjacentHTML('beforeend', `<div class="seen">✓✓ ${L('อ่านแล้ว', 'Seen')} ${seen.at ? time(seen.at) : ''}</div>`);
+    } else if (seen.msg && seen.count) {
+      box.querySelector(`.msg[data-id="${seen.msg}"] > div`)?.insertAdjacentHTML('beforeend', `<button class="seen link" data-readers="${seen.msg}">✓✓ ${L(`อ่านแล้ว ${seen.count} คน`, `Seen by ${seen.count}`)}</button>`);
+    }
+  };
+  function extras(d) {
+    if (typeof d.theme === 'number' && d.theme !== theme) { theme = d.theme; applyTheme(); }
+    typingNames = d.typing || []; paintTyping();
+    seen = d.seen || null; paintSeen();
+  }
+  const sendTyping = () => { if (Date.now() - typingSent < 3000) return; typingSent = Date.now(); rpc('chat_typing', { p_room: room }); kick(); };
+  const fitTxt = (t) => { t.style.height = 'auto'; const h = Math.min(140, t.scrollHeight); t.style.height = h + 'px'; t.style.overflowY = t.scrollHeight > 140 ? 'auto' : 'hidden'; };
+  const insertAt = (t, str) => { const a = t.selectionStart ?? t.value.length, b = t.selectionEnd ?? t.value.length; t.value = t.value.slice(0, a) + str + t.value.slice(b); t.selectionStart = t.selectionEnd = a + str.length; fitTxt(t); t.focus(); };
+  const panelHtml = () => {
+    if (panelTab === 'sticker') return `<div class="ce-stickers">${STICKERS.map(([c, th, en]) => `<button type="button" class="ce-st" data-st="${c}" title="${esc(L(th, en))}">${stickerSvg(c, { scarf: deptColor(S.me), size: 78 })}</button>`).join('')}</div>`;
+    const rec = recentEmoji(), cats = EMOJI();
+    const list = emoCat === -1 ? rec : cats[emoCat][2].split(' ');
+    return `<div class="ce-cats">${rec.length ? `<button type="button" data-ec="-1" class="${emoCat === -1 ? 'on' : ''}" title="${L('ใช้บ่อย', 'Recent')}">🕘</button>` : ''}${cats.map(([ic, nm], i) => `<button type="button" data-ec="${i}" class="${emoCat === i ? 'on' : ''}" title="${esc(nm)}">${ic}</button>`).join('')}</div>
+      <div class="ce-grid">${list.map((e) => `<button type="button" data-emo="${e}">${e}</button>`).join('')}</div>`;
+  };
+  const togglePanel = (tab) => {
+    const pn = $('#cePanel', view); if (!pn) return;
+    if (!pn.hidden && panelTab === tab) { pn.hidden = true; return; }
+    panelTab = tab; if (emoCat === -1 && !recentEmoji().length) emoCat = 0;
+    pn.hidden = false; pn.querySelector('.ce-body').innerHTML = panelHtml();
+    pn.querySelectorAll('[data-ptab]').forEach((b) => b.classList.toggle('on', b.dataset.ptab === panelTab));
+  };
+  const pickTheme = async () => {
+    if (room.startsWith('dept:') && (S.me.role || 'user') === 'user') return toast(L('ธีมห้องแผนก เปลี่ยนได้เฉพาะหัวหน้า/HR/แอดมิน', 'Only leads/HR/admins can change the team room theme'), 'info');
+    await modal({ title: L('🎨 ธีมแชท (ทั้งห้องเห็น)', '🎨 Chat theme (everyone in the room sees it)'), wide: true,
+      body: `<div class="cth-grid">${CHAT_THEMES().map(([nm, bg, me], i) => `<button type="button" class="cth-pick cth-${i} ${i === theme ? 'on' : ''}" data-th="${i}">
+          <span class="cth-prev"><i class="o"></i><i class="m" style="background:${me}"></i></span><b>${esc(nm)}</b></button>`).join('')}</div>`,
+      actions: [{ label: L('ปิด', 'Close'), value: null }],
+      onOpen: (m) => m.addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-th]'); if (!b || b.disabled) return;
+        b.disabled = true;
+        const r = await rpc('chat_theme_set', { p_room: room, p_theme: Number(b.dataset.th) });
+        b.disabled = false;
+        if (!report(r, L('เปลี่ยนธีมแล้ว — ทั้งห้องเห็น', 'Theme changed for everyone'))) return;
+        theme = r.data.theme; applyTheme(); m.querySelector('[data-x]')?.click(); await poll(); kick();
+      }) });
+  };
+
   const openRoom = async () => {
     let saved = {}; try { saved = JSON.parse(sessionStorage.getItem('sbc_room_' + room) || '{}'); } catch {}
     const info = rooms.find((r) => r.room === room) || saved;
@@ -112,12 +192,15 @@ export default async function chat(view, a, b) {
         <a class="icon-btn" href="#/chat" aria-label="back">${icon('left')}</a>
         ${room.startsWith('dept:') ? `<span class="av brand-ic" style="--s:40px">${icon('users', 20)}</span>` : avatar(info.avatar, info.title || '?', 40, info.presence)}
         <div class="grow"><b>${esc(title)}</b><br><small class="muted">${room.startsWith('dept:') ? L('ทุกคนในแผนก', 'Everyone in your department') : presenceText(info.presence)}</small></div>
+        <button class="icon-btn cth-btn" id="thBtn" title="${L('ธีมแชท', 'Chat theme')}" aria-label="${L('ธีมแชท', 'Chat theme')}">🎨</button>
         ${room.startsWith('dm:') ? `<button class="fire-head" id="fireHead" data-fire aria-label="${L('ไฟแชท', 'Chat fire')}"></button>` : ''}</div>
       <div class="msgs" id="msgs"><div class="view-loading" style="min-height:120px"><div class="spinner"></div></div></div>
+      <div class="typing" id="typing" hidden></div>
       <div class="chat-note">${L('ข้อความในแอปแสดงย้อนหลัง 3 วัน', 'Messages are kept in the app for 3 days')}</div>
-      <form class="composer-bar" id="send">${room.startsWith('dm:') ? `<button type="button" class="icon-btn share-open" id="shareBtn" title="${L('แชร์ข่าว/ภารกิจ ให้เพื่อน (+ไฟโบนัส)', 'Share news / a mission (+bonus fire)')}" aria-label="${L('แชร์', 'Share')}">${icon('plus', 20)}</button>` : ''}<textarea class="input" id="txt" maxlength="1000" rows="1" placeholder="${L('พิมพ์ข้อความ…', 'Type a message…')}"></textarea>
+      <div class="ce-panel" id="cePanel" hidden><div class="ce-tabs"><button type="button" data-ptab="emoji">😊 ${L('อีโมจิ', 'Emoji')}</button><button type="button" data-ptab="sticker">🐰 ${L('สติกเกอร์', 'Stickers')}</button></div><div class="ce-body"></div></div>
+      <form class="composer-bar" id="send">${room.startsWith('dm:') ? `<button type="button" class="icon-btn share-open" id="shareBtn" title="${L('แชร์ข่าว/ภารกิจ ให้เพื่อน (+ไฟโบนัส)', 'Share news / a mission (+bonus fire)')}" aria-label="${L('แชร์', 'Share')}">${icon('plus', 20)}</button>` : ''}<button type="button" class="icon-btn ce-open" data-panel="emoji" title="${L('อีโมจิ', 'Emoji')}" aria-label="${L('อีโมจิ', 'Emoji')}">😊</button><button type="button" class="icon-btn ce-open" data-panel="sticker" title="${L('สติกเกอร์', 'Stickers')}" aria-label="${L('สติกเกอร์', 'Stickers')}">🐰</button><textarea class="input" id="txt" maxlength="1000" rows="1" placeholder="${L('พิมพ์ข้อความ…', 'Type a message…')}"></textarea>
         <button class="btn primary" aria-label="send" style="width:46px;padding:0">${icon('send', 18)}</button></form>`;
-    msgs = []; lastId = 0; fire = null; paintFire();
+    msgs = []; lastId = 0; fire = null; paintFire(); theme = 0; typingNames = []; seen = null; applyTheme();
     pet?.destroy(); pet = null;
     if (room.startsWith('dm:')) {
       pet = mountPet($('#thread', view), $('#msgs', view), { room, partner: info.title || '', onChange: () => { loadFire(); poll(); } });
@@ -131,11 +214,13 @@ export default async function chat(view, a, b) {
     if (!box) return;
     box.innerHTML = r.data.items.length ? '' : empty(L('เริ่มคุยกันเลย', 'Say hello!'), 'chat');
     append(r.data.items);
+    extras(r.data);
     box.scrollTop = box.scrollHeight;
     const txt = $('#txt', view);
     if (!txt) return;
     txt.focus();
-    txt.addEventListener('input', () => { txt.style.height = 'auto'; txt.style.height = Math.min(140, txt.scrollHeight) + 'px'; });
+    fitTxt(txt);
+    txt.addEventListener('input', () => { fitTxt(txt); if (txt.value.trim()) sendTyping(); });
     txt.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#send', view).requestSubmit(); } });
     $('#send', view).addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -145,7 +230,7 @@ export default async function chat(view, a, b) {
       const s = await rpc('chat_send', { p_room: room, p_body: body, p_request_id: requestId() });
       btn.disabled = false;
       if (!report(s)) return;
-      txt.value = ''; txt.style.height = '';
+      txt.value = ''; fitTxt(txt); typingSent = 0; $('#cePanel', view).hidden = true;
       await poll(); kick();
       loadRooms(); loadFire();
     });
@@ -183,6 +268,27 @@ export default async function chat(view, a, b) {
   };
   view.addEventListener('click', (e) => {
     const sh = e.target.closest('[data-share]'); if (sh) return openShare(sh);
+    if (e.target.closest('#thBtn')) return pickTheme();
+    const po = e.target.closest('[data-panel]'); if (po) return togglePanel(po.dataset.panel);
+    const pt = e.target.closest('[data-ptab]'); if (pt) { panelTab = pt.dataset.ptab; const pn = $('#cePanel', view); pn.querySelector('.ce-body').innerHTML = panelHtml(); pn.querySelectorAll('[data-ptab]').forEach((b) => b.classList.toggle('on', b === pt)); return; }
+    const ec = e.target.closest('[data-ec]'); if (ec) { emoCat = Number(ec.dataset.ec); $('#cePanel .ce-body', view).innerHTML = panelHtml(); return; }
+    const em = e.target.closest('[data-emo]'); if (em) { pushRecent(em.dataset.emo); insertAt($('#txt', view), em.dataset.emo); return; }
+    const stb = e.target.closest('[data-st]');
+    if (stb) {
+      stb.disabled = true;
+      rpc('chat_sticker', { p_room: room, p_code: stb.dataset.st, p_request_id: requestId() }).then(async (s) => {
+        stb.disabled = false; if (!report(s)) return;
+        $('#cePanel', view).hidden = true; typingSent = 0; await poll(); kick(); loadRooms(); loadFire();
+      });
+      return;
+    }
+    const rd = e.target.closest('[data-readers]');
+    if (rd) {
+      rpc('chat_readers', { p_room: room, p_msg_id: Number(rd.dataset.readers) }).then((x) => { if (!report(x)) return;
+        modal({ title: L(`อ่านแล้ว ${x.data.items.length} คน`, `Seen by ${x.data.items.length}`), body: `<div class="readers">${x.data.items.map((p) => `<div class="row" style="gap:10px;padding:6px 0">${avatar(p.avatar, p.name, 32)}<b class="grow">${esc(p.name)}</b><small class="muted">${p.at ? time(p.at) : ''}</small></div>`).join('')}</div>`,
+          actions: [{ label: L('ปิด', 'Close'), value: null }] }); });
+      return;
+    }
     if (e.target.closest('#shareBtn')) return sharePick();
     if (e.target.closest('[data-fire]')) { if (fire) openFire(); return; }
     const r = e.target.closest('[data-room]');

@@ -211,6 +211,7 @@ const EN = {
   level: (m) => [m.meta.tier ? `🔥 ${m.meta.tier}-day fire! New level` : '', m.meta.set_up ? `👗 Outfit set ${m.meta.sets} unlocked — 10 new items per slot` : ''].filter(Boolean).join(' · '),
   pending: (m) => `⚠️ Fire missed on ${dm(m.meta.missed)} — restore it by 23:59 on ${dm(m.meta.until)} (${m.meta.left}/${m.meta.max} left this month) or the bunny turns back into an egg`,
   restored: (m) => `🛟 ${m.name} restored the fire! ${m.meta.count} days kept (${m.meta.left}/${m.meta.max} restores left this month)`,
+  theme: (m) => `🎨 ${m.meta.name || m.name} changed the chat theme`,
   dead: (m) => `💨 The fire went out (${m.meta.count} days). The bunny is an egg again 🥚 — chat 3 days to hatch it`,
 };
 export function petLineHtml(m) {

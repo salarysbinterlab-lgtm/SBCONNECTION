@@ -1,5 +1,6 @@
 // js/admin/games.js — เกม: วงล้อเสี่ยงโชค (เปิด/ปิด · โหมดวันละครั้ง/สะสม · 5 ช่องรางวัล + โอกาส) · ของที่ต้องมอบ · ควิซรายวัน (เปิด/ปิด · แต้ม · คลังคำถาม)
 // ค่าเริ่มต้น: ปิดทั้งสองเกม — เปิดเมื่อพร้อม
+// #0112: การ์ด 🥕 กระต่ายปาแครอท — เปิด/ปิด · เวลาต่อตา · คะแนน/แต้มบริษัท (-1 = ไม่จำกัด) · สถิติ · 10 อันดับ · ล้างอันดับ (ฤดูกาลใหม่)
 import { rpc } from '../core/api.js';
 import { L, esc, icon, num, date, ago, report, modal, toast, confirmBox, $, $$ } from '../core/ui.js';
 import { head } from './common.js';
@@ -11,6 +12,7 @@ export default async function gamesAdmin(view) {
   let D = null;
   view.innerHTML = head('star', L('เกม', 'Games'))
     + `<p class="muted small" style="margin:-6px 2px 12px">${L('ทั้งสองเกมปิดไว้เป็นค่าเริ่ม พนักงานจะเห็นการ์ด "เกมวันนี้" บนหน้าแรกเมื่อเปิดอย่างน้อย 1 เกม', 'Both games start off. Employees see a "Today\'s games" card on home once at least one is on')}</p>
+    <div id="carrot" style="margin-bottom:var(--gap)"><div class="card pad"><div class="skel"></div></div></div>
     <div id="wheel"><div class="card pad"><div class="skel"></div></div></div>
     <div id="gifts" style="margin-top:var(--gap)"></div>
     <div id="quiz" style="margin-top:var(--gap)"></div>`;
@@ -18,6 +20,50 @@ export default async function gamesAdmin(view) {
   const load = async () => {
     const r = await rpc('adm_games'); if (!report(r) || !view.isConnected) return;
     D = r.data; paintWheel(); paintGifts(); paintQuiz();
+  };
+
+  // ── กระต่ายปาแครอท ─────────────────────────────────────────────────────────────
+  let CG = null;
+  const loadCarrot = async () => {
+    const r = await rpc('adm_cg'); if (!view.isConnected) return;
+    if (!r.ok) { $('#carrot', view).innerHTML = ''; return; }
+    CG = r.data; paintCarrot();
+  };
+  const paintCarrot = () => {
+    const c = CG, w = c.reward || {}, unl = (n) => Number(n) < 0;
+    const tile = (v, t) => `<div class="cg-at"><b>${v}</b><small>${t}</small></div>`;
+    $('#carrot', view).innerHTML = `<div class="card pad"><p class="card-title">🥕 ${L('กระต่ายปาแครอท', 'Bunny carrot toss')}<span class="spacer"></span>
+        <a class="btn sm ghost" href="/#/carrot" target="_blank" rel="noopener">${L('เปิดหน้าเกม', 'Open game')} ↗</a></p>
+      <div class="cg-atiles">${tile(num(c.games_today), L('เกมวันนี้', 'Games today'))}${tile(num(c.live_now), L('กำลังเล่น', 'Live now'))}${tile(num(c.players), L('คนเคยเล่น', 'Players'))}
+        ${tile(num(c.games_total), L('เกมทั้งหมด', 'Total games'))}${tile(num(c.points_total), L('แต้มที่แจกจากเกม', 'Points given'))}${tile(num(c.points_today), L('แต้มวันนี้', 'Points today'))}</div>
+      <div class="row wrap" style="gap:16px;align-items:end;margin:12px 0">
+        <label class="row" style="gap:8px"><label class="switch"><input type="checkbox" id="cgOn" ${c.enabled ? 'checked' : ''}><span></span></label><b>${L('เปิดให้เล่น', 'Open to play')}</b></label>
+        <label class="f" style="width:150px"><span>${L('เวลาต่อตา (วิ · 8–60)', 'Turn time (s · 8–60)')}</span><input class="input" type="number" min="8" max="60" id="cgSec" value="${c.turn_sec}"></label></div>
+      <p class="card-title" style="margin:6px 0">${L('คะแนน', 'Scoring')}</p>
+      <div class="seg" id="cgMode" style="margin-bottom:10px"><button type="button" data-gm="0" class="${w.give_points ? '' : 'on'}">🏆 ${L('แข่งอันดับอย่างเดียว (ไม่ให้แต้ม)', 'Ranking only (no points)')}</button>
+        <button type="button" data-gm="1" class="${w.give_points ? 'on' : ''}">🪙 ${L('ให้แต้มบริษัท', 'Give company points')}</button></div>
+      <div class="row wrap cg-rw" id="cgRw" style="gap:12px;align-items:end" ${w.give_points ? '' : 'hidden'}>
+        <label class="f" style="width:150px"><span>${L('ชนะครบทุกกี่ครั้ง', 'Every N wins')}</span><input class="input" type="number" min="1" max="1000" id="cgEvery" value="${w.every}"></label>
+        <label class="f" style="width:150px"><span>${L('ได้กี่แต้ม', 'Points')}</span><input class="input" type="number" min="0" max="1000" id="cgPts" value="${w.points}"></label>
+        <label class="f" style="width:170px"><span>${L('แต้มสูงสุดต่อวัน (-1 = ไม่จำกัด)', 'Max points/day (-1 = no limit)')}</span><input class="input" type="number" min="-1" max="100000" id="cgCap" value="${w.daily_cap}"></label>
+        <label class="f" style="width:190px"><span>${L('ชนะคนเดิมนับได้/วัน (-1 = ไม่จำกัด)', 'Wins vs same player/day (-1 = no limit)')}</span><input class="input" type="number" min="-1" max="100" id="cgSame" value="${w.same_opp}"></label>
+        <label class="f" style="width:170px"><span>${L('ยอมแพ้ก่อนกี่วิ ไม่นับ', 'Early forfeit not counted (s)')}</span><input class="input" type="number" min="0" max="300" id="cgMin" value="${w.min_sec}"></label></div>
+      <p class="muted small" style="margin:8px 2px">${L('อันดับในเกม (คะแนน / ชนะรวม) นับทุกเกมเสมอ ชนะใครก็นับ · แต้มบริษัทนับเฉพาะชนะ KO หรือคู่แข่งยอมแพ้หลังเวลาที่ตั้ง · -1 = ไม่จำกัด · 0 = ไม่นับเลย · ปิดให้แต้มแล้ว แต้มที่ให้ไปแล้วไม่ถูกดึงคืน',
+        'In-game boards always count every win · company points count KO wins or late forfeits only · -1 = no limit · 0 = none · turning points off never takes back points already given')}</p>
+      <div class="row" style="gap:8px"><button class="btn primary" id="cgSave">${icon('check', 16)} ${L('บันทึกเกมปาแครอท', 'Save carrot game')}</button>
+        <span class="spacer"></span><button class="btn danger" id="cgReset">${L('ล้างอันดับ (เริ่มฤดูกาลใหม่)', 'Reset board (new season)')}</button></div>
+      <details style="margin-top:12px"><summary class="card-title">${L('10 อันดับแรก (คะแนน)', 'Top 10 (score)')}</summary>
+        <div class="table-wrap"><table class="t"><thead><tr><th>#</th><th>${L('ชื่อ', 'Name')}</th><th>${L('คะแนน', 'Score')}</th><th>${L('ชนะ', 'W')}</th><th>${L('แพ้', 'L')}</th><th>${L('แต้มที่ได้', 'Points earned')}</th></tr></thead>
+        <tbody>${c.top.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.name)}</td><td><b>${num(p.score)}</b></td><td>${num(p.wins)}</td><td>${num(p.losses)}</td><td>${num(p.reward_pts)}</td></tr>`).join('')
+          || `<tr><td colspan="6" class="muted">${L('ยังไม่มีใครเล่น', 'No games yet')}</td></tr>`}</tbody></table></div>
+        ${c.seasons.length ? `<p class="muted small">${L('ฤดูกาลก่อน', 'Past seasons')}: ${c.seasons.map((x) => `${date(x.ended_at)}${x.top ? ` — 🥇 ${esc(x.top.name || '')} (${num(x.top.score)})` : ''}`).join(' · ')}</p>` : ''}</details></div>`;
+  };
+  const saveCarrot = async () => {
+    const n = (id) => Number($('#' + id, view).value);
+    const give = $('#cgMode [data-gm="1"]', view).classList.contains('on');
+    const r = await rpc('adm_cg_save', { p_data: { enabled: $('#cgOn', view).checked, turn_sec: n('cgSec'),
+      reward: { give_points: give, every: n('cgEvery'), points: n('cgPts'), daily_cap: n('cgCap'), same_opp: n('cgSame'), min_sec: n('cgMin') } } });
+    if (report(r, L('บันทึกเกมปาแครอทแล้ว', 'Carrot game saved'))) loadCarrot();
   };
 
   // ── วงล้อ ───────────────────────────────────────────────────────────────────
@@ -122,6 +168,15 @@ export default async function gamesAdmin(view) {
   view.addEventListener('click', async (e) => {
     const t = e.target;
     if (t.closest('#wSave')) return saveWheel();
+    if (t.closest('#cgSave')) return saveCarrot();
+    const gm = t.closest('[data-gm]');
+    if (gm) { $$('#cgMode [data-gm]', view).forEach((b) => b.classList.toggle('on', b === gm)); $('#cgRw', view).hidden = gm.dataset.gm !== '1'; return; }
+    if (t.closest('#cgReset')) {
+      if (!(await confirmBox(L('ล้างอันดับเกมปาแครอท?', 'Reset the carrot game board?'), L('คะแนน ชนะ แพ้ ของทุกคนจะเริ่มที่ 0 · อันดับเดิมถูกเก็บไว้ในประวัติฤดูกาล · ประวัติเกม ชุดลงสนาม และความคืบหน้าแต้มไม่หาย',
+        'Everyone\'s score/wins/losses go back to 0 · the old board is archived · game history, outfits and points progress stay'), L('ล้างอันดับ', 'Reset'), 'danger'))) return;
+      if (report(await rpc('adm_cg_reset'), L('เริ่มฤดูกาลใหม่แล้ว', 'New season started'))) loadCarrot();
+      return;
+    }
     const f = t.closest('[data-ful]');
     if (f) { const r = await rpc('adm_wheel_fulfill', { p_id: Number(f.dataset.ful) }); if (report(r, L('บันทึกว่ามอบแล้ว', 'Marked as handed over'))) load(); return; }
     if (t.closest('#qSave')) {
@@ -140,5 +195,5 @@ export default async function gamesAdmin(view) {
       const r = await saveQ({ ...x, status: 'archived' }); if (report(r, L('เก็บแล้ว', 'Archived'))) load();
     }
   });
-  load();
+  load(); loadCarrot();
 }

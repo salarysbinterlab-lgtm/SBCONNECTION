@@ -166,6 +166,15 @@ with checks(name, ok) as (values
                              and (select prosrc ~ 'cg_qwins' from pg_proc where oid = 'sbc.cg_finish(bigint,text,text)'::regprocedure)
                              and not has_table_privilege('anon', 'sbc.cg_qwins', 'select')),
   ('google_client_set',      coalesce(sbc.setting('auth.google_client_id') #>> '{}', '') ~ '^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$'),
+  ('carrot_v3_ready',        to_regprocedure('api.cg_history(text,text)') is not null and to_regprocedure('api.cg_board(text,text)') is not null
+                             and to_regprocedure('api.adm_cg_save(text,jsonb)') is not null and to_regclass('sbc.cg_seasons') is not null
+                             and (sbc.cg_sim('a', 0.80, 3, true)->>'hit') = 'head' and sbc.setting_page('games.carrot_reward') = 'games'
+                             and (select prosrc ~ 'shots' from pg_proc where oid = 'api.cg_throw(text,bigint,numeric,text)'::regprocedure)),
+  ('chat_v2_ready',          to_regprocedure('api.chat_sticker(text,text,text,uuid)') is not null and to_regprocedure('api.chat_typing(text,text)') is not null
+                             and to_regprocedure('api.chat_theme_set(text,text,integer)') is not null and to_regprocedure('api.chat_readers(text,text,bigint)') is not null
+                             and sbc.chat_sticker_label('b16') is not null and sbc.chat_theme_name(9) is not null
+                             and (select prosrc ~ 'chat_typing' from pg_proc where oid = 'api.chat_messages(text,text,bigint)'::regprocedure)
+                             and not has_table_privilege('anon', 'sbc.chat_typing', 'select') and not has_table_privilege('anon', 'sbc.chat_themes', 'select')),
   ('security_public_api',    (select coalesce(array_agg(p.proname order by p.proname), '{}') from pg_proc p where p.pronamespace = 'api'::regnamespace
                                and p.proname not like 'sys\_%' and p.prosrc !~ '(session_emp|admin_emp|session_code)')
                              = array['app_info', 'auth_login', 'auth_logout', 'festival_now']::name[]),
