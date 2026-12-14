@@ -2,12 +2,11 @@
 // ตามองช่องที่กำลังพิมพ์ (ลูกตาขยับ แสงในตาอยู่กับที่) · พิมพ์รหัสผ่าน = เอามือปิดตา · กดดูรหัส = แง้มนิ้ว · ผิด = ส่ายหัว · ถูก = กระโดด
 import { L } from './ui.js';
 
-const LINE = '#2b3a45';
-const EYE = (cx) => `<g class="mc-eye" data-cx="${cx}">
-  <ellipse cx="${cx}" cy="95" rx="9.5" ry="10.5" fill="#fff" stroke="${LINE}" stroke-width="1.2"/>
-  <g class="mc-pupil"><ellipse cx="${cx}" cy="96" rx="6.6" ry="7.6" fill="#3d2519"/></g>
-  <circle class="mc-glint" cx="${cx + 2.6}" cy="91.6" r="2.4" fill="#fff"/>
-  <path class="mc-lid" d="M${cx - 10} 95 Q${cx} 84 ${cx + 10} 95" fill="#fff" stroke="${LINE}" stroke-width="1.2" opacity="0"/></g>`;
+// #0107: หัว หู หน้า = แบบเดียวกับน้องกระต่ายหลัก (core/bunny.js HEAD/EARS) ทุกเส้น · ต่างแค่ท่าทาง (ตามอง/ปิดตา/แง้มนิ้ว/กระพริบ)
+//        ตาไม่มีตาขาวเหมือนแบบหลัก → "มองตาม" = ขยับทั้งดวงตาเล็กน้อยภายในหน้า
+const LINE = '#dfe6e8';
+const EYE = (cx) => `<g class="mc-eye"><g class="mc-pupil">
+  <ellipse cx="${cx}" cy="95" rx="7.5" ry="8.6" fill="#4a2c1f"/><circle cx="${cx + 2.6}" cy="91.4" r="2.7" fill="#fff"/><circle cx="${cx - 2}" cy="98.5" r="1.1" fill="#fff" opacity=".8"/></g></g>`;
 
 export function mascotSvg() {
   return `<svg class="mc" viewBox="0 0 120 132" aria-hidden="true">
@@ -17,16 +16,16 @@ export function mascotSvg() {
         <ellipse cx="82" cy="42" rx="14" ry="36" transform="rotate(12 82 42)" fill="#fff" stroke="${LINE}" stroke-width="1.6"/><ellipse cx="81" cy="46" rx="6.5" ry="25" transform="rotate(12 81 46)" fill="#bff0e8"/>
       </g>
       <path d="M15 95c0-23 20-40 45-40s45 17 45 40c0 3-1 6-2 9 2 3 1 7-2 9-6 11-22 18-41 18s-35-7-41-18c-3-2-4-6-2-9-1-3-2-6-2-9z" fill="#fff" stroke="${LINE}" stroke-width="1.6"/>
-      <path d="M52 60c0-12 10-16 14-10 4-6 10 2 4 10-4 4-14 4-18 0z" fill="#7fe0d2"/>
+      <path d="M52 60c0-12 10-16 14-10 4-6 10 2 4 10-4 4-14 4-18 0z" fill="#7fe0d2"/><path d="M56 57c2-4 6-5 9-2" fill="none" stroke="#5fcfc0" stroke-width="1.4" stroke-linecap="round"/>
       ${EYE(43)}${EYE(77)}
-      <ellipse cx="60" cy="106" rx="4.2" ry="2.9" fill="#3a2a24"/>
-      <path class="mc-mouth" d="M54 111q6 6 12 0" fill="none" stroke="#3a2a24" stroke-width="1.9" stroke-linecap="round"/>
-      <ellipse cx="30" cy="109" rx="6.5" ry="3.8" fill="#ffc9cf" opacity=".9"/><ellipse cx="90" cy="109" rx="6.5" ry="3.8" fill="#ffc9cf" opacity=".9"/>
+      <ellipse cx="60" cy="104" rx="4.2" ry="2.9" fill="#3a2a24"/>
+      <path class="mc-mouth" d="M54 109q6 6 12 0" fill="none" stroke="#3a2a24" stroke-width="1.9" stroke-linecap="round"/>
+      <ellipse cx="32" cy="108" rx="6.5" ry="3.8" fill="#ffc9cf" opacity=".9"/><ellipse cx="88" cy="108" rx="6.5" ry="3.8" fill="#ffc9cf" opacity=".9"/>
     </g>
     <g class="mc-paw mc-paw-l"><ellipse cx="41" cy="99" rx="17" ry="14" transform="rotate(18 41 99)" fill="#fff" stroke="${LINE}" stroke-width="1.6"/>
-      <ellipse cx="44" cy="104" rx="5" ry="3.6" fill="#ffc9cf"/><path d="M31 93q2 6 1 10M38 89q2 7 1 11M45 89q1 6 0 9" fill="none" stroke="#d5e3e3" stroke-width="1.4" stroke-linecap="round"/></g>
+      <ellipse cx="44" cy="104" rx="5" ry="3.6" fill="#ffc9cf"/><path d="M31 93q2 6 1 10M38 89q2 7 1 11M45 89q1 6 0 9" fill="none" stroke="${LINE}" stroke-width="1.4" stroke-linecap="round"/></g>
     <g class="mc-paw mc-paw-r"><ellipse cx="79" cy="99" rx="17" ry="14" transform="rotate(-18 79 99)" fill="#fff" stroke="${LINE}" stroke-width="1.6"/>
-      <ellipse cx="76" cy="104" rx="5" ry="3.6" fill="#ffc9cf"/><path d="M75 89q-1 6 0 9M82 89q-2 7-1 11M89 93q-2 6-1 10" fill="none" stroke="#d5e3e3" stroke-width="1.4" stroke-linecap="round"/></g>
+      <ellipse cx="76" cy="104" rx="5" ry="3.6" fill="#ffc9cf"/><path d="M75 89q-1 6 0 9M82 89q-2 7-1 11M89 93q-2 6-1 10" fill="none" stroke="${LINE}" stroke-width="1.4" stroke-linecap="round"/></g>
   </svg>`;
 }
 
@@ -47,7 +46,7 @@ export function wireMascot(el, form) {
     const tx = r.left + 14 + frac * (r.width - 28), ty = r.top + r.height / 2;
     const cx = b.left + b.width / 2, cy = b.top + b.height * 0.72;
     const ang = Math.atan2(ty - cy, tx - cx), dist = Math.min(1, Math.hypot(tx - cx, ty - cy) / 260);
-    look(Math.cos(ang) * 3.4 * dist, Math.max(-1.5, Math.sin(ang) * 3.2 * dist));
+    look(Math.cos(ang) * 2.4 * dist, Math.max(-1.2, Math.sin(ang) * 2 * dist));
   };
   const onFocus = (e) => {
     const t = e.target;
@@ -68,7 +67,7 @@ export function wireMascot(el, form) {
     if (mode !== 'idle' || reduce()) return;
     const b = svg.getBoundingClientRect();
     const ang = Math.atan2(e.clientY - (b.top + b.height * 0.72), e.clientX - (b.left + b.width / 2));
-    look(Math.cos(ang) * 2.6, Math.sin(ang) * 2.2);
+    look(Math.cos(ang) * 1.8, Math.sin(ang) * 1.5);
   };
   form.addEventListener('focusin', onFocus);
   form.addEventListener('input', onInput);

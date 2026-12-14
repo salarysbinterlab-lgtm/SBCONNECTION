@@ -159,10 +159,14 @@ export const setOf = (k) => Number(String(k).split('-')[1] || 1);
 export const hasItem = (k) => BY_KEY.has(k);
 
 /** วาดกระต่ายใส่ชุด · outfit = {head,top,bottom,acc} · size = ความกว้าง px */
-export function bunnySvg(outfit = {}, size = 120, { gray = false, title = '', sleep = false } = {}) {
+// ผ้าพันคอสีอื่น (เกมปาแครอท = สีแผนก) · เงาเข้มคำนวณจากสีหลัก
+const shade = (hex, k = 0.78) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+const scarfOf = (c) => (/^#[0-9a-f]{6}$/i.test(c || '') ? SCARF.replace('#14b8a6', c).replace('#0f9488', shade(c)) : SCARF);
+
+export function bunnySvg(outfit = {}, size = 120, { gray = false, title = '', sleep = false, scarf = '' } = {}) {
   const it = (slot) => BY_KEY.get(outfit?.[slot]);
   const part = (slot, layer) => { const x = it(slot); return x && x[1] === layer ? x[4] : ''; };
   return `<svg class="bunny-svg ${gray ? 'gray' : ''}" width="${size}" height="${Math.round(size * 1.5)}" viewBox="-6 -10 132 198" role="img" aria-label="${title || L('น้องกระต่าย SB', 'SB bunny')}">
-    ${part('acc', 'back')}${EARS}${BODY}${it('bottom') ? it('bottom')[4] : ''}${ARMS}${it('top') ? it('top')[4] : ''}${SCARF}${sleep ? HEAD_SLEEP : HEAD}${it('head') ? it('head')[4] : ''}${part('acc', 'front')}
+    ${part('acc', 'back')}${EARS}${BODY}${it('bottom') ? it('bottom')[4] : ''}${ARMS}${it('top') ? it('top')[4] : ''}${scarfOf(scarf)}${sleep ? HEAD_SLEEP : HEAD}${it('head') ? it('head')[4] : ''}${part('acc', 'front')}
   </svg>`;
 }

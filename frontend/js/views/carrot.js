@@ -1,11 +1,13 @@
 // js/views/carrot.js — มินิเกม "กระต่ายปาแครอท" (#0102 · แนว Cat vs Dog)
 // #/carrot = ล็อบบี้ (คนออนไลน์ · ท้า · คำท้าที่รอ · อันดับในเกม) · #/carrot/<id> = ในเกม
 // ฐานคำนวณผลทุกตา (api.cg_throw → sbc.cg_sim) · หน้านี้แค่วาดตามผล (sim() สูตรเดียวกัน ใช้วาดเส้นทาง แล้วจบที่จุดที่ฐานบอก)
+// #0107: กระต่าย = แบบเดียวกับน้องคู่แชท (bunnySvg) ผ้าพันคอสีแผนก + ชุดลงสนาม (ปลดตามน้องคู่แชทคู่ไหนก็ได้)
+//        มือถือ: เต็มจอแนวนอน (Android ล็อกจอได้ · iPhone = หมุนสนามให้เองถ้าถือแนวตั้ง) · PC แบบเดิม
 import { rpc } from '../core/api.js';
 import { S } from '../core/state.js';
-import { L, esc, icon, avatar, num, report, empty, toast, confirmBox, $ } from '../core/ui.js';
+import { L, esc, icon, avatar, num, report, empty, toast, confirmBox, modal, $ } from '../core/ui.js';
 import { go } from '../core/router.js';
-import { bunnySvg } from '../core/bunny.js';
+import { bunnySvg, SLOTS, slotName, itemsOf, itemName, setOf } from '../core/bunny.js';
 
 const W = 1000, H = 520, GROUND = 452;
 const reduce = () => document.documentElement.dataset.motion === 'reduce';
@@ -34,8 +36,9 @@ export function sim(side, power, wind) {
   return { hit: 'out', x, y, t, path };
 }
 
+const bunnyOf = (p, size, o = {}) => bunnySvg(p?.outfit || {}, size, { scarf: deptColor(p), ...o });
 function bunnyImg(p, flip) {
-  const svg = bunnySvg({}, 120).replace(/#14b8a6/g, deptColor(p)).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
+  const svg = bunnyOf(p, 120).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
   const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); img._flip = flip;
   return img;
 }
@@ -45,9 +48,48 @@ export default async function carrot(view, gameId) {
   return lobby(view);
 }
 
+// ── ชุดลงสนาม ──
+async function wardrobe(me, onDone) {
+  const r = await rpc('cg_outfit'); if (!report(r)) return;
+  const p = r.data; let outfit = { ...(p.outfit || {}) }, slot = 'head';
+  const card = { ...me, outfit }, saved = JSON.stringify(outfit), lockAt = (k) => (setOf(k) - 1) * (p.step || 100);
+  if (!p.sets) {
+    return modal({ title: L('👗 ชุดลงสนาม', '👗 Game outfit'), body: `<div class="cg-ward-none">${bunnyOf(me, 110)}
+      <p>${L('ยังไม่มีชุดให้ใส่ — ชุดปลดตาม<b>น้องคู่แชท</b>ของคุณ: คุยกับเพื่อนคนไหนก็ได้ติดกันจนน้องฟัก (ไฟ 3 วัน) แล้วกลับมาเลือกชุดได้เลย',
+        'No outfits yet — they unlock with your <b>chat bunnies</b>: keep a fire with any friend until the bunny hatches (3 days)')}</p>
+      <p class="muted small">${L('ตอนนี้กระต่ายของคุณใส่ผ้าพันคอสีแผนก', 'For now your bunny wears your department scarf')}</p></div>`,
+      actions: [{ label: L('ปิด', 'Close'), value: false }, { label: L('ไปแชท', 'Go to chat'), kind: 'primary', run: () => { go('chat'); return true; } }] });
+  }
+  const grid = () => `<button class="bn-item none ${!outfit[slot] ? 'on' : ''}" data-it="">${icon('x', 20)}<small>${L('ไม่ใส่', 'None')}</small></button>`
+    + itemsOf(slot).map(([k]) => { const lock = setOf(k) > p.sets;
+      return `<button class="bn-item ${outfit[slot] === k ? 'on' : ''} ${lock ? 'locked' : ''}" data-it="${k}">${bunnySvg({ [slot]: k }, 56, { gray: lock, scarf: deptColor(me) })}<small>${esc(itemName(k))}</small>
+        ${lock ? `<span class="bn-lock">${icon('lock', 12)} ${num(lockAt(k))}</span>` : ''}</button>`; }).join('');
+  const v = await modal({ title: L('👗 ชุดลงสนาม', '👗 Game outfit'), wide: true, body: `
+    <div class="pet-ward"><div class="pet-ward-prev" id="cwPrev">${bunnyOf(card, 150)}</div>
+      <div class="pet-ward-side"><div class="seg seg-scroll" id="cwTabs">${SLOTS.map((s) => `<button data-slot="${s}" class="${s === slot ? 'on' : ''}">${slotName(s)}</button>`).join('')}</div>
+        <div class="bn-grid pet-grid" id="cwGrid">${grid()}</div>
+        <p class="muted small" style="margin:8px 2px 0">${L(`ปลดแล้ว ${p.sets}/${p.max_sets} ชุด — ใช้ชุดสูงสุดจากน้องคู่แชททุกคู่ที่ไฟยังไม่ดับ · ผ้าพันคอสีแผนกอยู่เสมอ · เกมที่เริ่มแล้วใช้ชุดตอนเริ่ม`,
+          `${p.sets}/${p.max_sets} sets unlocked — from your best chat-bunny pair with a live fire · the department scarf always stays`)}</p></div></div>`,
+    actions: [{ label: L('ยกเลิก', 'Cancel'), value: '' }, { label: L('ใส่ชุดนี้', 'Wear it'), kind: 'primary', value: 'save' }],
+    onOpen: (m) => {
+      const repaint = () => { m.querySelector('#cwPrev').innerHTML = bunnyOf({ ...me, outfit }, 150); m.querySelector('#cwGrid').innerHTML = grid();
+        m.querySelectorAll('#cwTabs [data-slot]').forEach((b) => b.classList.toggle('on', b.dataset.slot === slot)); };
+      m.addEventListener('click', (e) => {
+        const t = e.target.closest('[data-slot]'); if (t) { slot = t.dataset.slot; return repaint(); }
+        const it = e.target.closest('[data-it]'); if (!it) return;
+        const k = it.dataset.it;
+        if (k && setOf(k) > p.sets) return toast(L(`ยังล็อก — ปลดเมื่อมีคู่แชทที่ไฟถึง ${num(lockAt(k))}`, `Locked — unlocks when a chat pair reaches ${num(lockAt(k))} fires`), 'bad');
+        if (k) outfit[slot] = k; else delete outfit[slot];
+        repaint();
+      });
+    } });
+  if (v !== 'save' || JSON.stringify(outfit) === saved) return;
+  if (report(await rpc('cg_outfit_save', { p_outfit: Object.fromEntries(SLOTS.map((s) => [s, outfit[s] || null])) }), L('ใส่ชุดลงสนามแล้ว 👗', 'Outfit on 👗'))) onDone?.();
+}
+
 // ═════════════════ ล็อบบี้ ═════════════════
 async function lobby(view) {
-  let tab = 'players', filter = 'all', data = null, timer = null, waitT = null;
+  let tab = 'players', filter = 'all', data = null, timer = null, waitT = null, rw = null;
   view.innerHTML = `<div class="page cg-page" style="max-width:980px">
     <div class="page-head"><h2>🥕 ${L('กระต่ายปาแครอท', 'Bunny carrot toss')}</h2><span class="spacer"></span><a class="btn sm ghost" href="#/games">${icon('left', 16)} ${L('เกม', 'Games')}</a></div>
     <div id="cgBody"><div class="card pad"><div class="skel" style="height:200px"></div></div></div></div>`;
@@ -61,7 +103,9 @@ async function lobby(view) {
     const me = d.me, myDept = me.dept_id;
     const list = d.players.filter((p) => filter === 'all' || p.dept_id === myDept);
     body.innerHTML = `
-      <div class="card pad cg-me">${avatar(me.avatar, me.name, 52)}<div class="grow"><b>${esc(me.name)}</b><small class="muted">${esc(L(me.dept_th || '', me.dept_en || me.dept_th || ''))}</small></div>
+      <div class="card pad cg-me"><button class="cg-mybun" data-ward title="${L('ชุดลงสนาม', 'Game outfit')}">${bunnyOf(me, 52)}<span>👗</span></button>
+        <div class="grow"><b>${esc(me.name)}</b><small class="muted">${esc(L(me.dept_th || '', me.dept_en || me.dept_th || ''))}</small>
+          <button class="btn sm ghost cg-wbtn" data-ward>👗 ${L('ชุดลงสนาม', 'Game outfit')}</button></div>
         <div class="cg-stat"><b>${num(me.wins || 0)}</b><small>${L('ชนะ', 'Wins')}</small></div><div class="cg-stat"><b>${num(me.losses || 0)}</b><small>${L('แพ้', 'Losses')}</small></div>
         <div class="cg-stat"><b>${num(me.score || 0)}</b><small>${L('คะแนน', 'Score')}</small></div></div>
       ${d.incoming.length ? `<div class="card pad cg-inc">${d.incoming.map((i) => `<div class="cg-inv">${avatar(i.from.avatar, i.from.name, 40)}
@@ -73,7 +117,7 @@ async function lobby(view) {
         <button data-t="board" class="${tab === 'board' ? 'on' : ''}">${L('อันดับในเกม', 'Leaderboard')}</button></div>
       ${tab === 'players' ? `<div class="chips-row" style="margin-bottom:10px"><button class="chip ${filter === 'all' ? 'on' : ''}" data-f="all">${L('ทุกแผนก', 'All departments')}</button>
           <button class="chip ${filter === 'dept' ? 'on' : ''}" data-f="dept">${L('แผนกเดียวกัน', 'My department')}</button></div>
-        <div class="card cg-list">${list.map((p) => `<div class="cg-row">${avatar(p.avatar, p.name, 40)}
+        <div class="card cg-list">${list.map((p) => `<div class="cg-row"><span class="cg-bun">${bunnyOf(p, 30)}</span>${avatar(p.avatar, p.name, 40)}
             <div class="grow"><b>${esc(p.name)}</b> <span class="cg-dot" style="--c:${deptColor(p)}"></span><small class="muted">${esc(L(p.dept_th || '', p.dept_en || p.dept_th || ''))}${p.wins ? ` · ${L('ชนะ', 'wins')} ${num(p.wins)}` : ''}</small></div>
             ${p.busy ? `<span class="tag">${L('กำลังเล่น', 'In a game')}</span>` : `${p.lobby ? `<span class="tag accent">${L('อยู่หน้าเกม', 'In lobby')}</span>` : ''}
               <button class="btn sm primary" data-inv="${esc(p.emp_id)}" ${d.outgoing ? 'disabled' : ''}>🥕 ${L('ท้า', 'Challenge')}</button>`}</div>`).join('')
@@ -82,7 +126,8 @@ async function lobby(view) {
       : `<div class="card cg-list">${d.board.map((p) => `<div class="cg-row ${p.emp_id === S.me.emp_id ? 'me' : ''}"><span class="rank-no top${p.rank}">${p.rank}</span>${avatar(p.avatar, p.name, 36)}
             <div class="grow"><b>${esc(p.name)}</b><small class="muted">${L('ชนะ', 'W')} ${num(p.wins)} · ${L('แพ้', 'L')} ${num(p.losses)} · ${L('โดน', 'hits')} ${num(p.hits)} · ${L('ชนะติด', 'best streak')} ${num(p.best_streak)}</small></div>
             <b class="cg-score">${num(p.score)}</b></div>`).join('') || `<div class="pad">${empty(L('ยังไม่มีใครเล่น — เป็นคนแรกเลย!', 'No games yet — be the first!'), 'trophy')}</div>`}</div>
-        <p class="muted small">${L('คะแนน = ชนะ 10 + โดนเป้าครั้งละ 1 · อันดับในมินิเกมเท่านั้น ไม่ให้แต้มบริษัท', 'Score = 10 per win + 1 per hit · mini-game only, no company points')}</p>`}`;
+        <p class="muted small">${L('คะแนน = ชนะ 10 + โดนเป้าครั้งละ 1 · อันดับในมินิเกมเท่านั้น ไม่ปนอันดับหลัก', 'Score = 10 per win + 1 per hit · mini-game board only')}</p>`}
+      ${rewardNote()}`;
     // รอผู้เล่น
     const ov = $('#cgWait', document);
     if (d.outgoing) {
@@ -97,6 +142,12 @@ async function lobby(view) {
     if (d.declined) toast(L(`${d.declined.name} ไม่รับคำท้า`, `${d.declined.name} declined`), 'info');
   };
 
+  const rewardNote = () => !rw ? '' : rw.give_points
+    ? `<div class="card pad cg-reward">🪙 ${L(`ชนะครบทุก ${rw.every} ครั้ง ได้ ${rw.points} แต้มบริษัท (วันละไม่เกิน ${rw.daily_cap} แต้ม)`, `Every ${rw.every} wins = ${rw.points} company points (max ${rw.daily_cap}/day)`)}
+        <small class="muted">${L(`ชนะที่นับแล้ว ${num(rw.qwins)} ครั้ง · อีก ${rw.every - (rw.qwins % rw.every)} ครั้งได้แต้ม · วันนี้ได้ ${num(rw.today)} แต้ม`, `${num(rw.qwins)} counted wins · ${rw.every - (rw.qwins % rw.every)} to go · ${num(rw.today)} today`)}
+        · ${L('นับเฉพาะชนะ KO หรือคู่แข่งยอมแพ้หลังเริ่ม 30 วิ · ชนะคนเดิมนับวันละไม่เกิน 3 ครั้ง', 'KO wins or late forfeits only · max 3 counted wins vs the same player per day')}</small></div>`
+    : '';
+  const loadRw = async () => { const r = await rpc('cg_reward_info'); if (r.ok) rw = r.data; };
   const load = async () => {
     if (!view.isConnected) return stop();
     if (document.hidden) return;
@@ -108,6 +159,7 @@ async function lobby(view) {
     paint();
   };
   view.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-ward]')) return wardrobe(data.me, load);
     const t = e.target.closest('[data-t]'); if (t) { tab = t.dataset.t; return paint(); }
     const f = e.target.closest('[data-f]'); if (f) { filter = f.dataset.f; return paint(); }
     const inv = e.target.closest('[data-inv]');
@@ -120,6 +172,7 @@ async function lobby(view) {
       if (r.data.accepted) { stop(); go('carrot/' + r.data.game); } else load();
     }
   });
+  await loadRw();
   await load();
   timer = setInterval(load, 3000);
   return () => { stop(); $('#cgWait', document)?.remove(); };
@@ -127,12 +180,32 @@ async function lobby(view) {
 
 // ═════════════════ ในเกม ═════════════════
 async function game(view, id) {
-  view.innerHTML = `<div class="page cg-page" style="max-width:1080px">
+  view.innerHTML = `<div class="page cg-page cg-game" id="cgGame" style="max-width:1180px">
     <div class="cg-top"><a class="btn sm ghost" href="#/carrot">${icon('left', 16)} ${L('ล็อบบี้', 'Lobby')}</a><span class="spacer"></span>
       <button class="btn sm ghost" id="cgQuit">${L('ยอมแพ้', 'Forfeit')}</button></div>
     <div class="card cg-stage"><canvas id="cgC" width="${W}" height="${H}"></canvas><div class="cg-hud" id="cgHud"></div><div class="cg-end" id="cgEnd" hidden></div></div>
     <div class="card pad cg-ctrl" id="cgCtrl"></div></div>`;
-  const cv = $('#cgC', view), ctx = cv.getContext('2d');
+  const cv = $('#cgC', view), ctx = cv.getContext('2d'), root = $('#cgGame', view);
+  // ── มือถือ: เต็มจอแนวนอน ──
+  //   Android/Chrome: แตะ 1 ครั้ง → เต็มจอ + ล็อกแนวนอน (เบราว์เซอร์บังคับให้ต้องมีการแตะ)
+  //   iPhone/เครื่องที่ล็อกไม่ได้: ถือแนวตั้ง = หมุนสนาม 90° ให้เอง (CSS) · หมุนเครื่องจริง = ใช้แนวนอนจริง
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const fit = () => { root.style.setProperty('--vw', innerWidth + 'px'); root.style.setProperty('--vh', innerHeight + 'px'); };
+  if (coarse) { document.body.classList.add('cg-play'); fit(); addEventListener('resize', fit); }
+  if (coarse && document.fullscreenEnabled && screen.orientation?.lock) {
+    const ov = document.createElement('button'); ov.className = 'cg-enter'; ov.type = 'button';
+    ov.innerHTML = `<span class="cg-enter-box"><span class="cg-enter-ic">📱↻</span><b>${L('แตะเพื่อเข้าสนาม', 'Tap to enter the field')}</b><small>${L('เกมจะเต็มจอและหมุนเป็นแนวนอน', 'The game goes full screen in landscape')}</small></span>`;
+    ov.addEventListener('click', async () => {
+      ov.remove();
+      try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch { /* ใช้แนวนอนจำลองแทน */ }
+      fit();
+    });
+    document.body.appendChild(ov);   // นอกสนามที่หมุน = อ่านตรงตอนยังถือแนวตั้ง
+  }
+  const leave = () => {
+    stop(); document.body.classList.remove('cg-play'); removeEventListener('resize', fit); document.querySelector('.cg-enter')?.remove();
+    if (document.fullscreenElement) { try { screen.orientation.unlock?.(); } catch { /* */ } document.exitFullscreen?.().catch(() => {}); }
+  };
   let st = null, imgs = {}, anim = null, item = null, charging = false, power = 0, cStart = 0, poll = null, busy = false, lastSeq = -1, raf = 0, clockT = 0;
 
   const toScr = (x, y) => [x, GROUND - y];
@@ -220,6 +293,7 @@ async function game(view, id) {
     box.hidden = false;
     box.innerHTML = `<div class="cg-end-box"><div class="cg-end-ic">${win ? '🏆' : '🥕'}</div><h2>${win ? L('คุณชนะ!', 'You win!') : L('แพ้ไปนิดเดียว', 'So close!')}</h2>
       <p class="muted">${st.reason === 'left' ? L('อีกฝ่ายออกจากเกม', 'Opponent left') : st.reason === 'forfeit' ? L('มีคนยอมแพ้', 'Someone forfeited') : ''}</p>
+      ${win && st.reward?.points ? `<p class="cg-end-pts">🪙 +${num(st.reward.points)} ${L('แต้มบริษัท!', 'company points!')}</p>` : ''}
       <div class="row" style="gap:8px;justify-content:center"><a class="btn" href="#/carrot">${L('กลับล็อบบี้', 'Lobby')}</a>
       <button class="btn primary" data-rematch="${esc(st[st.me === 'a' ? 'b' : 'a'].emp_id)}">${L('ท้าอีกรอบ', 'Rematch')}</button></div></div>`;
     if (win && !reduce()) import('../core/fx.js').then((f) => f.confetti({ count: 100 })).catch(() => {});
@@ -271,5 +345,5 @@ async function game(view, id) {
   raf = requestAnimationFrame(loop);
   poll = setInterval(tick, 1000);
   clockT = setInterval(() => { if (st?.status === 'live' && st.turn_left > 0) { st.turn_left--; const c = $('#cgClock', view); if (c) c.textContent = st.turn_left; } }, 1000);
-  return stop;
+  return leave;
 }

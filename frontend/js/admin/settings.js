@@ -11,7 +11,7 @@ const GROUPS = [
   ['points', '🪙', 'แต้ม', 'Points', /^points\./],
   ['medals', '🏅', 'เหรียญ คำชื่นชม ดาวเด่น', 'Medals, kudos, stars', /^(medals\.enabled|kudos\.|stars\.)/],
   ['fire', '🔥', 'ไฟแชทและน้องกระต่าย', 'Chat fire & bunny', /^(fire|bunny)\./],
-  ['games', '🎡', 'เกม', 'Games', /^game\./],
+  ['games', '🎡', 'เกม', 'Games', /^games?\./],
   ['home', '🏠', 'หน้าแรก', 'Home page', /^home\./],
   ['hr', '🧑‍💼', 'HR และพนักงานใหม่', 'HR & onboarding', /^(hr|onboarding)\./],
   ['chat', '💬', 'แชท', 'Chat', /^chat\./],
@@ -21,7 +21,9 @@ const GROUPS = [
 ];
 const PAGE = { fires: L('ไฟแชท', 'Chat fire'), games: L('เกม', 'Games'), homepage: L('จัดหน้าแรก', 'Home page'), hr: 'HR', medals: L('เหรียญและคำชื่นชม', 'Medals & kudos'), online: L('ออนไลน์ / ปิดปรับปรุง', 'Online / maintenance'), settings: L('รหัสเข้าครั้งแรก', 'First-login password') };
 const LEVEL = { admin: ['ok', L('แอดมินแก้ได้', 'Admin')], dev: ['warn', L('เฉพาะ dev', 'Dev only')], system: ['', L('ระบบ', 'System')] };
-const KEYNAME = { step: L('ไฟต่อ 1 ชุด', 'Fires per set'), sets: L('จำนวนชุด', 'Sets'), enabled: L('เปิดใช้', 'Enabled'), points: L('แต้ม', 'Points') };
+const KEYNAME = { step: L('ไฟต่อ 1 ชุด', 'Fires per set'), sets: L('จำนวนชุด', 'Sets'), enabled: L('เปิดใช้', 'Enabled'), points: L('แต้ม', 'Points'),
+  give_points: L('ให้แต้มบริษัท', 'Give company points'), every: L('ชนะครบทุกกี่ครั้ง', 'Every N wins'), daily_cap: L('แต้มสูงสุดต่อวัน', 'Max points per day'),
+  same_opp: L('ชนะคนเดิมนับได้ต่อวัน', 'Counted wins vs same player per day'), min_sec: L('ยอมแพ้ก่อนกี่วิ ไม่นับ', 'Early forfeit (sec) not counted') };
 
 const groupOf = (s) => (s.level === 'system' ? GROUPS[GROUPS.length - 1] : GROUPS.find((g) => g[4].test(s.key)) || GROUPS[GROUPS.length - 1]);
 const show = (s) => {

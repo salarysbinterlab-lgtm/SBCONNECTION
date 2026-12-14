@@ -1685,3 +1685,33 @@ html[data-motion="reduce"] .flame.legend circle:first-child { animation: none; }
 .cg-end-box { background: var(--card); border-radius: 22px; padding: 24px 30px; text-align: center; } .cg-end-ic { font-size: 54px; }
 .cg-pop { display: flex; align-items: center; gap: 12px; }
 @media (max-width: 600px) { .cg-hud { top: 46px; } .cg-hp { min-width: 0; max-width: 46%; padding: 4px 8px; } .cg-hp img, .cg-hp .av { display: none; } .cg-items small { display: none; } }
+
+/* ── #0107 มินิเกมปาแครอท: ชุดลงสนาม · คะแนน · มือถือเต็มจอแนวนอน ── */
+.cg-mybun { position: relative; border: 0; background: var(--brand-50); border-radius: 16px; padding: 4px 6px 0; cursor: pointer; line-height: 0; }
+.cg-mybun span { position: absolute; right: -6px; bottom: -4px; font-size: 16px; line-height: 1; background: var(--card); border-radius: 50%; padding: 3px; box-shadow: 0 2px 6px rgba(0, 0, 0, .15); }
+.cg-wbtn { margin-top: 4px; padding-left: 0; }
+.cg-bun { flex: none; width: 30px; line-height: 0; margin-right: -4px; }
+.cg-reward { margin-top: 12px; font-size: .9rem; border-left: 4px solid #ff7a1a; } .cg-reward small { display: block; margin-top: 4px; }
+.cg-end-pts { font-size: 1.25rem; font-weight: 800; color: #ff7a1a; margin: 4px 0 12px; }
+.cg-ward-none { display: grid; justify-items: center; text-align: center; gap: 6px; } .cg-ward-none p { margin: 0; max-width: 420px; }
+.cg-enter { position: fixed; inset: 0; z-index: 95; border: 0; display: grid; place-items: center; background: rgba(11, 34, 41, .94); color: #fff; font: inherit; cursor: pointer; }
+.cg-enter-box { display: grid; justify-items: center; gap: 8px; padding: 24px; } .cg-enter-ic { font-size: 46px; animation: cgtilt 1.6s ease-in-out infinite; }
+.cg-enter-box b { font-size: 1.3rem; background: #ff7a1a; padding: 12px 26px; border-radius: 16px; } .cg-enter-box small { color: rgba(255, 255, 255, .75); }
+@keyframes cgtilt { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
+body.cg-play { overflow: hidden; }
+body.cg-play .cg-game { position: fixed; top: 0; left: 0; z-index: 90; width: var(--vw, 100vw); height: var(--vh, 100vh); max-width: none !important; margin: 0;
+  padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  background: #0b2229; display: flex; flex-direction: column; gap: 6px; }
+body.cg-play .cg-top { position: absolute; top: 10px; left: 14px; right: 14px; z-index: 3; margin: 0; pointer-events: none; }
+body.cg-play .cg-top > * { pointer-events: auto; } body.cg-play .cg-top .btn { background: rgba(255, 255, 255, .88); color: #111821; }
+body.cg-play .cg-stage { flex: 1; min-height: 0; background: transparent; border: 0; box-shadow: none; }
+body.cg-play .cg-stage canvas { position: absolute; inset: 0; margin: auto; width: auto; height: auto; max-width: 100%; max-height: 100%; border-radius: 14px; }
+body.cg-play .cg-hud { top: 44px; } body.cg-play .cg-hp { min-width: 0; max-width: 34%; padding: 4px 8px; } body.cg-play .cg-hp img, body.cg-play .cg-hp .av { display: none; }
+body.cg-play .cg-ctrl { flex: none; margin: 0; padding: 6px; display: flex; gap: 8px; align-items: stretch; background: rgba(255, 255, 255, .08); border: 0; }
+body.cg-play .cg-items { flex: 1; gap: 6px; } body.cg-play .cg-item { padding: 4px 2px; } body.cg-play .cg-item small { display: none; }
+body.cg-play .cg-throw { flex: 1.3; height: 52px; font-size: 1rem; }
+/* ถือแนวตั้ง (iPhone / ล็อกจอไม่ได้) = หมุนสนามเป็นแนวนอนให้เอง */
+@media (orientation: portrait) {
+  body.cg-play .cg-game { width: var(--vh, 100vh); height: var(--vw, 100vw); transform: translateX(var(--vw, 100vw)) rotate(90deg); transform-origin: top left;
+    padding: max(6px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)); }
+}

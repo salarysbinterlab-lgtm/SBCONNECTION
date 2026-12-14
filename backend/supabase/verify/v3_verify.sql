@@ -160,6 +160,11 @@ with checks(name, ok) as (values
                              and (sbc.cg_sim('a', 0.83, 3)->>'hit') = 'head' and (sbc.cg_sim('a', 0.5, 0)->>'hit') = 'wall'
                              and (select prosrc ~ 'cg_pending' from pg_proc where oid = 'api.ping(text)'::regprocedure)
                              and not has_table_privilege('anon', 'sbc.cg_games', 'select')),
+  ('carrot_v2_ready',        to_regprocedure('api.cg_outfit_save(text,jsonb)') is not null and to_regprocedure('api.cg_reward_info(text)') is not null
+                             and to_regclass('sbc.cg_qwins') is not null and sbc.setting('games.carrot_reward') ? 'give_points'
+                             and exists (select 1 from pg_trigger where tgname = 'cg_games_outfit')
+                             and (select prosrc ~ 'cg_qwins' from pg_proc where oid = 'sbc.cg_finish(bigint,text,text)'::regprocedure)
+                             and not has_table_privilege('anon', 'sbc.cg_qwins', 'select')),
   ('security_public_api',    (select coalesce(array_agg(p.proname order by p.proname), '{}') from pg_proc p where p.pronamespace = 'api'::regnamespace
                                and p.proname not like 'sys\_%' and p.prosrc !~ '(session_emp|admin_emp|session_code)')
                              = array['app_info', 'auth_login', 'auth_logout', 'festival_now']::name[]),

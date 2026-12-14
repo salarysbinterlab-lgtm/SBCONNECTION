@@ -127,6 +127,11 @@
   [ ] ผู้ใช้: PUSH → ทดสอบ preview → PUSH_LIVE
   [ ] ผู้ใช้: สร้าง Google OAuth Client ID (ขั้นตอนใน CHANGELOG #0101) → ใส่ auth.google_client_id ด้วยไอดี dev
   [ ] ผู้ใช้: เปิดมินิเกม games.carrot_enabled = true เมื่อพร้อม (ค่าเริ่ม ปิด)
+  [x] #0107 เกมรอบ 2: ชุดลงสนาม · คะแนน/แต้ม (games.carrot_reward) · มือถือแนวนอน · น้องหน้าเข้าสู่ระบบตรงแบบหลัก
+  [ ] ผู้ใช้: ตัดสินใจให้แต้มบริษัทจากเกมหรือไม่ (ตั้งค่าระบบ → เกม → games.carrot_reward)
+  [ ] ทำหน้านโยบายความเป็นส่วนตัวจริง แล้วเปลี่ยนลิงก์ใน Google Auth Platform → Branding (ตอนนี้ใช้ลิงก์แอปชั่วคราว)
+  [ ] ผู้ใช้: ใส่ auth.google_client_id = 842437594135-167j5trqaro95g8sin68mjqonirk4vs0.apps.googleusercontent.com (โปรเจกต์ sb-care-517705)
+  [ ] ลบโปรเจกต์ Google Cloud "SB CARE" ที่สร้างซ้ำ (No organization · semiotic-na…) ถ้าผู้ใช้อนุมัติ
 
 [HOLD — ยังไม่ทำ ตามที่ผู้ใช้สั่ง]
   AI chat / แชท (ตาราง ai_chat_logs, chat_faq, direct_messages เก็บไว้ใน public → archive)
