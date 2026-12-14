@@ -47,7 +47,7 @@
 
 
 ### AUTO START (scripts/build-map.mjs — อย่าแก้ส่วนนี้ด้วยมือ)
-อัปเดต: 2026-12-14 17:03
+อัปเดต: 2026-12-14 17:43
 
 [ID ที่ระบบใช้ — ค่าจริงอยู่ใน config/ids.json เท่านั้น]
   app.name
@@ -81,7 +81,7 @@
 [ตารางฐานข้อมูล sbc — 90 ตาราง]
   migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes, features, reactions, comments, medal_kinds, medals, medal_awards, kudos, visits, wishlist, notify_batches, notify_templates, monthly_stars, news_bookmarks, polls, poll_votes, news_acks, documents, document_opens, suggestions, suggestion_limits, hr_policies, trainings, certificates, onboarding_steps, onboarding_done, festivals, festival_dates, moods, dept_champs, wheel_slots, wheel_bank, wheel_spins, quiz_questions, quiz_answers, fire_tiers, chat_fires, chat_fire_days, fire_points, chat_shares, bunnies, pair_pets, fire_restores, perm_patches, feed_seen, rank_top, rank_events, job_state, feed_broadcasts, email_codes, cg_lobby, cg_invites, cg_games, cg_stats, cg_qwins, cg_seasons, chat_typing, chat_themes
 
-[ฟังก์ชันที่เรียกได้ api.* — 284 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
+[ฟังก์ชันที่เรียกได้ api.* — 292 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
   api.app_info()  [003]
   api.auth_login(p_emp_id , p_password , p_user_agent ?)  [003]
   api.auth_logout(p_token)  [003]
@@ -366,6 +366,14 @@
   api.chat_theme_set(p_token , p_room , p_theme)  [043]
   api.chat_readers(p_token , p_room , p_msg_id)  [043]
   api.chat_messages(p_token , p_room , p_after_id ?)  [043]
+  api.cg_throw(p_token , p_id , p_power numeric, p_item ?)  [044]
+  api.cg_lobby(p_token)  [044]
+  api.cg_invite(p_token , p_to)  [044]
+  api.ping(p_token)  [044]
+  api.cg_invite_answer(p_token , p_id , p_accept)  [044]
+  api.cg_invite_cancel(p_token , p_id)  [044]
+  api.cg_chat_invite(p_token , p_room)  [044]
+  api.cg_invite_status(p_token , p_ids)  [044]
 
 [Apps Script]
   00_Config.gs: 
@@ -475,6 +483,7 @@
         041_google_client_id.sql
         042_carrot_v3.sql
         043_chat_v2.sql
+        044_carrot_chat.sql
       verify/
         v3_verify.sql
   ci/
@@ -536,6 +545,7 @@
         fire.js
         frame.js
         fx.js
+        gamepick.js
         gift.js
         google.js
         idcard.js

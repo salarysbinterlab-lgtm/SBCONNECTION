@@ -24,16 +24,17 @@ const ITEMS = () => ({
   heal: ['💚', L('เติมพลัง', 'Heal'), L('+25 พลัง', '+25 HP')],
   power: ['💪', L('ปาแรง', 'Power'), '×1.6'], stink: ['🤢', L('แครอทเน่า', 'Rotten'), '25'],
 });
-// คำพูด (กวนๆ ขำๆ ไม่หยาบ)
+// คำพูด (#0117: ล้อเล่นกันแบบเพื่อน ไม่หยาบ)
 const LINES = () => ({
-  hit: [L('เข้าเป้า!', 'Bullseye!'), L('แม่นเหมือนพิเปตต์!', 'Pipette-precise!'), L('รับไปเลยจ้า~', 'Special delivery~'), L('ฝีมือระดับแล็บ!', 'Lab-grade aim!'),
-    L('สวยงามมม', 'Beautiful!'), L('ตรงสเปกเป๊ะ', 'Right on spec'), L('จัดไปอีกลูก!', 'And another!'), L('ผลการทดลองยืนยัน: โดน', 'Result confirmed: HIT')],
-  miss: [L('แป่ว…', 'Oops…'), L('ลมพัดแท้ๆ', 'Blame the wind'), L('เมื่อกี้แค่วอร์ม', 'Just warming up'), L('ขอทดลองซ้ำ', 'Re-run the test'),
-    L('แครอทมันดื้อ', 'Naughty carrot'), L('เกือบแล้วเชียว', 'So close'), L('ค่าคลาดเคลื่อน!', 'Margin of error!')],
-  ouch: [L('โอ๊ย!', 'Ouch!'), L('เจ็บนะ!', 'Hey, that hurts!'), L('จำไว้เลย!', "I'll remember that!"), L('หูพับแล้ว', 'My ears!'),
-    L('ขอพักห้านาที', 'Need a break'), L('ใครปาาา', 'Who threw that?!'), L('ไม่ยุติธรรม~', 'Not fair~')],
-  dodge: [L('ไม่โดนหรอก~', 'Missed me~'), L('เกือบไป!', 'Close one!'), L('ว่องไวกว่า', 'Too quick for you'), L('ลองใหม่นะ', 'Try again'),
-    L('ฟิ้ววว', 'Whoosh!'), L('ซ้อมมาใหม่นะ', 'Go practise'), L('ชิลๆ', 'Chill~')],
+  hit: [L('โดนแล้วจ้า~ หลบไม่ทันเหรอ', 'Gotcha~ too slow?'), L('ยืนนิ่งเป็นเป้าเลยนะ', 'You make a great target'), L('ส่งแครอทถึงหน้าบ้าน!', 'Carrot delivered to your door!'),
+    L('ตาดีกว่าแว่นแล็บอีก', 'Sharper than lab goggles'), L('เสียใจด้วยนะ (ไม่จริงหรอก)', "So sorry (not really)"), L('นี่แค่วอร์มนะ', 'That was just a warm-up'),
+    L('รับไปอีกลูก ไม่ต้องเกรงใจ', 'Have another, my treat'), L('แม่นเหมือนพิเปตต์!', 'Pipette-precise!')],
+  miss: [L('ลมมันอิจฉา…', 'The wind is jealous…'), L('ตั้งใจปาให้นกนะ', 'That one was for the birds'), L('เมื่อกี้ทดสอบระบบเฉยๆ', 'Just a system test'),
+    L('แครอทมันดื้อ!', 'Naughty carrot!'), L('ขอเครื่องคิดเลขหน่อย', 'Someone pass a calculator'), L('ไม่เป็นไร ยังน่ารักอยู่', "Still cute though"), L('แป่ว… ทำเนียน', 'Oops… act natural')],
+  ouch: [L('โอ๊ย! จำหน้าไว้แล้วนะ', "Ouch! I'll remember that face"), L('เจ็บแต่ไม่ร้องไห้', "Hurts, but I won't cry"), L('เดี๋ยวเอาคืน 10 เท่า!', "Payback ×10 coming!"),
+    L('หูพับเลยเนี่ย', 'My ears just folded'), L('นี่เรายังเป็นเพื่อนกันอยู่ไหม', 'Are we still friends?'), L('ขอพักกินแครอทแป๊บ', 'Carrot break, please'), L('ใช้ไอเทมโกงหรือเปล่าเนี่ย', 'Was that a cheat item?!')],
+  dodge: [L('ปาโดนนกแทนแล้ว~', 'You hit a bird instead~'), L('ไปฝึกมาใหม่นะจ๊ะ', 'Go practise, sweetie'), L('ลมช่วยเราอีกแล้ว', 'The wind is on my side'),
+    L('เล็งตรงนี้! ตรงนี้!', 'Aim here! Right here!'), L('ช้าไปสามวิ~', 'Three seconds too slow~'), L('ใกล้แล้ว…อีกนิดเดียว', 'Close… almost…'), L('แครอทเสียดายแย่', 'What a waste of a carrot')],
 });
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
@@ -63,14 +64,38 @@ function bunnyImg(p, o = {}) {
 }
 const logoImg = (() => { let im = null; return () => { if (!im) { im = new Image(); im.src = '/img/brand/sbcare-short.png'; } return im; }; })();
 
-// ป้ายลม: ลูกศรยาวตามแรง · สีตามแรง · ตัวเลขโต
+// ลม 5 ระดับ (#0117) · 1 หน่วย = 3 กม./ชม. (ให้รู้สึกจริง · ฟิสิกส์ใช้ค่าเดิม)
+const windLevel = (w) => { const a = Math.abs(w);
+  return a === 0 ? ['calm', L('ลมสงบ', 'Calm')] : a <= 3 ? ['lo', L('ลมเบา', 'Light')] : a <= 6 ? ['mid', L('ลมปานกลาง', 'Moderate')] : a <= 8 ? ['hi', L('ลมแรง', 'Strong')] : ['gust', L('ลมกรรโชก', 'Gale')]; };
 const windBadge = (w) => {
-  const a = Math.abs(w), lv = a >= 7 ? 'hi' : a >= 4 ? 'mid' : 'lo', len = 18 + a * 6;
+  const a = Math.abs(w), [lv, nm] = windLevel(w), len = 18 + a * 6;
   const arrow = a ? `<svg class="cg-warrow" width="${len + 18}" height="26" viewBox="0 0 ${len + 18} 26" style="transform:scaleX(${w < 0 ? -1 : 1})">
-      <path d="M2 13H${len}" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><path d="M${len - 4} 3l14 10-14 10z" fill="currentColor"/></svg>`
-    : `<span class="cg-wcalm">●</span>`;
-  return `<div class="cg-wind ${lv}" title="${L('ลม', 'Wind')}"><small>${L('ลม', 'WIND')}</small>${w < 0 ? `<span class="cg-wa l">${arrow}</span>` : ''}<b>${a}</b>${w > 0 ? `<span class="cg-wa r">${arrow}</span>` : ''}</div>`;
+      <path d="M2 13H${len}" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><path d="M${len - 4} 3l14 10-14 10z" fill="currentColor"/></svg>` : '<span class="cg-wcalm">🍃</span>';
+  return `<div class="cg-wind ${lv}" title="${esc(nm)}">${w < 0 ? `<span class="cg-wa l">${arrow}</span>` : ''}<span class="cg-wtx"><b>${a * 3}</b><small>${L('กม./ชม.', 'km/h')}</small><em>${esc(nm)}</em></span>${w > 0 ? `<span class="cg-wa r">${arrow}</span>` : ''}${!a ? arrow : ''}</div>`;
 };
+// ถุงลม + เส้นลม (วาดบน canvas ทับฉาก)
+function windFx(ctx, t, w, GY, W) {
+  const a = Math.abs(w), d = w < 0 ? -1 : 1, sec = t / 1000;
+  // เส้นลม: จำนวน/ความยาว/ความเร็วตามแรงลม
+  if (a) {
+    ctx.strokeStyle = `rgba(255,255,255,${0.18 + a * 0.03})`; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    for (let i = 0; i < a * 2; i++) {
+      const sp = 160 + a * 70, len = 30 + a * 7, y = 60 + ((i * 97) % 300) + Math.sin(sec * 2 + i) * 6;
+      const x = (((i * 211) + sec * sp) % (W + len * 2)) - len; const xx = d > 0 ? x : W - x;
+      ctx.beginPath(); ctx.moveTo(xx, y); ctx.lineTo(xx - d * len, y); ctx.stroke();
+    }
+  }
+  // ถุงลม (ข้างรั้ว): ลมเบาห้อย ลมแรงกางเต็มและสะบัด
+  const px = 590, top = GY - 140;
+  ctx.fillStyle = '#9ca3af'; ctx.fillRect(px - 2, top, 4, 140); circle(ctx, px, top, 4, '#6b7280');
+  const lift = Math.min(1, a / 9), ang = (1 - lift) * 1.35 + Math.sin(sec * (3 + a)) * (0.04 + a * 0.012);
+  ctx.save(); ctx.translate(px, top + 2); ctx.scale(a ? d : 1, 1); ctx.rotate(ang);
+  for (let k = 0; k < 4; k++) { const x0 = k * 14, h0 = 13 - k * 2, h1 = 13 - (k + 1) * 2; ctx.fillStyle = k % 2 ? '#fff' : '#ff7a1a';
+    ctx.beginPath(); ctx.moveTo(x0, -h0); ctx.lineTo(x0 + 14, -h1 + Math.sin(sec * 8 + k) * a * 0.15); ctx.lineTo(x0 + 14, h1 + Math.sin(sec * 8 + k) * a * 0.15); ctx.lineTo(x0, h0); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+}
+function circle(c, x, y, r, col) { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); }
+const RES = () => ({ head: L('โดนหัว!', 'Headshot!'), body: L('โดนตัว', 'Body hit'), wall: L('โดนกำแพง', 'Hit the wall'), long: L('เลยไป', 'Too far'), short: L('ขาดไป', 'Too short') });
 
 export default async function carrot(view, gameId) {
   if (gameId) return game(view, Number(gameId));
@@ -138,7 +163,7 @@ async function h2h(opp, me) {
 async function lobby(view) {
   let tab = 'players', filter = 'all', data = null, timer = null, waitT = null, rw = null, boardBy = 'score', board = {}, hist = null;
   view.innerHTML = `<div class="page cg-page" style="max-width:980px">
-    <div class="page-head"><h2>🥕 ${L('กระต่ายปาแครอท', 'Bunny carrot toss')}</h2><span class="spacer"></span><a class="btn sm ghost" href="#/games">${icon('left', 16)} ${L('เกม', 'Games')}</a></div>
+    <div class="page-head"><h2>🥕 ${L('กระต่ายปาแครอท', 'Bunny carrot toss')}</h2><span class="spacer"></span><button class="btn sm ghost" id="gpAll">🎮 ${L('เกมทั้งหมด', 'All games')}</button><a class="btn sm ghost" href="#/games">${icon('left', 16)} ${L('เกม', 'Games')}</a></div>
     <div id="cgBody"><div class="card pad"><div class="skel" style="height:200px"></div></div></div></div>`;
   const body = $('#cgBody', view);
   const stop = () => { clearInterval(timer); clearInterval(waitT); };
@@ -235,6 +260,7 @@ async function lobby(view) {
   };
   view.addEventListener('click', async (e) => {
     if (e.target.closest('[data-ward]')) return wardrobe(data.me, load);
+    if (e.target.closest('#gpAll')) return import('../core/gamepick.js').then((m) => m.pickGame());
     const t = e.target.closest('[data-t]');
     if (t) { tab = t.dataset.t; paint(); if (tab === 'board') loadBoard(); if (tab === 'hist') loadHist(); return; }
     const by = e.target.closest('[data-by]'); if (by) { boardBy = by.dataset.by; paint(); return loadBoard(); }
@@ -335,6 +361,7 @@ async function game(view, id) {
 
   const draw = (t = 0) => {
     drawScene(ctx, st?.theme ?? 0, t, st?.wind ?? 0, W, H, GROUND);
+    windFx(ctx, t, st?.wind ?? 0, GROUND, W);
     // กระต่าย + สีหน้า
     ['a', 'b'].forEach((s) => {
       const x = s === 'a' ? 110 : 890, f = fx[s], on = f.mood && t >= f.moodAt && t < f.moodUntil, m = on ? f.mood : null;
@@ -353,15 +380,14 @@ async function game(view, id) {
     if (anim) anim.shots.forEach((sh) => { if (sh.cur) { const [x, y] = toScr(sh.cur[0], sh.cur[1]); projectile(anim.kind, x, y, Math.atan2(-sh.vy, sh.vx), t); } if (sh.boom) boom(sh.boom, t); });
     // คำพูด
     ['a', 'b'].forEach((s) => { const f = fx[s]; if (f.say && t >= f.sayAt && t < f.sayUntil) bubble(s === 'a' ? 130 : 870, GROUND - 196, f.say, darkScene(st?.theme)); });
-    // เกจแรง
-    if (charging) {
-      const x = st.me === 'a' ? 110 : 890; ctx.fillStyle = 'rgba(17,24,33,.6)'; ctx.fillRect(x - 60, GROUND - 210, 120, 14);
-      ctx.fillStyle = power > 0.85 ? '#ff3d3d' : power > 0.6 ? '#ff7a1a' : '#00c3b3'; ctx.fillRect(x - 58, GROUND - 208, 116 * power, 10);
-    }
   };
   const loop = (t) => {
     if (!cv.isConnected) return stop();
-    if (charging) { const k = ((t - cStart) % 1600) / 800; power = k <= 1 ? k : 2 - k; }
+    if (charging) {
+      const k = ((t - cStart) % 1600) / 800; power = k <= 1 ? k : 2 - k;
+      const nd = $('#cgNeedle', view), pc = $('#cgPct', view), fl = $('#cgFill', view);
+      if (nd) nd.style.left = (power * 100) + '%'; if (fl) fl.style.width = (power * 100) + '%'; if (pc) pc.textContent = Math.round(power * 100) + '%';
+    }
     if (anim && !anim.done) {
       const sp = reduce() ? 4 : 1.15; let allDone = true;
       anim.shots.forEach((sh) => {
@@ -407,7 +433,13 @@ async function game(view, id) {
     const mine = s['items_' + s.me] || [];
     const myTurn = s.status === 'live' && s.turn === s.me && !(anim && !anim.done) && !busy;
     const keys = mine.some((k) => k === 'power' || k === 'stink') ? ['double', 'power', 'stink', 'heal'] : ['double', 'logo', 'bottle', 'heal'];
-    $('#cgCtrl', view).innerHTML = `<div class="cg-items">${keys.map((k) => { const [ic, nm, ds] = ITEMS()[k];
+    const lm = s['last_' + s.me];
+    const gauge = `<div class="cg-gauge"><div class="cg-gtrack"><i class="cg-gfill" id="cgFill"></i>
+        ${Array.from({ length: 11 }, (_, i) => `<span class="cg-tick ${i % 5 === 0 || i === 10 ? 'big' : ''}" style="left:${i * 10}%">${[0, 5, 10].includes(i) ? `<em>${i * 10}</em>` : ''}</span>`).join('')}
+        ${[25, 75].map((v) => `<span class="cg-tick mid" style="left:${v}%"><em>${v}</em></span>`).join('')}
+        ${lm ? `<span class="cg-glast" style="left:${lm.power * 100}%" title="${L('ครั้งที่แล้ว', 'Last throw')}">▼</span>` : ''}<span class="cg-gneedle" id="cgNeedle" style="left:0"></span></div>
+      <div class="cg-gread"><b id="cgPct">0%</b>${lm ? `<span class="cg-glast-tx">▼ ${L('ครั้งที่แล้ว', 'Last')} ${Math.round(lm.power * 100)}% · <i class="r-${esc(lm.res)}">${esc(RES()[lm.res] || '')}</i></span>` : `<span class="muted">${L('กดค้างที่ปุ่มปา แล้วปล่อยตอนเข็มอยู่ตรงแรงที่ต้องการ', 'Hold Throw, release at the power you want')}</span>`}</div></div>`;
+    $('#cgCtrl', view).innerHTML = gauge + `<div class="cg-items">${keys.map((k) => { const [ic, nm, ds] = ITEMS()[k];
         return `<button class="cg-item ${item === k ? 'on' : ''}" data-item="${k}" ${mine.includes(k) && myTurn ? '' : 'disabled'} title="${esc(nm + ' — ' + ds)}">
         <span>${ic}</span><small>${esc(nm)}</small></button>`; }).join('')}</div>
       <button class="cg-throw" id="cgThrow" ${myTurn ? '' : 'disabled'}>${item ? ITEMS()[item][0] : '🥕'} ${myTurn ? L('กดค้างแล้วปล่อยเพื่อปา!', 'Hold & release to throw!') : L('รออีกฝ่าย…', 'Waiting…')}</button>`;

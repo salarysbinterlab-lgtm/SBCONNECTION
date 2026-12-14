@@ -182,7 +182,7 @@ async function mountShell() {
     <a href="#/more" data-b="more" data-i="4">${icon('menu', 23)}<span>${L('เพิ่มเติม', 'More')}</span></a>
   </nav>`;
 
-  if (!wired) { wired = true; wireShell(); onChange((w) => { if (w === 'badges') { paintBadges(); cgInvitePopup(); } }); afterRender(markActive); }
+  if (!wired) { wired = true; wireShell(); onChange((w) => { if (w === 'badges') { paintBadges(); cgInvitePopup(); cgGo(); } }); afterRender(markActive); }
   else { $('#mPlus').onclick = quickActions; $('#nbPlus').onclick = quickActions; wireLocal(); }
   paintBadges();
   startPing(() => { toast(L('หมดเวลาการใช้งาน กรุณาเข้าสู่ระบบใหม่', 'Session ended, please sign in again'), 'info'); logout(); });
@@ -345,11 +345,19 @@ export async function loadFestival() {
   } catch { /* ไม่มีธีมก็ใช้งานได้ปกติ */ }
 }
 
+// คนชวน: เพื่อนรับคำท้า (จากแชท) แล้ว → เด้งเข้าเกมจากหน้าไหนก็ได้ (#0117 · ping.cg_go · ครั้งเดียวต่อเกม)
+let cgWent = 0;
+function cgGo() {
+  const g = S.badges?.cg_go;
+  if (!g || g === cgWent || location.hash.startsWith('#/carrot/' + g)) return;
+  cgWent = g; toast(L('🥕 เพื่อนรับคำท้าแล้ว! เข้าเกม…', '🥕 Challenge accepted! Entering…'), 'ok'); go('carrot/' + g);
+}
 // คำท้ามินิเกมปาแครอท (#0102) — มาทาง ping (ทุก ~60 วิ) · เด้งครั้งเดียวต่อคำท้า · อยู่หน้าเกมอยู่แล้วไม่ต้องเด้ง (ล็อบบี้โชว์เอง)
 let cgShown = 0;
 async function cgInvitePopup() {
   const inv = S.badges?.cg_invite;
   if (!inv || inv.id === cgShown || location.hash.startsWith('#/carrot')) return;
+  if (inv.room && decodeURIComponent(location.hash).startsWith('#/chat/' + inv.room)) return;   // อยู่ในห้องแชทนั้นอยู่แล้ว (การ์ดมีปุ่มรับ)
   cgShown = inv.id;
   const ok = await modal({ title: L('🥕 มีคนท้าคุณปาแครอท!', '🥕 Carrot toss challenge!'),
     body: `<div class="cg-pop">${avatar(inv.from.avatar, inv.from.name, 56)}<p><b>${esc(inv.from.name)}</b> ${L('ท้าคุณเล่นมินิเกมกระต่ายปาแครอท', 'challenges you to a carrot toss')}</p></div>`,

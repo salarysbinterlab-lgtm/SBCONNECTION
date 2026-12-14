@@ -1758,7 +1758,9 @@ body.cg-play .cg-wind b { font-size: 1.25rem; }
 @keyframes tdot { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-4px); opacity: 1; } }
 .seen { display: block; font-size: .72rem; color: var(--muted); text-align: right; margin-top: 2px; }
 button.seen { border: 0; background: none; padding: 0; margin-left: auto; cursor: pointer; color: var(--brand-text); font: inherit; font-size: .72rem; }
-.msg .sticker { line-height: 0; } .msg .sticker svg { display: block; filter: drop-shadow(0 4px 8px rgba(17, 24, 33, .12)); }
+/* ล็อกขนาดสติกเกอร์ + ล็อกความสูงห้องแชท (สติกเกอร์/ข้อความยาวห้ามดันกล่องพิมพ์หลุดจอ ทุกระดับซูม) */
+.chat { grid-template-rows: minmax(0, 1fr); } .chat .rooms, .thread { min-height: 0; } .msgs { min-height: 0; }
+.msg .sticker { line-height: 0; flex: none; } .msg .sticker svg { display: block; width: clamp(92px, 9vw, 128px); height: auto; max-width: 100%; filter: drop-shadow(0 4px 8px rgba(17, 24, 33, .12)); }
 .ce-panel { position: absolute; left: 12px; right: 12px; bottom: 70px; z-index: 20; background: var(--card); border: 1px solid var(--line); border-radius: 18px;
   box-shadow: 0 16px 40px rgba(17, 24, 33, .18); max-height: 320px; display: flex; flex-direction: column; overflow: hidden; }
 .ce-panel[hidden] { display: none; }
@@ -1798,3 +1800,37 @@ button.seen { border: 0; background: none; padding: 0; margin-left: auto; cursor
 .cth-pick.cth-4 .cth-prev { background: linear-gradient(180deg, #e3f6ff, #b6e4ff); } .cth-pick.cth-5 .cth-prev { background: linear-gradient(180deg, #f1f8f1, #d6ecd9); }
 .cth-pick.cth-6 .cth-prev { background: linear-gradient(180deg, #f6f2ff, #e4dbff); } .cth-pick.cth-7 .cth-prev { background: #eefaf8; }
 .cth-pick.cth-8 .cth-prev { background: #0b1026 radial-gradient(rgba(255, 255, 255, .7) 1px, transparent 1.4px) 0 0 / 16px 16px; } .cth-pick.cth-9 .cth-prev { background: #f3fffc; }
+
+/* ── #0117 เกมผ่านแชท · หน้าต่างเลือกเกม · ลม 5 ระดับ · หลอดแรงปา ── */
+.gp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.gp-card { border: 2px solid var(--line); background: var(--card); border-radius: 18px; padding: 14px; display: grid; justify-items: center; gap: 4px; text-align: center; cursor: pointer; font: inherit; color: var(--ink); transition: transform .15s, border-color .15s; }
+.gp-card:not(:disabled):hover { transform: translateY(-3px); border-color: #ff7a1a; box-shadow: 0 10px 24px rgba(255, 122, 26, .18); }
+.gp-card .gp-ic { font-size: 38px; line-height: 1.1; } .gp-card small { color: var(--muted); font-size: .78rem; } .gp-card em { font-style: normal; font-weight: 800; font-size: .8rem; margin-top: 4px; }
+.gp-go { color: #ff7a1a; } .gp-rec { color: var(--brand-text); }
+.gp-card.soon { opacity: .55; cursor: default; filter: grayscale(.6); } .gp-soon { background: var(--bg); padding: 2px 10px; border-radius: 999px; color: var(--muted); }
+.cg-cinv { display: flex; justify-content: center; margin: 8px 0; }
+.cg-cinv-in { display: flex; gap: 10px; align-items: flex-start; max-width: 420px; width: 92%; padding: 12px 14px; border-radius: 18px; background: linear-gradient(135deg, #fff7ed, #e9fbf8);
+  border: 2px solid #ff7a1a; box-shadow: 0 6px 16px rgba(255, 122, 26, .15); color: #111821; }
+.cg-cinv-ic { font-size: 30px; line-height: 1; } .cg-cinv small { display: block; margin-top: 2px; }
+.cg-cinv-st { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+.cg-wind .cg-wtx { display: grid; justify-items: center; line-height: 1.05; } .cg-wind .cg-wtx small { font-size: .56rem; } .cg-wind .cg-wtx em { font-style: normal; font-size: .66rem; font-weight: 800; opacity: .95; }
+.cg-wind.calm { color: #cbd5e1; } .cg-wind.lo { color: #5eead4; } .cg-wind.mid { color: #fde047; } .cg-wind.hi { color: #ffb36b; } .cg-wind.gust { color: #ff6b6b; }
+.cg-wind em { color: currentColor !important; }
+.cg-wind.hi { animation: cgshake 1.4s infinite; } .cg-wind.gust { animation: cgshake .7s infinite; }
+@keyframes cgshake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-2px) rotate(-1deg); } 40% { transform: translateX(2px) rotate(1deg); } 60% { transform: translateX(-1px); } }
+[data-motion="reduce"] .cg-wind { animation: none !important; }
+.cg-gauge { display: grid; gap: 4px; }
+.cg-gtrack { position: relative; height: 22px; border-radius: 12px; background: linear-gradient(90deg, rgba(0, 195, 179, .18), rgba(255, 122, 26, .2) 70%, rgba(239, 68, 68, .25)); margin: 14px 6px 14px; }
+.cg-gfill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 12px; background: linear-gradient(90deg, #00c3b3, #ff7a1a 70%, #ef4444); }
+.cg-tick { position: absolute; bottom: -6px; width: 2px; height: 8px; background: #94a3b8; transform: translateX(-1px); } .cg-tick.mid { height: 11px; background: #64748b; } .cg-tick.big { height: 14px; background: #334155; }
+.cg-tick em { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); font-size: .66rem; font-style: normal; color: var(--muted); font-weight: 700; }
+.cg-gneedle { position: absolute; top: -6px; bottom: -6px; width: 4px; margin-left: -2px; border-radius: 2px; background: #111821; box-shadow: 0 0 0 2px #fff; }
+.cg-glast { position: absolute; top: -18px; transform: translateX(-50%); color: #7c3aed; font-size: 14px; line-height: 1; text-shadow: 0 1px 0 #fff; }
+.cg-gread { display: flex; gap: 10px; align-items: baseline; font-size: .82rem; margin-top: 4px; } .cg-gread b { font-size: 1.1rem; min-width: 46px; }
+.cg-glast-tx { color: #7c3aed; font-weight: 700; } .cg-glast-tx i { font-style: normal; }
+.cg-glast-tx .r-head { color: #16a34a; } .cg-glast-tx .r-body { color: #0d9488; } .cg-glast-tx .r-long, .cg-glast-tx .r-short, .cg-glast-tx .r-wall { color: #ea580c; }
+body.cg-play .cg-ctrl { flex-wrap: wrap; } body.cg-play .cg-gauge { flex: 1 1 100%; } body.cg-play .cg-gtrack { margin: 12px 6px 10px; height: 16px; } body.cg-play .cg-gread { font-size: .72rem; }
+/* PC: สนาม + หลอดแรง + ปุ่มปา ต้องอยู่ในจอเดียว (ไม่ต้องเลื่อนหาปุ่ม) */
+body:not(.cg-play) .cg-game .cg-stage canvas { width: auto; max-width: 100%; max-height: calc(100vh - var(--top-h, 64px) - 330px); min-height: 240px; margin: 0 auto; }
+body:not(.cg-play) .cg-game .cg-ctrl { margin-top: 8px; padding: 10px 14px; gap: 8px; }
+body:not(.cg-play) .cg-game .cg-throw { height: 54px; }

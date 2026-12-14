@@ -175,6 +175,11 @@ with checks(name, ok) as (values
                              and sbc.chat_sticker_label('b16') is not null and sbc.chat_theme_name(9) is not null
                              and (select prosrc ~ 'chat_typing' from pg_proc where oid = 'api.chat_messages(text,text,bigint)'::regprocedure)
                              and not has_table_privilege('anon', 'sbc.chat_typing', 'select') and not has_table_privilege('anon', 'sbc.chat_themes', 'select')),
+  ('carrot_chat_ready',      to_regprocedure('api.cg_chat_invite(text,text)') is not null and to_regprocedure('api.cg_invite_status(text,jsonb)') is not null
+                             and to_regprocedure('sbc.cg_wind()') is not null and to_regprocedure('sbc.cg_go(text)') is not null
+                             and (select prosrc ~ 'cg_go' from pg_proc where oid = 'api.ping(text)'::regprocedure)
+                             and (select prosrc ~ 'last_a' from pg_proc where oid = 'api.cg_throw(text,bigint,numeric,text)'::regprocedure)
+                             and (select attnotnull from pg_attribute where attrelid = 'sbc.cg_invites'::regclass and attname = 'to_emp') = false),
   ('security_public_api',    (select coalesce(array_agg(p.proname order by p.proname), '{}') from pg_proc p where p.pronamespace = 'api'::regnamespace
                                and p.proname not like 'sys\_%' and p.prosrc !~ '(session_emp|admin_emp|session_code)')
                              = array['app_info', 'auth_login', 'auth_logout', 'festival_now']::name[]),

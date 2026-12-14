@@ -88,7 +88,7 @@ export function startPing(onSessionLost) {
     if (document.hidden) return;
     const r = await rpc('ping');
     if (r.ok) {
-      const changed = r.data.notifications !== S.badges.notifications || r.data.chat !== S.badges.chat || r.data.cg_invite?.id !== S.badges.cg_invite?.id;
+      const changed = r.data.notifications !== S.badges.notifications || r.data.chat !== S.badges.chat || r.data.cg_invite?.id !== S.badges.cg_invite?.id || r.data.cg_go !== S.badges.cg_go;
       S.badges = r.data;
       if (changed) emit('badges');
       showSysBanner(r.data.cooldown, r.data.banner);

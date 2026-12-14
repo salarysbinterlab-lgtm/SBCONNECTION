@@ -7,6 +7,8 @@ import { fireChip, fireInfo, flameSvg } from '../core/fire.js';
 import { mountPet, petLineHtml, petArt } from '../core/pet.js';
 import { go } from '../core/router.js';
 import { STICKERS, stickerSvg, deptColor } from '../core/stickers.js';
+import { pickGame } from '../core/gamepick.js';
+// #0117: ปุ่ม 🎮 ชวนเล่นเกม → การ์ดคำท้าในแชท (สถานะสด · รับแล้วเข้าเกมทั้งคู่)
 
 // #0113: อ่านแล้ว · กำลังพิมพ์… · ธีมแชทต่อห้อง 10 แบบ (ทั้งห้องเห็น) · อีโมจิ · สติกเกอร์น้องกระต่าย SB · กล่องพิมพ์ไม่มีแถบเลื่อนจนกว่าจะยาว
 // ชื่อธีมต้องตรงกับ sbc.chat_theme_name (043) · [ไทย, อังกฤษ, สีตัวอย่าง (พื้น, กรอบข้อความของเรา)]
@@ -42,6 +44,7 @@ export default async function chat(view, a, b) {
   let busy = false;
   let pet = null;   // น้องกระต่ายประจำคู่ (เฉพาะห้องคุยสองคน)
   let theme = 0, typingNames = [], seen = null, typingSent = 0, panelTab = 'emoji', emoCat = 0;
+  const inv = new Map(); let invGo = 0;   // สถานะการ์ดคำท้า (id → ข้อมูล)
 
   view.innerHTML = `<div class="page" style="padding-bottom:0"><div class="card chat ${room ? 'in-room' : ''}" id="chat">
     <div class="rooms"><div class="search"><a class="btn block sm" href="#/team/search">${icon('plus', 16)} ${L('เริ่มแชทใหม่', 'New chat')}</a></div><div id="rooms"><div class="skel" style="margin:12px"></div></div></div>
@@ -67,6 +70,7 @@ export default async function chat(view, a, b) {
   const msgHtml = (m, prev) => {
     const day = new Date(m.at).toDateString();
     const sep = !prev || new Date(prev.at).toDateString() !== day ? `<div class="day-sep">${date(m.at)}</div>` : '';
+    if (m.kind === 'pet' && m.meta?.ev === 'cg_invite') return sep + cgCardHtml(m);
     if (m.kind === 'pet') return sep + petLineHtml(m);   // บรรทัดระบบของน้อง (ทั้งคู่เห็นเหมือนกัน)
     const same = prev && prev.kind !== 'pet' && prev.sender === m.sender && (new Date(m.at) - new Date(prev.at)) < 5 * 60e3 && !sep;
     return `${sep}<div class="msg ${m.me ? 'me' : ''}" data-id="${m.id}">${m.me ? '' : same ? '<span style="width:30px"></span>' : avatar(m.avatar, m.name, 30)}
@@ -101,6 +105,7 @@ export default async function chat(view, a, b) {
     const html = items.map((m, i) => msgHtml(m, i ? items[i - 1] : msgs[msgs.length - 1])).join('');
     msgs = msgs.concat(items);
     if (items.length) { lastId = items[items.length - 1].id; box.querySelector('.empty')?.remove(); box.insertAdjacentHTML('beforeend', html); }
+    if (items.some((m) => m.meta?.ev === 'cg_invite')) refreshInv();
     if (atBottom || items.some((m) => m.me)) box.scrollTop = box.scrollHeight;
   };
   const poll = async () => {
@@ -111,6 +116,7 @@ export default async function chat(view, a, b) {
     if (!r.ok || !view.isConnected) return false;
     const nw = r.data.items.filter((m) => m.id > lastId); append(nw);
     extras(r.data);
+    if ([...inv.values()].some((x) => x.status === 'pending')) refreshInv();
     if (nw.some((m) => !m.me || m.kind === 'pet')) { loadFire(); loadRooms(); }
     return nw.length > 0;
   };
@@ -126,6 +132,41 @@ export default async function chat(view, a, b) {
   const kick = () => { quiet = 0; clearTimeout(pollT); if (alive) pollT = setTimeout(loop, 300); };
   const onVis = () => { if (!document.hidden) { kick(); loadRooms(); } };
   document.addEventListener('visibilitychange', onVis);
+
+  // ── การ์ดคำท้าเกม ──
+  const cgCardHtml = (m) => `<div class="cg-cinv ${m.me ? 'me' : ''}" data-cginv="${m.meta.invite}"><div class="cg-cinv-in">
+      <span class="cg-cinv-ic">🥕</span><div class="grow"><b>${esc(m.meta.name || m.name)}</b> ${m.meta.open ? L('ท้าใครก็ได้ในห้องนี้!', 'challenges anyone here!') : L('ท้าเล่นกระต่ายปาแครอท!', 'challenges you to a carrot toss!')}
+      <small class="muted">${time(m.at)}</small><div class="cg-cinv-st"><span class="muted small">…</span></div></div></div></div>`;
+  const paintInv = (x) => {
+    const el = $(`[data-cginv="${x.id}"] .cg-cinv-st`, view); if (!el) return;
+    const mins = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    el.innerHTML = x.status === 'pending'
+      ? (x.can_accept ? `<button class="btn sm primary" data-cgacc="${x.id}">🥕 ${L('รับคำท้า', 'Accept')}</button>${x.open ? '' : `<button class="btn sm" data-cgdec="${x.id}">${L('ไม่รับ', 'Decline')}</button>`}`
+        : x.mine ? `<span class="tag warn">⏳ ${L('รอตอบ', 'Waiting')} ${mins(x.left)}</span><button class="btn sm ghost" data-cgcan="${x.id}">${L('ยกเลิก', 'Cancel')}</button>` : `<span class="tag warn">⏳ ${mins(x.left)}</span>`)
+      : x.status === 'accepted' ? `<span class="tag ok">✅ ${x.to ? L(`${x.to.nick || x.to.name} รับแล้ว`, `${x.to.nick || x.to.name} accepted`) : L('รับแล้ว', 'Accepted')}</span>${x.game ? `<a class="btn sm primary" href="#/carrot/${x.game}">${L('เข้าเกม', 'Enter game')} →</a>` : ''}`
+      : x.status === 'declined' ? `<span class="tag bad">❌ ${L('ไม่รับ', 'Declined')}</span>`
+      : x.status === 'cancelled' ? `<span class="tag">🚫 ${L('ยกเลิกแล้ว', 'Cancelled')}</span>` : `<span class="tag">⌛ ${L('หมดเวลา', 'Expired')}</span>`;
+  };
+  const refreshInv = async (force = false) => {
+    const ids = [...view.querySelectorAll('[data-cginv]')].map((x) => Number(x.dataset.cginv)).filter((id) => force || !inv.has(id) || inv.get(id).status === 'pending' || (inv.get(id).status === 'accepted' && inv.get(id).game));
+    if (!ids.length) return;
+    const r = await rpc('cg_invite_status', { p_ids: ids }); if (!r.ok || !view.isConnected) return;
+    r.data.items.forEach((x) => {
+      const old = inv.get(x.id); inv.set(x.id, x); paintInv(x);
+      // คนชวน: เพื่อนรับแล้ว → เข้าเกมเลย (ครั้งเดียว)
+      if (x.mine && x.status === 'accepted' && x.game && old?.status === 'pending' && invGo !== x.game) { invGo = x.game; toast(L('เพื่อนรับคำท้าแล้ว! เข้าเกม…', 'Challenge accepted! Entering…'), 'ok'); go('carrot/' + x.game); }
+    });
+  };
+  const inviteGame = async () => {
+    const info = rooms.find((r) => r.room === room) || {};
+    let record = null;
+    if (room.startsWith('dm:') && info.other) { const h = await rpc('cg_history', { p_opp: info.other }); if (h.ok) record = { wins: h.data.wins, losses: h.data.losses }; }
+    const g = await pickGame({ vs: room.startsWith('dm:') ? info.title || '' : L('ทุกคนในแผนก', 'your team'), open: room.startsWith('dept:'), record });
+    if (g !== 'carrot') return;
+    const r = await rpc('cg_chat_invite', { p_room: room });
+    if (!report(r, L('ส่งคำท้าแล้ว — รอตอบ 5 นาที', 'Challenge sent — 5 minutes to answer'))) return;
+    await poll(); kick();
+  };
 
   // ── ธีม · กำลังพิมพ์ · อ่านแล้ว ──
   const applyTheme = () => { const th = $('#thread', view); if (!th) return; th.className = th.className.replace(/\bcth-\d\b/g, '').trim() + ` cth-${theme}`; th.classList.toggle('cth-dark', theme === 1 || theme === 8); };
@@ -198,9 +239,9 @@ export default async function chat(view, a, b) {
       <div class="typing" id="typing" hidden></div>
       <div class="chat-note">${L('ข้อความในแอปแสดงย้อนหลัง 3 วัน', 'Messages are kept in the app for 3 days')}</div>
       <div class="ce-panel" id="cePanel" hidden><div class="ce-tabs"><button type="button" data-ptab="emoji">😊 ${L('อีโมจิ', 'Emoji')}</button><button type="button" data-ptab="sticker">🐰 ${L('สติกเกอร์', 'Stickers')}</button></div><div class="ce-body"></div></div>
-      <form class="composer-bar" id="send">${room.startsWith('dm:') ? `<button type="button" class="icon-btn share-open" id="shareBtn" title="${L('แชร์ข่าว/ภารกิจ ให้เพื่อน (+ไฟโบนัส)', 'Share news / a mission (+bonus fire)')}" aria-label="${L('แชร์', 'Share')}">${icon('plus', 20)}</button>` : ''}<button type="button" class="icon-btn ce-open" data-panel="emoji" title="${L('อีโมจิ', 'Emoji')}" aria-label="${L('อีโมจิ', 'Emoji')}">😊</button><button type="button" class="icon-btn ce-open" data-panel="sticker" title="${L('สติกเกอร์', 'Stickers')}" aria-label="${L('สติกเกอร์', 'Stickers')}">🐰</button><textarea class="input" id="txt" maxlength="1000" rows="1" placeholder="${L('พิมพ์ข้อความ…', 'Type a message…')}"></textarea>
+      <form class="composer-bar" id="send">${room.startsWith('dm:') ? `<button type="button" class="icon-btn share-open" id="shareBtn" title="${L('แชร์ข่าว/ภารกิจ ให้เพื่อน (+ไฟโบนัส)', 'Share news / a mission (+bonus fire)')}" aria-label="${L('แชร์', 'Share')}">${icon('plus', 20)}</button>` : ''}<button type="button" class="icon-btn ce-open" data-panel="emoji" title="${L('อีโมจิ', 'Emoji')}" aria-label="${L('อีโมจิ', 'Emoji')}">😊</button><button type="button" class="icon-btn ce-open" id="cgBtn" title="${L('ชวนเล่นเกม', 'Play a game')}" aria-label="${L('ชวนเล่นเกม', 'Play a game')}">🎮</button><button type="button" class="icon-btn ce-open" data-panel="sticker" title="${L('สติกเกอร์', 'Stickers')}" aria-label="${L('สติกเกอร์', 'Stickers')}">🐰</button><textarea class="input" id="txt" maxlength="1000" rows="1" placeholder="${L('พิมพ์ข้อความ…', 'Type a message…')}"></textarea>
         <button class="btn primary" aria-label="send" style="width:46px;padding:0">${icon('send', 18)}</button></form>`;
-    msgs = []; lastId = 0; fire = null; paintFire(); theme = 0; typingNames = []; seen = null; applyTheme();
+    msgs = []; lastId = 0; fire = null; paintFire(); inv.clear(); theme = 0; typingNames = []; seen = null; applyTheme();
     pet?.destroy(); pet = null;
     if (room.startsWith('dm:')) {
       pet = mountPet($('#thread', view), $('#msgs', view), { room, partner: info.title || '', onChange: () => { loadFire(); poll(); } });
@@ -269,6 +310,17 @@ export default async function chat(view, a, b) {
   view.addEventListener('click', (e) => {
     const sh = e.target.closest('[data-share]'); if (sh) return openShare(sh);
     if (e.target.closest('#thBtn')) return pickTheme();
+    if (e.target.closest('#cgBtn')) return inviteGame();
+    const ca = e.target.closest('[data-cgacc]'), cd = e.target.closest('[data-cgdec]'), cc = e.target.closest('[data-cgcan]');
+    if (ca || cd) {
+      (ca || cd).disabled = true;
+      rpc('cg_invite_answer', { p_id: Number((ca || cd).dataset.cgacc || (ca || cd).dataset.cgdec), p_accept: !!ca }).then((r) => {
+        if (!report(r)) { refreshInv(true); return; }
+        if (r.data.accepted) go('carrot/' + r.data.game); else refreshInv(true);
+      });
+      return;
+    }
+    if (cc) { cc.disabled = true; rpc('cg_invite_cancel', { p_id: Number(cc.dataset.cgcan) }).then(() => refreshInv(true)); return; }
     const po = e.target.closest('[data-panel]'); if (po) return togglePanel(po.dataset.panel);
     const pt = e.target.closest('[data-ptab]'); if (pt) { panelTab = pt.dataset.ptab; const pn = $('#cePanel', view); pn.querySelector('.ce-body').innerHTML = panelHtml(); pn.querySelectorAll('[data-ptab]').forEach((b) => b.classList.toggle('on', b === pt)); return; }
     const ec = e.target.closest('[data-ec]'); if (ec) { emoCat = Number(ec.dataset.ec); $('#cePanel .ce-body', view).innerHTML = panelHtml(); return; }

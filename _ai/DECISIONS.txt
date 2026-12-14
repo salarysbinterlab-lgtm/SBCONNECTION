@@ -336,3 +336,8 @@
   บรรทัดระบบ (ธีม ฯลฯ) = kind 'pet' + meta.ev ผ่าน sbc.pet_line → ไม่นับไฟ/ยังไม่อ่าน
   ธีมห้อง = ทั้งห้องเห็น · ห้องแผนก role ≠ user · ชื่อธีมต้องตรง sbc.chat_theme_name กับ CHAT_THEMES ใน chat.js
   กำลังพิมพ์ = poll (ไม่มี realtime) · ส่ง ≤ 1 ครั้ง/3 วิ · หมดอายุ 6 วิ
+
+[2026-12-14] D51 เกมผ่านแชท (#0117)
+  การ์ดคำท้า = chat_messages kind 'pet' ev 'cg_invite' (meta.invite) · สถานะจริงอยู่ที่ cg_invites (expires_at) — ถามสดผ่าน api.cg_invite_status (p_ids = jsonb array)
+  แชทส่วนตัว 5 นาที (ออฟไลน์ได้) · ห้องแผนก = to_emp ว่าง คนแรกรับ · ล็อบบี้ 90 วิ ออนไลน์เท่านั้น · คนชวนเด้งเข้าเกม = ping.cg_go (sbc.cg_go 3 นาที)
+  ลมสุ่มที่ sbc.cg_wind() ที่เดียว (throw/tick/answer/default) · แสดงผล 1 หน่วย = 3 กม./ชม. · เกมใหม่เพิ่มใน gamepick.js (ready: true)
