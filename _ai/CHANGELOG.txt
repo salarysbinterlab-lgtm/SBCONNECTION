@@ -1419,3 +1419,11 @@
 ทำไม    : -
 กระทบ   : เว็บจริง
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0105 | 2026-12-14 14:21 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612141418 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
