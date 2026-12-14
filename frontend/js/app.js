@@ -350,7 +350,7 @@ let cgWent = 0;
 function cgGo() {
   const g = S.badges?.cg_go;
   if (!g || g === cgWent || location.hash.startsWith('#/carrot/' + g)) return;
-  cgWent = g; toast(L('🥕 เพื่อนรับคำท้าแล้ว! เข้าเกม…', '🥕 Challenge accepted! Entering…'), 'ok'); go('carrot/' + g);
+  cgWent = g; toast(L('🥕 เพื่อนรับคำท้าแล้ว! เข้าเกม…', '🥕 Challenge accepted! Entering…'), 'ok'); (() => { try { sessionStorage.setItem('cg_from', location.hash); } catch { /* */ } })(); go('carrot/' + g);
 }
 // คำท้ามินิเกมปาแครอท (#0102) — มาทาง ping (ทุก ~60 วิ) · เด้งครั้งเดียวต่อคำท้า · อยู่หน้าเกมอยู่แล้วไม่ต้องเด้ง (ล็อบบี้โชว์เอง)
 let cgShown = 0;
@@ -365,5 +365,5 @@ async function cgInvitePopup() {
   if (!ok) return;
   const r = await rpc('cg_invite_answer', { p_id: inv.id, p_accept: ok === 'yes' });
   if (!r.ok) return toast(r.th || r.code, 'bad');
-  if (r.data.accepted) go('carrot/' + r.data.game);
+  if (r.data.accepted) { try { sessionStorage.setItem('cg_from', location.hash); } catch { /* */ } go('carrot/' + r.data.game); }
 }

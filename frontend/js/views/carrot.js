@@ -7,12 +7,22 @@
 //        คำพูด/สีหน้า (ปาโดน · ปาพลาด · โดนปา · หลบได้) · ท้าแทรกคนที่มีคำท้าค้างไม่ได้ · อันดับคะแนน/ชนะรวม · ประวัติรายคู่
 import { rpc } from '../core/api.js';
 import { S } from '../core/state.js';
-import { L, esc, icon, avatar, num, ago, report, empty, toast, confirmBox, modal, $ } from '../core/ui.js';
+import { L, esc, icon, avatar, num, ago, report, empty, toast, confirmBox, modal, $, $$ } from '../core/ui.js';
 import { go } from '../core/router.js';
 import { bunnySvg, SLOTS, slotName, itemsOf, itemName, setOf } from '../core/bunny.js';
 import { drawScene, darkScene, THEMES } from './carrot_scene.js';
 
-const W = 1000, H = 520, GROUND = 452;
+const H = 520, GROUND = 452;
+// ── ขนาดสนาม (#0125) · ต้องตรงกับ sbc.cg_sim ──
+// สนามกว้างขึ้น = ปาไกลขึ้น จึงคูณความเร็วด้วย √(อัตราส่วนระยะ) → เต็มแรงยังถึงพอดี ๆ เหมือนสนามปกติ
+export const FIELDS = [
+  { w: 1000, ax: 110, bx: 890, w0: 482, w1: 518, wh: 190, vk: 1.00 },
+  { w: 1400, ax: 130, bx: 1270, w0: 670, w1: 730, wh: 250, vk: 1.21 },
+  { w: 1800, ax: 150, bx: 1650, w0: 860, w1: 940, wh: 320, vk: 1.39 },
+];
+export const fieldOf = (size) => FIELDS[Math.min(2, Math.max(0, Number(size) || 0))];
+export const FIELD_NAMES = () => [L('สนามปกติ', 'Normal field'), L('สนามกลาง', 'Medium field'), L('สนามใหญ่', 'Big field')];
+const W = FIELDS[0].w;   // ค่าอ้างอิงเดิม (สนามปกติ)
 const reduce = () => document.documentElement.dataset.motion === 'reduce';
 const DEPT_COLORS = ['#14b8a6', '#ff7a1a', '#6366f1', '#e11d48', '#0ea5e9', '#a855f7', '#22c55e', '#f59e0b', '#ec4899', '#64748b'];
 const deptColor = (p) => DEPT_COLORS[Math.abs([...String(p?.dept_code || p?.dept_id || 'x')].reduce((a, c) => a * 31 + c.charCodeAt(0), 7)) % DEPT_COLORS.length];
@@ -22,6 +32,7 @@ const ITEMS = () => ({
   logo: ['🔷', L('โลโก้ยักษ์', 'Giant logo'), L('ลูกใหญ่ โดนง่าย แรง ×1.6', 'Big, easier to hit, ×1.6')],
   bottle: ['🧪', L('ขวดแล็บ', 'Lab bottle'), L('โดนตรงไหนก็ 25', '25 wherever it hits')],
   heal: ['💚', L('เติมพลัง', 'Heal'), L('+25 พลัง', '+25 HP')],
+  fire: ['🔥', L('ลูกไฟ', 'Fireball'), L('เร็วขึ้น · ลมมีผลน้อย · โดนที่ไหนก็ 30', 'Faster · wind barely matters · 30 anywhere')],
   power: ['💪', L('ปาแรง', 'Power'), '×1.6'], stink: ['🤢', L('แครอทเน่า', 'Rotten'), '25'],
 });
 // คำพูด (#0117: ล้อเล่นกันแบบเพื่อน ไม่หยาบ)
@@ -39,19 +50,21 @@ const LINES = () => ({
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 // ── ฟิสิกส์ (ต้องตรงกับ sbc.cg_sim) · big = โลโก้ยักษ์ (พื้นที่ชน/โดน +14) ──
-export function sim(side, power, wind, big = false) {
-  const d = side === 'a' ? 1 : -1, tx = side === 'a' ? 890 : 110, ang = 52 * Math.PI / 180, dt = 1 / 120, e = big ? 14 : 0;
-  const pw = Math.min(1, Math.max(0, power || 0)), v = 320 + 680 * pw;
-  let x = side === 'a' ? 110 : 890, y = 120, vx = v * Math.cos(ang) * d, vy = v * Math.sin(ang), t = 0;
+export function sim(side, power, wind, big = false, size = 0, fire = false) {
+  const F = fieldOf(size);
+  const d = side === 'a' ? 1 : -1, tx = side === 'a' ? F.bx : F.ax, ang = 52 * Math.PI / 180, dt = 1 / 120, e = big ? 14 : 0;
+  const wk = fire ? 0.4 : 1.0;
+  const pw = Math.min(1, Math.max(0, power || 0)), v = (320 + 680 * pw) * F.vk * (fire ? 1.25 : 1.0);
+  let x = side === 'a' ? F.ax : F.bx, y = 120, vx = v * Math.cos(ang) * d, vy = v * Math.sin(ang), t = 0;
   const path = [];
   while (t < 6) {
-    vx += wind * 14 * dt; vy -= 980 * dt; x += vx * dt; y += vy * dt; t += dt;
+    vx += wind * 14 * wk * dt; vy -= 980 * dt; x += vx * dt; y += vy * dt; t += dt;
     path.push([x, y, t]);
-    if (x >= 482 - e && x <= 518 + e && y <= 190 + e) return { hit: 'wall', x, y, t, path };
+    if (x >= F.w0 - e && x <= F.w1 + e && y <= F.wh + e) return { hit: 'wall', x, y, t, path };
     if (Math.abs(x - tx) <= 32 + e && y >= 115 && y <= 178 + e) return { hit: 'head', x, y, t, path };
     if (Math.abs(x - tx) <= 38 + e && y >= 0 && y < 115) return { hit: 'body', x, y, t, path };
     if (y < 0) return { hit: 'ground', x, y: 0, t, path };
-    if (x < -40 || x > 1040) return { hit: 'out', x, y, t, path };
+    if (x < -40 || x > F.w + 40) return { hit: 'out', x, y, t, path };
   }
   return { hit: 'out', x, y, t, path };
 }
@@ -97,7 +110,12 @@ function windFx(ctx, t, w, GY, W) {
 function circle(c, x, y, r, col) { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); }
 const RES = () => ({ head: L('โดนหัว!', 'Headshot!'), body: L('โดนตัว', 'Body hit'), wall: L('โดนกำแพง', 'Hit the wall'), long: L('เลยไป', 'Too far'), short: L('ขาดไป', 'Too short') });
 
+// ออกจากเกม = กลับหน้าที่เปิดเกมมา (แชทห้องนั้น / หน้าแรก) · #0124
+export const cgFrom = (h) => { try { sessionStorage.setItem('cg_from', h); } catch { /* */ } };
+const cgBack = () => { let h = ''; try { h = sessionStorage.getItem('cg_from') || ''; } catch { /* */ } return h && !h.startsWith('#/carrot') ? h.replace(/^#\//, '') : 'home'; };
+
 export default async function carrot(view, gameId) {
+  if (gameId === 'train') return practice(view);
   if (gameId) return game(view, Number(gameId));
   return lobby(view);
 }
@@ -162,8 +180,9 @@ async function h2h(opp, me) {
 // ═════════════════ ล็อบบี้ ═════════════════
 async function lobby(view) {
   let tab = 'players', filter = 'all', data = null, timer = null, waitT = null, rw = null, boardBy = 'score', board = {}, hist = null;
+  let invSize = pracCfg().size;   // สนามที่จะใช้ตอนท้าคนอื่น (#0125)
   view.innerHTML = `<div class="page cg-page" style="max-width:980px">
-    <div class="page-head"><h2>🥕 ${L('กระต่ายปาแครอท', 'Bunny carrot toss')}</h2><span class="spacer"></span><button class="btn sm ghost" id="gpAll">🎮 ${L('เกมทั้งหมด', 'All games')}</button><a class="btn sm ghost" href="#/games">${icon('left', 16)} ${L('เกม', 'Games')}</a></div>
+    <div class="page-head"><h2>🥕 ${L('กระต่ายปาแครอท', 'Bunny carrot toss')}</h2><span class="spacer"></span><a class="btn sm ghost" href="#/carrot/train">🤖 ${L('ซ้อมกับบอท', 'Practice')}</a><button class="btn sm ghost" id="gpAll">🎮 ${L('เกมทั้งหมด', 'All games')}</button><a class="btn sm ghost" href="#/games">${icon('left', 16)} ${L('เกม', 'Games')}</a></div>
     <div id="cgBody"><div class="card pad"><div class="skel" style="height:200px"></div></div></div></div>`;
   const body = $('#cgBody', view);
   const stop = () => { clearInterval(timer); clearInterval(waitT); };
@@ -213,7 +232,7 @@ async function lobby(view) {
   const paint = () => {
     const d = data;
     if (!d.enabled) { body.innerHTML = `<div class="card pad">${empty(L('มินิเกมนี้ยังไม่เปิด — รอแอดมินเปิดนะ', 'This mini game is not open yet'), 'bunny')}</div>`; return; }
-    if (d.game) { stop(); go('carrot/' + d.game); return; }
+    if (d.game) { stop(); cgFrom('#/home'); go('carrot/' + d.game); return; }
     const me = d.me;
     body.innerHTML = `
       <div class="card pad cg-me"><button class="cg-mybun" data-ward title="${L('ชุดลงสนาม', 'Game outfit')}">${bunnyOf(me, 52)}<span>👗</span></button>
@@ -222,8 +241,11 @@ async function lobby(view) {
         <div class="cg-stat"><b>${num(me.wins || 0)}</b><small>${L('ชนะ', 'Wins')}</small></div><div class="cg-stat"><b>${num(me.losses || 0)}</b><small>${L('แพ้', 'Losses')}</small></div>
         <div class="cg-stat"><b>${num(me.score || 0)}</b><small>${L('คะแนน', 'Score')}</small></div></div>
       ${d.incoming.length ? `<div class="card pad cg-inc">${d.incoming.map((i) => `<div class="cg-inv">${avatar(i.from.avatar, i.from.name, 40)}
-          <div class="grow"><b>${esc(i.from.name)}</b> ${L('ท้าคุณปาแครอท!', 'challenges you!')}<small class="muted">${L(`หมดเวลาใน ${i.left} วิ`, `${i.left}s left`)}</small></div>
+          <div class="grow"><b>${esc(i.from.name)}</b> ${L('ท้าคุณปาแครอท!', 'challenges you!')}<small class="muted">${FIELD_NAMES()[i.size || 0]} · ${L(`หมดเวลาใน ${i.left} วิ`, `${i.left}s left`)}</small></div>
           <button class="btn sm" data-dec="${i.id}">${L('ไม่รับ', 'Decline')}</button><button class="btn sm primary" data-acc="${i.id}">${L('รับคำท้า', 'Accept')}</button></div>`).join('')}</div>` : ''}
+      <div class="card pad cg-pick"><b>${L('สนามที่จะใช้ตอนท้า', 'Field for your challenges')}</b>
+        <div class="chips-row">${[0, 1, 2].map((i) => `<button class="chip ${invSize === i ? 'on' : ''}" data-fs="${i}">${FIELD_NAMES()[i]}</button>`).join('')}</div>
+        <small class="muted">${L('สนามกลาง/ใหญ่: ปาไกลขึ้น ลมแรงขึ้น และมีไอเทม 🔥 ลูกไฟ · คนที่ถูกท้าจะเห็นสนามก่อนกดรับ', 'Medium/Big: longer throws, stronger wind, plus the 🔥 fireball item · the other player sees the field before accepting')}</small></div>
       <div class="card pad cg-how"><b>${L('วิธีเล่น', 'How to play')}</b> · ${L('กดค้างที่ปุ่ม "ปา!" ชาร์จแรง ปล่อยเพื่อปา · ดูลูกศรลมด้านบน · โดนหัวแรงกว่าโดนตัว · ไอเทมใช้ได้อย่างละครั้ง: 🥕🥕 ดับเบิ้ล 2 ลูก · 🔷 โลโก้ยักษ์ · 🧪 ขวดแล็บ · 💚 เติมพลัง · ฉากสุ่มทุกเกม',
         'Hold "Throw!" to charge, release to throw · watch the wind arrow · head hits hurt more · items once each: 🥕🥕 double · 🔷 giant logo · 🧪 lab bottle · 💚 heal · random scene every game')}</div>
       <div class="tabs" id="cgTabs"><button data-t="players" class="${tab === 'players' ? 'on' : ''}">${L('ผู้เล่นออนไลน์', 'Online players')} (${d.players.length})</button>
@@ -255,25 +277,27 @@ async function lobby(view) {
     if (!view.isConnected) return stop();
     if (!r.ok) { body.innerHTML = `<div class="card pad">${esc(r.th || r.code)}</div>`; return; }
     data = r.data;
-    if (data.accepted) { stop(); go('carrot/' + data.accepted); return; }
+    if (data.accepted) { stop(); cgFrom('#/home'); go('carrot/' + data.accepted); return; }
     paint();
   };
   view.addEventListener('click', async (e) => {
     if (e.target.closest('[data-ward]')) return wardrobe(data.me, load);
-    if (e.target.closest('#gpAll')) return import('../core/gamepick.js').then((m) => m.pickGame());
+    if (e.target.closest('#gpAll')) return import('../core/gamepick.js').then((m) => m.pickGame()).then((k) => { if (k === 'carrot_train') go('carrot/train'); });
     const t = e.target.closest('[data-t]');
     if (t) { tab = t.dataset.t; paint(); if (tab === 'board') loadBoard(); if (tab === 'hist') loadHist(); return; }
     const by = e.target.closest('[data-by]'); if (by) { boardBy = by.dataset.by; paint(); return loadBoard(); }
     const hh = e.target.closest('[data-h2h]'); if (hh && !hh.disabled) return h2h(hh.dataset.h2h, data?.me);
     const f = e.target.closest('[data-f]'); if (f) { filter = f.dataset.f; return paint(); }
     const inv = e.target.closest('[data-inv]');
-    if (inv) { inv.disabled = true; if (report(await rpc('cg_invite', { p_to: inv.dataset.inv }))) load(); else { inv.disabled = false; load(); } return; }
+    const fs = e.target.closest('[data-fs]');
+    if (fs) { invSize = Number(fs.dataset.fs); pracSave({ ...pracCfg(), size: invSize }); load(); return; }
+    if (inv) { inv.disabled = true; if (report(await rpc('cg_invite', { p_to: inv.dataset.inv, p_size: invSize }))) load(); else { inv.disabled = false; load(); } return; }
     const c = e.target.closest('[data-cancel]'); if (c) { await rpc('cg_invite_cancel', { p_id: Number(c.dataset.cancel) }); $('#cgWait', document)?.remove(); return load(); }
     const a = e.target.closest('[data-acc]'), dc = e.target.closest('[data-dec]');
     if (a || dc) {
       const r = await rpc('cg_invite_answer', { p_id: Number((a || dc).dataset.acc || (a || dc).dataset.dec), p_accept: !!a });
       if (!report(r)) return load();
-      if (r.data.accepted) { stop(); go('carrot/' + r.data.game); } else load();
+      if (r.data.accepted) { stop(); cgFrom('#/home'); go('carrot/' + r.data.game); } else load();
     }
   });
   await loadRw();
@@ -283,11 +307,13 @@ async function lobby(view) {
 }
 
 // ═════════════════ ในเกม ═════════════════
-async function game(view, id) {
+async function game(view, id, eng) {
+  const FD0 = { ...fieldOf(eng?.size || 0), size: Number(eng?.size) || 0 };
   view.innerHTML = `<div class="page cg-page cg-game" id="cgGame" style="max-width:1180px">
-    <div class="cg-top"><a class="btn sm ghost" href="#/carrot">${icon('left', 16)} ${L('ล็อบบี้', 'Lobby')}</a><span class="spacer"></span>
-      <button class="btn sm ghost" id="cgQuit">${L('ยอมแพ้', 'Forfeit')}</button></div>
-    <div class="card cg-stage"><canvas id="cgC" width="${W}" height="${H}"></canvas><div class="cg-hud" id="cgHud"></div><div class="cg-end" id="cgEnd" hidden></div></div>
+    <div class="cg-top"><button class="btn sm ghost" id="cgExit">✕ ${L('ออก', 'Exit')}</button>${eng ? `<span class="cg-prac-tag">🤖 ${L('โหมดซ้อม · ไม่นับสถิติ', 'Practice · not recorded')}</span>` : ''}<span class="spacer"></span>
+      ${eng ? `<button class="btn sm ghost" id="cgUndo">↺ ${L('ปาใหม่', 'Undo')}</button><button class="btn sm ghost" id="cgTrail">👁 ${L('เส้นทาง', 'Trails')}</button><button class="btn sm ghost" id="cgCfg">⚙ ${L('ตั้งค่า', 'Settings')}</button>` : ''}
+      <button class="btn sm ghost" id="cgQuit">🏳️ ${L('ยอมแพ้', 'Forfeit')}</button></div>
+    <div class="card cg-stage"><canvas id="cgC" width="${FD0.w}" height="${H}"></canvas><div class="cg-hud" id="cgHud"></div><div class="cg-end" id="cgEnd" hidden></div></div>
     <div class="card pad cg-ctrl" id="cgCtrl"></div></div>`;
   const cv = $('#cgC', view), ctx = cv.getContext('2d'), root = $('#cgGame', view);
   // ── มือถือ: เต็มจอแนวนอน ──
@@ -312,6 +338,7 @@ async function game(view, id) {
   };
 
   let st = null, imgs = {}, anim = null, item = null, charging = false, power = 0, cStart = 0, poll = null, busy = false, lastSeq = -1, raf = 0, clockT = 0, lastWind = null;
+  let FD = FD0, trails = [], showTrail = false;   // FD = ขนาดสนามจริงจาก state · trails = เส้นทางที่ปาไปแล้ว (โหมดซ้อม)
   // สีหน้า/ท่าทาง + คำพูด ต่อฝั่ง: { mood: 'ouch'|'happy'|'sad'|'dodge', until, say, sayUntil }
   const fx = { a: {}, b: {} };
   const say = (side, kind, delay = 0) => { const t0 = performance.now() + delay; fx[side] = { ...fx[side], say: pick(LINES()[kind]), sayAt: t0, sayUntil: t0 + 1700 }; };
@@ -360,11 +387,15 @@ async function game(view, id) {
   };
 
   const draw = (t = 0) => {
-    drawScene(ctx, st?.theme ?? 0, t, st?.wind ?? 0, W, H, GROUND);
-    windFx(ctx, t, st?.wind ?? 0, GROUND, W);
+    drawScene(ctx, st?.theme ?? 0, t, st?.wind ?? 0, FD.w, H, GROUND, FD);
+    windFx(ctx, t, st?.wind ?? 0, GROUND, FD.w);
+    if (showTrail && trails.length) { ctx.save(); ctx.setLineDash([6, 6]); ctx.lineWidth = 2;
+      trails.forEach((tr) => { ctx.strokeStyle = tr.by === 'a' ? 'rgba(0,195,179,.5)' : 'rgba(255,122,26,.45)'; ctx.beginPath();
+        tr.path.forEach((q, i) => { const [px, py] = toScr(q[0], q[1]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }); ctx.stroke(); });
+      ctx.restore(); }
     // กระต่าย + สีหน้า
     ['a', 'b'].forEach((s) => {
-      const x = s === 'a' ? 110 : 890, f = fx[s], on = f.mood && t >= f.moodAt && t < f.moodUntil, m = on ? f.mood : null;
+      const x = s === 'a' ? FD.ax : FD.bx, f = fx[s], on = f.mood && t >= f.moodAt && t < f.moodUntil, m = on ? f.mood : null;
       const im = m === 'ouch' ? imgs[s + 'o'] : imgs[s];
       if (!im?.complete) return;
       let dy = 0, rot = 0, sx = 1;
@@ -379,7 +410,7 @@ async function game(view, id) {
     // ลูกที่ลอย (ดับเบิ้ล = 2 ลูก)
     if (anim) anim.shots.forEach((sh) => { if (sh.cur) { const [x, y] = toScr(sh.cur[0], sh.cur[1]); projectile(anim.kind, x, y, Math.atan2(-sh.vy, sh.vx), t); } if (sh.boom) boom(sh.boom, t); });
     // คำพูด
-    ['a', 'b'].forEach((s) => { const f = fx[s]; if (f.say && t >= f.sayAt && t < f.sayUntil) bubble(s === 'a' ? 130 : 870, GROUND - 196, f.say, darkScene(st?.theme)); });
+    ['a', 'b'].forEach((s) => { const f = fx[s]; if (f.say && t >= f.sayAt && t < f.sayUntil) bubble(s === 'a' ? FD.ax + 20 : FD.bx - 20, GROUND - 196, f.say, darkScene(st?.theme)); });
   };
   const loop = (t) => {
     if (!cv.isConnected) return stop();
@@ -407,11 +438,12 @@ async function game(view, id) {
   };
   const playShot = (ls, onEnd) => {
     if (ls.timeout) { toast(ls.by === st.me ? L('หมดเวลา! ข้ามตาคุณ', 'Time up! Your turn was skipped') : L('อีกฝ่ายปาไม่ทัน', 'Opponent ran out of time'), 'info'); onEnd?.(); return; }
-    const kind = ls.item === 'logo' || ls.item === 'bottle' || ls.item === 'stink' ? ls.item : 'carrot', big = ls.item === 'logo';
+    const kind = ['logo', 'bottle', 'stink', 'fire'].includes(ls.item) ? ls.item : 'carrot', big = ls.item === 'logo', fire = ls.item === 'fire';
     const list = ls.shots?.length ? ls.shots : [{ power: ls.power, sim: ls.sim, dmg: ls.dmg }];
     // วาดเส้นทางตามสูตรเดียวกัน แต่จบที่จุดที่ฐานบอก (กันทศนิยมคลาดกันตรงขอบ)
-    const shots = list.map((s, i) => { const r = s.sim, p = sim(ls.by, Number(s.power), Number(ls.wind), big).path.filter((q) => q[2] <= r.t); p.push([r.x, r.y, r.t]);
+    const shots = list.map((s, i) => { const r = s.sim, p = sim(ls.by, Number(s.power), Number(ls.wind), big, FD.size, fire).path.filter((q) => q[2] <= r.t); p.push([r.x, r.y, r.t]);
       return { path: p, endT: r.t, res: r, dmg: s.dmg, delay: i * 380 }; });
+    if (eng) { shots.forEach((sh) => trails.push({ by: ls.by, path: sh.path })); if (trails.length > 12) trails = trails.slice(-12); }
     const target = ls.by === 'a' ? 'b' : 'a';
     anim = { shots, start: performance.now(), kind, target, onEnd: () => {
       const hit = list.some((s) => s.dmg > 0);
@@ -429,10 +461,11 @@ async function game(view, id) {
         <span class="cg-hpbar"><i style="width:${hp}%;background:${hp > 50 ? '#22c55e' : hp > 25 ? '#f59e0b' : '#ef4444'}"></i></span><small>${hp}/100</small></div></div>`; };
     const pop = lastWind !== null && lastWind !== s.wind; lastWind = s.wind;
     $('#cgHud', view).innerHTML = bar('a') + `<div class="cg-mid ${darkScene(s.theme) ? 'dark' : ''}"><div class="${pop ? 'cg-pop-in' : ''}">${windBadge(s.wind)}</div>
-        <div class="cg-turn">${s.status !== 'live' ? '' : s.turn === s.me ? L('ตาคุณ!', 'Your turn!') : L('ตาอีกฝ่าย', "Opponent's turn")}<b id="cgClock">${s.status === 'live' ? s.turn_left : ''}</b></div></div>` + bar('b');
+        <div class="cg-turn">${s.status !== 'live' ? '' : s.turn === s.me ? L('ตาคุณ!', 'Your turn!') : L('ตาอีกฝ่าย', "Opponent's turn")}<b id="cgClock">${s.status === 'live' ? (s.turn_left ?? '') : ''}</b></div></div>` + bar('b');
     const mine = s['items_' + s.me] || [];
     const myTurn = s.status === 'live' && s.turn === s.me && !(anim && !anim.done) && !busy;
-    const keys = mine.some((k) => k === 'power' || k === 'stink') ? ['double', 'power', 'stink', 'heal'] : ['double', 'logo', 'bottle', 'heal'];
+    const keys = mine.some((k) => k === 'power' || k === 'stink') ? ['double', 'power', 'stink', 'heal']
+      : (s.size > 0 ? ['double', 'logo', 'bottle', 'heal', 'fire'] : ['double', 'logo', 'bottle', 'heal']);
     const lm = s['last_' + s.me];
     const gauge = `<div class="cg-gauge"><div class="cg-gtrack"><i class="cg-gfill" id="cgFill"></i>
         ${Array.from({ length: 11 }, (_, i) => `<span class="cg-tick ${i % 5 === 0 || i === 10 ? 'big' : ''}" style="left:${i * 10}%">${[0, 5, 10].includes(i) ? `<em>${i * 10}</em>` : ''}</span>`).join('')}
@@ -447,18 +480,27 @@ async function game(view, id) {
   };
   const endScreen = () => {
     const win = st.winner === S.me.emp_id, box = $('#cgEnd', view);
+    if (eng) { box.hidden = false; box.innerHTML = `<div class="cg-end-box"><div class="cg-end-ic">${win ? '🏆' : '🤖'}</div><h2>${win ? L('ชนะบอท!', 'You beat the bot!') : L('บอทชนะรอบนี้', 'The bot wins this one')}</h2>
+      <p class="muted">${L('โหมดซ้อม ไม่นับสถิติ', 'Practice · not recorded')}</p>
+      <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn primary" id="cgAgain">🤖 ${L('ซ้อมอีกครั้ง', 'Practise again')}</button>
+        <button class="btn" id="cgCfg2">⚙ ${L('เปลี่ยนค่า', 'Change setup')}</button><button class="btn" id="cgExit2">✕ ${L('ออก', 'Exit')}</button></div></div>`;
+      if (win && !reduce()) import('../core/fx.js').then((f) => f.confetti({ count: 70 })).catch(() => {});
+      return; }
     box.hidden = false;
     box.innerHTML = `<div class="cg-end-box"><div class="cg-end-ic">${win ? '🏆' : '🥕'}</div><h2>${win ? L('คุณชนะ!', 'You win!') : L('แพ้ไปนิดเดียว', 'So close!')}</h2>
-      <p class="muted">${st.reason === 'left' ? L('อีกฝ่ายออกจากเกม', 'Opponent left') : st.reason === 'forfeit' ? L('มีคนยอมแพ้', 'Someone forfeited') : ''}</p>
+      <p class="muted">${st.reason === 'left' ? L('อีกฝ่ายออกจากเกม', 'Opponent left') : st.reason === 'forfeit' ? (win ? L('อีกฝ่ายยอมแพ้', 'Opponent forfeited') : L('คุณยอมแพ้', 'You forfeited')) : ''}</p>
       ${win && st.reward?.points ? `<p class="cg-end-pts">🪙 +${num(st.reward.points)} ${L('แต้มบริษัท!', 'company points!')}</p>` : ''}
-      <div class="row" style="gap:8px;justify-content:center"><a class="btn" href="#/carrot">${L('กลับล็อบบี้', 'Lobby')}</a>
-      <button class="btn primary" data-rematch="${esc(st[st.me === 'a' ? 'b' : 'a'].emp_id)}">${L('ท้าอีกรอบ', 'Rematch')}</button></div></div>`;
+      <div class="cg-re" id="cgRe"></div>
+      <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn primary" id="cgAgain">${eng ? `🤖 ${L('ซ้อมอีกครั้ง', 'Practise again')}` : `🔁 ${L('ดวลอีกครั้ง', 'Try again')}`}</button>
+        <button class="btn" id="cgExit2">✕ ${L('ออก', 'Exit')}</button></div></div>`;
+    if (!eng) watchRematch();
     if (win) { mood(st.me, 'happy', 2500); say(st.me, 'hit'); }
     if (win && !reduce()) import('../core/fx.js').then((f) => f.confetti({ count: 100 })).catch(() => {});
   };
   const apply = (s) => {
     const first = !st; st = s;
     if (first) {
+      FD = { ...fieldOf(s.size), size: Number(s.size) || 0 }; if (cv.width !== FD.w) cv.width = FD.w;
       imgs = { a: bunnyImg(s.a), b: bunnyImg(s.b), ao: bunnyImg(s.a, { sleep: true }), bo: bunnyImg(s.b, { sleep: true }) };
       toast(`🎬 ${L('ฉาก', 'Scene')}: ${THEMES()[s.theme] || ''}`, 'info');
     }
@@ -474,7 +516,7 @@ async function game(view, id) {
   const tick = async () => {
     if (!cv.isConnected) return stop();
     if (busy || document.hidden) return;
-    const r = await rpc('cg_state', { p_id: id });
+    const r = eng ? eng.state() : await rpc('cg_state', { p_id: id });
     if (!cv.isConnected) return;
     if (!r.ok) { toast(r.th || r.code, 'bad'); stop(); go('carrot'); return; }
     if (r.data.seq !== lastSeq || !st) apply(r.data);
@@ -486,7 +528,7 @@ async function game(view, id) {
     const release = async (e) => {
       if (!charging) return; e?.preventDefault(); charging = false; b.classList.remove('on'); b.disabled = true;
       const pw = Math.round(power * 10000) / 10000;
-      const r = await rpc('cg_throw', { p_id: id, p_power: pw, p_item: item });
+      const r = eng ? await eng.throw(pw, item) : await rpc('cg_throw', { p_id: id, p_power: pw, p_item: item });
       item = null;
       if (!report(r)) { hud(); return; }
       apply(r.data);
@@ -495,16 +537,188 @@ async function game(view, id) {
     b.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) startC(e); });
     b.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') release(e); });
   }
-  function stop() { clearInterval(poll); clearInterval(clockT); cancelAnimationFrame(raf); }
+  function stop() { clearInterval(poll); clearInterval(clockT); clearInterval(reT); cancelAnimationFrame(raf); }
+  // ── หลังจบเกม: ดวลอีกครั้ง (คำท้าคนเดิม) · อีกฝ่ายท้ากลับ = ปุ่มรับบนจอผล · รับแล้วเข้าเกมใหม่ทั้งคู่ ──
+  let reT = 0, reOut = null;
+  const oppOf = () => st[st.me === 'a' ? 'b' : 'a'];
+  function watchRematch() {
+    clearInterval(reT);
+    const run = async () => {
+      if (!cv.isConnected) return clearInterval(reT);
+      const r = await rpc('cg_lobby'); if (!r.ok || !cv.isConnected) return;
+      const d = r.data, opp = oppOf(), box = $('#cgRe', view); if (!box) return;
+      const next = d.game && d.game !== id ? d.game : d.accepted && d.accepted !== id ? d.accepted : null;
+      if (next) { clearInterval(reT); toast(L('🔁 เริ่มดวลรอบใหม่!', '🔁 New round!'), 'ok'); go('carrot/' + next); return; }
+      const inc = (d.incoming || []).find((i) => i.from.emp_id === opp.emp_id);
+      reOut = d.outgoing && d.outgoing.to?.emp_id === opp.emp_id ? d.outgoing : null;
+      box.innerHTML = inc ? `<div class="cg-re-in">🥕 <b>${esc(opp.nick || opp.name)}</b> ${L('ท้าดวลอีกครั้ง!', 'wants a rematch!')}
+          <button class="btn sm primary" data-reacc="${inc.id}">${L('รับคำท้า', 'Accept')}</button><button class="btn sm" data-redec="${inc.id}">${L('ไม่รับ', 'Decline')}</button></div>`
+        : reOut ? `<div class="cg-re-wait"><span class="cg-spin">🥕</span> ${L(`รอ ${esc(opp.nick || opp.name)} ตอบ…`, `Waiting for ${esc(opp.nick || opp.name)}…`)} <small class="muted">${reOut.left}s</small>
+          <button class="btn sm ghost" data-recan="${reOut.id}">${L('ยกเลิก', 'Cancel')}</button></div>`
+        : d.declined && d.declined.emp_id === opp.emp_id ? `<p class="muted small">${L('อีกฝ่ายไม่รับคำท้า', 'They declined')}</p>` : '';
+      const again = $('#cgAgain', view); if (again) again.hidden = !!(inc || reOut);
+    };
+    run(); reT = setInterval(run, 2500);
+  }
+  const exitGame = async (needConfirm) => {
+    if (eng) { if (st?.status === 'live' && needConfirm
+      && !(await confirmBox(L('ออกจากห้องซ้อม?', 'Leave practice?'), L('ห้องซ้อมไม่นับสถิติอยู่แล้ว ออกได้เลย', 'Nothing is recorded in practice'), L('ออก', 'Leave')))) return;
+      go(cgBack()); return; }
+    if (st?.status === 'live' && needConfirm) {
+      if (!(await confirmBox(L('ออกจากเกม?', 'Leave the game?'), L('ออกตอนนี้ = ยอมแพ้ นับเป็นแพ้ในอันดับมินิเกม', 'Leaving now counts as a forfeit (a loss)'), L('ออก', 'Leave'), 'danger'))) return;
+      await rpc('cg_forfeit', { p_id: id });
+    }
+    if (reOut) rpc('cg_invite_cancel', { p_id: reOut.id });
+    go(cgBack());
+  };
 
   view.addEventListener('click', async (e) => {
     const it = e.target.closest('[data-item]'); if (it && !it.disabled) { item = item === it.dataset.item ? null : it.dataset.item; hud(); return; }
-    if (e.target.closest('#cgQuit')) { if (st?.status === 'live' && await confirmBox(L('ยอมแพ้เกมนี้?', 'Forfeit this game?'), L('นับเป็นแพ้ในอันดับมินิเกม', 'Counts as a loss on the mini-game board'), L('ยอมแพ้', 'Forfeit'), 'danger')) { await rpc('cg_forfeit', { p_id: id }); tick(); } return; }
-    const rm = e.target.closest('[data-rematch]'); if (rm) { if (report(await rpc('cg_invite', { p_to: rm.dataset.rematch }), L('ส่งคำท้าแล้ว', 'Challenge sent'))) go('carrot'); }
+    if (e.target.closest('#cgExit')) return exitGame(true);
+    if (e.target.closest('#cgExit2')) return exitGame(false);
+    if (e.target.closest('#cgUndo')) { if (eng?.undo()) { trails = trails.slice(0, -1); busy = false; anim = null; tick(); } else toast(L('ยังไม่มีตาให้ย้อน', 'Nothing to undo'), 'info'); return; }
+    if (e.target.closest('#cgTrail')) { showTrail = !showTrail; toast(showTrail ? L('โชว์เส้นทางที่ปาไปแล้ว', 'Showing past trails') : L('ซ่อนเส้นทาง', 'Trails hidden'), 'info'); return; }
+    if (e.target.closest('#cgCfg') || e.target.closest('#cgCfg2')) { go('carrot/train'); return; }
+    if (e.target.closest('#cgQuit')) {
+      if (st?.status !== 'live') return;
+      if (eng) { if (await confirmBox(L('ยอมแพ้รอบซ้อม?', 'Forfeit this practice?'), L('ไม่นับสถิติ เริ่มใหม่ได้เลย', 'Nothing is recorded'), L('ยอมแพ้', 'Forfeit'), 'danger')) { eng.forfeit(); tick(); } return; }
+      if (await confirmBox(L('ยอมแพ้เกมนี้?', 'Forfeit this game?'), L('นับเป็นแพ้ในอันดับมินิเกม · แล้วเลือกได้ว่าจะดวลอีกครั้งหรือออก', 'Counts as a loss · then choose Try again or Exit'), L('ยอมแพ้', 'Forfeit'), 'danger')) { await rpc('cg_forfeit', { p_id: id }); tick(); }
+      return;
+    }
+    if (e.target.closest('#cgAgain')) {
+      if (eng) { eng.reset(); trails = []; busy = false; anim = null; lastSeq = -1; st = null; $('#cgEnd', view).hidden = true; await tick(); return; }
+      const opp = oppOf(), b = $('#cgAgain', view); b.disabled = true;
+      let r = await rpc('cg_invite', { p_to: opp.emp_id });
+      // อีกฝ่ายไม่ออนไลน์ (ออกไปแล้ว) → ส่งคำท้าผ่านแชทแทน (รอ 5 นาที)
+      if (r.code === 'E_CG_OFFLINE') { const o = await rpc('chat_open', { p_with: opp.emp_id }); if (o.ok) r = await rpc('cg_chat_invite', { p_room: o.data.room }); }
+      b.disabled = false;
+      if (report(r, L('ส่งคำท้าดวลอีกครั้งแล้ว', 'Rematch sent'))) watchRematch();
+      return;
+    }
+    const ra = e.target.closest('[data-reacc]'), rd = e.target.closest('[data-redec]'), rc = e.target.closest('[data-recan]');
+    if (ra || rd) {
+      const r = await rpc('cg_invite_answer', { p_id: Number((ra || rd).dataset.reacc || (ra || rd).dataset.redec), p_accept: !!ra });
+      if (report(r) && r.data.accepted) { clearInterval(reT); go('carrot/' + r.data.game); } else watchRematch();
+      return;
+    }
+    if (rc) { await rpc('cg_invite_cancel', { p_id: Number(rc.dataset.recan) }); reOut = null; watchRematch(); return; }
   });
   await tick();
   raf = requestAnimationFrame(loop);
   poll = setInterval(tick, 1000);
   clockT = setInterval(() => { if (st?.status === 'live' && st.turn_left > 0) { st.turn_left--; const c = $('#cgClock', view); if (c) c.textContent = st.turn_left; } }, 1000);
   return leave;
+}
+
+// ── ห้องซ้อมกับบอท (#0125) ────────────────────────────────────────────────────
+// ทำงานฝั่งหน้าเว็บล้วน: ไม่สร้างเกมในฐานข้อมูล ไม่เรียก cg_throw/cg_state
+// ใช้ sim() ตัวเดียวกับเกมจริง ผลจึงเหมือนกันเป๊ะ แต่ไม่นับสถิติ ไม่ขึ้นอันดับ ไม่ได้แต้ม
+const PRAC_KEY = 'cg_prac';
+const pracCfg = () => { try { return { size: 0, level: 'normal', items: true, ...JSON.parse(localStorage.getItem(PRAC_KEY) || '{}') }; } catch { return { size: 0, level: 'normal', items: true }; } };
+const pracSave = (c) => { try { localStorage.setItem(PRAC_KEY, JSON.stringify(c)); } catch { /* */ } };
+const LV_NAMES = () => ({ easy: L('ง่าย', 'Easy'), normal: L('ปกติ', 'Normal'), hard: L('ยาก', 'Hard') });
+
+function pracEngine(cfg, meCard, bot) {
+  const { botAim, botItem, botCfg } = bot;
+  const base = () => ({
+    id: 0, status: 'live', seq: 0, me: 'a', theme: Math.floor(Math.random() * 10), size: cfg.size,
+    a: meCard, b: { emp_id: '__bot', name: L('บอทแครอท', 'Carrot bot'), nick: L('บอทแครอท', 'Carrot bot'), avatar: null, dept_code: 'bot', outfit: {} },
+    hp_a: 100, hp_b: 100, turn: Math.random() < 0.5 ? 'a' : 'b', turn_left: null,
+    wind: windRand(cfg.size), items_a: itemBag(cfg), items_b: itemBag(cfg), extra: false,
+    last_shot: null, last_a: null, last_b: null, winner: null, reason: null, reward: null,
+  });
+  let g = base(), hist = [], botAt = 0, memo = null;
+  const snap = () => JSON.parse(JSON.stringify(g));
+  const dmgOf = (hit, item) => { let d = item === 'bottle' || item === 'stink' ? 25 : item === 'fire' ? 30 : hit === 'head' ? 22 : 14;
+    if (item === 'logo' || item === 'power') d = Math.round(d * 1.6); return d; };
+
+  const doThrow = (side, pw, item) => {
+    const bag = side === 'a' ? g.items_a : g.items_b;
+    if (item && !bag.includes(item)) item = null;
+    if (item === 'fire' && g.size === 0) item = null;
+    if (item) { const i = bag.indexOf(item); bag.splice(i, 1); }
+    const big = item === 'logo', fire = item === 'fire', heal = item === 'heal' ? 25 : 0;
+    const pows = item === 'double' ? [pw, pw + 0.05 <= 1 ? pw + 0.05 : pw - 0.05] : [pw];
+    let dmg = 0; const shots = pows.map((p) => {
+      const r = sim(side, p, g.wind, big, g.size, fire), res = { hit: r.hit, x: Math.round(r.x), y: Math.round(r.y), t: Math.round(r.t * 1000) / 1000 };
+      const d = ['head', 'body'].includes(r.hit) ? dmgOf(r.hit, item) : 0; dmg += d;
+      return { power: Math.round(p * 10000) / 10000, sim: res, dmg: d };
+    });
+    const F = fieldOf(g.size), tx = side === 'a' ? F.bx : F.ax, lx = shots[0].sim.x, lh = shots[0].sim.hit;
+    const res = ['head', 'body', 'wall'].includes(lh) ? lh : (side === 'a' ? lx > tx : lx < tx) ? 'long' : 'short';
+    const last = { power: Math.round(pw * 10000) / 10000, item, res };
+    if (side === 'a') g.last_a = last; else g.last_b = last;
+    if (dmg && side === 'b') memo = { wind: g.wind, power: pw, item };
+    const meKey = side === 'a' ? 'hp_a' : 'hp_b', opKey = side === 'a' ? 'hp_b' : 'hp_a';
+    g[meKey] = Math.min(100, g[meKey] + heal); g[opKey] = Math.max(0, g[opKey] - dmg);
+    g.seq += 1;
+    g.last_shot = { by: side, power: last.power, wind: g.wind, item, sim: shots[0].sim, dmg, heal, seq: g.seq, shots };
+    g.turn = side === 'a' ? 'b' : 'a'; g.wind = windRand(g.size);
+    if (g[opKey] <= 0) { g.status = 'done'; g.winner = side === 'a' ? meCard.emp_id : '__bot'; g.reason = 'ko'; }
+    else if (g.turn === 'b') botAt = Date.now() + botCfg(cfg.level).think;
+  };
+
+  return {
+    size: cfg.size,
+    state() {
+      // บอทเริ่มก่อนก็ต้องปา (ไม่งั้นค้างรอตั้งแต่ตาแรก)
+      if (g.status === 'live' && g.turn === 'b' && !botAt) botAt = Date.now() + botCfg(cfg.level).think;
+      if (g.status === 'live' && g.turn === 'b' && botAt && Date.now() >= botAt) {
+        botAt = 0;
+        const it = botItem(cfg.level, g.items_b, g.hp_b, g.hp_a, g.wind);
+        doThrow('b', botAim('b', g.wind, g.size, cfg.level, it, memo), it);
+      }
+      return { ok: true, data: snap() };
+    },
+    async throw(pw, item) { hist.push(snap()); doThrow('a', pw, item); return { ok: true, data: snap() }; },
+    undo() { if (!hist.length) return false; g = hist.pop(); botAt = 0; return true; },
+    reset() { g = base(); hist = []; botAt = 0; memo = null; return true; },
+    forfeit() { g.status = 'done'; g.winner = '__bot'; g.reason = 'forfeit'; g.seq += 1; },
+  };
+}
+const itemBag = (cfg) => !cfg.items ? [] : cfg.size > 0 ? ['double', 'logo', 'bottle', 'heal', 'fire'] : ['double', 'logo', 'bottle', 'heal'];
+// ลมสุ่มตามขนาดสนาม (ต้องตรงกับ sbc.cg_wind_for)
+function windRand(size) {
+  const r = Math.random(), f = Math.random, pick = (lo, n) => lo + Math.floor(f() * n);
+  const m = size >= 2 ? (r < 0.03 ? 0 : r < 0.15 ? pick(1, 3) : r < 0.40 ? pick(4, 3) : r < 0.70 ? pick(7, 2) : pick(9, 7))
+    : size === 1 ? (r < 0.06 ? 0 : r < 0.28 ? pick(1, 3) : r < 0.60 ? pick(4, 3) : r < 0.85 ? pick(7, 2) : pick(9, 4))
+      : (r < 0.12 ? 0 : r < 0.45 ? pick(1, 3) : r < 0.80 ? pick(4, 3) : r < 0.95 ? pick(7, 2) : pick(9, 2));
+  return Math.random() < 0.5 ? -m : m;
+}
+
+async function practice(view) {
+  const cfg = pracCfg();
+  const fieldCard = (i) => `<button class="cg-fcard ${cfg.size === i ? 'on' : ''}" data-size="${i}">
+      <span class="cg-fmini s${i}"><i></i></span><b>${FIELD_NAMES()[i]}</b>
+      <small>${[L('ระยะ 780 · ลมปกติ', '780 apart · normal wind'), L('ระยะ 1140 · ลมแรงขึ้น · มีลูกไฟ', '1140 · stronger wind · fireball'), L('ระยะ 1500 · ลมโคตรแรง · มีลูกไฟ', '1500 · wild wind · fireball')][i]}</small></button>`;
+  view.innerHTML = `<div class="page cg-page" style="max-width:860px">
+    <div class="page-head"><h2>🤖 ${L('ห้องซ้อมกับบอท', 'Practice with a bot')}</h2><span class="spacer"></span>
+      <a class="btn sm ghost" href="#/carrot">${icon('left', 16)} ${L('ล็อบบี้', 'Lobby')}</a></div>
+    <div class="card pad cg-prac">
+      <p class="muted small">${L('ซ้อมกี่รอบก็ได้ ไม่นับสถิติ ไม่ขึ้นอันดับ ไม่ได้แต้ม และไม่กวนคนอื่นในระบบ', 'Practise as much as you like — nothing is recorded, no points, no load on anyone else')}</p>
+      <h4>${L('ขนาดสนาม', 'Field size')}</h4>
+      <div class="cg-fields">${[0, 1, 2].map(fieldCard).join('')}</div>
+      <h4>${L('ความเก่งของบอท', 'Bot skill')}</h4>
+      <div class="seg cg-lv">${['easy', 'normal', 'hard'].map((k) => `<button data-lv="${k}" class="${cfg.level === k ? 'on' : ''}">${LV_NAMES()[k]}</button>`).join('')}</div>
+      <p class="muted small" id="cgLvNote"></p>
+      <label class="row cg-sw"><input type="checkbox" id="cgItems" ${cfg.items ? 'checked' : ''}><span>${L('ใช้ไอเทมได้', 'Items enabled')}</span></label>
+      <button class="btn primary lg" id="cgGo">🥕 ${L('เริ่มซ้อม', 'Start practice')}</button>
+    </div></div>`;
+  const note = () => { const n = { easy: L('ปาพลาดบ่อย ไม่ใช้ไอเทม เหมาะกับหัดจับแรง', 'Misses often, no items — good for learning the gauge'),
+    normal: L('เล็งค่อนข้างแม่น ใช้ไอเทมแบบสุ่ม', 'Fairly accurate, uses items at random'),
+    hard: L('เล็งแม่นมาก ใช้ไอเทมตอนคุ้มที่สุด และจำแรงที่เคยโดนมาใช้ซ้ำ', 'Very accurate, uses items at the best moment, remembers what worked') };
+    $('#cgLvNote', view).textContent = n[cfg.level]; };
+  note();
+  view.addEventListener('click', async (e) => {
+    const f = e.target.closest('[data-size]'), lv = e.target.closest('[data-lv]');
+    if (f) { cfg.size = Number(f.dataset.size); pracSave(cfg); $$('.cg-fcard', view).forEach((b) => b.classList.toggle('on', Number(b.dataset.size) === cfg.size)); return; }
+    if (lv) { cfg.level = lv.dataset.lv; pracSave(cfg); $$('.cg-lv button', view).forEach((b) => b.classList.toggle('on', b.dataset.lv === cfg.level)); note(); return; }
+    if (e.target.closest('#cgGo')) {
+      cfg.items = !!$('#cgItems', view).checked; pracSave(cfg);
+      const r = await rpc('cg_outfit').catch(() => null);
+      const me = { emp_id: S.me.emp_id, name: S.me.name, nick: S.me.nick || S.me.name, avatar: S.me.avatar, dept_code: S.me.dept_code, dept_id: S.me.dept_id, outfit: r?.data?.outfit || {} };
+      const bot = await import('./carrot_bot.js');
+      return game(view, 0, pracEngine({ ...cfg }, me, bot));
+    }
+  });
 }

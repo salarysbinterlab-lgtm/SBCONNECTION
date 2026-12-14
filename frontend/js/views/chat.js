@@ -51,10 +51,19 @@ export default async function chat(view, a, b) {
     if (!room) return;
     document.body.classList.add('chat-full');
     const vv = window.visualViewport;
-    const fit = () => { const h = vv ? vv.height : innerHeight, top = vv ? vv.offsetTop : 0;
-      document.documentElement.style.setProperty('--chat-h', h + 'px'); document.documentElement.style.setProperty('--chat-top', top + 'px'); };
+    // iOS: คีย์บอร์ดขึ้น/ลง = จอเตี้ยลง → ถ้าเดิมอยู่ข้อความล่าสุด ให้คงอยู่ข้อความล่าสุด (ไม่ไหลขึ้น) · #0123
+    const nearEnd = () => { const b = $('#msgs', view); return !b || b.scrollHeight - b.scrollTop - b.clientHeight < 120; };
+    const toEnd = () => { const b = $('#msgs', view); if (b) b.scrollTop = b.scrollHeight; };
+    const fit = () => {
+      const stick = nearEnd(), h = vv ? vv.height : innerHeight, top = vv ? vv.offsetTop : 0;
+      document.documentElement.style.setProperty('--chat-h', h + 'px'); document.documentElement.style.setProperty('--chat-top', top + 'px');
+      if (stick) { toEnd(); requestAnimationFrame(toEnd); }
+    };
+    // แตะช่องพิมพ์: iOS เลื่อนหน้าเองระหว่างคีย์บอร์ดเด้ง → ดึงกลับไปข้อความล่าสุดหลังคีย์บอร์ดขึ้นเสร็จ
+    const onFocus = (e) => { if (e.target?.id !== 'txt' || !nearEnd()) return; [60, 250, 500].forEach((ms) => setTimeout(() => { window.scrollTo(0, 0); toEnd(); }, ms)); };
+    view.addEventListener('focusin', onFocus);
     fit(); vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit); addEventListener('resize', fit);
-    fullOff = () => { document.body.classList.remove('chat-full'); vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit); removeEventListener('resize', fit); };
+    fullOff = () => { view.removeEventListener('focusin', onFocus); document.body.classList.remove('chat-full'); vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit); removeEventListener('resize', fit); };
   };
   let fullOff = () => {};
   view.innerHTML = `<div class="page" style="padding-bottom:0"><div class="card chat ${room ? 'in-room' : ''}" id="chat">
@@ -165,7 +174,7 @@ export default async function chat(view, a, b) {
     r.data.items.forEach((x) => {
       const old = inv.get(x.id); inv.set(x.id, x); paintInv(x);
       // คนชวน: เพื่อนรับแล้ว → เข้าเกมเลย (ครั้งเดียว)
-      if (x.mine && x.status === 'accepted' && x.game && old?.status === 'pending' && invGo !== x.game) { invGo = x.game; toast(L('เพื่อนรับคำท้าแล้ว! เข้าเกม…', 'Challenge accepted! Entering…'), 'ok'); go('carrot/' + x.game); }
+      if (x.mine && x.status === 'accepted' && x.game && old?.status === 'pending' && invGo !== x.game) { invGo = x.game; toast(L('เพื่อนรับคำท้าแล้ว! เข้าเกม…', 'Challenge accepted! Entering…'), 'ok'); (() => { try { sessionStorage.setItem('cg_from', location.hash); } catch { /* */ } })(); go('carrot/' + x.game); }
     });
   };
   const inviteGame = async () => {
@@ -327,7 +336,7 @@ export default async function chat(view, a, b) {
       (ca || cd).disabled = true;
       rpc('cg_invite_answer', { p_id: Number((ca || cd).dataset.cgacc || (ca || cd).dataset.cgdec), p_accept: !!ca }).then((r) => {
         if (!report(r)) { refreshInv(true); return; }
-        if (r.data.accepted) go('carrot/' + r.data.game); else refreshInv(true);
+        if (r.data.accepted) { try { sessionStorage.setItem('cg_from', location.hash); } catch { /* */ } go('carrot/' + r.data.game); } else refreshInv(true);
       });
       return;
     }

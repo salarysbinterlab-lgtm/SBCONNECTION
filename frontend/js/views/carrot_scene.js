@@ -93,6 +93,15 @@ const WALL = {
 };
 
 // ── ฉาก ── t = ms · wind = -10..10
+// กำแพงตามขนาดสนาม (#0125): ย่อ/ขยายกรอบ 482–518 สูง 190 ไปเป็นกรอบของสนามนั้น
+let WF = null;
+const wall = (c, GY, k, t) => {
+  if (!WF) return WALL[k](c, GY, t);
+  const sx = (WF.w1 - WF.w0) / 36, sy = WF.wh / 190;
+  c.save(); c.translate(WF.w0 - 482 * sx, GY - GY * sy); c.scale(sx, sy);
+  WALL[k](c, GY, t); c.restore();
+};
+
 const SCENES = [
   // 0 ทุ่งหญ้า
   (c, W, H, GY, t, w) => {
@@ -104,7 +113,7 @@ const SCENES = [
       const f = Math.abs(Math.sin(s * 9 + i)); c.fillStyle = ['#ffd166', '#ff8fab', '#bde0fe', '#cdb4db'][i % 4];
       c.beginPath(); c.ellipse(x - 5 * f, y, 6 * f + 1, 4, -0.5, 0, 7); c.ellipse(x + 5 * f, y, 6 * f + 1, 4, 0.5, 0, 7); c.fill();
     });
-    WALL.fence(c, GY);
+    wall(c, GY, 'fence');
   },
   // 1 ชายหาด
   (c, W, H, GY, t, w) => {
@@ -117,7 +126,7 @@ const SCENES = [
     drift(c, W, H, t, w, 3, { base: 30, k: 10, top: 60, bottom: 180, sway: 6 }, (x, y, i, s) => {
       const f = Math.sin(s * 8 + i) * 6; c.strokeStyle = '#334155'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x - 12, y - f); c.quadraticCurveTo(x - 6, y - 6, x, y); c.quadraticCurveTo(x + 6, y - 6, x + 12, y - f); c.stroke();
     });
-    WALL.sandcastle(c, GY);
+    wall(c, GY, 'sandcastle');
   },
   // 2 หิมะ
   (c, W, H, GY, t, w) => {
@@ -125,7 +134,7 @@ const SCENES = [
     c.fillStyle = '#dbe6f3'; c.beginPath(); c.moveTo(0, GY); c.lineTo(160, GY - 150); c.lineTo(320, GY); c.moveTo(620, GY); c.lineTo(800, GY - 180); c.lineTo(980, GY); c.fill();
     c.fillStyle = '#fff'; c.beginPath(); c.moveTo(130, GY - 120); c.lineTo(160, GY - 150); c.lineTo(190, GY - 120); c.moveTo(765, GY - 140); c.lineTo(800, GY - 180); c.lineTo(835, GY - 140); c.fill();
     ground(c, W, H, GY, '#ffffff', '#eef4fb');
-    WALL.ice(c, GY);
+    wall(c, GY, 'ice');
     drift(c, W, H, t, w, 60, { base: 0, fall: 45, k: 16, top: -10, bottom: H }, (x, y, i) => circle(c, x, y, 1.5 + rnd(i, 7) * 2.5, 'rgba(255,255,255,.95)'));
   },
   // 3 ป่ากลางคืน
@@ -135,7 +144,7 @@ const SCENES = [
     circle(c, 820, 90, 34, '#fef9c3'); circle(c, 806, 82, 30, '#1b2a4a');
     c.fillStyle = '#0f1f17'; for (let i = 0; i < 14; i++) { const x = i * 76 - 10, h = 120 + rnd(i, 4) * 90; c.beginPath(); c.moveTo(x, GY); c.lineTo(x + 36, GY - h); c.lineTo(x + 72, GY); c.fill(); }
     ground(c, W, H, GY, '#1f4a32', '#163826');
-    WALL.stump(c, GY);
+    wall(c, GY, 'stump');
     drift(c, W, H, t, w, 16, { base: 4, k: 5, top: GY - 220, bottom: GY - 20, sway: 14 }, (x, y, i, s) => {
       const a = 0.3 + 0.7 * Math.abs(Math.sin(s * 2 + i)); circle(c, x, y, 7, `rgba(190,242,100,${a * 0.25})`); circle(c, x, y, 2.4, `rgba(217,249,157,${a})`);
     });
@@ -149,7 +158,7 @@ const SCENES = [
       c.fillStyle = '#2f855a'; c.fillRect(x - 7 * s, GY - 90 * s, 14 * s, 90 * s); c.fillRect(x - 26 * s, GY - 60 * s, 8 * s, 26 * s); c.fillRect(x - 26 * s, GY - 40 * s, 20 * s, 7 * s);
       c.fillRect(x + 18 * s, GY - 72 * s, 8 * s, 30 * s); c.fillRect(x + 6 * s, GY - 48 * s, 20 * s, 7 * s);
     });
-    WALL.rocks(c, GY);
+    wall(c, GY, 'rocks');
     drift(c, W, H, t, w, 40, { base: 20, k: 26, top: GY - 120, bottom: GY - 4 }, (x, y, i) => { c.fillStyle = 'rgba(180,120,60,.45)'; c.fillRect(x, y, 3 + rnd(i, 8) * 6, 1.6); });
   },
   // 5 ห้องแล็บ SB
@@ -160,7 +169,7 @@ const SCENES = [
     c.fillStyle = '#00c3b3'; c.font = '900 34px system-ui'; c.textAlign = 'center'; c.fillText('SB INTERLAB', 190, 132); c.fillStyle = '#ff7a1a'; c.fillText('LAB', 810, 132);
     for (let i = 0; i < 6; i++) { const on = Math.sin(t / 300 + i * 1.7) > 0.2; circle(c, 90 + i * 160, 30, 5, on ? '#00c3b3' : 'rgba(0,195,179,.2)'); }
     ground(c, W, H, GY, '#9fb3bd', '#cfdbe0'); c.strokeStyle = '#b6c6cc'; for (let x = 0; x < W; x += 50) { c.beginPath(); c.moveTo(x, GY + 6); c.lineTo(x - 30, H); c.stroke(); }
-    WALL.shelf(c, GY, t);
+    wall(c, GY, 'shelf', t);
     drift(c, W, H, t, w, 14, { base: 0, fall: -20, k: 8, top: 0, bottom: GY - 10 }, (x, y, i) => circle(c, x, y, 2 + rnd(i, 9) * 3, 'rgba(0,195,179,.25)'));
   },
   // 6 ดาดฟ้าเมือง
@@ -172,7 +181,7 @@ const SCENES = [
     }
     const px = wrap(t / 12, W + 200) - 100; c.fillStyle = '#e5e7eb'; c.fillRect(px, 70, 46, 7); c.fillRect(px + 14, 62, 14, 22); c.fillRect(px + 38, 64, 8, 8); circle(c, px + 46, 74, 3, Math.sin(t / 150) > 0 ? '#ef4444' : '#7f1d1d');
     ground(c, W, H, GY, '#6b7280', '#4b5563'); c.fillStyle = '#9ca3af'; for (let x = 0; x < W; x += 120) c.fillRect(x + 30, GY - 22, 4, 22);
-    WALL.bricks(c, GY);
+    wall(c, GY, 'bricks');
   },
   // 7 สวนซากุระ
   (c, W, H, GY, t, w) => {
@@ -182,7 +191,7 @@ const SCENES = [
       [[0, -150, 60], [-46, -126, 44], [46, -124, 46], [0, -104, 40]].forEach(([dx, dy, r]) => circle(c, x + dx * s, GY + dy * s, r * s, 'rgba(249,168,212,.9)'));
     });
     ground(c, W, H, GY, '#86c97e', '#a7d99a');
-    WALL.torii(c, GY);
+    wall(c, GY, 'torii');
     drift(c, W, H, t, w, 40, { base: 10, fall: 34, k: 18, top: -10, bottom: H, sway: 10 }, (x, y, i, s) => {
       c.save(); c.translate(x, y); c.rotate(s * 2 + i); c.fillStyle = i % 3 ? '#f9a8d4' : '#fbcfe8'; c.beginPath(); c.ellipse(0, 0, 5, 3, 0, 0, 7); c.fill(); c.restore();
     });
@@ -195,7 +204,7 @@ const SCENES = [
       [[0, -160, 58], [-44, -128, 44], [46, -130, 44]].forEach(([dx, dy, r], k) => circle(c, x + dx * s, GY + dy * s, r * s, ['#e76f51', '#f4a261', '#e9c46a'][(j + k) % 3]));
     });
     ground(c, W, H, GY, '#a0703c', '#b8864c');
-    WALL.hay(c, GY);
+    wall(c, GY, 'hay');
     drift(c, W, H, t, w, 30, { base: 12, fall: 40, k: 18, top: -10, bottom: H, sway: 16 }, (x, y, i, s) => {
       c.save(); c.translate(x, y); c.rotate(Math.sin(s * 2 + i) * 1.2); c.fillStyle = ['#e76f51', '#f4a261', '#e9c46a', '#d62828'][i % 4];
       c.beginPath(); c.moveTo(0, -6); c.quadraticCurveTo(6, 0, 0, 6); c.quadraticCurveTo(-6, 0, 0, -6); c.fill(); c.restore();
@@ -208,12 +217,13 @@ const SCENES = [
     circle(c, 820, 110, 46, '#2563eb'); c.fillStyle = '#22c55e'; c.beginPath(); c.ellipse(808, 98, 18, 12, 0.5, 0, 7); c.ellipse(838, 124, 12, 9, -0.3, 0, 7); c.fill(); circle(c, 820, 110, 52, 'rgba(96,165,250,.18)');
     const ph = wrap(t, 4200) / 1200; if (ph < 1) { const sx = 120 + ph * 420, sy = 40 + ph * 120; c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2; c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx - 60, sy - 18); c.stroke(); }
     ground(c, W, H, GY, '#9ca3af', '#6b7280'); [[120, 14], [330, 9], [640, 18], [860, 11]].forEach(([x, r]) => { c.fillStyle = '#4b5563'; c.beginPath(); c.ellipse(x, GY + 26, r * 2, r * 0.6, 0, 0, 7); c.fill(); });
-    WALL.moonrock(c, GY);
+    wall(c, GY, 'moonrock');
     drift(c, W, H, t, w, 12, { base: 0, k: 10, top: GY - 60, bottom: GY - 4 }, (x, y, i) => circle(c, x, y, 1.4, 'rgba(229,231,235,.5)'));
   },
 ];
 
-export function drawScene(ctx, theme, t, wind, W, H, GY) {
+export function drawScene(ctx, theme, t, wind, W, H, GY, field) {
+  WF = field && field.w !== 1000 ? field : null;
   (SCENES[((Number(theme) % 10) + 10) % 10] || SCENES[0])(ctx, W, H, GY, t, Number(wind) || 0);
 }
 // สีตัวหนังสือบนฉาก (ฉากมืด = ขาว)

@@ -180,6 +180,16 @@ with checks(name, ok) as (values
                              and (select prosrc ~ 'cg_go' from pg_proc where oid = 'api.ping(text)'::regprocedure)
                              and (select prosrc ~ 'last_a' from pg_proc where oid = 'api.cg_throw(text,bigint,numeric,text)'::regprocedure)
                              and (select attnotnull from pg_attribute where attrelid = 'sbc.cg_invites'::regclass and attname = 'to_emp') = false),
+  ('carrot_fields_ready',    to_regprocedure('sbc.cg_sim(char,numeric,integer,boolean,integer,boolean)') is not null
+                             and to_regprocedure('sbc.cg_wind_for(integer)') is not null
+                             and to_regprocedure('api.cg_invite(text,text,integer)') is not null
+                             and exists (select 1 from pg_attribute where attrelid = 'sbc.cg_games'::regclass and attname = 'size' and not attisdropped)
+                             and exists (select 1 from pg_attribute where attrelid = 'sbc.cg_invites'::regclass and attname = 'size' and not attisdropped)
+                             and (select prosrc ~ 'cg_wind_for' from pg_proc where oid = 'api.cg_throw(text,bigint,numeric,text)'::regprocedure)
+                             and (sbc.cg_sim('a', 0.84, 0, false, 0, false)->>'hit') in ('head', 'body')
+                             and (sbc.cg_sim('a', 0.84, 0, false, 1, false)->>'hit') in ('head', 'body')
+                             and (sbc.cg_sim('a', 0.84, 0, false, 2, false)->>'hit') in ('head', 'body')
+                             and (sbc.cg_sim('a', 0.5, 0, false)->>'x')::numeric = 482),
   ('security_public_api',    (select coalesce(array_agg(p.proname order by p.proname), '{}') from pg_proc p where p.pronamespace = 'api'::regnamespace
                                and p.proname not like 'sys\_%' and p.prosrc !~ '(session_emp|admin_emp|session_code)')
                              = array['app_info', 'auth_login', 'auth_logout', 'festival_now']::name[]),

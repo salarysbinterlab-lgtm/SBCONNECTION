@@ -17,7 +17,7 @@ export function pickGame({ vs = '', record = null, open = false } = {}) {
     modal({ title: L('🎮 เลือกเกม', '🎮 Pick a game'), wide: true,
       body: `${vs ? `<p class="muted small" style="margin:-4px 0 10px">${open ? L('ท้าใครก็ได้ในห้องนี้ — คนแรกที่กดรับได้เล่น', 'Open challenge — the first to accept plays')
           : L(`ท้า ${esc(vs)} · รอตอบ 5 นาที`, `Challenge ${esc(vs)} · 5 minutes to answer`)}</p>` : ''}
-        <div class="gp-grid">${GAMES().map((g) => `<button type="button" class="gp-card ${g.ready ? '' : 'soon'}" data-gp="${g.key}" ${g.ready ? '' : 'disabled'}>
+        <div class="gp-grid">${(vs ? GAMES() : [...GAMES(), { key: 'carrot_train', ic: '🤖', name: L('ซ้อมกับบอท', 'Practice with a bot'), desc: L('เลือกความเก่งบอทและขนาดสนาม · ไม่นับสถิติ', 'Pick bot skill and field size · not recorded'), ready: true }]).map((g) => `<button type="button" class="gp-card ${g.ready ? '' : 'soon'}" data-gp="${g.key}" ${g.ready ? '' : 'disabled'}>
           <span class="gp-ic">${g.ic}</span><b>${esc(g.name)}</b><small>${esc(g.desc)}</small>
           ${g.ready ? (record && (record.wins || record.losses) ? `<em class="gp-rec">${L('ชนะ', 'W')} ${num(record.wins)} : ${num(record.losses)} ${L('แพ้', 'L')}</em>` : `<em class="gp-go">${L('เล่นเลย', 'Play')} →</em>`)
             : `<em class="gp-soon">${L('เร็วๆ นี้', 'Coming soon')}</em>`}</button>`).join('')}</div>`,
