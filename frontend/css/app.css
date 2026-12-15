@@ -2135,3 +2135,17 @@ body.g-play .gs-load { border-radius: 0; }
 .cg-mtile b { font-size: .92rem; } .cg-mtile small { color: #4b5b66; font-size: .72rem; line-height: 1.25; }
 .cg-mic { font-size: 1.7rem; line-height: 1; }
 @media (max-width: 720px) { .cg-menu { grid-template-columns: repeat(2, 1fr); } }
+
+/* ── #0138 แครอท: แถบค่าองศา/แรง แทนหลอดเดิม ── */
+.cg-read { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: center; }
+.cg-read > b { font: 700 1.15rem/1 ui-monospace, monospace; letter-spacing: .5px; min-width: 150px; text-align: center; }
+.cg-again { cursor: pointer; border: 1px solid var(--line, #e5eceb); background: var(--card, #fff); color: inherit;
+  border-radius: 999px; padding: 6px 13px; font-size: .8rem; }
+.cg-again:hover:not(:disabled) { border-color: #00c3b3; }
+.cg-again.on { border-color: #ff7a1a; box-shadow: 0 0 0 3px rgba(255, 122, 26, .3); }
+.cg-again:disabled { opacity: .45; cursor: default; }
+
+/* ── #0138 กอล์ฟ: จุดบอกสถานะออนไลน์ในรายชื่อชวนเพื่อน ── */
+.g-person .g-dot { width: 8px; height: 8px; border-radius: 50%; background: #c3cdd4; flex: none; display: inline-block; }
+.g-person .g-dot.on { background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, .22); }
+.g-person.on b { font-weight: 700; }

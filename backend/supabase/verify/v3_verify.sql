@@ -156,7 +156,7 @@ with checks(name, ok) as (values
                              and to_regprocedure('api.email_code_verify(text,text)') is not null
                              and exists (select 1 from information_schema.columns where table_schema = 'sbc' and table_name = 'employees' and column_name = 'google_sub')
                              and not has_table_privilege('anon', 'sbc.email_codes', 'select')),
-  ('carrot_game_ready',      to_regprocedure('api.cg_throw(text,bigint,numeric,text)') is not null and to_regprocedure('api.cg_lobby(text)') is not null
+  ('carrot_game_ready',      to_regprocedure('api.cg_throw(text,bigint,numeric,text,numeric)') is not null and to_regprocedure('api.cg_lobby(text)') is not null
                              and (sbc.cg_sim('a', 0.83, 3)->>'hit') = 'head' and (sbc.cg_sim('a', 0.5, 0)->>'hit') = 'wall'
                              and (select prosrc ~ 'cg_pending' from pg_proc where oid = 'api.ping(text)'::regprocedure)
                              and not has_table_privilege('anon', 'sbc.cg_games', 'select')),
@@ -169,7 +169,7 @@ with checks(name, ok) as (values
   ('carrot_v3_ready',        to_regprocedure('api.cg_history(text,text)') is not null and to_regprocedure('api.cg_board(text,text)') is not null
                              and to_regprocedure('api.adm_cg_save(text,jsonb)') is not null and to_regclass('sbc.cg_seasons') is not null
                              and (sbc.cg_sim('a', 0.80, 3, true)->>'hit') = 'head' and sbc.setting_page('games.carrot_reward') = 'games'
-                             and (select prosrc ~ 'shots' from pg_proc where oid = 'api.cg_throw(text,bigint,numeric,text)'::regprocedure)),
+                             and (select prosrc ~ 'shots' from pg_proc where oid = 'api.cg_throw(text,bigint,numeric,text,numeric)'::regprocedure)),
   ('chat_v2_ready',          to_regprocedure('api.chat_sticker(text,text,text,uuid)') is not null and to_regprocedure('api.chat_typing(text,text)') is not null
                              and to_regprocedure('api.chat_theme_set(text,text,integer)') is not null and to_regprocedure('api.chat_readers(text,text,bigint)') is not null
                              and sbc.chat_sticker_label('b16') is not null and sbc.chat_theme_name(9) is not null
@@ -178,14 +178,14 @@ with checks(name, ok) as (values
   ('carrot_chat_ready',      to_regprocedure('api.cg_chat_invite(text,text)') is not null and to_regprocedure('api.cg_invite_status(text,jsonb)') is not null
                              and to_regprocedure('sbc.cg_wind()') is not null and to_regprocedure('sbc.cg_go(text)') is not null
                              and (select prosrc ~ 'cg_go' from pg_proc where oid = 'api.ping(text)'::regprocedure)
-                             and (select prosrc ~ 'last_a' from pg_proc where oid = 'api.cg_throw(text,bigint,numeric,text)'::regprocedure)
+                             and (select prosrc ~ 'last_a' from pg_proc where oid = 'api.cg_throw(text,bigint,numeric,text,numeric)'::regprocedure)
                              and (select attnotnull from pg_attribute where attrelid = 'sbc.cg_invites'::regclass and attname = 'to_emp') = false),
-  ('carrot_fields_ready',    to_regprocedure('sbc.cg_sim(char,numeric,integer,boolean,integer,boolean)') is not null
+  ('carrot_fields_ready',    to_regprocedure('sbc.cg_sim(char,numeric,integer,boolean,integer,boolean,numeric)') is not null
                              and to_regprocedure('sbc.cg_wind_for(integer)') is not null
                              and to_regprocedure('api.cg_invite(text,text,integer)') is not null
                              and exists (select 1 from pg_attribute where attrelid = 'sbc.cg_games'::regclass and attname = 'size' and not attisdropped)
                              and exists (select 1 from pg_attribute where attrelid = 'sbc.cg_invites'::regclass and attname = 'size' and not attisdropped)
-                             and (select prosrc ~ 'cg_wind_for' from pg_proc where oid = 'api.cg_throw(text,bigint,numeric,text)'::regprocedure)
+                             and (select prosrc ~ 'cg_wind_for' from pg_proc where oid = 'api.cg_throw(text,bigint,numeric,text,numeric)'::regprocedure)
                              and (sbc.cg_sim('a', 0.84, 0, false, 0, false)->>'hit') in ('head', 'body')
                              and (sbc.cg_sim('a', 0.84, 0, false, 1, false)->>'hit') in ('head', 'body')
                              and (sbc.cg_sim('a', 0.84, 0, false, 2, false)->>'hit') in ('head', 'body')
@@ -335,6 +335,29 @@ with checks(name, ok) as (values
       select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
        where n.nspname = 'api' and p.proname like 'mg\\_%'
          and (p.prosrc like '%add_points%' or p.prosrc like '%points_ledger%'))),
-  ('app_name_sbcare',        (select value #>> '{}' from sbc.settings where key = 'app.name') is not null)
+  ('app_name_sbcare',        (select value #>> '{}' from sbc.settings where key = 'app.name') is not null),
+  -- #0138 · เกมแครอท: ปาแบบเลือกองศาได้
+  ('carrot_angle_ready',
+      -- ต้องมีลายเซ็นเดียว หลายตัว = PostgREST ตอบ 400 ทั้งเกม
+      (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+         where n.nspname = 'api' and p.proname = 'cg_throw') = 1
+      and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+             where n.nspname = 'sbc' and p.proname = 'cg_sim') = 1
+      and to_regprocedure('api.cg_throw(text,bigint,numeric,text,numeric)') is not null
+      and pg_get_function_arguments(to_regprocedure('api.cg_throw(text,bigint,numeric,text,numeric)')) like '%p_ang%'
+      -- องศาต่างกันต้องได้ผลต่างกันจริง ไม่ใช่รับค่ามาแล้วทิ้ง
+      and (sbc.cg_sim('a', 0.8, 0, false, 0, false, 30)->>'x')::numeric
+       <> (sbc.cg_sim('a', 0.8, 0, false, 0, false, 60)->>'x')::numeric
+      -- นอกช่วงต้องถูกบีบเข้า 20-75
+      and (sbc.cg_sim('a', 0.8, 0, false, 0, false, 5)->>'x')::numeric
+        = (sbc.cg_sim('a', 0.8, 0, false, 0, false, 20)->>'x')::numeric
+      and (sbc.cg_sim('a', 0.8, 0, false, 0, false, 95)->>'x')::numeric
+        = (sbc.cg_sim('a', 0.8, 0, false, 0, false, 75)->>'x')::numeric),
+  -- #0138 · กอล์ฟ: รายชื่อคนชวนต้องบอกสถานะออนไลน์
+  ('minigolf_people_online',
+      (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+         where n.nspname = 'api' and p.proname = 'mg_people') = 1
+      and (select prosrc like '%cg_online%' from pg_proc
+             where oid = to_regprocedure('api.mg_people(text,text)')))
 )
 select name, case when ok then 'ok' else '_FAIL' end as result from checks order by ok, name;

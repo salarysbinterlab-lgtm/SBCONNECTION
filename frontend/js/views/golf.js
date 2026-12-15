@@ -554,7 +554,7 @@ async function play(view, id) {
       <div class="g-invite">
         <div class="g-joinrow"><input id="gFind" placeholder="${L('ค้นชื่อเพื่อนเพื่อชวน', 'Search a colleague to invite')}" autocomplete="off">
           <button class="btn ghost sm" id="gFindGo">${L('ค้นหา', 'Search')}</button></div>
-        <div id="gPeople" class="g-people"></div>
+        <div id="gPeople" class="g-people"><span class="muted small">${L('กำลังโหลดรายชื่อ…', 'Loading…')}</span></div>
       </div>
       <div class="g-btns">
         ${st.is_host ? `<button class="btn" id="gBegin" ${n < 2 ? 'disabled' : ''}>${L('เริ่มเล่น', 'Start')}</button>`
@@ -568,11 +568,13 @@ async function play(view, id) {
       if (!r.ok) { peo.innerHTML = `<span class="muted small">${esc(r.th || r.code)}</span>`; return; }
       const inRoom = new Set(st.players.map((p) => p.emp));
       peo.innerHTML = r.data.people.length ? r.data.people.map((p) => `
-        <button class="g-person" data-emp="${esc(p.emp)}" ${inRoom.has(p.emp) ? 'disabled' : ''}>
+        <button class="g-person${p.on ? ' on' : ''}" data-emp="${esc(p.emp)}" ${inRoom.has(p.emp) ? 'disabled' : ''}>
+          <i class="g-dot${p.on ? ' on' : ''}" title="${p.on ? L('ออนไลน์', 'Online') : L('ไม่ได้ออนไลน์', 'Offline')}"></i>
           <b>${esc(p.name)}</b>${p.dept ? `<small>${esc(p.dept)}</small>` : ''}
           <span>${inRoom.has(p.emp) ? '✓' : L('ชวน', 'Invite')}</span></button>`).join('')
         : `<span class="muted small">${L('ไม่พบใคร', 'Nobody found')}</span>`;
     };
+    doFind();   // เปิดห้องแล้วเห็นรายชื่อเลย คนออนไลน์ขึ้นก่อน ไม่ต้องพิมพ์ค้นหาก่อน
     $('#gFindGo', view).addEventListener('click', doFind);
     findBox.addEventListener('keydown', (e) => { if (e.key === 'Enter') doFind(); });
     peo.addEventListener('click', async (e) => {

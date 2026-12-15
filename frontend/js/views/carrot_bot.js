@@ -15,27 +15,39 @@ export const botCfg = (lv) => CFG[lv] || CFG.normal;
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
-// แรงที่ "พอดีเป้า" สำหรับลม/สนาม/ไอเทมนั้น
-export function perfectPower(side, wind, size, item) {
+// แรงที่ "พอดีเป้า" สำหรับลม/สนาม/ไอเทม/องศานั้น
+export function perfectPower(side, wind, size, item, ang = 52) {
   const F = fieldOf(size), tx = side === 'a' ? F.bx : F.ax;
   const big = item === 'logo', fire = item === 'fire';
   let lo = 0, hi = 1;
   for (let i = 0; i < 14; i++) {
-    const mid = (lo + hi) / 2, r = sim(side, mid, wind, big, size, fire);
+    const mid = (lo + hi) / 2, r = sim(side, mid, wind, big, size, fire, ang);
     // เลยเป้าไปแล้ว = ลดแรง · ยังไม่ถึง (รวมกรณีชนกำแพง) = เพิ่มแรง
     if (side === 'a' ? r.x > tx : r.x < tx) hi = mid; else lo = mid;
   }
   return clamp01((lo + hi) / 2);
 }
 
+// องศาที่บอทจะเลือก (#0138)
+//   วัดไว้แล้วว่ามุมแบน 30-40 ช่วงแรงที่โดนกว้างที่สุด = ทนความคลาดเคลื่อนได้ดีที่สุด
+//   ยาก = เกาะมุมดี · ปกติ = สุ่มทั้งช่วงที่ใช้ได้ · ง่าย = สุ่มเลยไปถึงมุมที่ใช้ไม่ได้ด้วย จึงพลาดเองเป็น
+const ANG = { easy: [24, 70], normal: [30, 60], hard: [32, 45] };
+export function botAngle(level) {
+  const [lo, hi] = ANG[level] || ANG.normal;
+  return Math.round((lo + Math.random() * (hi - lo)) * 10) / 10;
+}
+
 // แรงที่บอทจะปาจริง (ใส่ความคลาดเคลื่อน + โอกาสพลาดแบบตั้งใจของระดับง่าย)
 export function botAim(side, wind, size, level, item, memo) {
   const c = botCfg(level);
-  // ระดับยาก: ถ้าเคยปาโดนตอนลมใกล้เคียงกัน ใช้แรงเดิมเป็นฐาน
-  const base = (level === 'hard' && memo && Math.abs(memo.wind - wind) <= 1 && memo.item === item)
-    ? memo.power : perfectPower(side, wind, size, item);
-  if (c.whiff && Math.random() < c.whiff) return clamp01(base * (Math.random() < 0.5 ? 0.82 : 1.16));
-  return clamp01(base * (1 + (Math.random() * 2 - 1) * c.err));
+  // ระดับยาก: ถ้าเคยปาโดนตอนลมใกล้เคียงกัน ใช้ทั้งองศาและแรงเดิมเป็นฐาน (#0138 บอทก็จำค่าเก่าเหมือนคน)
+  const reuse = level === 'hard' && memo && Math.abs(memo.wind - wind) <= 1 && memo.item === item;
+  const ang = reuse && memo.ang != null ? memo.ang : botAngle(level);
+  const base = reuse ? memo.power : perfectPower(side, wind, size, item, ang);
+  const pw = c.whiff && Math.random() < c.whiff
+    ? clamp01(base * (Math.random() < 0.5 ? 0.82 : 1.16))
+    : clamp01(base * (1 + (Math.random() * 2 - 1) * c.err));
+  return { power: pw, ang };
 }
 
 // ไอเทมที่บอทจะใช้ตานี้ (null = ปาแครอทเปล่า)
