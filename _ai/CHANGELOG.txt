@@ -2256,3 +2256,11 @@
 กระทบ   : DB=ใช่ (058 · drop api.mg_people ตัวเก่าก่อนสร้างใหม่ เหมือนทุกครั้งที่แก้ลายเซ็น)
            008_grants ต้องรันตามปกติ · ต้อง deploy=ใช่ · DB กับ frontend ขึ้นพร้อมกัน
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0144 | 2026-12-15 23:33 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612152328 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
