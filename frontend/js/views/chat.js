@@ -91,6 +91,7 @@ export default async function chat(view, a, b) {
     const day = new Date(m.at).toDateString();
     const sep = !prev || new Date(prev.at).toDateString() !== day ? `<div class="day-sep">${date(m.at)}</div>` : '';
     if (m.kind === 'pet' && m.meta?.ev === 'cg_invite') return sep + cgCardHtml(m);
+    if (m.kind === 'pet' && m.meta?.ev === 'mg_invite') return sep + mgCardHtml(m);
     if (m.kind === 'pet') return sep + petLineHtml(m);   // บรรทัดระบบของน้อง (ทั้งคู่เห็นเหมือนกัน)
     const same = prev && prev.kind !== 'pet' && prev.sender === m.sender && (new Date(m.at) - new Date(prev.at)) < 5 * 60e3 && !sep;
     return `${sep}<div class="msg ${m.me ? 'me' : ''}" data-id="${m.id}">${m.me ? '' : same ? '<span style="width:30px"></span>' : avatar(m.avatar, m.name, 30)}
@@ -126,6 +127,7 @@ export default async function chat(view, a, b) {
     msgs = msgs.concat(items);
     if (items.length) { lastId = items[items.length - 1].id; box.querySelector('.empty')?.remove(); box.insertAdjacentHTML('beforeend', html); }
     if (items.some((m) => m.meta?.ev === 'cg_invite')) refreshInv();
+    if (items.some((m) => m.meta?.ev === 'mg_invite')) refreshMg();
     if (atBottom || items.some((m) => m.me)) box.scrollTop = box.scrollHeight;
   };
   const poll = async () => {
@@ -152,6 +154,36 @@ export default async function chat(view, a, b) {
   const kick = () => { quiet = 0; clearTimeout(pollT); if (alive) pollT = setTimeout(loop, 300); };
   const onVis = () => { if (!document.hidden) { kick(); loadRooms(); } };
   document.addEventListener('visibilitychange', onVis);
+
+  const joinGolf = async (btn) => {
+    btn.disabled = true;
+    const r = await rpc('mg_join', { p_code: btn.dataset.mgjoin });
+    if (!r.ok) { btn.disabled = false; return toast(r.th || r.code, 'err'); }
+    location.hash = '#/golf/' + r.data.id;
+  };
+
+  // ── การ์ดชวนเล่นมินิกอล์ฟ (#0136) ──
+  // ต่างจากการ์ดแครอทตรงที่ไม่มีสถานะรอตอบ/ปฏิเสธ เพราะกอล์ฟมี "ห้อง" อยู่จริงแล้ว
+  // การ์ดเป็นแค่ทางลัดเข้าห้อง ใครกดก็เข้า ถ้าเต็มก็บอกว่าเต็ม
+  const mgCardHtml = (m) => `<div class="mg-cinv" data-mginv="${m.meta.game}"><div class="mg-cinv-in">
+      <span class="mg-cinv-ic">⛳</span><div class="grow"><b>${esc(m.meta.name || m.name)}</b> ${L('ชวนเล่นมินิกอล์ฟ SB', 'invites you to Mini Golf SB')}
+      <small class="muted">${esc(m.meta.course || '')} · ${L('รหัส', 'code')} ${esc(m.meta.code || '')} · ${time(m.at)}</small>
+      <div class="mg-cinv-st"><span class="muted small">…</span></div></div></div></div>`;
+  const paintMg = (x) => {
+    const el = $(`[data-mginv="${x.game}"] .mg-cinv-st`, view); if (!el) return;
+    el.innerHTML = x.mine ? `<a class="btn sm primary" href="#/golf/${x.game}">${L('กลับเข้าห้อง', 'Back to room')} →</a>`
+      : x.status === 'wait' && x.n < x.maxp ? `<button class="btn sm primary" data-mgjoin="${esc(x.code)}">⛳ ${L('เข้าร่วม', 'Join')} (${x.n}/${x.maxp})</button>`
+      : x.status === 'wait' ? `<span class="tag warn">${L('ห้องเต็มแล้ว', 'Room full')} (${x.n}/${x.maxp})</span>`
+      : x.status === 'live' ? `<span class="tag">${L('เริ่มเล่นไปแล้ว', 'Already started')}</span>`
+      : `<span class="tag">${L('ห้องปิดแล้ว', 'Room closed')}</span>`;
+  };
+  const refreshMg = async () => {
+    const ids = [...view.querySelectorAll('[data-mginv]')].map((x) => Number(x.dataset.mginv));
+    if (!ids.length) return;
+    const r = await rpc('mg_room_status', { p_ids: ids }, { fresh: true });
+    if (!r.ok || !view.isConnected) return;
+    r.data.items.forEach(paintMg);
+  };
 
   // ── การ์ดคำท้าเกม ──
   const cgCardHtml = (m) => `<div class="cg-cinv ${m.me ? 'me' : ''}" data-cginv="${m.meta.invite}"><div class="cg-cinv-in">
@@ -330,6 +362,8 @@ export default async function chat(view, a, b) {
   view.addEventListener('click', (e) => {
     const sh = e.target.closest('[data-share]'); if (sh) return openShare(sh);
     if (e.target.closest('#thBtn')) return pickTheme();
+    const mgj = e.target.closest('[data-mgjoin]');
+    if (mgj) { joinGolf(mgj); return; }
     if (e.target.closest('#cgBtn')) return inviteGame();
     const ca = e.target.closest('[data-cgacc]'), cd = e.target.closest('[data-cgdec]'), cc = e.target.closest('[data-cgcan]');
     if (ca || cd) {

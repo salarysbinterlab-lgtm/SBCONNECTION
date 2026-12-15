@@ -2067,3 +2067,71 @@ body.g-play .g-top { padding: 6px 10px; font-size: .9rem; }
 .g-rank li small { color: var(--muted); font-size: .78rem; margin-left: 6px; }
 .g-mine { margin: 10px 0 0; padding: 10px 13px; border-radius: 12px; background: rgba(0, 195, 179, .1); font-size: .86rem; }
 .g-mine b { font-size: 1rem; }
+
+/* ── มินิกอล์ฟ: ปุ่มซูม (#0135) ── */
+.g-zoom { display: inline-flex; align-items: center; gap: 2px; background: rgba(255, 255, 255, .08);
+  border-radius: 999px; padding: 2px; }
+.g-zoom .btn { min-width: 30px; padding: 3px 8px; font-size: 1.05rem; line-height: 1; border: none; background: none; }
+.g-zoom b { font-size: .7rem; min-width: 3.4em; text-align: center; opacity: .85; font-variant-numeric: tabular-nums; }
+
+/* ── มินิกอล์ฟ: ชวนเพื่อนจากรายชื่อ (#0136) ── */
+.g-invite { margin: 12px 0 2px; text-align: left; }
+.g-people { display: grid; gap: 5px; max-height: 190px; overflow: auto; margin-top: 8px; }
+.g-person { display: flex; align-items: center; gap: 9px; text-align: left; padding: 7px 11px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--card); color: inherit; font: inherit; cursor: pointer; }
+.g-person:hover:not(:disabled) { border-color: #00c3b3; }
+.g-person:disabled { opacity: .55; cursor: default; }
+.g-person b { font-weight: 600; } .g-person small { color: var(--muted); }
+.g-person span { margin-left: auto; font-size: .8rem; color: #0f9488; font-weight: 600; }
+/* การ์ดชวนเล่นกอล์ฟในแชท */
+.mg-cinv { margin: 6px 0; }
+.mg-cinv-in { display: flex; align-items: center; gap: 11px; padding: 11px 14px; border-radius: 14px;
+  border: 1px solid rgba(0, 195, 179, .45); background: rgba(0, 195, 179, .08); }
+.mg-cinv-ic { font-size: 1.5rem; }
+.mg-cinv b { display: block; } .mg-cinv small { color: var(--muted); }
+.mg-cinv-st { margin-top: 5px; }
+
+/* ── โครงร่วมของเกม: หน้า loading (#H1) ── */
+.g-loadhost { min-height: 320px; position: relative; }
+.gs-load { position: absolute; inset: 0; display: grid; place-items: center; z-index: 5;
+  background: linear-gradient(160deg, #111821, #16303a 55%, #0b141a); border-radius: 16px;
+  transition: opacity .25s ease; }
+.gs-load.gone { opacity: 0; pointer-events: none; }
+.gs-load-in { display: grid; justify-items: center; gap: 10px; padding: 26px 32px; text-align: center; }
+.gs-load-ic { font-size: 3rem; animation: gsbob 1.5s ease-in-out infinite; }
+@keyframes gsbob { 50% { transform: translateY(-9px) rotate(-7deg); } }
+.gs-load-t { color: #eaf6f4; font-size: 1.15rem; }
+.gs-bar { width: min(260px, 62vw); height: 7px; border-radius: 99px; background: rgba(255, 255, 255, .14); overflow: hidden; }
+.gs-bar i { display: block; height: 100%; width: 0; border-radius: 99px;
+  background: linear-gradient(90deg, #00c3b3, #ff7a1a); transition: width .3s ease; }
+.gs-load-s { color: rgba(234, 246, 244, .62); font-size: .8rem; }
+body.g-play .gs-load { border-radius: 0; }
+
+/* ── เกมแครอท: ไอเทมลอยเหนือหัว + ลากที่ตัวกระต่าย (#H6) ── */
+.cg-ring { position: absolute; display: flex; gap: 7px; transform: translate(-50%, -100%);
+  pointer-events: none; z-index: 4; }
+.cg-ring-i { width: 42px; height: 42px; border-radius: 50%; font-size: 1.3rem; line-height: 1; cursor: pointer;
+  border: 2px solid rgba(255, 255, 255, .75); background: rgba(17, 24, 33, .72); color: #fff;
+  pointer-events: auto; display: grid; place-items: center; backdrop-filter: blur(3px);
+  transition: transform .12s ease, box-shadow .12s ease; }
+.cg-ring-i:hover:not(:disabled) { transform: translateY(-3px); }
+.cg-ring-i.on { border-color: #ff7a1a; box-shadow: 0 0 0 3px rgba(255, 122, 26, .45); background: rgba(255, 122, 26, .85); }
+.cg-ring-i:disabled { opacity: .35; cursor: default; }
+@media (max-width: 640px) { .cg-ring-i { width: 36px; height: 36px; font-size: 1.1rem; } .cg-ring { gap: 5px; } }
+
+.cg-drag { position: absolute; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%;
+  pointer-events: none; z-index: 5; display: grid; place-items: center;
+  background: radial-gradient(circle, rgba(0, 195, 179, .35), rgba(0, 195, 179, 0) 70%);
+  border: 2px solid rgba(0, 195, 179, .8); }
+.cg-drag::after { content: var(--p, '0%'); font: 700 .78rem/1 ui-monospace, monospace; color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
+
+/* ── เมนูเกมแครอท: เลือกด่าน / แต่งตัว / ท้าเพื่อน / ซ้อม (#H5) ── */
+.cg-menu { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 12px 0; }
+.cg-mtile { display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; cursor: pointer;
+  padding: 14px 10px; border-radius: 16px; border: 1px solid var(--line, #e5eceb); background: var(--card, #fff);
+  color: inherit; text-decoration: none; transition: transform .14s ease, box-shadow .14s ease, border-color .14s ease; }
+.cg-mtile:hover { transform: translateY(-2px); border-color: #00c3b3; box-shadow: 0 6px 18px rgba(0, 195, 179, .18); }
+.cg-mtile b { font-size: .92rem; } .cg-mtile small { color: #4b5b66; font-size: .72rem; line-height: 1.25; }
+.cg-mic { font-size: 1.7rem; line-height: 1; }
+@media (max-width: 720px) { .cg-menu { grid-template-columns: repeat(2, 1fr); } }

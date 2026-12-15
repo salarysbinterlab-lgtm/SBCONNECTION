@@ -227,13 +227,13 @@ with checks(name, ok) as (values
       and to_regclass('sbc.mg_courses') is not null and to_regclass('sbc.mg_scores') is not null
       and to_regclass('sbc.mg_shots') is not null and to_regclass('sbc.mg_stats') is not null
       -- แผนที่ 1 ครบ 5 หลุม พาร์รวม 16 และทุกหลุมมี grid แล้ว
-      and (select jsonb_array_length(holes) = 5 and par = 16
+      and (select jsonb_array_length(holes) = 5 and par = 15
              and not exists (select 1 from jsonb_array_elements(holes) h where h->'goff' is null)
-             and (select sum((h->>'par')::int) from jsonb_array_elements(holes) h) = 16
+             and (select sum((h->>'par')::int) from jsonb_array_elements(holes) h) = 15
            from sbc.mg_courses where id = 1)
       -- ฟิสิกส์ไม่เพี้ยน: ตีจากแท่นหลุม 1 แรง 190 ต้องลงหลุมที่ x เดิมเป๊ะ
-      and (select (r->>'holed')::boolean and (r->>'n')::int = 606
-                  and round((r->>'x')::numeric, 3) = 776.176
+      and (select (r->>'holed')::boolean and (r->>'n')::int = 230
+                  and round((r->>'x')::numeric, 3) = 776.151
            from (select sbc.mg_sim(holes->0, 110, 250, 190, 0) r from sbc.mg_courses where id = 1) q)
       -- หลุมที่ไม่มีประตูเลื่อน เวลาต้องไม่มีผลกับผลลัพธ์เลย
       and (select sbc.mg_sim(holes->0, 110, 250, 190, 0, 0)::text
@@ -246,16 +246,17 @@ with checks(name, ok) as (values
                    from sbc.mg_courses where id = 1) q)
       -- ตีเบาเกินต้องไม่ลง
       and (select not (r->>'holed')::boolean
-           from (select sbc.mg_sim(holes->0, 110, 250, 180, 0) r from sbc.mg_courses where id = 1) q)
+           from (select sbc.mg_sim(holes->0, 110, 250, 120, 0) r from sbc.mg_courses where id = 1) q)
     )),
   ('minigolf_rooms_ready', (
       to_regprocedure('sbc.mg_do_shot(bigint,text,float8,float8,boolean)') is not null
       and to_regprocedure('sbc.mg_tick(bigint)') is not null
       and to_regprocedure('sbc.mg_turn_next(bigint)') is not null
-      and to_regprocedure('api.mg_create(text,smallint,smallint)') is not null
+      and to_regprocedure('api.mg_create(text,smallint,smallint,smallint)') is not null
       and to_regprocedure('api.mg_join(text,text)') is not null
       and to_regprocedure('api.mg_begin(text,bigint)') is not null
       and to_regprocedure('api.mg_lobby(text)') is not null
+      -- turn/turn_at ยังมีอยู่แต่เลิกใช้แล้วตั้งแต่เปลี่ยนเป็นเล่นพร้อมกัน (#H3) เก็บไว้เผื่อย้อนกลับ
       and (select count(*) from information_schema.columns
             where table_schema = 'sbc' and table_name = 'mg_games'
               and column_name in ('code', 'host', 'maxp', 'turn', 'turn_at')) = 5
@@ -269,8 +270,8 @@ with checks(name, ok) as (values
             where n.nspname = 'api' and p.proname = 'mg_shoot')
     )),
   ('minigolf_map2_ready', (
-      (select jsonb_array_length(holes) = 5 and par = 26 and diff = 1
-             and (select sum((h->>'par')::int) from jsonb_array_elements(holes) h) = 26
+      (select jsonb_array_length(holes) = 5 and par = 25 and diff = 1
+             and (select sum((h->>'par')::int) from jsonb_array_elements(holes) h) = 25
              and not exists (select 1 from jsonb_array_elements(holes) h where h->'goff' is null)
          from sbc.mg_courses where id = 2)
       -- กลไกใหม่ต้องอยู่ครบ: ท่อ · แทรมโพลีน · ประตูเลื่อน · สายพาน
@@ -286,6 +287,34 @@ with checks(name, ok) as (values
                      from sbc.mg_courses where id = 2) q)
       -- ฐานต้องส่งเวลาของตัวเองมาให้หน้าเว็บวาดประตู
       and (select sbc.mg_state_json(0, 'x') is null)
+    )),
+  ('minigolf_power_1300', (
+      -- เต็มแรงต้องกลิ้งได้ราว 1,179 หน่วย ถ้าตัวเลขนี้เปลี่ยนแปลว่ามีคนแก้ V0 ฝั่งใดฝั่งหนึ่ง
+      -- frontend/js/views/golf_sim.js ต้องตั้ง V0 = 1300 เท่ากันเสมอ
+      select abs((4900 - (r->>'y')::float8) - 1179) < 3
+        from (select sbc.mg_sim(
+                jsonb_build_object('w',6000,'h',6000,'par',2,'tee',jsonb_build_array(3000,4900),
+                  'cup',jsonb_build_array(-9,-9),'walls','[]'::jsonb,'gs',100,'gw',60,'gh',60,
+                  'goff',(select jsonb_agg(0) from generate_series(1,3601)),'gidx','[]'::jsonb),
+                3000, 4900, 0, -220) r) q)),
+  ('minigolf_live_ready',  (
+      to_regprocedure('api.mg_create(text,smallint,smallint,smallint)') is not null
+      and to_regprocedure('api.mg_people(text,text)') is not null
+      and to_regprocedure('api.mg_invite_user(text,bigint,text)') is not null
+      and to_regprocedure('api.mg_chat_invite(text,bigint,text)') is not null
+      and to_regprocedure('api.mg_room_status(text,jsonb)') is not null
+      -- เล่นพร้อมกันแล้ว: mg_shoot ต้องไม่เช็กตาอีกต่อไป
+      and (select prosrc not like '%E_MG_TURN%'
+             from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'api' and p.proname = 'mg_shoot')
+      -- นาฬิกาเป็นของหลุม ไม่ใช่ของตา
+      and (select count(*) from information_schema.columns
+            where table_schema = 'sbc' and table_name = 'mg_games'
+              and column_name in ('hole_at', 'hole_sec')) = 2
+      and (sbc.setting('golf.hole_sec'))::text::int between 30 and 900
+      -- mg_create ต้องมีตัวเดียว (ตัวเก่า 3 พารามิเตอร์ต้องถูก drop แล้ว)
+      and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'api' and p.proname = 'mg_create') = 1
     )),
   ('minigolf_v1_ready',    (
       to_regprocedure('api.mg_board(text,smallint)') is not null

@@ -169,18 +169,23 @@ function bumper(ctx, b) {
 // ── ลูกกอล์ฟ: เงาทอดพื้น + ตัวลูกยกขึ้นนิดหน่อย ──
 // ห้องหลายคน: ลูกของเราขาว คนอื่นสีประจำตัว (ลูกขาวหาง่ายกว่า จึงให้เจ้าของจอเสมอ)
 export const BALL_COLORS = ['#ffffff', '#ff9d5c', '#7fd4ff', '#c9a7ff'];
-function ball(ctx, x, y, lift = 0, color = '#ffffff', dim = false, label = '') {
+// sink 0..1 = กำลังตกลงไปในหลุม (1 = หายไปแล้ว) · ลูกจะเล็กลง จมลง แล้วจางหาย
+function ball(ctx, x, y, lift = 0, color = '#ffffff', dim = false, label = '', sink = 0) {
   if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+  if (sink >= 1) return;                       // ลงไปสุดแล้ว ไม่ต้องวาด
   const yy = Y(y);
-  ctx.globalAlpha = dim ? 0.55 : 1;
-  ctx.fillStyle = 'rgba(0,0,0,.30)';
-  ctx.beginPath(); ctx.ellipse(x, yy + 1, 7.5, 7.5 * SQUASH, 0, 0, 7); ctx.fill();
-  const cy = yy - 4 - lift;
+  ctx.globalAlpha = (dim ? 0.55 : 1) * (1 - sink * 0.85);
+  if (sink < 0.6) {
+    ctx.fillStyle = `rgba(0,0,0,${0.30 * (1 - sink / 0.6)})`;
+    ctx.beginPath(); ctx.ellipse(x, yy + 1, 7.5, 7.5 * SQUASH, 0, 0, 7); ctx.fill();
+  }
+  const rr = 7 * (1 - sink * 0.55);
+  const cy = yy - 4 - lift + sink * 9;          // จมลงไปในหลุม
   const g = ctx.createRadialGradient(x - 2.5, cy - 2.5, 1, x, cy, 8);
   g.addColorStop(0, '#ffffff'); g.addColorStop(1, color === '#ffffff' ? PAL.ballShade : color);
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, cy, 7, 0, 7); ctx.fill();
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, cy, rr, 0, 7); ctx.fill();
   ctx.strokeStyle = 'rgba(60,80,90,.45)'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.arc(x, cy, 7, 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, cy, rr, 0, 7); ctx.stroke();
   if (label) {
     ctx.font = '600 11px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,20,26,.85)';
@@ -409,7 +414,7 @@ export function drawScene(ctx, cv, h, cam, balls, t, { trail = null, gt = 0 } = 
   for (const seg of W) { if (Math.max(seg[1], seg[3]) > by) near.push(seg); else wall(ctx, seg); }
   for (const b of h.bumps || []) if (b[1] <= by) bumper(ctx, b);
 
-  for (const p of sorted) ball(ctx, p.x, p.y, p.lift || 0, p.color || '#ffffff', p.dim, p.label || '');
+  for (const p of sorted) ball(ctx, p.x, p.y, p.lift || 0, p.color || '#ffffff', p.dim, p.label || '', p.sink || 0);
 
   for (const b of h.bumps || []) if (b[1] > by) bumper(ctx, b);
   for (const seg of near) wall(ctx, seg);

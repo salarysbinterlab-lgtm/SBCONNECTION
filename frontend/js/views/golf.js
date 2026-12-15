@@ -12,7 +12,8 @@ import { rpc } from '../core/api.js';
 import { L, esc, icon, toast, confirmBox, $, $$ } from '../core/ui.js';
 import { go } from '../core/router.js';
 import { sim, grid, DRAG } from './golf_sim.js';
-import { drawScene, drawAim, firstHit, fitScale, SQUASH, BALL_COLORS } from './golf_scene.js';
+import { drawScene, drawAim, firstHit, fitScale, SQUASH, BALL_COLORS, prepHole } from './golf_scene.js';
+import { loadScreen, fullscreenGate, exitFullscreen } from '../core/gameshell.js';
 
 const reduce = () => document.documentElement.dataset.motion === 'reduce';
 const relTag = (r) => r === 0 ? L('พาร์', 'Par') : r < 0 ? String(r) : '+' + r;
@@ -34,18 +35,24 @@ async function lobby(view) {
         <small class="muted">${L('ซ้อมเก็บสกอร์ของตัวเอง', 'Practise and record your own score')}</small>
         <div id="gSolo" class="g-courses"><div class="spinner"></div></div></div>
       <div class="g-mode"><b>👥 ${L('เล่นกับเพื่อน', 'With friends')}</b>
-        <small class="muted">${L('สร้างห้องแล้วบอกรหัสให้เพื่อน', 'Create a room and share the code')}</small>
+        <small class="muted">${L('ทุกคนตีพร้อมกัน ไม่ต้องรอกัน · ลงหลุมแล้วรอคนอื่นให้ครบ',
+          'Everyone plays at once · once you are in, you wait for the rest')}</small>
         <div class="g-mkrow">
+          <label>${L('คอร์ส', 'Course')}<select id="gMkCourse"></select></label>
           <label>${L('จำนวนคน', 'Players')}
-            <select id="gMax">
-              <option value="2" selected>2 ${L('คน', 'players')}</option>
-              <option value="3">3 ${L('คน', 'players')}</option>
-              <option value="4">4 ${L('คน', 'players')}</option>
+            <select id="gMax"><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label>
+          <label>${L('เวลาต่อหลุม', 'Time per hole')}
+            <select id="gSec">
+              <option value="120">2 ${L('นาที', 'min')}</option>
+              <option value="180" selected>3 ${L('นาที', 'min')}</option>
+              <option value="300">5 ${L('นาที', 'min')}</option>
+              <option value="600">10 ${L('นาที', 'min')}</option>
             </select></label>
           <button class="btn" id="gMake">${L('สร้างห้อง', 'Create room')}</button>
         </div>
-        <p class="g-warn-slow" id="gSlow" hidden>${L('ห้อง 3–4 คนใช้เวลานานกว่า เพราะต้องรอกันตีทีละคน เล่นจบคอร์สราว 20–30 นาที',
-          'Rooms of 3–4 take longer — everyone shoots in turn. A full course runs about 20–30 minutes')}</p>
+        <p class="muted small" style="margin:4px 0 0">${L(
+          'หมดเวลาหลุมแล้วระบบจะตีให้คนที่ยังไม่ลง เพื่อไม่ให้เกมค้าง',
+          'When the hole timer runs out the system finishes any remaining players so the game never stalls')}</p>
         <div class="g-joinrow">
           <input id="gCode" maxlength="5" placeholder="${L('รหัสห้อง', 'Room code')}" autocomplete="off" spellcheck="false">
           <button class="btn ghost" id="gJoin">${L('เข้าห้อง', 'Join')}</button>
@@ -76,10 +83,15 @@ async function lobby(view) {
 
   // มาตรการคุมเวลาข้อ 4: ค่าเริ่มต้น 2 คน · 3–4 คนเตือนว่านาน
   const maxSel = $('#gMax', view);
-  maxSel.addEventListener('change', () => { $('#gSlow', view).hidden = Number(maxSel.value) < 3; });
+  if (cs.ok) $('#gMkCourse', view).innerHTML = cs.data.courses.map((c) =>
+    `<option value="${c.id}">${esc(L(c.th, c.en))} · ${L('พาร์', 'par')} ${c.par}${c.diff ? ' · ' + L('ยากมาก', 'very hard') : ''}</option>`).join('');
   $('#gMake', view).addEventListener('click', async (e) => {
     e.target.disabled = true;
-    const r = await rpc('mg_create', { p_course: 1, p_max: Number(maxSel.value) });
+    const r = await rpc('mg_create', {
+      p_course: Number($('#gMkCourse', view).value || 1),
+      p_max: Number(maxSel.value),
+      p_sec: Number($('#gSec', view).value),
+    });
     e.target.disabled = false;
     if (!r.ok) return toast(r.th || r.code, 'err');
     go('golf/' + r.data.id);
@@ -153,7 +165,31 @@ async function lobby(view) {
 // ════════════════════════ หน้าเล่น ════════════════════════
 async function play(view, id) {
   const gameId = Number(id);
-  const first = await rpc('mg_state', { p_game: gameId }, { fresh: true });
+  view.innerHTML = '<div class="g-loadhost"></div>';
+  const host = $('.g-loadhost', view);
+  // โหลดของที่ใช้เวลาจริง แล้วขึ้นเปอร์เซ็นต์ตามงานที่เสร็จจริง
+  let first = null, course = null;
+  await loadScreen(host, L('มินิกอล์ฟ SB', 'Mini Golf SB'), '⛳', [
+    { th: 'เชื่อมต่อห้อง', en: 'Connecting to the room',
+      run: async () => { first = await rpc('mg_state', { p_game: gameId }, { fresh: true }); } },
+    { th: 'เตรียมสนามทุกหลุม', en: 'Preparing every hole',
+      run: async () => {
+        if (!first?.ok) return;
+        // หา id ของคอร์สจากรหัสคอร์สที่สถานะส่งมา แล้วดึงหลุมทั้งชุดมาเตรียมภาพไว้ล่วงหน้า
+        const cs = await rpc('mg_courses', {}, { fresh: true });
+        const row = cs.ok ? cs.data.courses.find((c) => c.code === first.data.course) : null;
+        if (!row) return;
+        const c = await rpc('mg_course', { p_id: row.id }, { fresh: true });
+        if (c.ok) course = c.data;
+      } },
+    { th: 'วาดพื้นสนาม', en: 'Drawing the greens',
+      run: async () => {
+        if (!course?.holes) return;
+        // นี่คืองานที่ใช้เวลาจริง 39-45 มิลลิวินาทีต่อหลุม — ทำตรงนี้ทีเดียว
+        // จะได้ไม่ไปสะดุดตอนกำลังเล่นแล้วเปลี่ยนหลุม
+        for (const h of course.holes) { prepHole(h); await new Promise((r) => setTimeout(r, 0)); }
+      } },
+  ]);
   if (!first.ok) {
     view.innerHTML = `<div class="card pad"><p>${esc(first.th || first.code)}</p><button class="btn" id="gBack2">${L('กลับ', 'Back')}</button></div>`;
     $('#gBack2', view)?.addEventListener('click', () => go('golf')); return;
@@ -167,6 +203,7 @@ async function play(view, id) {
       <div class="g-players" id="gPlayers"></div>
       <div class="g-acts">
         <button class="btn sm ghost" id="gMap" title="${L('ดูทั้งหลุม', 'View whole hole')}">🗺️</button>
+        <span class="g-zoom"><button class="btn sm ghost" id="gZoomOut" title="${L('ซูมออก', 'Zoom out')}">−</button><b id="gZoomTxt">100%</b><button class="btn sm ghost" id="gZoomIn" title="${L('ซูมเข้า', 'Zoom in')}">+</button></span>
         <button class="btn sm ghost" id="gExit">${L('ออก', 'Exit')}</button>
       </div>
     </div>
@@ -181,24 +218,18 @@ async function play(view, id) {
   const coarse = matchMedia('(pointer: coarse)').matches;
   const fit = () => { root.style.setProperty('--vw', innerWidth + 'px'); root.style.setProperty('--vh', innerHeight + 'px'); resize(); };
   if (coarse) document.body.classList.add('g-play');
-  if (coarse && document.fullscreenEnabled && screen.orientation?.lock) {
-    const ov = document.createElement('button'); ov.className = 'cg-enter'; ov.type = 'button';
-    ov.innerHTML = `<span class="cg-enter-box"><span class="cg-enter-ic">⛳↻</span><b>${L('แตะเพื่อลงสนาม', 'Tap to enter the course')}</b><small>${L('เกมจะเต็มจอและหมุนเป็นแนวนอน', 'The game goes full screen in landscape')}</small></span>`;
-    ov.addEventListener('click', async () => {
-      ov.remove();
-      try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch { /* ใช้แนวนอนจำลองแทน */ }
-      fit();
-    });
-    document.body.appendChild(ov);
-  }
+  let killGate = fullscreenGate(() => fit(), { icon: '⛳', th: 'แตะเพื่อลงสนาม', en: 'Tap to enter the course' });
 
   let st = first.data;
+  // สร้างภาพพื้นหลังของทุกหลุมล่วงหน้า หายสะดุดตอนเปิดหลุมใหม่
+  if (course && Array.isArray(course.holes)) { try { course.holes.forEach(prepHole); } catch { /* */ } }
   let hole = grid(st.hole);
   let me = st.players.find((p) => p.me) || st.players[0];
   let balls = {};                                  // emp → {x,y}
   st.players.forEach((p) => { balls[p.emp] = { x: p.x, y: p.y }; });
   let cam = { x: me.x, y: me.y, scale: 1 };
   let overview = false, busy = false, anim = null, trail = null, raf = 0, dead = false;
+  const sunk = {};            // emp → เวลาที่ลูกเริ่มจมลงหลุม
   let drag = null, poll = 0, clock = 0, lastSeq = st.seq, shownShot = '', clockEnd = 0, endShown = '', watching = false;
   // ส่วนต่างนาฬิกาเครื่องกับนาฬิกาฐาน — ใช้วาดประตูเลื่อนให้ตรงกับที่ฐานคำนวณ
   let tOff = (st.now ?? 0) - Date.now() / 1000;
@@ -208,8 +239,8 @@ async function play(view, id) {
     : Date.now() / 1000 + tOff;
 
   const isRoom = () => st.mode === 'room';
-  const canShoot = () => st.status === 'live' && !me.holed && !busy && !anim && !overview
-                      && (!isRoom() || st.my_turn);
+  // เล่นพร้อมกันแล้ว ตีได้ตลอดจนกว่าตัวเองจะลงหลุม ไม่ต้องรอตา
+  const canShoot = () => st.status === 'live' && !me.holed && !busy && !anim && !overview;
 
   function resize() {
     const box = cv.parentElement.getBoundingClientRect();
@@ -219,12 +250,30 @@ async function play(view, id) {
     cv.style.width = box.width + 'px'; cv.style.height = box.height + 'px';
   }
   const vw = () => cv.width / (cv.__dpr || 1), vh = () => cv.height / (cv.__dpr || 1);
-  const playScale = () => Math.max(0.62, Math.min(1, vw() / (hole.w * 0.72)));
+  // ซูมของผู้ใช้: คูณกับขนาดอัตโนมัติ · 1 = พอดีแบบที่เกมเลือกให้
+  let userZoom = 1;
+  const ZMIN = 0.45, ZMAX = 2.6;
+  const baseScale = () => Math.max(0.62, Math.min(1, vw() / (hole.w * 0.72)));
+  const playScale = () => baseScale() * userZoom;
+  function setZoom(z, keepOverview = false) {
+    userZoom = Math.min(ZMAX, Math.max(ZMIN, z));
+    if (!keepOverview && overview) { overview = false; $('#gMap', view)?.classList.remove('on'); }
+    const el = $('#gZoomTxt', view);
+    if (el) el.textContent = Math.round(userZoom * 100) + '%';
+  }
 
   // กล้องตาม "ลูกที่กำลังสนใจ" = ลูกที่กำลังวิ่ง ถ้าไม่มีก็ลูกของคนที่ถึงตา ถ้าไม่มีอีกก็ลูกเรา
+  // ลงหลุมแล้วกล้องไปจับคนที่ยังตีอยู่ (ตามที่สั่งข้อ 7) · วนดูทีละคนถ้ามีหลายคน
+  let watchIdx = 0, watchAt = 0;
   function focusBall() {
     if (anim) return anim.pos || balls[anim.emp] || balls[me.emp];
-    if (isRoom() && st.turn && balls[st.turn]) return balls[st.turn];
+    if (isRoom() && me.holed && st.status === 'live') {
+      const rest = st.players.filter((p) => !p.holed && !p.left && balls[p.emp]);
+      if (rest.length) {
+        if (Date.now() - watchAt > 6000) { watchIdx = (watchIdx + 1) % rest.length; watchAt = Date.now(); }
+        return balls[rest[watchIdx % rest.length].emp];
+      }
+    }
     return balls[me.emp] || { x: hole.tee[0], y: hole.tee[1] };
   }
   function camTarget() {
@@ -244,25 +293,34 @@ async function play(view, id) {
     const d = me.strokes - st.hole.par;
     $('#gStroke', view).textContent = me.strokes + (me.strokes ? ` (${d === 0 ? 'E' : d > 0 ? '+' + d : d})` : '');
     $('#gPlayers', view).innerHTML = st.players.map((p, i) => `
-      <span class="g-pl ${p.me ? 'me' : ''} ${p.left ? 'out' : ''} ${isRoom() && st.turn === p.emp ? 'turn' : ''}">
+      <span class="g-pl ${p.me ? 'me' : ''} ${p.left ? 'out' : ''} ${isRoom() && !p.holed && !p.left ? 'turn' : ''}">
         <s style="background:${BALL_COLORS[i % 4]}"></s>
         <i>${esc(p.name)}${p.holed ? ' ✓' : ''}</i><b>${totTag(p.total)}</b></span>`).join('');
     const hint = $('#gHint', view);
     if (st.status !== 'live') hint.innerHTML = '';
     else if (isRoom() && !st.my_turn) hint.innerHTML = '';
     else if (me.holed) hint.innerHTML = L('ลงหลุมแล้ว รอคนอื่น', 'You are in — waiting for the others');
-    else hint.innerHTML = L('ลากจากลูกไปข้างหลังแล้วปล่อย', 'Drag back from the ball and release');
+    else hint.innerHTML = L('ลากถอยหลังตรงไหนก็ได้ในจอแล้วปล่อย · สองนิ้วหุบ-อ้าเพื่อซูม',
+                            'Drag backwards anywhere on screen, then release · pinch to zoom');
     paintTurn();
   }
   function paintTurn() {
     const box = $('#gTurn', view);
-    if (!isRoom() || st.status !== 'live' || !st.turn) { box.hidden = true; return; }
-    const p = st.players.find((x) => x.emp === st.turn);
-    box.hidden = false;
-    box.className = 'g-turn' + (st.my_turn ? ' mine' : '');
+    if (!isRoom() || st.status !== 'live') { box.hidden = true; return; }
     const secs = Math.max(0, Math.ceil((clockEnd - Date.now()) / 1000));
-    box.innerHTML = `<b>${st.my_turn ? L('ตาคุณ', 'Your turn') : L('ตาของ', 'Turn:') + ' ' + esc(p?.name || '')}</b>
-      <span class="g-clock ${secs <= 5 ? 'hot' : ''}">${secs}</span>`;
+    const mm = Math.floor(secs / 60), ss = String(secs % 60).padStart(2, '0');
+    box.hidden = false;
+    let txt;
+    if (!me.holed) { box.className = 'g-turn mine'; txt = L('ตีได้เลย ทุกคนเล่นพร้อมกัน', 'Go! Everyone plays at once'); }
+    else {
+      box.className = 'g-turn';
+      const rest = st.players.filter((p) => !p.holed && !p.left);
+      const who = rest[watchIdx % Math.max(1, rest.length)];
+      txt = rest.length
+        ? L('ลงหลุมแล้ว · กำลังดู', 'You are in · watching') + ' ' + esc(who?.name || '')
+        : L('ลงหลุมครบแล้ว', 'Everyone is in');
+    }
+    box.innerHTML = `<b>${txt}</b><span class="g-clock ${secs <= 20 ? 'hot' : ''}">${mm}:${ss}</span>`;
   }
 
   // ── วาด ──
@@ -272,6 +330,12 @@ async function play(view, id) {
     const k = reduce() ? 1 : 0.18;
     cam.x += (tg.x - cam.x) * k; cam.y += (tg.y - cam.y) * k; cam.scale += (tg.scale - cam.scale) * k;
 
+    // ลูกคนอื่นไหลไปหาตำแหน่งล่าสุดจากฐานแบบนุ่ม ๆ (ไม่กระตุกตอน poll มาถึง)
+    for (const p of st.players) {
+      if (p.me || p.left || (anim && anim.emp === p.emp)) continue;
+      const b = balls[p.emp]; if (!b) { balls[p.emp] = { x: p.x, y: p.y }; continue; }
+      b.x += (p.x - b.x) * 0.22; b.y += (p.y - b.y) * 0.22;
+    }
     if (anim) {
       const p = anim.path, span = Math.max(1, anim.dur);
       let f = (t - anim.t0) / span; if (f >= 1) f = 1;
@@ -291,7 +355,11 @@ async function play(view, id) {
     const list = st.players.map((p, i) => {
       const b = balls[p.emp] || { x: p.x, y: p.y };
       if (p.left) return null;
-      return { x: b.x, y: b.y, color: BALL_COLORS[i % 4], dim: p.holed && !p.me,
+      // ลงหลุมแล้วลูกค่อย ๆ จมหายไปในหลุม ใช้เวลา 0.45 วินาที
+      let sink = 0;
+      if (p.holed && sunk[p.emp]) sink = Math.min(1, (t - sunk[p.emp]) / 450);
+      // แข่งแบบเงา: ลูกคนอื่นจางกว่าลูกเรา จะได้แยกออกทันทีว่าอันไหนของตัวเอง
+      return { x: b.x, y: b.y, color: BALL_COLORS[i % 4], dim: !p.me, sink,
                label: isRoom() && !p.me ? p.name.split(' ')[0] : '' };
     });
     drawScene(ctx, cv, hole, cam, list, t, { trail, gt: gameTime() });
@@ -321,30 +389,56 @@ async function play(view, id) {
     powFill.style.background = d.power > 0.86 ? '#ff5a28' : '#00c3b3';
     powTxt.textContent = Math.round(d.power * 100) + '%';
   }
+  // ลากจากตรงไหนก็ได้ในจอ ไม่ต้องแตะที่ลูก — เล็งจากระยะที่ลากไป ไม่ใช่ระยะจากลูก
+  // (ของเดิมบังคับให้เริ่มลากใกล้ลูกไม่เกิน 70 หน่วย ซึ่งบนมือถือนิ้วบังลูกพอดี)
+  const PT = new Map();                         // นิ้วที่แตะอยู่ตอนนี้ (ใช้ทำสองนิ้วหุบ-อ้า)
+  let pinch = null;
+  let dragFrom = null;                          // จุดที่เริ่มลาก (พิกัดจอ)
+
   cv.addEventListener('pointerdown', (ev) => {
-    if (!canShoot()) return;
-    const w = toWorld(ev), b = balls[me.emp];
-    if (Math.hypot(w.x - b.x, w.y - b.y) > 70) return;
+    PT.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (PT.size === 2) {                        // สองนิ้ว = ซูม ไม่ใช่เล็ง
+      setDrag(null); dragFrom = null;
+      const [a, b] = [...PT.values()];
+      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: userZoom };
+      return;
+    }
+    if (PT.size > 2 || !canShoot()) return;
     cv.setPointerCapture?.(ev.pointerId);
-    setDrag({ dx: 0, dy: 0, power: 0 }); ev.preventDefault();
+    dragFrom = { x: ev.clientX, y: ev.clientY };
+    setDrag({ dx: 0, dy: 0, power: 0 });
+    ev.preventDefault();
   });
   cv.addEventListener('pointermove', (ev) => {
-    if (!drag) return;
-    const w = toWorld(ev), b = balls[me.emp];
-    let dx = b.x - w.x, dy = b.y - w.y;        // ลากถอยหลัง → ยิงไปทางตรงข้าม
+    if (PT.has(ev.pointerId)) PT.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (pinch && PT.size === 2) {
+      const [a, b] = [...PT.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinch.d > 8) setZoom(pinch.z * (d / pinch.d));
+      ev.preventDefault(); return;
+    }
+    if (!drag || !dragFrom) return;
+    // ลากถอยหลัง → ยิงไปทางตรงข้าม · แปลงพิกเซลบนจอเป็นหน่วยโลกตามซูมปัจจุบัน
+    let dx = (dragFrom.x - ev.clientX) / cam.scale;
+    let dy = (dragFrom.y - ev.clientY) / cam.scale / SQUASH;
     const len = Math.hypot(dx, dy);
     const power = Math.min(1, len / DRAG);
     if (len > DRAG) { dx = dx / len * DRAG; dy = dy / len * DRAG; }
     setDrag({ dx, dy, power }); ev.preventDefault();
   });
-  cv.addEventListener('pointerup', async (ev) => {
-    if (!drag) return;
-    const d = drag; setDrag(null);
+  const liftPointer = async (ev) => {
+    PT.delete(ev.pointerId);
+    if (PT.size < 2) pinch = null;
+    if (!drag) { dragFrom = null; return; }
+    const d = drag; setDrag(null); dragFrom = null;
     cv.releasePointerCapture?.(ev.pointerId);
     if (d.power < 0.06) return;                 // แตะเฉย ๆ ไม่นับเป็นการตี
     await shoot(d.dx, d.dy);
-  });
-  cv.addEventListener('pointercancel', () => setDrag(null));
+  };
+  cv.addEventListener('pointerup', liftPointer);
+  cv.addEventListener('pointercancel', (ev) => { PT.delete(ev.pointerId); pinch = null; setDrag(null); dragFrom = null; });
+  // ล้อเมาส์ = ซูม บนเดสก์ท็อป
+  cv.addEventListener('wheel', (ev) => { ev.preventDefault(); setZoom(userZoom * (ev.deltaY > 0 ? 0.9 : 1.111)); }, { passive: false });
 
   // ── ตีของเรา ──
   async function shoot(dx, dy) {
@@ -410,13 +504,19 @@ async function play(view, id) {
       // ไม่ใช่แค่คนที่กดปุ่ม "หลุมถัดไป" เอง — ไม่งั้นกล่องจะบังจอคนอื่นไว้ แตะตีไม่ได้
       // แล้วตาของเขาจะถูกตีอัตโนมัติทิ้งไปเรื่อย ๆ จนครบเพดาน
       hole = grid(st.hole); trail = null; shownShot = ''; anim = null; endShown = ''; watching = false;
+      Object.keys(sunk).forEach((k) => delete sunk[k]);
       const ov = $('#gOver', view); ov.hidden = true; ov.innerHTML = '';
       cam = { ...camTarget() };
     }
     // ตำแหน่งลูกตามฐานเสมอ ยกเว้นลูกที่กำลังวิ่งอยู่
-    st.players.forEach((p) => { if (!anim || anim.emp !== p.emp) balls[p.emp] = { x: p.x, y: p.y }; });
+    st.players.forEach((p) => {
+      if (!balls[p.emp]) balls[p.emp] = { x: p.x, y: p.y };
+      else if (p.me && (!anim || anim.emp !== p.emp)) balls[p.emp] = { x: p.x, y: p.y };
+      if (p.holed && !sunk[p.emp]) sunk[p.emp] = performance.now();
+      if (!p.holed && sunk[p.emp]) delete sunk[p.emp];
+    });
     if (st.now != null) tOff = st.now - Date.now() / 1000;
-    if (st.turn_left != null) clockEnd = Date.now() + st.turn_left * 1000;
+    if (st.hole_left != null) clockEnd = Date.now() + st.hole_left * 1000;
     paintHud();
     maybeEnd();
     if (st.status === 'wait') showWait();
@@ -451,10 +551,37 @@ async function play(view, id) {
       <ul class="g-wlist">${st.players.filter((p) => !p.left).map((p, i) =>
         `<li><s style="background:${BALL_COLORS[i % 4]}"></s>${esc(p.name)}${p.emp === st.host ? ` <span class="tag">${L('เจ้าของห้อง', 'Host')}</span>` : ''}</li>`).join('')}
         ${Array.from({ length: Math.max(0, st.maxp - n) }, () => `<li class="wait">${L('รอเพื่อน…', 'Waiting…')}</li>`).join('')}</ul>
+      <div class="g-invite">
+        <div class="g-joinrow"><input id="gFind" placeholder="${L('ค้นชื่อเพื่อนเพื่อชวน', 'Search a colleague to invite')}" autocomplete="off">
+          <button class="btn ghost sm" id="gFindGo">${L('ค้นหา', 'Search')}</button></div>
+        <div id="gPeople" class="g-people"></div>
+      </div>
       <div class="g-btns">
         ${st.is_host ? `<button class="btn" id="gBegin" ${n < 2 ? 'disabled' : ''}>${L('เริ่มเล่น', 'Start')}</button>`
                      : `<p class="muted">${L('รอเจ้าของห้องกดเริ่ม', 'Waiting for the host to start')}</p>`}
         <button class="btn ghost" id="gLeave">${L('ออกจากห้อง', 'Leave')}</button></div></div>`;
+    // ชวนเพื่อนจากรายชื่อคนในแอป (ข้อ 8)
+    const findBox = $('#gFind', view), peo = $('#gPeople', view);
+    const doFind = async () => {
+      peo.innerHTML = `<span class="muted small">${L('กำลังค้น…', 'Searching…')}</span>`;
+      const r = await rpc('mg_people', { p_q: findBox.value.trim() }, { fresh: true });
+      if (!r.ok) { peo.innerHTML = `<span class="muted small">${esc(r.th || r.code)}</span>`; return; }
+      const inRoom = new Set(st.players.map((p) => p.emp));
+      peo.innerHTML = r.data.people.length ? r.data.people.map((p) => `
+        <button class="g-person" data-emp="${esc(p.emp)}" ${inRoom.has(p.emp) ? 'disabled' : ''}>
+          <b>${esc(p.name)}</b>${p.dept ? `<small>${esc(p.dept)}</small>` : ''}
+          <span>${inRoom.has(p.emp) ? '✓' : L('ชวน', 'Invite')}</span></button>`).join('')
+        : `<span class="muted small">${L('ไม่พบใคร', 'Nobody found')}</span>`;
+    };
+    $('#gFindGo', view).addEventListener('click', doFind);
+    findBox.addEventListener('keydown', (e) => { if (e.key === 'Enter') doFind(); });
+    peo.addEventListener('click', async (e) => {
+      const btn = e.target.closest('.g-person'); if (!btn) return;
+      btn.disabled = true;
+      const r = await rpc('mg_invite_user', { p_game: st.id, p_emp: btn.dataset.emp });
+      btn.querySelector('span').textContent = r.ok ? L('ชวนแล้ว ✓', 'Invited ✓') : (r.th || r.code);
+      if (!r.ok) btn.disabled = false;
+    });
     $('#gCodeBox', view).addEventListener('click', () => {
       navigator.clipboard?.writeText(st.room).then(() => toast(L('คัดลอกรหัสแล้ว', 'Code copied'), 'ok')).catch(() => {});
     });
@@ -524,19 +651,20 @@ async function play(view, id) {
 
   // ── polling: เฉพาะตอนที่ต้องรอคนอื่น ──
   async function tick() {
-    if (dead || busy || anim) return;
+    if (dead || busy) return;                  // ระหว่างอนิเมชันก็ยัง poll ได้ ลูกคนอื่นจะได้ไม่ค้าง
     if (!isRoom() || st.status === 'done' || st.status === 'gone') return;
     const r = await rpc('mg_state', { p_game: gameId }, { fresh: true });
     if (dead || !r.ok) return;
     const d = r.data;
     if (d.seq === lastSeq) {
       if (d.now != null) tOff = d.now - Date.now() / 1000;
-      if (d.turn_left != null) { clockEnd = Date.now() + d.turn_left * 1000; }
+      if (d.hole_left != null) { clockEnd = Date.now() + d.hole_left * 1000; }
       return;
     }
-    const played = playOthers(d);
-    if (played) { const keep = d; anim.done = () => apply(keep); lastSeq = d.seq; paintHudSoon(d); }
-    else apply(d);
+    // เล่นพร้อมกันแล้ว ไม่เล่นอนิเมชันช็อตของคนอื่น (ช็อตมาพร้อมกันหลายคน จะตีกันมั่ว)
+    // ลูกคนอื่นไหลตามตำแหน่งจริงแทน ซึ่งอ่านง่ายกว่าตอนทุกคนขยับพร้อมกัน
+    if (anim) { lastSeq = d.seq; paintHudSoon(d); st.players = d.players; st.card = d.card; return; }
+    apply(d);
   }
   // อัปเดตแถบบนทันทีแม้อนิเมชันยังเล่นอยู่ จะได้เห็นสกอร์เปลี่ยน
   function paintHudSoon(d) { const old = st; st = d; me = st.players.find((p) => p.me) || me; paintHud(); st = old; }
@@ -545,6 +673,8 @@ async function play(view, id) {
   $('#gMap', view).addEventListener('click', () => {
     overview = !overview; $('#gMap', view).classList.toggle('on', overview); setDrag(null);
   });
+  $('#gZoomIn', view).addEventListener('click', () => setZoom(userZoom * 1.25));
+  $('#gZoomOut', view).addEventListener('click', () => setZoom(userZoom / 1.25));
   $('#gExit', view).addEventListener('click', async () => {
     const live = st.status === 'live' || st.status === 'wait';
     if (live && !await confirmBox(
@@ -560,7 +690,7 @@ async function play(view, id) {
   ro.observe(cv.parentElement);
   addEventListener('resize', fit);
   resize(); if (coarse) fit();
-  if (st.turn_left != null) clockEnd = Date.now() + st.turn_left * 1000;
+  if (st.hole_left != null) clockEnd = Date.now() + st.hole_left * 1000;
   cam = { ...camTarget() };
   paintHud();
   if (st.status === 'wait') showWait();
@@ -574,8 +704,7 @@ async function play(view, id) {
     dead = true; cancelAnimationFrame(raf); clearInterval(poll); clearInterval(clock); ro.disconnect();
     removeEventListener('resize', fit);
     document.body.classList.remove('g-play');
-    document.querySelector('.cg-enter')?.remove();
-    if (document.fullscreenElement) { try { screen.orientation.unlock?.(); } catch { /* */ } document.exitFullscreen?.().catch(() => {}); }
+    killGate?.(); exitFullscreen();
   };
 }
 
