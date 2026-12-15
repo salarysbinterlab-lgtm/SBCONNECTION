@@ -123,22 +123,18 @@ function wireCommon(root, rerender) {
   });
 }
 
-const MODE_KEY = 'sbc_login_mode', REM_KEY = 'sbc_remember';
+const REM_KEY = 'sbc_remember';   // #0128 เลิกใช้ sbc_login_mode: หน้าเข้าสู่ระบบเหลือหน้าต่างเดียว
 const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* private */ } };
 
 /** หน้าเข้าสู่ระบบ · onDone(result) เรียกเมื่อสำเร็จ */
 export function renderLogin(root, onDone) {
   const draw = () => {
-    const mode = lsGet(MODE_KEY) === 'admin' ? 'admin' : 'staff', remember = lsGet(REM_KEY) !== '0';
+    const remember = lsGet(REM_KEY) !== '0';
     root.innerHTML = shell(`
       <img class="login-logo care" src="img/brand/sbcare-full.png" alt="SB CARE เพราะเราใส่ใจ">
       <h2>${L('เข้าสู่ระบบ', 'Sign in')}</h2>
       <p class="sub">${L('ใช้รหัสพนักงานและรหัสผ่านของคุณเพื่อเริ่มต้น', 'Use your employee ID and password to get started')}</p>
-      <div class="seg lg-mode" role="tablist">
-        <button type="button" data-mode="staff" class="${mode === 'staff' ? 'on' : ''}">${L('พนักงาน (Staff)', 'Staff')}</button>
-        <button type="button" data-mode="admin" class="${mode === 'admin' ? 'on' : ''}">${L('ผู้ดูแลระบบ (Admin)', 'Admin')}</button>
-      </div>
       <div id="cd-notice"></div>
       ${errBox}
       <form id="f" novalidate>
@@ -155,10 +151,6 @@ export function renderLogin(root, onDone) {
     wireCommon(root, draw);
     const form = $('#f', root);
     root._mascot = wireMascot($('.lg-mascot', root), form);
-    root.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
-      lsSet(MODE_KEY, b.dataset.mode);
-      root.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('on', x === b));
-    }));
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const emp = $('#emp', root).value.trim();

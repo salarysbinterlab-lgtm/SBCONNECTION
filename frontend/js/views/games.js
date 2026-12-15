@@ -32,6 +32,9 @@ export default async function games(view) {
     <a class="card pad cg-promo" href="#/carrot"><span class="cg-promo-ic" aria-hidden="true">🥕🐰</span>
       <span class="grow"><b>${L('กระต่ายปาแครอท', 'Bunny carrot toss')}</b><small class="muted">${L('ท้าเพื่อนที่ออนไลน์อยู่ · เล่นสด 2 คน · มีอันดับในเกม', 'Challenge an online friend · live 1-on-1 · mini-game leaderboard')}</small></span>
       <span class="tag accent">${L('เล่นเลย', 'Play')}</span></a>
+    <a class="card pad cg-promo" href="#/golf"><span class="cg-promo-ic" aria-hidden="true">⛳</span>
+      <span class="grow"><b>${L('มินิกอล์ฟ SB', 'Mini Golf SB')}</b><small class="muted">${L('ตีให้ลงหลุมด้วยจำนวนครั้งน้อยที่สุด · สกอร์รวมน้อยสุดชนะ เหมือนกอล์ฟจริง', 'Sink it in as few strokes as you can · lowest total wins, like real golf')}</small></span>
+      <span class="tag accent">${L('เล่นเลย', 'Play')}</span></a>
     <div class="games-grid"><div id="wheel"><div class="card pad"><div class="skel" style="height:320px"></div></div></div><div id="quiz"><div class="card pad"><div class="skel" style="height:220px"></div></div></div></div></div>`;
   const setBal = (b) => { if (b == null) return; S.balance = b; emit('balance'); $('#gbal', view).textContent = `${num(b)} ${L('แต้ม', 'pts')}`; };
 

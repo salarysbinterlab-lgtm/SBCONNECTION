@@ -7,7 +7,8 @@ import { L, esc, icon, num, avatar, report, empty, modal, $, $$ } from '../core/
 import { flameSvg } from '../core/fire.js';
 import { petArt } from '../core/pet.js';
 
-const PERIODS = () => [['month', L('เดือนนี้', 'This month')], ['year', L('ปีนี้', 'This year')], ['all', L('ตลอดกาล', 'All-time')]];
+// ตลอดกาลมาก่อน เพราะเป็นยอดรวมสะสมจริงของแต่ละคน · เดือน/ปี เป็นมุมมองย่อยถัดไป (#0128)
+const PERIODS = () => [['all', L('ตลอดกาล', 'All-time')], ['month', L('เดือนนี้', 'This month')], ['year', L('ปีนี้', 'This year')]];
 const dname = (x) => (S.prefs.lang === 'en' && x.dept_en) || x.dept_th || '';
 const move = (m) => m === null ? `<span class="rk-mv up" title="${L('เพิ่งเข้ามาในสัปดาห์นี้', 'New this week')}">${L('ใหม่', 'new')}</span>`
   : !m ? '<span class="rk-mv flat" title="—">–</span>'
@@ -18,7 +19,7 @@ const row = (x) => `<div class="rank-row ${x.me ? 'me' : ''}" data-person="${esc
   <span class="pts">${num(x.score)}</span></div>`;
 
 export default async function ranking(view, tab) {
-  let period = 'month', mode = ['dept', 'battle', 'streak', 'pairs', 'missions', 'news'].includes(tab) ? tab : 'people', dept = null, deptList = [];
+  let period = 'all', mode = ['dept', 'battle', 'streak', 'pairs', 'missions', 'news'].includes(tab) ? tab : 'people', dept = null, deptList = [];
   view.innerHTML = `<div class="page" style="max-width:900px">
     <div class="page-head"><h2>${icon('trophy', 26)} ${L('อันดับแต้ม', 'Points ranking')}</h2><img class="head-art" src="img/ui/rank-trophy.webp" alt="" aria-hidden="true" loading="lazy"><span class="spacer"></span><span id="mine"></span></div>
     <div class="row wrap" style="gap:10px;margin-bottom:14px">
@@ -28,11 +29,7 @@ export default async function ranking(view, tab) {
       <span class="grow"></span><select class="input" id="dsel" style="width:auto;min-width:180px;height:36px"><option value="">${L('ทุกแผนก', 'All departments')}</option></select></div>
     <div id="stars"></div>
     <div id="body"><div class="card pad"><div class="skel" style="height:160px"></div></div></div></div>`;
-  rpc('monthly_stars').then((st) => {
-    const mo = st.ok && st.data.months[0]; if (!mo || !view.isConnected) return;
-    $('#stars', view).innerHTML = `<div class="card pad stars-strip"><b>⭐ ${L('ดาวเด่นเดือน', 'Stars of')} ${esc(new Date(mo.month).toLocaleDateString(L('th-TH', 'en-GB'), { month: 'long', year: 'numeric' }))}</b>
-      ${mo.items.map((x) => `<span class="star-chip" data-person="${esc(x.emp_id)}">${x.rank === 1 ? '🥇' : x.rank === 2 ? '🥈' : '🥉'} ${avatar(x.avatar, x.name, 26)} ${esc(x.nick_th || x.name)} <small class="muted">${num(x.points)}</small></span>`).join('')}</div>`;
-  });
+  drawStars(view);
 
   const load = async () => {
     const extra = mode === 'battle' || mode === 'streak' || mode === 'pairs';
@@ -227,4 +224,45 @@ async function boardAll(k, period, total) {
       list.addEventListener('click', (e) => { if (e.target.closest('[data-person]')) close(null); });
       next();
     } });
+}
+
+// ── ดาวเด่นประจำเดือน (#0128) ────────────────────────────────────────────────
+// เดิมเรียงจากแต้มอย่างเดียว · ใหม่ = คะแนนกิจกรรมรวม 100 เต็ม จาก 4 ด้าน
+// โชว์ที่มาของคะแนนให้เห็นชัด ทุกคนจะได้รู้ว่าต้องทำอะไรถึงจะขึ้นอันดับ ไม่ใช่เดาเอง
+const ACT_PARTS = () => [
+  ['points', '⭐', L('แต้มที่ได้', 'Points earned')],
+  ['mission', '🎯', L('ภารกิจที่ผ่าน', 'Missions done')],
+  ['news', '📰', L('ข่าวที่อ่าน', 'News read')],
+  ['redeem', '🎁', L('รางวัลที่แลก', 'Rewards claimed')],
+];
+const actBars = (act) => !act ? '' : `<div class="st-bars">${ACT_PARTS().map(([k, ic, lb]) => {
+  const a = act[k] || {}, w = Number(a.w) || 0, sc = Number(a.sc) || 0, pct = w ? Math.round((sc / w) * 100) : 0;
+  return `<div class="st-bar" title="${esc(lb)} ${num(a.raw || 0)} / ${num(a.cap || 0)} → ${sc} ${L('คะแนน', 'pts')}">
+    <span class="st-ic">${ic}</span><i><b style="width:${pct}%"></b></i>
+    <small>${num(a.raw || 0)}</small></div>`;
+}).join('')}</div>`;
+
+async function drawStars(view) {
+  const box = $('#stars', view); if (!box) return;
+  const [st, lv] = await Promise.all([rpc('monthly_stars'), rpc('stars_live')]);
+  if (!view.isConnected) return;
+  const mo = st.ok && st.data.months[0];
+  const d = lv.ok ? lv.data : null;
+  const chip = (x, showScore) => `<span class="star-chip" data-person="${esc(x.emp_id)}">${x.rank === 1 ? '🥇' : x.rank === 2 ? '🥈' : '🥉'}
+    ${avatar(x.avatar, x.name, 26)} ${esc(x.nick_th || x.name)}
+    <small class="muted">${showScore && x.score != null ? `${num(x.score)}/100` : num(x.points)}</small></span>`;
+  box.innerHTML = `
+    ${mo ? `<div class="card pad stars-strip"><b>⭐ ${L('ดาวเด่นเดือน', 'Stars of')} ${esc(new Date(mo.month).toLocaleDateString(L('th-TH', 'en-GB'), { month: 'long', year: 'numeric' }))}</b>
+      ${mo.items.map((x) => chip(x, true)).join('')}
+      ${mo.items[0]?.act ? `<div class="st-why">${mo.items.map((x) => `<div class="st-row"><span class="st-nm">${x.rank === 1 ? '🥇' : x.rank === 2 ? '🥈' : '🥉'} ${esc(x.nick_th || x.name)}</span>${actBars(x.act)}</div>`).join('')}</div>` : ''}</div>` : ''}
+    ${d && d.top.length ? `<div class="card pad stars-live" style="margin-top:var(--gap)">
+      <p class="card-title">🌟 ${L('ดาวเด่นเดือนนี้ กำลังแข่งอยู่', 'The race this month')}<span class="spacer"></span>
+        <span class="tag">${L(`เหลือ ${d.days_left} วัน`, `${d.days_left} days left`)}</span></p>
+      <p class="muted small">${L('ไม่ได้วัดกันที่แต้มอย่างเดียว — คะแนนรวม 100 เต็ม มาจากแต้ม 40 · ภารกิจ 25 · อ่านข่าว 20 · แลกรางวัล 15 ใครทำครบทุกด้านจะได้เปรียบ',
+        'Not points alone — 100 total: points 40 · missions 25 · news 20 · rewards 15. Breadth wins')}</p>
+      ${d.top.map((x, i) => `<div class="st-row ${x.mine ? 'mine' : ''}" data-person="${esc(x.emp_id)}">
+        <span class="st-nm">${['🥇', '🥈', '🥉', '4.', '5.'][i]} ${avatar(x.avatar, x.name, 24)} ${esc(x.nick_th || x.name)}
+          <b class="st-sc">${num(x.score)}</b></span>${actBars(x.act)}</div>`).join('')}
+      ${d.me ? `<div class="st-me"><b>${L('ของคุณเดือนนี้', 'You this month')} <span class="st-sc">${num(d.me.total)}/100</span></b>${actBars(d.me)}
+        <small class="muted">${L('อยากขึ้นอันดับ ให้ดูแท่งที่ยังสั้นที่สุดแล้วเติมด้านนั้น', 'To climb, fill in your shortest bar')}</small></div>` : ''}</div>` : ''}`;
 }

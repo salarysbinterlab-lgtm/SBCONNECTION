@@ -47,7 +47,7 @@
 
 
 ### AUTO START (scripts/build-map.mjs — อย่าแก้ส่วนนี้ด้วยมือ)
-อัปเดต: 2026-12-14 23:26
+อัปเดต: 2026-12-15 17:20
 
 [ID ที่ระบบใช้ — ค่าจริงอยู่ใน config/ids.json เท่านั้น]
   app.name
@@ -78,10 +78,10 @@
   github.work_branch
   github.live_branch
 
-[ตารางฐานข้อมูล sbc — 90 ตาราง]
-  migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes, features, reactions, comments, medal_kinds, medals, medal_awards, kudos, visits, wishlist, notify_batches, notify_templates, monthly_stars, news_bookmarks, polls, poll_votes, news_acks, documents, document_opens, suggestions, suggestion_limits, hr_policies, trainings, certificates, onboarding_steps, onboarding_done, festivals, festival_dates, moods, dept_champs, wheel_slots, wheel_bank, wheel_spins, quiz_questions, quiz_answers, fire_tiers, chat_fires, chat_fire_days, fire_points, chat_shares, bunnies, pair_pets, fire_restores, perm_patches, feed_seen, rank_top, rank_events, job_state, feed_broadcasts, email_codes, cg_lobby, cg_invites, cg_games, cg_stats, cg_qwins, cg_seasons, chat_typing, chat_themes
+[ตารางฐานข้อมูล sbc — 97 ตาราง]
+  migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes, features, reactions, comments, medal_kinds, medals, medal_awards, kudos, visits, wishlist, notify_batches, notify_templates, monthly_stars, news_bookmarks, polls, poll_votes, news_acks, documents, document_opens, suggestions, suggestion_limits, hr_policies, trainings, certificates, onboarding_steps, onboarding_done, festivals, festival_dates, moods, dept_champs, wheel_slots, wheel_bank, wheel_spins, quiz_questions, quiz_answers, fire_tiers, chat_fires, chat_fire_days, fire_points, chat_shares, bunnies, pair_pets, fire_restores, perm_patches, feed_seen, rank_top, rank_events, job_state, feed_broadcasts, email_codes, cg_lobby, cg_invites, cg_games, cg_stats, cg_qwins, cg_seasons, chat_typing, chat_themes, mg_courses, mg_games, mg_players, mg_scores, mg_shots, mg_stats, mg_best
 
-[ฟังก์ชันที่เรียกได้ api.* — 296 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
+[ฟังก์ชันที่เรียกได้ api.* — 316 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
   api.app_info()  [003]
   api.auth_login(p_emp_id , p_password , p_user_agent ?)  [003]
   api.auth_logout(p_token)  [003]
@@ -378,6 +378,26 @@
   api.cg_invite(p_token , p_to , p_size ?)  [045]
   api.cg_invite_answer(p_token , p_id , p_accept)  [045]
   api.cg_lobby(p_token)  [045]
+  api.stars_live(p_token)  [046]
+  api.home_extra(p_token)  [047]
+  api.mg_courses(p_token)  [048]
+  api.mg_start(p_token , p_course smallint?)  [048]
+  api.mg_state(p_token , p_game)  [048]
+  api.mg_shoot(p_token , p_game , p_dx float8, p_dy float8)  [048]
+  api.mg_next(p_token , p_game)  [048]
+  api.mg_quit(p_token , p_game)  [048]
+  api.mg_board(p_token)  [048]
+  api.mg_create(p_token , p_course smallint?, p_max smallint?)  [049]
+  api.mg_join(p_token , p_code)  [049]
+  api.mg_begin(p_token , p_game)  [049]
+  api.mg_lobby(p_token)  [049]
+  api.mg_shoot(p_token , p_game , p_dx float8, p_dy float8)  [049]
+  api.mg_state(p_token , p_game)  [049]
+  api.mg_next(p_token , p_game)  [049]
+  api.mg_quit(p_token , p_game)  [049]
+  api.mg_next(p_token , p_game)  [052]
+  api.mg_board(p_token , p_course smallint?)  [052]
+  api.mg_course(p_token , p_id smallint?)  [052]
 
 [Apps Script]
   00_Config.gs: 
@@ -489,8 +509,24 @@
         043_chat_v2.sql
         044_carrot_chat.sql
         045_carrot_fields.sql
+        046_stars_activity.sql
+        047_community.sql
+        048_minigolf_core.sql
+        049_minigolf_rooms.sql
+        050_minigolf_map2.sql
+        051_minigolf_nocap.sql
+        052_minigolf_board.sql
       verify/
         v3_verify.sql
+    tests/
+      README.txt
+      golf_map1.mjs
+      golf_map2.mjs
+      golf_par.mjs
+      golf_par2.mjs
+      golf_parity_gen.mjs
+      golf_reach.mjs
+      golf_testholes.mjs
   ci/
     deploy.yml
   config/
@@ -524,6 +560,7 @@
         festivals.js
         fires.js
         games.js
+        golfbot.js
         health.js
         homepage.js
         hr.js
@@ -554,6 +591,7 @@
         gift.js
         google.js
         idcard.js
+        links.js
         mascot.js
         medal.js
         pet.js
@@ -578,6 +616,10 @@
         directory.js
         docs.js
         games.js
+        golf.js
+        golf_bot.js
+        golf_scene.js
+        golf_sim.js
         history.js
         home.js
         hr.js

@@ -22,6 +22,7 @@ export const SECTIONS = () => [
   { to: 'homepage', ic: 'layout', t: L('จัดหน้าแรก', 'Home page'), perm: 'home.manage' },
   { to: 'festivals', ic: 'star', t: L('ธีมเทศกาล', 'Festival themes'), perm: 'home.manage' },
   { to: 'games', ic: 'gift', t: L('เกม (วงล้อ/ควิซ)', 'Games (wheel/quiz)'), perm: 'rewards.manage' },
+  { to: 'golfbot', ic: 'star', t: L('ซ้อมมินิกอล์ฟ (บอท)', 'Mini golf practice (bot)'), perm: 'rewards.manage' },
   { to: 'fires', ic: 'star', t: L('ไฟแชท', 'Chat fire'), perm: 'rewards.manage' },
   { to: 'news', ic: 'news', t: L('ข่าวสาร', 'News'), perm: 'news.manage' },
   { to: 'polls', ic: 'grid', t: L('โพลและแบบสำรวจ', 'Polls & surveys'), perm: 'news.manage' },
@@ -48,6 +49,7 @@ route('online', () => import('./admin/online.js'));
 route('homepage', () => import('./admin/homepage.js'));
 route('festivals', () => import('./admin/festivals.js'));
 route('games', () => import('./admin/games.js'));
+route('golfbot', () => import('./admin/golfbot.js'));   // ห้องซ้อมมินิกอล์ฟกับบอท (#0134 เฟส G6)
 route('fires', () => import('./admin/fires.js'));
 route('medals', () => import('./admin/medals.js'));
 route('calendar', () => import('./admin/calendar.js'));

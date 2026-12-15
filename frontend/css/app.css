@@ -1872,3 +1872,198 @@ body:not(.cg-play) .cg-game .cg-throw { height: 54px; }
 .cg-lv { width: 100%; } .cg-sw { gap: 8px; align-items: center; margin: 12px 0; }
 .cg-prac .btn.lg { width: 100%; }
 .cg-pick .chips-row { margin: 8px 0 4px; }
+/* ── #0128 ดาวเด่นประจำเดือน: ที่มาของคะแนน ── */
+.st-why { width: 100%; margin-top: 8px; border-top: 1px solid var(--line); padding-top: 8px; display: grid; gap: 6px; }
+.st-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 5px 0; }
+.st-row + .st-row { border-top: 1px solid var(--line); }
+.st-row.mine { background: color-mix(in srgb, var(--brand) 8%, transparent); border-radius: 10px; padding: 6px 8px; }
+.st-nm { display: flex; align-items: center; gap: 6px; min-width: 150px; font-size: .88rem; }
+.st-sc { color: var(--brand); font-weight: 700; }
+.st-bars { display: flex; gap: 10px; flex-wrap: wrap; flex: 1; }
+.st-bar { display: flex; align-items: center; gap: 4px; min-width: 96px; }
+.st-bar i { display: block; flex: 1; height: 7px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.st-bar i b { display: block; height: 100%; border-radius: 99px; background: var(--brand); }
+.st-bar small { min-width: 22px; text-align: right; color: var(--muted); font-size: .72rem; }
+.st-ic { font-size: .82rem; }
+.st-me { margin-top: 10px; border-top: 2px solid var(--brand); padding-top: 10px; display: grid; gap: 6px; }
+/* ── #0129 เมนูชุมชน: ปุ่มวงกลมกางออกเป็นวง ── */
+.cm-open { background: none; border: 0; cursor: pointer; }
+.cm-ov { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; opacity: 0; transition: opacity .2s ease; }
+.cm-ov.show { opacity: 1; }
+.cm-bg { position: absolute; inset: 0; background: rgba(8, 14, 20, .72); backdrop-filter: blur(3px); }
+.cm-ring { position: relative; width: 300px; height: 300px; display: grid; place-items: center; }
+.cm-items { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.cm-b { position: absolute; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--bc); color: #fff; pointer-events: auto; text-decoration: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .35); transform: translate(var(--tx), var(--ty)) scale(1);
+  transition: transform .34s cubic-bezier(.34, 1.56, .64, 1) var(--d), box-shadow .18s ease; }
+.cm-b:hover, .cm-b:focus-visible { box-shadow: 0 0 0 4px rgba(255, 255, 255, .25), 0 8px 22px rgba(0, 0, 0, .4); outline: none; }
+.cm-b:hover .cm-lb, .cm-b:focus-visible .cm-lb { opacity: 1; transform: translateY(0); }
+.cm-ic { display: grid; place-items: center; width: 28px; height: 28px; }
+.cm-ic img, .cm-ic svg { width: 26px; height: 26px; grid-area: 1 / 1; }
+.cm-ic img { object-fit: contain; }
+.cm-ic img + svg { display: none; }           /* มีโลโก้จริงแล้วไม่ต้องใช้เครื่องหมายแทน */
+.cm-lb { position: absolute; top: 64px; white-space: nowrap; font-size: .74rem; font-weight: 600; color: #fff;
+  background: rgba(0, 0, 0, .62); padding: 3px 9px; border-radius: 99px; opacity: 0; transform: translateY(-4px);
+  transition: opacity .16s ease, transform .16s ease; pointer-events: none; }
+.cm-core { position: relative; width: 74px; height: 74px; border-radius: 50%; border: 0; cursor: pointer;
+  background: var(--brand); color: #04221f; display: grid; place-items: center; box-shadow: 0 10px 30px rgba(0, 195, 179, .45); }
+.cm-core::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .22); }
+.cm-core-in { display: grid; place-items: center; transition: transform .3s ease; }
+.cm-ov.show .cm-core-in { transform: rotate(135deg); }
+.cm-title { position: absolute; bottom: -8px; width: 100%; text-align: center; color: #fff; font-weight: 600; font-size: .9rem; }
+@media (max-width: 420px) { .cm-ring { transform: scale(.88); } }
+[data-motion=reduce] .cm-b { transition: none; }
+/* ── #0129 หน้าปฏิทิน: หัวแบรนด์ + กระต่ายมาสคอต ── */
+.cal-hero { position: relative; overflow: hidden; display: flex; align-items: center; gap: 16px;
+  padding: 16px 18px; margin-bottom: var(--gap); border-radius: 18px; color: #fff;
+  background: linear-gradient(120deg, #111821 0%, #143a3c 52%, #00c3b3 160%); }
+.cal-hero::after { content: ''; position: absolute; right: -40px; top: -60px; width: 220px; height: 220px;
+  border-radius: 50%; background: rgba(255, 122, 26, .14); }
+.cal-hero-art { flex: 0 0 auto; width: 74px; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .35)); }
+.cal-hero-art .bunny-svg { width: 74px; height: auto; display: block; }
+.cal-hero-tx { display: grid; gap: 2px; min-width: 0; z-index: 1; }
+.cal-hero-tx small { opacity: .72; font-size: .74rem; letter-spacing: .04em; text-transform: uppercase; }
+.cal-hero-tx b { font-size: 1.32rem; line-height: 1.2; }
+.cal-hero-tx .muted { color: rgba(255, 255, 255, .72) !important; }
+.cal-nav { margin-left: auto; display: flex; align-items: center; gap: 6px; z-index: 1; }
+.cal-nav .icon-btn { color: #fff; background: rgba(255, 255, 255, .12); border-radius: 12px; }
+.cal-nav .icon-btn:hover { background: rgba(255, 255, 255, .22); }
+.cal-nav .btn.ghost { color: #fff; border-color: rgba(255, 255, 255, .35); }
+.cal-card { border-top: 3px solid var(--brand); }
+.cal-page .cal-day.today { box-shadow: inset 0 0 0 2px var(--brand); }
+.cal-page .cal-day.holiday { background: color-mix(in srgb, #ff7a1a 10%, transparent); }
+@media (max-width: 560px) {
+  .cal-hero { flex-wrap: wrap; padding: 14px; }
+  .cal-hero-art { width: 56px; } .cal-hero-art .bunny-svg { width: 56px; }
+  .cal-nav { margin-left: 0; width: 100%; justify-content: space-between; }
+}
+
+/* ══════════════ มินิกอล์ฟ SB (#0130 เฟส G3) ══════════════ */
+.g-lobby { display: grid; gap: 14px; max-width: 760px; margin: 0 auto; }
+.g-head h2 { margin: 0 0 4px; }
+.g-courses { display: grid; gap: 12px; }
+.g-course { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "badge name go" "badge sub go";
+  gap: 2px 14px; align-items: center; text-align: left; padding: 16px 18px; border-radius: 16px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--card); color: inherit; font: inherit; }
+.g-course:hover { border-color: #00c3b3; transform: translateY(-1px); }
+.g-course b { grid-area: name; font-size: 1.05rem; }
+.g-course small { grid-area: sub; color: var(--muted); }
+.g-cbadge { grid-area: badge; align-self: center; padding: 6px 10px; border-radius: 10px; font-size: .72rem; font-weight: 700;
+  background: rgba(0, 195, 179, .14); color: #0f9488; white-space: nowrap; }
+.g-cbadge.hard { background: rgba(255, 122, 26, .16); color: #c2550a; }
+.g-course .g-go { grid-area: go; color: var(--muted); display: grid; }
+.g-rank { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; counter-reset: gr; }
+.g-rank li { display: flex; gap: 10px; padding: 6px 10px; border-radius: 10px; counter-increment: gr; }
+.g-rank li::before { content: counter(gr) "."; color: var(--muted); min-width: 1.4em; }
+.g-rank li span { flex: 1; } .g-rank li.me { background: rgba(0, 195, 179, .12); font-weight: 600; }
+
+/* ── หน้าเล่น ── */
+.g-game { display: grid; grid-template-rows: auto 1fr; gap: 10px; }
+.g-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border-radius: 14px;
+  background: linear-gradient(135deg, #111821, #16303a); color: #eaf6f4; }
+.g-hole { display: grid; line-height: 1.15; } .g-hole b { font-size: 1.02rem; } .g-hole small { color: rgba(234, 246, 244, .62); }
+.g-par, .g-strokes { display: grid; line-height: 1.15; text-align: center; padding: 0 10px; border-left: 1px solid rgba(255, 255, 255, .14); }
+.g-par span, .g-strokes span { font-size: .68rem; color: rgba(234, 246, 244, .6); text-transform: uppercase; letter-spacing: .04em; }
+.g-par b, .g-strokes b { font-size: 1.1rem; }
+.g-players { display: flex; gap: 8px; flex: 1; justify-content: flex-end; flex-wrap: wrap; }
+.g-pl { display: grid; text-align: right; line-height: 1.15; padding: 2px 10px; border-radius: 10px; background: rgba(255, 255, 255, .07); }
+.g-pl i { font-style: normal; font-size: .74rem; color: rgba(234, 246, 244, .7); }
+.g-pl b { font-size: .95rem; } .g-pl.me { background: rgba(0, 195, 179, .22); }
+.g-acts { display: flex; gap: 6px; } .g-acts .btn { color: #eaf6f4; border-color: rgba(255, 255, 255, .22); }
+.g-acts .btn.on { background: rgba(0, 195, 179, .25); border-color: #00c3b3; }
+
+.g-stage { position: relative; border-radius: 16px; overflow: hidden; background: #0b141a; min-height: 300px;
+  height: min(62vh, 520px); }
+.g-stage canvas { display: block; touch-action: none; cursor: grab; }
+.g-stage canvas:active { cursor: grabbing; }
+.g-hint { position: absolute; left: 12px; bottom: 10px; font-size: .78rem; color: rgba(255, 255, 255, .72);
+  background: rgba(8, 20, 26, .6); padding: 5px 10px; border-radius: 9px; pointer-events: none; }
+.g-hint .g-warn { color: #ffb366; }
+.g-power { position: absolute; right: 14px; bottom: 12px; width: 150px; height: 16px; border-radius: 9px;
+  background: rgba(8, 20, 26, .68); overflow: hidden; display: grid; align-items: center; pointer-events: none; }
+.g-power i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #00c3b3; transition: width .04s linear; }
+.g-power b { position: relative; text-align: center; font-size: .72rem; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+
+.g-over { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(8, 20, 26, .72); padding: 14px; }
+.g-card { background: var(--card); border-radius: 18px; padding: 22px 24px; text-align: center; max-width: 100%;
+  overflow: auto; box-shadow: 0 18px 50px rgba(0, 0, 0, .35); }
+.g-card h3 { margin: 0 0 6px; } .g-big { font-size: 2.3rem; font-weight: 800; margin: 2px 0 4px; }
+.g-btns { display: flex; gap: 10px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+.gs-bird { color: #0ea5e9; } .gs-bog { color: #ff7a1a; }
+.g-score { border-collapse: collapse; margin: 6px auto 0; font-size: .86rem; }
+.g-score th, .g-score td { padding: 5px 9px; border: 1px solid var(--line); text-align: center; }
+.g-score thead th { background: rgba(0, 195, 179, .1); }
+.g-score .g-parrow { color: var(--muted); } .g-score tbody th { text-align: left; white-space: nowrap; }
+.g-score tr.me { background: rgba(0, 195, 179, .08); font-weight: 600; }
+.g-score td.gs-bird { background: rgba(14, 165, 233, .16); color: #0369a1; font-weight: 700; }
+.g-score td.gs-bog { background: rgba(255, 122, 26, .15); color: #c2550a; }
+.g-score td.g-tot { background: rgba(0, 0, 0, .05); }
+
+/* มือถือ: เต็มจอแนวนอน แบบเดียวกับเกมปาแครอท */
+body.g-play { overflow: hidden; }
+body.g-play #view, body.g-play .g-game { height: var(--vh, 100vh); }
+body.g-play .g-game { position: fixed; inset: 0; z-index: 90; background: #0b141a; padding: 8px; gap: 8px; }
+body.g-play .g-stage { flex: 1; min-height: 0; height: auto; }
+body.g-play .g-top { padding: 6px 10px; font-size: .9rem; }
+@media (max-width: 640px) {
+  .g-players { justify-content: flex-start; } .g-top { gap: 8px; }
+  .g-stage { height: min(56vh, 420px); }
+}
+
+/* ── มินิกอล์ฟ: ห้องหลายคน (#0132 เฟส G4) ── */
+.g-modes { display: grid; gap: 18px; }
+.g-mode { display: grid; gap: 6px; } .g-mode b { font-size: 1rem; }
+.g-mkrow { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin-top: 6px; }
+.g-mkrow label { display: grid; gap: 4px; font-size: .82rem; color: var(--muted); }
+.g-mkrow select { padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: inherit; }
+.g-warn-slow { font-size: .8rem; color: #c2550a; background: rgba(255, 122, 26, .1);
+  padding: 8px 11px; border-radius: 10px; margin: 2px 0 0; }
+.g-joinrow { display: flex; gap: 8px; margin-top: 8px; }
+.g-joinrow input { flex: 1; max-width: 190px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--card); color: inherit; font: 600 1.05rem/1 ui-monospace, monospace; letter-spacing: .22em; text-transform: uppercase; }
+.g-roomhead { margin: 14px 0 6px; font-size: .82rem; color: var(--muted); }
+.g-room { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; margin-bottom: 6px;
+  padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: inherit; font: inherit; cursor: pointer; }
+.g-room:hover { border-color: #00c3b3; }
+.g-room b { font: 700 1.02rem/1 ui-monospace, monospace; letter-spacing: .16em; }
+.g-room small { color: var(--muted); flex: 1; }
+.g-resume { display: grid; gap: 2px; text-align: left; width: 100%; cursor: pointer;
+  border: 1px solid #00c3b3; background: rgba(0, 195, 179, .08); color: inherit; font: inherit; }
+
+.g-code { font: 800 2rem/1 ui-monospace, monospace; letter-spacing: .3em; padding: 14px 10px 14px 20px;
+  margin: 8px 0; border-radius: 14px; background: rgba(0, 195, 179, .12); color: #0f9488; cursor: pointer; user-select: all; }
+.g-wlist { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; text-align: left; }
+.g-wlist li { display: flex; align-items: center; gap: 9px; padding: 7px 12px; border-radius: 10px; background: rgba(127, 127, 127, .09); }
+.g-wlist li.wait { color: var(--muted); font-style: italic; }
+.g-wlist s { width: 12px; height: 12px; border-radius: 50%; display: inline-block; text-decoration: none; flex: none;
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .18) inset; }
+.g-wlist.sm li { padding: 4px 10px; font-size: .88rem; } .g-wlist.sm b { margin-left: auto; }
+.g-win { font-size: 1.05rem; font-weight: 700; color: #0f9488; margin: 4px 0 2px; }
+
+.g-pl s { width: 9px; height: 9px; border-radius: 50%; display: inline-block; text-decoration: none; margin-right: 5px;
+  vertical-align: middle; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .25) inset; }
+.g-pl.turn { outline: 2px solid #00c3b3; outline-offset: 1px; }
+.g-pl.out { opacity: .45; text-decoration: line-through; }
+
+.g-turn { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
+  padding: 7px 14px; border-radius: 999px; background: rgba(8, 20, 26, .78); color: #eaf6f4; font-size: .88rem;
+  pointer-events: none; backdrop-filter: blur(3px); }
+.g-turn.mine { background: rgba(0, 195, 179, .9); color: #06231f; font-weight: 700; }
+.g-clock { font: 700 .95rem/1 ui-monospace, monospace; min-width: 2ch; text-align: center;
+  padding: 3px 7px; border-radius: 8px; background: rgba(255, 255, 255, .16); }
+.g-turn.mine .g-clock { background: rgba(0, 0, 0, .14); }
+.g-clock.hot { background: #ff5a28; color: #fff; animation: gpulse .8s ease-in-out infinite; }
+@keyframes gpulse { 50% { transform: scale(1.14); } }
+
+/* ── มินิกอล์ฟ: ห้องซ้อมฝั่งแอดมิน + กระดานอันดับ (#0134 เฟส G6) ── */
+.g-chk { display: flex; align-items: center; gap: 7px; font-size: .85rem; color: var(--muted); }
+#gbWrap .g-stage { height: min(60vh, 500px); }
+.g-boardtabs { display: flex; gap: 6px; margin: 10px 0 8px; flex-wrap: wrap; }
+.g-boardtabs button { padding: 6px 13px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--card); color: inherit; font: inherit; font-size: .84rem; cursor: pointer; }
+.g-boardtabs button.on { background: #00c3b3; border-color: #00c3b3; color: #06231f; font-weight: 600; }
+.g-rank li s { width: 10px; height: 10px; border-radius: 50%; display: inline-block; text-decoration: none; }
+.g-rank li small { color: var(--muted); font-size: .78rem; margin-left: 6px; }
+.g-mine { margin: 10px 0 0; padding: 10px 13px; border-radius: 12px; background: rgba(0, 195, 179, .1); font-size: .86rem; }
+.g-mine b { font-size: 1rem; }

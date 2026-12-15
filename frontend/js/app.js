@@ -7,6 +7,7 @@ import { applyTheme } from './core/theme.js';
 import { L, esc, icon, navIc, avatar, $, $$, comingSoon, setLang, lang, toast, presenceText, modal } from './core/ui.js';
 import { route, startRouter, go, afterRender, render } from './core/router.js';
 import { renderLogin, renderSetPassword } from './views/login.js';
+import { setCommunity, hasCommunity, openCommunity } from './core/links.js';
 
 const root = document.getElementById('root');
 applyTheme();
@@ -59,6 +60,7 @@ route('rewards', () => import('./views/rewards.js'));
 route('ranking', () => import('./views/ranking.js'));
 route('games', () => import('./views/games.js'));
 route('carrot', () => import('./views/carrot.js'));   // มินิเกมกระต่ายปาแครอท (#0102)
+route('golf', () => import('./views/golf.js'));       // มินิกอล์ฟ SB (#0130 เฟส G3)
 route('bunny', () => import('./views/bunny.js'));   // ลิงก์เก่า → แชท (น้องย้ายไปอยู่ในแชทแต่ละคู่ รอบ 7)
 route('team', () => import('./views/team.js'));
 route('chat', () => import('./views/chat.js'));
@@ -80,9 +82,11 @@ route('onboarding', () => import('./views/onboarding.js'));
 // ── เริ่ม ─────────────────────────────────────────────────────────────────────
 // บัญชีแอดมิน (admin / admin_it / dev) → หลังเข้าสู่ระบบไปหน้าแอดมินเลย · พนักงานทั่วไป (รหัสพนักงาน) และหัวหน้า/HR/ผู้บริหาร อยู่หน้าแอปตามเดิม
 const ADMIN_ROLES = ['admin', 'admin_it', 'dev'];
-// หน้าเข้าสู่ระบบมีปุ่มสลับ พนักงาน/ผู้ดูแลระบบ (#0099): แอดมินที่เลือก "พนักงาน" เอง → เข้าหน้าแอป
-const loginMode = () => { try { return localStorage.getItem('sbc_login_mode') || ''; } catch { return ''; } };
-const toAdmin = () => ADMIN_ROLES.includes(S.me?.role) && isAdmin() && loginMode() !== 'staff';
+// #0128: หน้าเข้าสู่ระบบเหลือหน้าต่างเดียว · บัญชีแอดมินไปหน้าแอดมินเสมอ ไม่มีฝั่งโปรไฟล์ให้แอดมิน
+// manager / exec มี admin.view เหมือนกัน แต่ไม่ได้อยู่ใน ADMIN_ROLES → ยังอยู่ฝั่งโปรไฟล์และมีลิงก์เข้าหน้าแอดมินตามเดิม
+// ใช้ role อย่างเดียวในการตัดสินว่าไปฝั่งไหน ไม่พึ่ง perms: บัญชีที่รหัสผ่านยังเป็นรหัสชั่วคราวจะยังไม่มี perms
+// (ตั้งรหัสใหม่เสร็จแล้ว boot() รอบถัดไปจะพาไปหน้าแอดมินเอง) · สิทธิ์จริงยังถูกตรวจที่ฐานข้อมูลทุกครั้งอยู่แล้ว
+const toAdmin = () => ADMIN_ROLES.includes(S.me?.role);
 async function boot(fromLogin = false) {
   const st = await loadMe();
   if (st === 'login') return renderLogin(root, afterLogin);
@@ -94,7 +98,7 @@ async function boot(fromLogin = false) {
     return;
   }
   if (st === 'must_change') return renderSetPassword(root, () => boot(fromLogin), logout);
-  if (fromLogin && toAdmin()) { location.replace('admin.html#/dashboard'); return; }
+  if (toAdmin()) { location.replace('admin.html#/dashboard'); return; }   // #0128 ไม่ว่าจะเพิ่งล็อกอินหรือเปิดหน้านี้ค้างไว้
   await mountShell();
 }
 async function afterLogin(d) {
@@ -115,6 +119,7 @@ async function mountShell() {
   const me = S.me;
   const extra = await loadPrefsFromServer();
   servicesItUrl = (extra.ok && typeof extra.data.servicesit_url === 'string') ? extra.data.servicesit_url : '';
+  setCommunity(extra.ok ? extra.data.community : []);   // #0129 เมนูชุมชน
   const nm = me.nick_th || me.first_th || me.name;
   root.innerHTML = `
   <header class="topbar">
@@ -132,7 +137,7 @@ async function mountShell() {
           <a class="dd-link" href="#/settings">${icon('cog')} ${L('ตั้งค่า', 'Settings')}</a>
           <button class="dd-link" data-act="theme">${icon(S.prefs.theme === 'dark' ? 'sun' : 'moon')} ${S.prefs.theme === 'dark' ? L('โหมดสว่าง', 'Light mode') : L('โหมดมืด', 'Dark mode')}</button>
           <button class="dd-link" data-act="lang">${icon('link')} ${lang() === 'th' ? 'English' : 'ภาษาไทย'}</button>
-          ${isAdmin() ? `<a class="dd-link" href="admin.html">${icon('shield')} ${L('ระบบแอดมิน', 'Admin console')}</a>` : ''}
+          ${isAdmin() && !toAdmin() ? `<a class="dd-link" href="admin.html">${icon('shield')} ${L('ระบบแอดมิน', 'Admin console')}</a>` : ''}
           <button class="dd-link" data-act="logout">${icon('logout')} ${L('ออกจากระบบ', 'Sign out')}</button>
         </div></div>
     </div>
@@ -149,10 +154,11 @@ async function mountShell() {
       <a class="dd-link" href="#/home">${navIc('home', 'home', 20, 32)}<span>${L('หน้าแรก', 'Home')}</span></a>
       ${MENUS().map((m) => `<p class="drawer-sec">${L(m.th, m.en)}</p>${m.items.map(menuLink).join('')}`).join('')}
       <p class="drawer-sec">${L('บัญชี', 'Account')}</p>
+      ${hasCommunity() ? `<button class="dd-link" data-act="community">${icon('share')}<span>${L('ชุมชนของเรา', 'Our community')}</span></button>` : ''}
       <a class="dd-link" href="#/settings">${icon('cog')}<span>${L('ตั้งค่า', 'Settings')}</span></a>
       <button class="dd-link" data-act="theme">${icon(S.prefs.theme === 'dark' ? 'sun' : 'moon')}<span>${S.prefs.theme === 'dark' ? L('โหมดสว่าง', 'Light mode') : L('โหมดมืด', 'Dark mode')}</span></button>
       <button class="dd-link" data-act="lang">${icon('link')}<span>${lang() === 'th' ? 'English' : 'ภาษาไทย'}</span></button>
-      ${isAdmin() ? `<a class="dd-link" href="admin.html">${icon('shield')}<span>${L('ระบบแอดมิน', 'Admin console')}</span></a>` : ''}
+      ${isAdmin() && !toAdmin() ? `<a class="dd-link" href="admin.html">${icon('shield')}<span>${L('ระบบแอดมิน', 'Admin console')}</span></a>` : ''}
       <button class="dd-link" data-act="logout">${icon('logout')}<span>${L('ออกจากระบบ', 'Sign out')}</span></button>
     </nav>
   </aside>
@@ -168,8 +174,9 @@ async function mountShell() {
   <div class="layout">
     <aside class="rail">
       ${RAIL.map((r) => r === '-' ? '<span class="sep"></span>' : `<a href="#/${r[0]}" data-r="${r[0]}">${navIc(r[0], r[1], 21, 36)}<span class="tip">${L(r[2], r[3])}</span>${r[0] === 'chat' || r[0] === 'inbox' ? `<span class="badge hide" data-badge="${r[0] === 'chat' ? 'chat' : 'notifications'}"></span>` : ''}</a>`).join('')}
+      ${hasCommunity() ? `<button type="button" class="cm-open" data-act="community" aria-label="${L('ชุมชนของเรา', 'Our community')}">${icon('share', 21)}<span class="tip">${L('ชุมชนของเรา', 'Our community')}</span></button>` : ''}
       <a class="bottom" href="#/settings" data-r="settings">${icon('cog', 21)}<span class="tip">${L('ตั้งค่า', 'Settings')}</span></a>
-      ${isAdmin() ? `<a href="admin.html">${icon('shield', 21)}<span class="tip">${L('แอดมิน', 'Admin')}</span></a>` : ''}
+      ${isAdmin() && !toAdmin() ? `<a href="admin.html">${icon('shield', 21)}<span class="tip">${L('แอดมิน', 'Admin')}</span></a>` : ''}
     </aside>
     <main id="view"></main>
   </div>
@@ -241,6 +248,7 @@ function wireShell() {
     const act = t.closest('[data-act]');
     if (act) {
       closeAll();
+      if (act.dataset.act === 'community') return openCommunity();
       if (act.dataset.act === 'logout') return logout();
       if (act.dataset.act === 'theme') { await savePrefs({ theme: S.prefs.theme === 'dark' ? 'light' : 'dark' }); return mountShell(); }
       if (act.dataset.act === 'lang') { await savePrefs({ lang: lang() === 'th' ? 'en' : 'th' }); return mountShell(); }

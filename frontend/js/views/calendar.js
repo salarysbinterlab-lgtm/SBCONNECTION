@@ -1,6 +1,7 @@
 // js/views/calendar.js — ปฏิทินวันหยุด/กิจกรรมบริษัท: เดือน · สีตามประเภท · นับถอยหลังนัดถัดไป · ส่งออก .ics (เพิ่มลงปฏิทินมือถือ/Outlook)
 import { rpc } from '../core/api.js';
 import { L, esc, icon, pick, report, toast, lang, $ } from '../core/ui.js';
+import { bunnySvg } from '../core/bunny.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const thToday = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
@@ -36,11 +37,22 @@ function download(name, text) {
 export default async function calendar(view) {
   const now = new Date(Date.now() + 7 * 3600e3);
   let y = now.getUTCFullYear(), m = now.getUTCMonth(), monthItems = [], upItems = [];
-  view.innerHTML = `<div class="page" style="max-width:900px">
-    <div class="page-head"><h2>${icon('calendar', 26)} ${L('ปฏิทิน', 'Calendar')}</h2><img class="head-art" src="img/ui/card-calendar.webp" alt="" aria-hidden="true" loading="lazy"><span class="spacer"></span>
-      <button class="icon-btn" id="prev" aria-label="${L('เดือนก่อน', 'Previous month')}">${icon('left')}</button><b id="title" style="min-width:160px;text-align:center"></b><button class="icon-btn" id="next" aria-label="${L('เดือนถัดไป', 'Next month')}">${icon('right')}</button></div>
+  view.innerHTML = `<div class="page cal-page" style="max-width:900px">
+    <div class="cal-hero">
+      <div class="cal-hero-art" aria-hidden="true">${bunnySvg({}, 96, { title: '' })}</div>
+      <div class="cal-hero-tx">
+        <small>${L('ปฏิทินบริษัท', 'Company calendar')}</small>
+        <b id="title"></b>
+        <span class="muted small" id="calSub"></span>
+      </div>
+      <div class="cal-nav">
+        <button class="icon-btn" id="prev" aria-label="${L('เดือนก่อน', 'Previous month')}">${icon('left')}</button>
+        <button class="btn sm ghost" id="today">${L('วันนี้', 'Today')}</button>
+        <button class="icon-btn" id="next" aria-label="${L('เดือนถัดไป', 'Next month')}">${icon('right')}</button>
+      </div>
+    </div>
     <div id="up"></div>
-    <div class="card pad" id="body"></div></div>`;
+    <div class="card pad cal-card" id="body"></div></div>`;
 
   // นัดที่กำลังจะมาถึง (60 วัน) — นับถอยหลัง
   const loadUp = async () => {
@@ -78,6 +90,10 @@ export default async function calendar(view) {
       cells += `<div class="cal-day ${key === today ? 'today' : ''} ${ev.some((x) => x.kind === 'holiday') ? 'holiday' : ''} ${ev.length ? 'has' : ''}">
         <b class="small">${d}</b>${ev.map((x) => `<div class="cal-ev ${x.kind}" style="--k:${kindColor(x)}">${x.time ? `<span class="t">${esc(x.time)}</span> ` : ''}${esc(pick(x, 'label'))}</div>`).join('')}</div>`;
     }
+    const sub = $('#calSub', view);
+    if (sub) sub.textContent = monthItems.length
+      ? L(`เดือนนี้มี ${monthItems.length} รายการ`, `${monthItems.length} entries this month`)
+      : L('เดือนนี้ยังไม่มีรายการ', 'Nothing scheduled this month');
     $('#body', view).innerHTML = `${kinds.length ? `<div class="ch-legend" style="margin:0 0 12px">${kinds.map((c) => `<span class="ch-leg"><i style="background:${kindColor(c)}"></i>${esc(kindName(c.kind))}</span>`).join('')}
         <span class="grow"></span><button class="btn sm ghost" id="icsMonth">${icon('down', 14)} ${L('ส่งออกทั้งเดือน (.ics)', 'Export month (.ics)')}</button></div>` : ''}
       <div class="cal-grid">${head.map((h) => `<div class="cal-h">${h}</div>`).join('')}${cells}</div>
@@ -90,6 +106,7 @@ export default async function calendar(view) {
   view.addEventListener('click', (e) => {
     if (e.target.closest('#prev')) { m--; if (m < 0) { m = 11; y--; } return load(); }
     if (e.target.closest('#next')) { m++; if (m > 11) { m = 0; y++; } return load(); }
+    if (e.target.closest('#today')) { const t = new Date(Date.now() + 7 * 3600e3); y = t.getUTCFullYear(); m = t.getUTCMonth(); return load(); }
     if (e.target.closest('#icsMonth')) { download(`sbcare-${y}-${pad(m + 1)}.ics`, ics(monthItems)); return toast(L('ดาวน์โหลดแล้ว เปิดไฟล์เพื่อเพิ่มลงปฏิทิน', 'Downloaded — open it to add to your calendar')); }
     const b = e.target.closest('[data-ics]');
     if (b) {

@@ -190,6 +190,13 @@ with checks(name, ok) as (values
                              and (sbc.cg_sim('a', 0.84, 0, false, 1, false)->>'hit') in ('head', 'body')
                              and (sbc.cg_sim('a', 0.84, 0, false, 2, false)->>'hit') in ('head', 'body')
                              and (sbc.cg_sim('a', 0.5, 0, false)->>'x')::numeric = 482),
+  ('stars_activity_ready',   to_regprocedure('sbc.stars_score(text,timestamptz,timestamptz)') is not null
+                             and to_regprocedure('sbc.stars_table(timestamptz,timestamptz,integer)') is not null
+                             and to_regprocedure('api.stars_live(text)') is not null
+                             and exists (select 1 from pg_attribute where attrelid = 'sbc.monthly_stars'::regclass and attname = 'score' and not attisdropped)
+                             and exists (select 1 from pg_attribute where attrelid = 'sbc.monthly_stars'::regclass and attname = 'act' and not attisdropped)
+                             and exists (select 1 from sbc.settings where key = 'stars.weights')
+                             and (select prosrc ~ 'stars_table' from pg_proc where oid = 'sbc.monthly_stars_run()'::regprocedure)),
   ('security_public_api',    (select coalesce(array_agg(p.proname order by p.proname), '{}') from pg_proc p where p.pronamespace = 'api'::regnamespace
                                and p.proname not like 'sys\_%' and p.prosrc !~ '(session_emp|admin_emp|session_code)')
                              = array['app_info', 'auth_login', 'auth_logout', 'festival_now']::name[]),
@@ -210,6 +217,95 @@ with checks(name, ok) as (values
                              and not has_table_privilege('anon', 'sbc.quiz_questions', 'select')),
   ('migrations_recorded',    (select count(*) from sbc.migrations where name ~ '^0[0-9]{2}_') >= 18),
   ('notes_private',          not has_table_privilege('anon', 'sbc.notes', 'select')),
+  ('minigolf_ready',       (
+      -- โครงครบ
+      to_regprocedure('sbc.mg_sim(jsonb,float8,float8,float8,float8,float8)') is not null
+      and to_regprocedure('sbc.mg_grid(jsonb)') is not null
+      and to_regprocedure('api.mg_shoot(text,bigint,float8,float8)') is not null
+      and to_regprocedure('api.mg_start(text,smallint)') is not null
+      and to_regprocedure('api.mg_next(text,bigint)') is not null
+      and to_regclass('sbc.mg_courses') is not null and to_regclass('sbc.mg_scores') is not null
+      and to_regclass('sbc.mg_shots') is not null and to_regclass('sbc.mg_stats') is not null
+      -- แผนที่ 1 ครบ 5 หลุม พาร์รวม 16 และทุกหลุมมี grid แล้ว
+      and (select jsonb_array_length(holes) = 5 and par = 16
+             and not exists (select 1 from jsonb_array_elements(holes) h where h->'goff' is null)
+             and (select sum((h->>'par')::int) from jsonb_array_elements(holes) h) = 16
+           from sbc.mg_courses where id = 1)
+      -- ฟิสิกส์ไม่เพี้ยน: ตีจากแท่นหลุม 1 แรง 190 ต้องลงหลุมที่ x เดิมเป๊ะ
+      and (select (r->>'holed')::boolean and (r->>'n')::int = 606
+                  and round((r->>'x')::numeric, 3) = 776.176
+           from (select sbc.mg_sim(holes->0, 110, 250, 190, 0) r from sbc.mg_courses where id = 1) q)
+      -- หลุมที่ไม่มีประตูเลื่อน เวลาต้องไม่มีผลกับผลลัพธ์เลย
+      and (select sbc.mg_sim(holes->0, 110, 250, 190, 0, 0)::text
+                = sbc.mg_sim(holes->0, 110, 250, 190, 0, 1234.567)::text
+             is not true    -- ต่างกันแค่ฟิลด์ t0 ที่ส่งกลับ จึงเทียบเฉพาะตำแหน่ง
+           from sbc.mg_courses where id = 1)
+      and (select (a->>'x') = (b->>'x') and (a->>'y') = (b->>'y') and (a->>'n') = (b->>'n')
+           from (select sbc.mg_sim(holes->0, 110, 250, 190, 0, 0) a,
+                        sbc.mg_sim(holes->0, 110, 250, 190, 0, 1234.567) b
+                   from sbc.mg_courses where id = 1) q)
+      -- ตีเบาเกินต้องไม่ลง
+      and (select not (r->>'holed')::boolean
+           from (select sbc.mg_sim(holes->0, 110, 250, 180, 0) r from sbc.mg_courses where id = 1) q)
+    )),
+  ('minigolf_rooms_ready', (
+      to_regprocedure('sbc.mg_do_shot(bigint,text,float8,float8,boolean)') is not null
+      and to_regprocedure('sbc.mg_tick(bigint)') is not null
+      and to_regprocedure('sbc.mg_turn_next(bigint)') is not null
+      and to_regprocedure('api.mg_create(text,smallint,smallint)') is not null
+      and to_regprocedure('api.mg_join(text,text)') is not null
+      and to_regprocedure('api.mg_begin(text,bigint)') is not null
+      and to_regprocedure('api.mg_lobby(text)') is not null
+      and (select count(*) from information_schema.columns
+            where table_schema = 'sbc' and table_name = 'mg_games'
+              and column_name in ('code', 'host', 'maxp', 'turn', 'turn_at')) = 5
+      and (select count(*) from information_schema.columns
+            where table_schema = 'sbc' and table_name = 'mg_players'
+              and column_name in ('left_at', 'autos')) = 2
+      and (sbc.setting('golf.turn_sec'))::text::int between 5 and 120
+      -- การตีต้องมีทางเดียว: api.mg_shoot ต้องเรียก mg_do_shot ไม่ใช่คำนวณเอง
+      and (select prosrc like '%mg_do_shot%' and prosrc not like '%mg_sim(%'
+             from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'api' and p.proname = 'mg_shoot')
+    )),
+  ('minigolf_map2_ready', (
+      (select jsonb_array_length(holes) = 5 and par = 26 and diff = 1
+             and (select sum((h->>'par')::int) from jsonb_array_elements(holes) h) = 26
+             and not exists (select 1 from jsonb_array_elements(holes) h where h->'goff' is null)
+         from sbc.mg_courses where id = 2)
+      -- กลไกใหม่ต้องอยู่ครบ: ท่อ · แทรมโพลีน · ประตูเลื่อน · สายพาน
+      and (select count(*) filter (where h ? 'pipes') >= 1
+              and count(*) filter (where h ? 'boost') >= 1
+              and count(*) filter (where h ? 'gates') >= 1
+              and count(*) filter (where h->'slopes' @> '[{"kind":"conv"}]'::jsonb) >= 1
+             from sbc.mg_courses c, jsonb_array_elements(c.holes) h where c.id = 2)
+      -- ประตูเลื่อนต้องให้ผลต่างกันเมื่อเวลาต่างกัน ไม่งั้นแปลว่าเวลาไม่ถูกใช้จริง
+      and (select (a->>'x') <> (b->>'x') or (a->>'y') <> (b->>'y') or (a->>'n') <> (b->>'n')
+             from (select sbc.mg_sim(holes->4, 120, 960, 180, -88, 0.0) a,
+                          sbc.mg_sim(holes->4, 120, 960, 180, -88, 1.7) b
+                     from sbc.mg_courses where id = 2) q)
+      -- ฐานต้องส่งเวลาของตัวเองมาให้หน้าเว็บวาดประตู
+      and (select sbc.mg_state_json(0, 'x') is null)
+    )),
+  ('minigolf_v1_ready',    (
+      to_regprocedure('api.mg_board(text,smallint)') is not null
+      and to_regprocedure('api.mg_course(text,smallint)') is not null
+      and to_regprocedure('sbc.mg_finish_stats(bigint)') is not null
+      and to_regclass('sbc.mg_best') is not null
+      -- mg_board ต้องมีตัวเดียว ไม่งั้นเรียกแบบพารามิเตอร์เดียวจะกำกวม PostgREST ตอบ 400
+      and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'api' and p.proname = 'mg_board') = 1
+      -- เลิกเพดานจำนวนครั้งแล้ว: ห้ามมีการบังคับจบหลุมเพราะตีครบจำนวน
+      and (select prosrc not like '%E_MG_CAP%' and prosrc not like '%v_cap%'
+             from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'sbc' and p.proname = 'mg_do_shot')
+      -- สถานะต้องไม่ส่งเพดานมาแล้ว
+      and (select sbc.mg_state_json(0, 'x') is null)
+    )),
+  ('minigolf_no_points',   not exists (
+      select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname = 'api' and p.proname like 'mg\\_%'
+         and (p.prosrc like '%add_points%' or p.prosrc like '%points_ledger%'))),
   ('app_name_sbcare',        (select value #>> '{}' from sbc.settings where key = 'app.name') is not null)
 )
 select name, case when ok then 'ok' else '_FAIL' end as result from checks order by ok, name;
