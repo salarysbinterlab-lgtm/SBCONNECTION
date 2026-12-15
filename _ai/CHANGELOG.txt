@@ -2136,3 +2136,11 @@
 กระทบ   : DB=ไม่ (frontend อย่างเดียว) · ต้อง deploy=ใช่
            ครบทั้ง 8 ข้อของการปรับใหญ่แล้ว · #0129-#0137 ขึ้นพร้อมกันได้ ตามลำดับเลข
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0138 | 2026-12-15 21:43 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612152136 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
