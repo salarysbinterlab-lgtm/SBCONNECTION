@@ -545,9 +545,10 @@ async function play(view, id) {
     const ov = $('#gOver', view);
     ov.hidden = false;
     const n = st.players.filter((p) => !p.left).length;
-    ov.innerHTML = `<div class="g-card"><h3>👥 ${L('ห้องของคุณ', 'Your room')}</h3>
+    ov.innerHTML = `<div class="g-card g-room"><h3>👥 ${L('ห้องของคุณ', 'Your room')}</h3>
       <p class="muted">${L('บอกรหัสนี้ให้เพื่อนกดเข้าห้อง', 'Share this code with your friends')}</p>
       <div class="g-code" id="gCodeBox" title="${L('แตะเพื่อคัดลอก', 'Tap to copy')}">${esc(st.room || '')}</div>
+      <div class="g-roomscroll">
       <ul class="g-wlist">${st.players.filter((p) => !p.left).map((p, i) =>
         `<li><s style="background:${BALL_COLORS[i % 4]}"></s>${esc(p.name)}${p.emp === st.host ? ` <span class="tag">${L('เจ้าของห้อง', 'Host')}</span>` : ''}</li>`).join('')}
         ${Array.from({ length: Math.max(0, st.maxp - n) }, () => `<li class="wait">${L('รอเพื่อน…', 'Waiting…')}</li>`).join('')}</ul>
@@ -556,8 +557,9 @@ async function play(view, id) {
           <button class="btn ghost sm" id="gFindGo">${L('ค้นหา', 'Search')}</button></div>
         <div id="gPeople" class="g-people"><span class="muted small">${L('กำลังโหลดรายชื่อ…', 'Loading…')}</span></div>
       </div>
-      <div class="g-btns">
-        ${st.is_host ? `<button class="btn" id="gBegin" ${n < 2 ? 'disabled' : ''}>${L('เริ่มเล่น', 'Start')}</button>`
+      </div>
+      <div class="g-btns g-roomfoot">
+        ${st.is_host ? `<button class="btn primary" id="gBegin" ${n < 2 ? 'disabled' : ''}>${n < 2 ? L('เริ่มเล่น (รออีกคน)', 'Start (need 1 more)') : L(`เริ่มเล่น (${n} คน)`, `Start (${n} players)`)}</button>`
                      : `<p class="muted">${L('รอเจ้าของห้องกดเริ่ม', 'Waiting for the host to start')}</p>`}
         <button class="btn ghost" id="gLeave">${L('ออกจากห้อง', 'Leave')}</button></div></div>`;
     // ชวนเพื่อนจากรายชื่อคนในแอป (ข้อ 8)
@@ -572,7 +574,9 @@ async function play(view, id) {
           <i class="g-dot${p.on ? ' on' : ''}" title="${p.on ? L('ออนไลน์', 'Online') : L('ไม่ได้ออนไลน์', 'Offline')}"></i>
           <b>${esc(p.name)}</b>${p.dept ? `<small>${esc(p.dept)}</small>` : ''}
           <span>${inRoom.has(p.emp) ? '✓' : L('ชวน', 'Invite')}</span></button>`).join('')
-        : `<span class="muted small">${L('ไม่พบใคร', 'Nobody found')}</span>`;
+        : `<span class="muted small">${r.data.q ? L('ไม่พบใครตามชื่อนี้', 'Nobody found')
+             : L('ยังไม่มีใครออนไลน์ตอนนี้ · พิมพ์ชื่อเพื่อค้นหาและชวนไว้ก่อนได้ การ์ดเชิญจะไปรอในแชท',
+                 'Nobody is online right now · search a name to invite anyway, the card waits in their chat')}</span>`;
     };
     doFind();   // เปิดห้องแล้วเห็นรายชื่อเลย คนออนไลน์ขึ้นก่อน ไม่ต้องพิมพ์ค้นหาก่อน
     $('#gFindGo', view).addEventListener('click', doFind);

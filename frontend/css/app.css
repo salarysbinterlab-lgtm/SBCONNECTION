@@ -2149,3 +2149,12 @@ body.g-play .gs-load { border-radius: 0; }
 .g-person .g-dot { width: 8px; height: 8px; border-radius: 50%; background: #c3cdd4; flex: none; display: inline-block; }
 .g-person .g-dot.on { background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, .22); }
 .g-person.on b { font-weight: 700; }
+
+/* ── #0143 ห้องกอล์ฟ: เต็มจอ ปุ่มเริ่มปักล่างเสมอ ไม่ถูกรายชื่อดันตกขอบ ── */
+.g-card.g-room { display: flex; flex-direction: column; width: min(760px, 100%); max-width: 760px;
+  height: min(100%, 640px); overflow: hidden; padding: 20px 20px 16px; }
+.g-room > h3, .g-room > p, .g-room > .g-code { flex: none; }
+.g-roomscroll { flex: 1 1 auto; min-height: 0; overflow: auto; margin: 0 -6px; padding: 0 6px; }
+.g-roomfoot { flex: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line, #e5eceb); }
+.g-room .g-people { max-height: none; overflow: visible; }
+@media (max-width: 620px) { .g-card.g-room { width: 100%; height: 100%; border-radius: 14px; padding: 14px 14px 12px; } }

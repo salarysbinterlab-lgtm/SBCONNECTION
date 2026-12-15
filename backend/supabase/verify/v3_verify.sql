@@ -358,6 +358,9 @@ with checks(name, ok) as (values
       (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
          where n.nspname = 'api' and p.proname = 'mg_people') = 1
       and (select prosrc like '%cg_online%' from pg_proc
+             where oid = to_regprocedure('api.mg_people(text,text)'))
+      -- #0143 ไม่พิมพ์คำค้น = เฉพาะคนออนไลน์ (รายชื่อยาวเคยดันปุ่มเริ่มตกขอบ pop-up)
+      and (select prosrc like '%then sbc.cg_online%' from pg_proc
              where oid = to_regprocedure('api.mg_people(text,text)')))
 )
 select name, case when ok then 'ok' else '_FAIL' end as result from checks order by ok, name;
