@@ -2389,3 +2389,11 @@
            008_grants ต้องรันตามปกติ · ต้อง deploy=ใช่ · DB กับ frontend ขึ้นพร้อมกัน
            ครบทั้ง 4 เฟสที่สั่งไว้แล้ว
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0149 | 2026-12-16 09:21 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612160913 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat

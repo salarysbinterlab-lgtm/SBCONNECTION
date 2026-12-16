@@ -2,7 +2,7 @@
 export const CONFIG = Object.freeze({
   appName: "SB CARE",
   appUrl: "https://sbconnection.salary-sbinterlab.workers.dev",
-  version: "3.0.0+202612160913",
+  version: "3.0.0+202612160924",
   supabaseUrl: "https://tmcbblwfucwauksenqqr.supabase.co",
   supabaseKey: 'sb_publishable__eAshDr5vo6TBNDJ4VNRUg_tRPp2Wov',
   apiSchema: "api",
