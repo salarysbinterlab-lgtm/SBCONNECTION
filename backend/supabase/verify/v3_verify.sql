@@ -357,6 +357,21 @@ with checks(name, ok) as (values
         = (sbc.cg_sim('a', 0.8, 0, false, 0, false, 20)->>'x')::numeric
       and (sbc.cg_sim('a', 0.8, 0, false, 0, false, 95)->>'x')::numeric
         = (sbc.cg_sim('a', 0.8, 0, false, 0, false, 75)->>'x')::numeric),
+  -- #0151 · แชทในเกม: real-time เฉพาะคนในเกม และต้องหายเมื่อเกมจบ
+  ('game_chat_ready',
+      to_regclass('sbc.game_chat') is not null
+      and to_regprocedure('api.gc_send(text,text,bigint,text,text)') is not null
+      and to_regprocedure('api.gc_read(text,text,bigint,bigint)') is not null
+      -- unlogged = ไม่เขียน WAL จึงไม่ติดไปกับการสำรองข้อมูลและ replica
+      and (select relpersistence from pg_class where oid = 'sbc.game_chat'::regclass) = 'u'
+      -- ทั้งสองเกมต้องลบแชททิ้งตอนจบ ไม่ใช่รอตัวกวาด 2 ชั่วโมง
+      and (select prosrc like '%gc_clear%' from pg_proc where oid = 'sbc.mg_finish_stats(bigint)'::regprocedure)
+      and (select prosrc like '%gc_clear%' from pg_proc where oid = 'sbc.cg_finish(bigint,text,text)'::regprocedure)
+      -- ต้องเช็กว่าคนส่งอยู่ในเกมจริง กันคนนอกยิงเข้าห้องคนอื่น
+      and (select prosrc like '%gc_in_game%' from pg_proc
+             where oid = to_regprocedure('api.gc_send(text,text,bigint,text,text)'))
+      and (select prosrc like '%gc_in_game%' from pg_proc
+             where oid = to_regprocedure('api.gc_read(text,text,bigint,bigint)'))),
   -- #0147 · ติดดาวเพื่อน: เข้าทีมข้ามแผนก + ปักหมุดบนสุดแชท
   ('stars_ready',
       to_regclass('sbc.stars') is not null

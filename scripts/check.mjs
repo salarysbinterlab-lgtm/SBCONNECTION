@@ -99,6 +99,22 @@ export function runChecks({ ci = false, changelog = true } = {}) {
   } finally { rmSync(tmp, { recursive: true, force: true }); }
   ok(`${nJson} JSON + ${nJs} JS/GS files parse`);
 
+  // 2b: ตัวแปรที่ตั้งชื่อทับฟังก์ชันที่ import มา (#0151)
+  //   บั๊กจริงที่เคยเกิด: carrot.js ตั้ง const go = ... ทับ go() จาก router
+  //   ทำให้คนที่รับคำท้าเข้าเกมไม่ได้เลย และ parse ผ่านปกติ จับได้แค่ตอนเล่นจริง
+  const RISKY = ['go', 'rpc', 'report', 'toast', 'modal', 'avatar', 'icon', 'esc'];
+  let shadow = 0;
+  for (const f of tracked.filter((x) => /frontend[\\/]js[\\/].+\.js$/.test(x))) {
+    const text = readFileSync(f, 'utf8');
+    for (const name of RISKY) {
+      const imported = new RegExp(`^import \\{[^}]*\\b${name}\\b[^}]*\\} from`, 'm').test(text);
+      if (!imported) continue;
+      const decl = new RegExp(`(?:^|[;{\\s])(?:const|let|var)\\s+${name}\\s*=`, 'm');
+      if (decl.test(text)) { fails.push(`${rel(f)}: ตัวแปรชื่อ '${name}' ทับฟังก์ชันที่ import มา — เปลี่ยนชื่อตัวแปร`); shadow++; }
+    }
+  }
+  if (!shadow) ok('no imported function shadowed by a local variable');
+
   // 5
   if (changelog && !ci) {
     const inRepo = git('rev-parse', '--verify', 'HEAD').code === 0;

@@ -14,6 +14,7 @@ import { go } from '../core/router.js';
 import { sim, grid, DRAG } from './golf_sim.js';
 import { drawScene, drawAim, firstHit, fitScale, SQUASH, BALL_COLORS, prepHole } from './golf_scene.js';
 import { loadScreen, fullscreenGate, exitFullscreen } from '../core/gameshell.js';
+import { gameChat } from '../core/gamechat.js';
 
 const reduce = () => document.documentElement.dataset.motion === 'reduce';
 const relTag = (r) => r === 0 ? L('พาร์', 'Par') : r < 0 ? String(r) : '+' + r;
@@ -203,12 +204,16 @@ async function play(view, id) {
       <div class="g-players" id="gPlayers"></div>
       <div class="g-acts">
         <button class="btn sm ghost" id="gMap" title="${L('ดูทั้งหลุม', 'View whole hole')}">🗺️</button>
+        <button class="btn sm ghost" id="gCam" title="${L('สลับกล้อง: ดูคนที่กำลังตี / ดูลูกของตัวเอง', 'Camera: follow the player / my ball')}" hidden>📹</button>
         <span class="g-zoom"><button class="btn sm ghost" id="gZoomOut" title="${L('ซูมออก', 'Zoom out')}">−</button><b id="gZoomTxt">100%</b><button class="btn sm ghost" id="gZoomIn" title="${L('ซูมเข้า', 'Zoom in')}">+</button></span>
         <button class="btn sm ghost" id="gExit">${L('ออก', 'Exit')}</button>
       </div>
     </div>
     <div class="g-stage"><canvas id="gC"></canvas>
       <div class="g-turn" id="gTurn" hidden></div>
+      <div class="g-live" id="gLive" hidden></div>
+      <div class="g-chat" id="gChat"></div>
+      <div class="g-taunt" id="gTaunt" hidden></div>
       <div class="g-hint" id="gHint"></div>
       <div class="g-power" id="gPow" hidden><i id="gPowFill"></i><b id="gPowTxt"></b></div>
       <div class="g-over" id="gOver" hidden></div>
@@ -265,18 +270,28 @@ async function play(view, id) {
 
   // กล้องตาม "ลูกที่กำลังสนใจ" = ลูกที่กำลังวิ่ง ถ้าไม่มีก็ลูกของคนที่ถึงตา ถ้าไม่มีอีกก็ลูกเรา
   // ลงหลุมแล้วกล้องไปจับคนที่ยังตีอยู่ (ตามที่สั่งข้อ 7) · วนดูทีละคนถ้ามีหลายคน
-  let watchIdx = 0, watchAt = 0;
-  function focusBall() {
-    if (anim) return anim.pos || balls[anim.emp] || balls[me.emp];
-    if (isRoom() && me.holed && st.status === 'live') {
+  let watchIdx = 0, watchAt = 0, selfCam = false;   // selfCam = ผู้ใช้กดขอดูลูกตัวเองไว้
+  // #0151 ดูสด: ใครถึงตา กล้องไปอยู่ที่ลูกคนนั้น จะได้เห็นเขาเล็งและเห็นลูกวิ่งตั้งแต่ต้น
+  //   ไม่ใช่รอจนช็อตจบแล้วค่อยเห็นผล · กดปุ่มดูลูกตัวเองเพื่อวางแผนช็อตได้ตลอด
+  function liveTarget() {
+    if (!isRoom() || st.status !== 'live') return null;
+    if (anim) return st.players.find((p) => p.emp === anim.emp) || null;
+    if (st.turn && st.turn !== me.emp) return st.players.find((p) => p.emp === st.turn && !p.left) || null;
+    if (me.holed) {
       const rest = st.players.filter((p) => !p.holed && !p.left && balls[p.emp]);
       if (rest.length) {
         if (Date.now() - watchAt > 6000) { watchIdx = (watchIdx + 1) % rest.length; watchAt = Date.now(); }
-        return balls[rest[watchIdx % rest.length].emp];
+        return rest[watchIdx % rest.length];
       }
     }
+    return null;
+  }
+  function focusBall() {
+    if (anim) return anim.pos || balls[anim.emp] || balls[me.emp];
+    if (!selfCam) { const w = liveTarget(); if (w && balls[w.emp]) return balls[w.emp]; }
     return balls[me.emp] || { x: hole.tee[0], y: hole.tee[1] };
   }
+  const watchEmp = () => (anim ? anim.emp : (!selfCam && st.turn !== me.emp ? st.turn : null));
   function camTarget() {
     if (overview) return { x: hole.w / 2, y: hole.h / 2, scale: fitScale(hole, vw(), vh()) };
     const f = focusBall(), s = playScale();
@@ -284,6 +299,17 @@ async function play(view, id) {
     const cx = hole.w <= halfW * 2 ? hole.w / 2 : Math.min(hole.w - halfW, Math.max(halfW, f.x));
     const cy = hole.h <= halfH * 2 ? hole.h / 2 : Math.min(hole.h - halfH, Math.max(halfH, f.y));
     return { x: cx, y: cy, scale: s };
+  }
+
+  // คำแซวและสติ๊กเกอร์ของคนอื่นเด้งกลางจอ กวนใจอย่างเดียว ไม่แตะกติกาเกม
+  let tauntT = 0;
+  function showTaunt(body, who, kind) {
+    const el = $('#gTaunt', view); if (!el) return;
+    el.hidden = false;
+    el.className = 'g-taunt show' + (kind === 'sticker' ? ' st' : '');
+    el.innerHTML = `<b>${esc(who)}</b><span>${esc(body)}</span>`;
+    clearTimeout(tauntT);
+    tauntT = setTimeout(() => { el.hidden = true; el.className = 'g-taunt'; }, kind === 'sticker' ? 1600 : 2200);
   }
 
   // ── แถบบน + ป้ายบอกตา ──
@@ -323,6 +349,19 @@ async function play(view, id) {
       txt = who ? L(`ตาของ ${who.name}`, `${who.name}'s turn`) : L('รอตาถัดไป…', 'Waiting…');
     }
     box.innerHTML = `<b>${txt}</b><span class="g-clock ${secs <= 20 ? 'hot' : ''}">${mm}:${ss}</span>`;
+    paintLive();
+  }
+  // #0151 ป้ายดูสด: บอกว่ากำลังดูใครอยู่ และกดกลับไปดูลูกตัวเองได้
+  function paintLive() {
+    const el = $('#gLive', view), cam = $('#gCam', view);
+    if (!el) return;
+    const w = anim ? st.players.find((p) => p.emp === anim.emp) : (!selfCam ? liveTarget() : null);
+    const canWatch = isRoom() && st.status === 'live' && (anim || liveTarget());
+    if (cam) cam.hidden = !canWatch;
+    if (cam) cam.classList.toggle('on', selfCam);
+    if (!w || w.me) { el.hidden = true; return; }
+    el.hidden = false;
+    el.innerHTML = `<i class="g-dot-live"></i>${L('กำลังดู', 'Watching')} <b>${esc(w.name.split(' ')[0])}</b>${anim ? ` ${L('กำลังตี', 'is playing')}` : ''}`;
   }
 
   // ── วาด ──
@@ -360,8 +399,9 @@ async function play(view, id) {
       // ลงหลุมแล้วลูกค่อย ๆ จมหายไปในหลุม ใช้เวลา 0.45 วินาที
       let sink = 0;
       if (p.holed && sunk[p.emp]) sink = Math.min(1, (t - sunk[p.emp]) / 450);
-      // แข่งแบบเงา: ลูกคนอื่นจางกว่าลูกเรา จะได้แยกออกทันทีว่าอันไหนของตัวเอง
-      return { x: b.x, y: b.y, color: BALL_COLORS[i % 4], dim: !p.me, sink,
+      // ลูกคนอื่นจางกว่าลูกเรา แต่ลูกของคนที่กำลังตีอยู่ต้องเด่น เพราะเรากำลังดูเขา
+      const live = watchEmp();
+      return { x: b.x, y: b.y, color: BALL_COLORS[i % 4], dim: !p.me && p.emp !== live, sink,
                label: isRoom() && !p.me ? p.name.split(' ')[0] : '' };
     });
     drawScene(ctx, cv, hole, cam, list, t, { trail, gt: gameTime() });
@@ -681,6 +721,11 @@ async function play(view, id) {
   $('#gMap', view).addEventListener('click', () => {
     overview = !overview; $('#gMap', view).classList.toggle('on', overview); setDrag(null);
   });
+  $('#gCam', view).addEventListener('click', () => {
+    selfCam = !selfCam; watchAt = Date.now();
+    toast(selfCam ? L('กล้องอยู่ที่ลูกของคุณ', 'Camera on your ball') : L('กล้องตามคนที่กำลังตี', 'Camera follows the player'), 'info');
+    paintLive();
+  });
   $('#gZoomIn', view).addEventListener('click', () => setZoom(userZoom * 1.25));
   $('#gZoomOut', view).addEventListener('click', () => setZoom(userZoom / 1.25));
   $('#gExit', view).addEventListener('click', async () => {
@@ -704,6 +749,9 @@ async function play(view, id) {
   if (st.status === 'wait') showWait();
   else maybeEnd();
   raf = requestAnimationFrame(frame);
+  // #0151 แชทในเกม: เฉพาะห้องที่มีคนอื่น เล่นคนเดียวไม่ต้องมี
+  let chat = null;
+  if (isRoom()) chat = gameChat($('#gChat', view), { kind: 'mg', gid: st.id, onTaunt: showTaunt });
   poll = setInterval(tick, POLL_MS);
   clock = setInterval(paintTurn, 500);   // นาฬิกาเดินในเครื่อง ไม่ต้องถามฐานทุกวินาที
   tick();
@@ -712,6 +760,7 @@ async function play(view, id) {
     dead = true; cancelAnimationFrame(raf); clearInterval(poll); clearInterval(clock); ro.disconnect();
     removeEventListener('resize', fit);
     document.body.classList.remove('g-play');
+    chat?.stop();
     killGate?.(); exitFullscreen();
   };
 }

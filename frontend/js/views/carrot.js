@@ -7,6 +7,7 @@
 //        คำพูด/สีหน้า (ปาโดน · ปาพลาด · โดนปา · หลบได้) · ท้าแทรกคนที่มีคำท้าค้างไม่ได้ · อันดับคะแนน/ชนะรวม · ประวัติรายคู่
 import { rpc } from '../core/api.js';
 import { loadScreen } from '../core/gameshell.js';
+import { gameChat } from '../core/gamechat.js';
 import { S } from '../core/state.js';
 import { L, esc, icon, avatar, num, ago, report, empty, toast, confirmBox, modal, $, $$ } from '../core/ui.js';
 import { go } from '../core/router.js';
@@ -289,9 +290,11 @@ async function lobby(view) {
   };
   view.addEventListener('click', async (e) => {
     if (e.target.closest('[data-ward]')) return wardrobe(data.me, load);
-    const go = e.target.closest('[data-go]');
-    if (go) {
-      const k = go.dataset.go;
+    // ⚠ ห้ามตั้งชื่อตัวแปรนี้ว่า go — จะทับ go() ที่ import มาจาก router
+    //   แล้วบรรทัดที่พาเข้าเกมหลังรับคำท้าจะพังทั้งหมด (บั๊กของ #0137 ที่แก้ใน #0151)
+    const tile = e.target.closest('[data-go]');
+    if (tile) {
+      const k = tile.dataset.go;
       if (k === 'players' && tab !== 'players') { tab = 'players'; paint(); }
       (k === 'pick' ? $('.cg-pick', view) : $('#cgTabs', view))?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
@@ -340,7 +343,9 @@ async function game(view, id, eng) {
       ${eng ? `<button class="btn sm ghost" id="cgUndo">↺ ${L('ปาใหม่', 'Undo')}</button><button class="btn sm ghost" id="cgTrail">👁 ${L('เส้นทาง', 'Trails')}</button><button class="btn sm ghost" id="cgCfg">⚙ ${L('ตั้งค่า', 'Settings')}</button>` : ''}
       <button class="btn sm ghost" id="cgQuit">🏳️ ${L('ยอมแพ้', 'Forfeit')}</button></div>
     <div class="card cg-stage"><canvas id="cgC" width="${FD0.w}" height="${H}"></canvas><div class="cg-hud" id="cgHud"></div>
-      <div class="cg-ring" id="cgRing"></div><div class="cg-drag" id="cgDrag" hidden></div><div class="cg-end" id="cgEnd" hidden></div></div>
+      <div class="cg-ring" id="cgRing"></div><div class="cg-drag" id="cgDrag" hidden></div>
+      <div class="g-chat" id="cgChat"></div><div class="g-taunt" id="cgTaunt" hidden></div>
+      <div class="cg-end" id="cgEnd" hidden></div></div>
     <div class="card pad cg-ctrl" id="cgCtrl"></div></div>`;
   const cv = $('#cgC', view), ctx = cv.getContext('2d'), root = $('#cgGame', view);
   // ── มือถือ: เต็มจอแนวนอน ──
@@ -378,7 +383,21 @@ async function game(view, id, eng) {
       fit(); placeRing();
     });
   }
+  // #0151 แชทในเกม: เฉพาะดวลกับคนจริง โหมดซ้อมกับบอทไม่ต้องมี
+  let chat = null;
+  let tauntT = 0;
+  function showTaunt(body, who, kind) {
+    const el = $('#cgTaunt', view); if (!el) return;
+    el.hidden = false;
+    el.className = 'g-taunt show' + (kind === 'sticker' ? ' st' : '');
+    el.innerHTML = `<b>${esc(who)}</b><span>${esc(body)}</span>`;
+    clearTimeout(tauntT);
+    tauntT = setTimeout(() => { el.hidden = true; el.className = 'g-taunt'; }, kind === 'sticker' ? 1600 : 2200);
+  }
+  if (!eng && id) chat = gameChat($('#cgChat', view), { kind: 'cg', gid: Number(id), onTaunt: showTaunt });
+
   const leave = () => {
+    chat?.stop();
     stop(); document.body.classList.remove('cg-play'); removeEventListener('resize', fit); document.querySelector('.cg-enter')?.remove();
     if (document.fullscreenElement) { try { screen.orientation.unlock?.(); } catch { /* */ } document.exitFullscreen?.().catch(() => {}); }
   };

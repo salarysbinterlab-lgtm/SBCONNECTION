@@ -185,10 +185,11 @@ export function featureCard(f) {
   const bg = f.image ? `url('${esc(f.image)}')` : artUrl(f.art || 'waves', 'navy');
   const p = f.progress;
   const pct = p && p.max ? Math.min(100, Math.round(100 * p.done / p.max)) : null;
-  const go = f.link_kind === 'mission' ? 'missions' : f.link_kind === 'news' && f.link_ref ? 'news/' + f.link_ref
+  // ชื่อ dest ไม่ใช่ go — กัน shadow ฟังก์ชัน go() ที่ import มา (บทเรียนจากบั๊กใน carrot.js #0137)
+  const dest = f.link_kind === 'mission' ? 'missions' : f.link_kind === 'news' && f.link_ref ? 'news/' + f.link_ref
     : f.link_kind === 'reward' ? 'rewards' : f.link_kind === 'page' ? f.link_ref : '';
   const href = f.link_kind === 'url' ? f.link_ref : '';
-  return `<div class="feature" style="background-image:${bg}" ${go ? `data-go="${esc(go)}"` : ''} ${href ? `data-href="${esc(href)}"` : ''}>
+  return `<div class="feature" style="background-image:${bg}" ${dest ? `data-go="${esc(dest)}"` : ''} ${href ? `data-href="${esc(href)}"` : ''}>
     <div class="glass"><span class="ico">${icon(f.link_kind === 'mission' ? 'target' : f.link_kind === 'reward' ? 'gift' : f.link_kind === 'news' ? 'news' : 'star', 22)}</span>
       <div class="grow"><b class="ellipsis" style="display:block">${esc(L(f.title_th, f.title_en || f.title_th))}</b>
         ${pct !== null ? `<div class="progress"><i style="width:${pct}%"></i></div>
