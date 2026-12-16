@@ -72,9 +72,9 @@ export default async function chat(view, a, b) {
   </div></div>`;
 
   const paintRooms = () => {
-    $('#rooms', view).innerHTML = rooms.length ? rooms.map((r) => `<div class="room ${r.room === room ? 'on' : ''}" data-room="${esc(r.room)}">
+    $('#rooms', view).innerHTML = rooms.length ? rooms.map((r) => `<div class="room ${r.room === room ? 'on' : ''} ${r.starred ? 'starred' : ''}" data-room="${esc(r.room)}">
         ${r.kind === 'team' ? `<span class="av brand-ic" style="--s:44px">${icon('users', 22)}</span>` : avatar(r.avatar, r.title, 44, r.presence)}
-        <div class="grow"><div class="row"><b class="ellipsis grow">${esc(r.kind === 'team' ? L('ทีม ', 'Team ') + (S.prefs.lang === 'en' && r.title_en ? r.title_en : r.title || '') : r.title)}</b>${fireChip(r.fire)}
+        <div class="grow"><div class="row">${r.starred ? `<span class="room-star" title="${L('ปักหมุดไว้', 'Pinned')}">★</span>` : ''}<b class="ellipsis grow">${esc(r.kind === 'team' ? L('ทีม ', 'Team ') + (S.prefs.lang === 'en' && r.title_en ? r.title_en : r.title || '') : r.title)}</b>${fireChip(r.fire)}
           <small class="muted">${r.last_at ? ago(r.last_at) : ''}</small></div>
           <div class="row"><span class="last ellipsis grow">${r.last_body ? esc((r.last_sender === S.me.emp_id ? L('คุณ: ', 'You: ') : '') + r.last_body) : L('ยังไม่มีข้อความ', 'No messages yet')}</span>
           ${r.unread ? `<span class="badge inline">${r.unread}</span>` : ''}</div></div></div>`).join('')

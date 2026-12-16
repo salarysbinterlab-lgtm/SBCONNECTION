@@ -1709,7 +1709,7 @@ body.cg-play .cg-stage canvas { position: absolute; inset: 0; margin: auto; widt
 body.cg-play .cg-hud { top: 44px; } body.cg-play .cg-hp { min-width: 0; max-width: 34%; padding: 4px 8px; } body.cg-play .cg-hp img, body.cg-play .cg-hp .av { display: none; }
 body.cg-play .cg-ctrl { flex: none; margin: 0; padding: 6px; display: flex; gap: 8px; align-items: stretch; background: rgba(255, 255, 255, .08); border: 0; }
 body.cg-play .cg-items { flex: 1; gap: 6px; } body.cg-play .cg-item { padding: 4px 2px; } body.cg-play .cg-item small { display: none; }
-body.cg-play .cg-throw { flex: 1.3; height: 52px; font-size: 1rem; }
+body.cg-play .cg-throw { flex: 1.3; height: 42px; font-size: .95rem; }   /* #0146 ย่อ: ปุ่มเดิมบังสนาม */
 /* ถือแนวตั้ง (iPhone / ล็อกจอไม่ได้) = หมุนสนามเป็นแนวนอนให้เอง */
 @media (orientation: portrait) {
   body.cg-play .cg-game { width: var(--vh, 100vh); height: var(--vw, 100vw); transform: translateX(var(--vw, 100vw)) rotate(90deg); transform-origin: top left;
@@ -1833,7 +1833,7 @@ body.cg-play .cg-ctrl { flex-wrap: wrap; } body.cg-play .cg-gauge { flex: 1 1 10
 /* PC: สนาม + หลอดแรง + ปุ่มปา ต้องอยู่ในจอเดียว (ไม่ต้องเลื่อนหาปุ่ม) */
 body:not(.cg-play) .cg-game .cg-stage canvas { width: auto; max-width: 100%; max-height: calc(100vh - var(--top-h, 64px) - 330px); min-height: 240px; margin: 0 auto; }
 body:not(.cg-play) .cg-game .cg-ctrl { margin-top: 8px; padding: 10px 14px; gap: 8px; }
-body:not(.cg-play) .cg-game .cg-throw { height: 54px; }
+body:not(.cg-play) .cg-game .cg-throw { height: 44px; }   /* #0146 ย่อ */
 
 /* ── #0120 มือถือ: ห้องแชทเต็มจอแบบ Messenger · ไม่มีหัวแอป/แถบเมนูล่างบัง · กล่องพิมพ์ติดล่าง · ขยับตามคีย์บอร์ด ── */
 @media (max-width: 900px) {
@@ -2158,3 +2158,54 @@ body.g-play .gs-load { border-radius: 0; }
 .g-roomfoot { flex: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line, #e5eceb); }
 .g-room .g-people { max-height: none; overflow: visible; }
 @media (max-width: 620px) { .g-card.g-room { width: 100%; height: 100%; border-radius: 14px; padding: 14px 14px 12px; } }
+
+/* ── #0146 แครอท: ย่อแถบคุมล่างให้สนามได้พื้นที่มากขึ้น ── */
+/*    ของเดิมแถบคุมกินจอ 21% สนามเหลือ 50% ผู้ใช้แจ้งว่าปุ่มใหญ่เกินจนบังภาพรวมเกม */
+.cg-game .cg-ctrl { gap: 6px; margin-top: 8px; padding: 10px 12px; }
+.cg-game .cg-gtrack { height: 14px; margin: 9px 6px 9px; }
+.cg-game .cg-gread { font-size: .74rem; margin-top: 2px; }
+.cg-game .cg-gread b { font-size: .95rem; min-width: 40px; }
+.cg-game .cg-throw { font-size: .98rem; border-radius: 14px;
+  width: min(360px, 76%); margin: 0 auto; }          /* แคบกว่าจอ ไม่เต็มความกว้าง */
+.cg-game .cg-items { gap: 6px; }
+.cg-game .cg-item { padding: 5px 8px; }
+.cg-game .cg-item span { font-size: 1.05rem; } .cg-game .cg-item small { font-size: .64rem; }
+@media (max-width: 640px) {
+  .cg-game .cg-throw { width: min(320px, 86%); }
+  .cg-game .cg-gtrack { height: 12px; margin: 7px 4px; }
+}
+
+/* ── #0147 รูปโปรไฟล์ที่กดไปหน้าเพื่อนได้ ── */
+.av.av-link { cursor: pointer; transition: transform .12s ease, box-shadow .12s ease; }
+.av.av-link:hover { transform: scale(1.06); box-shadow: 0 0 0 3px rgba(0, 195, 179, .3); }
+.av.av-link:focus-visible { outline: 2px solid #00c3b3; outline-offset: 2px; }
+
+/* ── #0147 ครอปรูปก่อนบันทึก (โปรไฟล์ / ปก) ── */
+.crop-bg { align-items: center; }
+.crop-win { background: var(--card, #fff); color: inherit; border-radius: 18px; padding: 18px;
+  width: min(620px, 94vw); max-height: 92vh; display: flex; flex-direction: column; gap: 10px;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, .4); }
+.crop-win h3 { margin: 0; text-align: center; font-size: 1.05rem; }
+.crop-stage { position: relative; flex: 1 1 auto; min-height: 240px; height: 46vh;
+  background: #0c1419; border-radius: 14px; overflow: hidden; touch-action: none; }
+.crop-stage canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.crop-stage canvas:active { cursor: grabbing; }
+.crop-mask { position: absolute; pointer-events: none; border: 2px solid rgba(255, 255, 255, .92);
+  border-radius: 6px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
+.crop-mask.round { border-radius: 50%; }
+.crop-tools { display: flex; align-items: center; gap: 8px; }
+.crop-tools input[type=range] { flex: 1; accent-color: #00c3b3; }
+.crop-btns { display: flex; gap: 10px; justify-content: flex-end; }
+.crop-win > p.muted { margin: 0; text-align: center; }
+@media (max-width: 560px) { .crop-win { padding: 14px; } .crop-stage { height: 40vh; } }
+
+/* ── #0147 ติดดาวเพื่อน: ปุ่มในโปรไฟล์ · ดาวในทีม · ปักหมุดบนสุดแชท ── */
+.star-btn { gap: 6px; }
+.star-btn.on { background: #fff6e8; border-color: #ff9f1a; color: #b35c00; }
+.star-btn.on:hover { background: #ffeed6; }
+html[data-theme="dark"] .star-btn.on { background: rgba(255, 159, 26, .18); color: #ffc078; }
+.room.starred { background: linear-gradient(90deg, rgba(255, 159, 26, .10), transparent 60%); }
+.room-star, .team-star { color: #ff9f1a; margin-right: 4px; flex: none; }
+.team-star { font-size: .82rem; }
+.list-item.starred { background: linear-gradient(90deg, rgba(255, 159, 26, .09), transparent 55%); }
+.list-item .star-btn { font-size: 1.05rem; line-height: 1; min-width: 36px; }

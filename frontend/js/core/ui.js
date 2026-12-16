@@ -116,11 +116,15 @@ export function initials(name = '') {
   const p = String(name).trim().split(/\s+/);
   return (first(p[0]) + first(p[1])).toUpperCase() || '?';
 }
-export function avatar(url, name, size = 40, presence = '') {
+// emp = รหัสพนักงาน · ใส่แล้วรูปจะกดไปหน้าโปรไฟล์คนนั้นได้ทันที (#0147)
+//   ใช้ data-person ที่ app.js จัดการอยู่แล้ว ไม่ต้องเพิ่มตัวจัดการใหม่
+//   และ stopPropagation ไว้ จึงกดรูปในปุ่มที่ทำอย่างอื่นอยู่ (เช่น โน้ตที่เปิดแชท) ได้โดยไม่ชนกัน
+export function avatar(url, name, size = 40, presence = '', emp = '') {
   const c = COLORS[[...String(name)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % COLORS.length];
   const inner = url ? `<img src="${esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-ini="${esc(initials(name))}">`
                     : `<span>${esc(initials(name))}</span>`;
-  return `<span class="av" style="--s:${size}px;--c:${c}">${inner}${presence ? `<i class="dot ${esc(presence)}"></i>` : ''}</span>`;
+  const link = emp ? ` data-person="${esc(emp)}" role="link" tabindex="0" title="${esc(name)}"` : '';
+  return `<span class="av${emp ? ' av-link' : ''}" style="--s:${size}px;--c:${c}"${link}>${inner}${presence ? `<i class="dot ${esc(presence)}"></i>` : ''}</span>`;
 }
 // รูปโหลดไม่ได้ → แสดงตัวย่อแทน (ไม่ใช้ onerror ใน HTML เพราะ CSP ห้าม inline script)
 // รูปจาก Drive ที่เสีย → บอก sw.js ลบออกจากแคช (กันรูปพังค้างถาวร) แล้วครั้งหน้าจะโหลดใหม่

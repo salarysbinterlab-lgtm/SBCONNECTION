@@ -41,18 +41,18 @@ async function lobby(view) {
           <label>${L('คอร์ส', 'Course')}<select id="gMkCourse"></select></label>
           <label>${L('จำนวนคน', 'Players')}
             <select id="gMax"><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label>
-          <label>${L('เวลาต่อหลุม', 'Time per hole')}
+          <label>${L('เวลาต่อตา', 'Time per turn')}
             <select id="gSec">
-              <option value="120">2 ${L('นาที', 'min')}</option>
-              <option value="180" selected>3 ${L('นาที', 'min')}</option>
-              <option value="300">5 ${L('นาที', 'min')}</option>
-              <option value="600">10 ${L('นาที', 'min')}</option>
+              <option value="15">15 ${L('วินาที', 'sec')}</option>
+              <option value="25" selected>25 ${L('วินาที', 'sec')}</option>
+              <option value="40">40 ${L('วินาที', 'sec')}</option>
+              <option value="60">60 ${L('วินาที', 'sec')}</option>
             </select></label>
           <button class="btn" id="gMake">${L('สร้างห้อง', 'Create room')}</button>
         </div>
         <p class="muted small" style="margin:4px 0 0">${L(
-          'หมดเวลาหลุมแล้วระบบจะตีให้คนที่ยังไม่ลง เพื่อไม่ให้เกมค้าง',
-          'When the hole timer runs out the system finishes any remaining players so the game never stalls')}</p>
+          'หมดเวลาตาแล้วระบบจะตีให้ แล้วข้ามไปคนถัดไป เพื่อไม่ให้เกมค้าง',
+          'When your turn timer runs out the system plays your shot and moves on, so the game never stalls')}</p>
         <div class="g-joinrow">
           <input id="gCode" maxlength="5" placeholder="${L('รหัสห้อง', 'Room code')}" autocomplete="off" spellcheck="false">
           <button class="btn ghost" id="gJoin">${L('เข้าห้อง', 'Join')}</button>
@@ -239,8 +239,9 @@ async function play(view, id) {
     : Date.now() / 1000 + tOff;
 
   const isRoom = () => st.mode === 'room';
-  // เล่นพร้อมกันแล้ว ตีได้ตลอดจนกว่าตัวเองจะลงหลุม ไม่ต้องรอตา
-  const canShoot = () => st.status === 'live' && !me.holed && !busy && !anim && !overview;
+  // #0147 กลับไปผลัดกันพัต: ตีได้เฉพาะตาตัวเอง (ห้องเดี่ยวไม่มีตา ตีได้ตลอด)
+  const canShoot = () => st.status === 'live' && !me.holed && !busy && !anim && !overview
+    && (!isRoom() || st.my_turn);
 
   function resize() {
     const box = cv.parentElement.getBoundingClientRect();
@@ -293,13 +294,13 @@ async function play(view, id) {
     const d = me.strokes - st.hole.par;
     $('#gStroke', view).textContent = me.strokes + (me.strokes ? ` (${d === 0 ? 'E' : d > 0 ? '+' + d : d})` : '');
     $('#gPlayers', view).innerHTML = st.players.map((p, i) => `
-      <span class="g-pl ${p.me ? 'me' : ''} ${p.left ? 'out' : ''} ${isRoom() && !p.holed && !p.left ? 'turn' : ''}">
+      <span class="g-pl ${p.me ? 'me' : ''} ${p.left ? 'out' : ''} ${isRoom() && st.turn === p.emp ? 'turn' : ''}">
         <s style="background:${BALL_COLORS[i % 4]}"></s>
         <i>${esc(p.name)}${p.holed ? ' ✓' : ''}</i><b>${totTag(p.total)}</b></span>`).join('');
     const hint = $('#gHint', view);
     if (st.status !== 'live') hint.innerHTML = '';
-    else if (isRoom() && !st.my_turn) hint.innerHTML = '';
     else if (me.holed) hint.innerHTML = L('ลงหลุมแล้ว รอคนอื่น', 'You are in — waiting for the others');
+    else if (isRoom() && !st.my_turn) hint.innerHTML = L('รอตาคุณ…', 'Waiting for your turn…');
     else hint.innerHTML = L('ลากถอยหลังตรงไหนก็ได้ในจอแล้วปล่อย · สองนิ้วหุบ-อ้าเพื่อซูม',
                             'Drag backwards anywhere on screen, then release · pinch to zoom');
     paintTurn();
@@ -311,14 +312,15 @@ async function play(view, id) {
     const mm = Math.floor(secs / 60), ss = String(secs % 60).padStart(2, '0');
     box.hidden = false;
     let txt;
-    if (!me.holed) { box.className = 'g-turn mine'; txt = L('ตีได้เลย ทุกคนเล่นพร้อมกัน', 'Go! Everyone plays at once'); }
-    else {
+    if (st.my_turn && !me.holed) { box.className = 'g-turn mine'; txt = L('ตาคุณ!', 'Your turn!'); }
+    else if (me.holed) {
       box.className = 'g-turn';
       const rest = st.players.filter((p) => !p.holed && !p.left);
-      const who = rest[watchIdx % Math.max(1, rest.length)];
-      txt = rest.length
-        ? L('ลงหลุมแล้ว · กำลังดู', 'You are in · watching') + ' ' + esc(who?.name || '')
-        : L('ลงหลุมครบแล้ว', 'Everyone is in');
+      txt = rest.length ? L('ลงหลุมแล้ว · รอคนอื่น', 'You are in · waiting') : L('ลงหลุมครบแล้ว', 'Everyone is in');
+    } else {
+      box.className = 'g-turn';
+      const who = st.players.find((p) => p.emp === st.turn);
+      txt = who ? L(`ตาของ ${who.name}`, `${who.name}'s turn`) : L('รอตาถัดไป…', 'Waiting…');
     }
     box.innerHTML = `<b>${txt}</b><span class="g-clock ${secs <= 20 ? 'hot' : ''}">${mm}:${ss}</span>`;
   }
@@ -516,7 +518,7 @@ async function play(view, id) {
       if (!p.holed && sunk[p.emp]) delete sunk[p.emp];
     });
     if (st.now != null) tOff = st.now - Date.now() / 1000;
-    if (st.hole_left != null) clockEnd = Date.now() + st.hole_left * 1000;
+    if (st.turn_left != null) clockEnd = Date.now() + st.turn_left * 1000;
     paintHud();
     maybeEnd();
     if (st.status === 'wait') showWait();
@@ -664,11 +666,11 @@ async function play(view, id) {
     const d = r.data;
     if (d.seq === lastSeq) {
       if (d.now != null) tOff = d.now - Date.now() / 1000;
-      if (d.hole_left != null) { clockEnd = Date.now() + d.hole_left * 1000; }
+      if (d.turn_left != null) { clockEnd = Date.now() + d.turn_left * 1000; }
       return;
     }
-    // เล่นพร้อมกันแล้ว ไม่เล่นอนิเมชันช็อตของคนอื่น (ช็อตมาพร้อมกันหลายคน จะตีกันมั่ว)
-    // ลูกคนอื่นไหลตามตำแหน่งจริงแทน ซึ่งอ่านง่ายกว่าตอนทุกคนขยับพร้อมกัน
+    // #0147 ผลัดตาแล้ว ช็อตมาทีละคน จึงรอให้อนิเมชันปัจจุบันจบก่อนค่อยรับสถานะใหม่
+    // (ถ้ารับทับทันที ลูกจะกระโดดกลางทาง) แต่แถบสกอร์ด้านบนอัปเดตได้เลย
     if (anim) { lastSeq = d.seq; paintHudSoon(d); st.players = d.players; st.card = d.card; return; }
     apply(d);
   }
@@ -696,7 +698,7 @@ async function play(view, id) {
   ro.observe(cv.parentElement);
   addEventListener('resize', fit);
   resize(); if (coarse) fit();
-  if (st.hole_left != null) clockEnd = Date.now() + st.hole_left * 1000;
+  if (st.turn_left != null) clockEnd = Date.now() + st.turn_left * 1000;
   cam = { ...camTarget() };
   paintHud();
   if (st.status === 'wait') showWait();

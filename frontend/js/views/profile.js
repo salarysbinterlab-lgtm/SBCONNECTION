@@ -1,7 +1,8 @@
 // js/views/profile.js — หน้าโปรไฟล์ (#/people/<รหัส>) : ข้อมูลงาน · เหรียญ · คำชื่นชม · ปุ่มชื่นชม/แชท
 import { rpc, uploadImage } from '../core/api.js';
+import { cropImage } from '../core/cropper.js';
 import { S } from '../core/state.js';
-import { L, esc, icon, avatar, num, ago, empty, presenceText, report, modal, shrinkImage, $, stEmoji, stText } from '../core/ui.js';
+import { L, esc, icon, avatar, num, ago, empty, presenceText, report, toast, modal, shrinkImage, $, stEmoji, stText } from '../core/ui.js';
 import { go } from '../core/router.js';
 import { medalSvg, medalName, tierName, kudosDialog, TIER_ORDER } from '../core/medal.js';
 import { idCardHtml, wireIdCards } from '../core/idcard.js';
@@ -35,8 +36,11 @@ export function coverPicker(p) {
         const inp = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/jpeg,image/png,image/webp' });
         inp.onchange = async () => {
           const f = inp.files?.[0]; if (!f) return;
+          // #0147: ให้เลื่อน/ย่อขยาย/ครอปก่อน แล้วค่อยอัปโหลด · กดยกเลิกคือไม่เปลี่ยนอะไร
+          const cut = await cropImage(f, { aspect: 3, out: 1600, title: L('ปรับรูปปก', 'Adjust your cover') });
+          if (!cut) return;
           const btn = m.querySelector('[data-up]'); btn.disabled = true; btn.textContent = L('กำลังอัปโหลด…', 'Uploading…');
-          const r = await uploadImage(await shrinkImage(f, 1600, 0.85), 'cover');
+          const r = await uploadImage(cut, 'cover');
           btn.disabled = false; btn.textContent = L('อัปโหลดรูปเอง', 'Upload my own');
           if (report(r, L('เปลี่ยนปกแล้ว', 'Cover updated'))) close(true);
         };
@@ -71,7 +75,11 @@ export default async function profile(view, id) {
         <div class="prof-act">
           ${p.me ? `<a class="btn" href="#/settings/profile">${icon('edit', 16)} ${L('แก้โปรไฟล์', 'Edit profile')}</a><a class="btn primary" href="#/medals">${icon('trophy', 16)} ${L('เหรียญของฉัน', 'My medals')}</a>`
             : `<button class="btn primary" id="kd" ${p.kudos_sent_today ? 'disabled' : ''}>👏 ${p.kudos_sent_today ? L('ชื่นชมแล้ววันนี้', 'Kudos sent today') : L('ชื่นชม', 'Send kudos')}</button>
-               <button class="btn" id="dm">${icon('chat', 16)} ${L('แชท', 'Chat')}</button>`}
+               <button class="btn" id="dm">${icon('chat', 16)} ${L('แชท', 'Chat')}</button>
+               <button class="btn star-btn ${p.starred ? 'on' : ''}" id="star"
+                 title="${L('ติดดาวแล้วคนนี้จะอยู่ในทีมของคุณและบนสุดของแชท ไม่ว่าอยู่แผนกไหน',
+                            'Starred people join your team and sit at the top of chat, whatever their department')}">
+                 ${p.starred ? '★' : '☆'} ${p.starred ? L('ติดดาวแล้ว', 'Starred') : L('ติดดาว', 'Star')}</button>`}
         </div>
       </div>
       <div class="stats prof-stats">
@@ -102,6 +110,18 @@ export default async function profile(view, id) {
   wireIdCards(view);
   paintFirePairs(view, p);
   $('#dm', view)?.addEventListener('click', () => go('chat/with/' + encodeURIComponent(p.emp_id)));
+  $('#star', view)?.addEventListener('click', async (e) => {
+    const b = e.currentTarget; b.disabled = true;
+    const r = await rpc('star_toggle', { p_emp: p.emp_id });
+    b.disabled = false;
+    if (!report(r)) return;
+    const on = r.data.starred;
+    p.starred = on;
+    b.classList.toggle('on', on);
+    b.innerHTML = `${on ? '★' : '☆'} ${on ? L('ติดดาวแล้ว', 'Starred') : L('ติดดาว', 'Star')}`;
+    toast(on ? L('เพิ่มเข้าทีมของคุณและปักหมุดบนสุดของแชทแล้ว', 'Added to your team and pinned to the top of chat')
+             : L('เอาดาวออกแล้ว', 'Star removed'), 'ok');
+  });
   $('#cv', view)?.addEventListener('click', async () => { if (await coverPicker(p)) profile(view, id); });
   $('#kd', view)?.addEventListener('click', async () => { if (await kudosDialog(p)) profile(view, id); });
 }

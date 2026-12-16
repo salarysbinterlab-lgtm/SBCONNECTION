@@ -297,25 +297,26 @@ with checks(name, ok) as (values
                   'cup',jsonb_build_array(-9,-9),'walls','[]'::jsonb,'gs',100,'gw',60,'gh',60,
                   'goff',(select jsonb_agg(0) from generate_series(1,3601)),'gidx','[]'::jsonb),
                 3000, 4900, 0, -220) r) q)),
-  ('minigolf_live_ready',  (
+  ('minigolf_rooms_v2_ready', (
       to_regprocedure('api.mg_create(text,smallint,smallint,smallint)') is not null
       and to_regprocedure('api.mg_people(text,text)') is not null
       and to_regprocedure('api.mg_invite_user(text,bigint,text)') is not null
       and to_regprocedure('api.mg_chat_invite(text,bigint,text)') is not null
       and to_regprocedure('api.mg_room_status(text,jsonb)') is not null
-      -- เล่นพร้อมกันแล้ว: mg_shoot ต้องไม่เช็กตาอีกต่อไป
-      and (select prosrc not like '%E_MG_TURN%'
+      -- #0147 กลับไปผลัดกันพัต: mg_shoot ต้องเช็กตาอีกครั้ง (ของ #0136 เคยเอาออก)
+      and (select prosrc like '%E_MG_TURN%'
              from pg_proc p join pg_namespace n on n.oid = p.pronamespace
             where n.nspname = 'api' and p.proname = 'mg_shoot')
-      -- นาฬิกาเป็นของหลุม ไม่ใช่ของตา
-      and (select count(*) from information_schema.columns
-            where table_schema = 'sbc' and table_name = 'mg_games'
-              and column_name in ('hole_at', 'hole_sec')) = 2
-      and (sbc.setting('golf.hole_sec'))::text::int between 30 and 900
-      -- mg_create ต้องมีตัวเดียว (ตัวเก่า 3 พารามิเตอร์ต้องถูก drop แล้ว)
+      -- นาฬิกากลับมาเป็นของตา และเก็บเวลาต่อตาไว้รายห้อง (เมนูเลือกเวลาจึงมีผลจริง)
+      and (select prosrc like '%turn_left%'
+             from pg_proc where oid = 'sbc.mg_state_json(bigint,text)'::regprocedure)
+      and (select prosrc like '%g.turn_sec%'
+             from pg_proc where oid = 'sbc.mg_state_json(bigint,text)'::regprocedure)
+      and exists (select 1 from pg_attribute
+                   where attrelid = 'sbc.mg_games'::regclass and attname = 'turn_sec' and not attisdropped)
+      -- มีลายเซ็นเดียว ไม่งั้น PostgREST ตอบ 400
       and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-            where n.nspname = 'api' and p.proname = 'mg_create') = 1
-    )),
+            where n.nspname = 'api' and p.proname = 'mg_create') = 1)),
   ('minigolf_v1_ready',    (
       to_regprocedure('api.mg_board(text,smallint)') is not null
       and to_regprocedure('api.mg_course(text,smallint)') is not null
@@ -336,7 +337,10 @@ with checks(name, ok) as (values
        where n.nspname = 'api' and p.proname like 'mg\\_%'
          and (p.prosrc like '%add_points%' or p.prosrc like '%points_ledger%'))),
   ('app_name_sbcare',        (select value #>> '{}' from sbc.settings where key = 'app.name') is not null),
-  -- #0138 · เกมแครอท: ปาแบบเลือกองศาได้
+  -- เกมแครอท: ฐานรองรับการปาแบบเลือกองศา (#0140)
+  --   #0146 หน้าเว็บเลิกใช้แล้ว (ผู้ใช้ขอกลับไปใช้หลอดความแรงอย่างเดียว) แต่ฐานยังรับ p_ang ไว้
+  --   ด่านนี้จึงยังอยู่ เพื่อกันคนไป drop พารามิเตอร์ออกแล้วทำของที่ค้างอยู่พัง
+  --   และเผื่อวันหน้าอยากเปิดใช้อีก ไม่ต้องแก้ฐานซ้ำ
   ('carrot_angle_ready',
       -- ต้องมีลายเซ็นเดียว หลายตัว = PostgREST ตอบ 400 ทั้งเกม
       (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -353,6 +357,27 @@ with checks(name, ok) as (values
         = (sbc.cg_sim('a', 0.8, 0, false, 0, false, 20)->>'x')::numeric
       and (sbc.cg_sim('a', 0.8, 0, false, 0, false, 95)->>'x')::numeric
         = (sbc.cg_sim('a', 0.8, 0, false, 0, false, 75)->>'x')::numeric),
+  -- #0147 · ติดดาวเพื่อน: เข้าทีมข้ามแผนก + ปักหมุดบนสุดแชท
+  ('stars_ready',
+      to_regclass('sbc.stars') is not null
+      and to_regprocedure('api.star_toggle(text,text)') is not null
+      and to_regprocedure('api.star_list(text)') is not null
+      -- ทีมต้องรวมคนที่ติดดาวแม้คนละแผนก ไม่ใช่กรองแค่แผนกเดียวกัน
+      and (select prosrc like '%sbc.stars%' from pg_proc
+             where oid = to_regprocedure('api.my_team(text)'))
+      -- แชทต้องเรียงคนติดดาวขึ้นก่อน และโชว์ห้องแม้ยังไม่เคยคุย
+      and (select prosrc like '%starred%' from pg_proc
+             where oid = to_regprocedure('api.chat_rooms(text)'))
+      -- หน้าโปรไฟล์ต้องบอกสถานะดาว ไม่งั้นปุ่มขึ้นผิด
+      and (select prosrc like '%starred%' from pg_proc
+             where oid = to_regprocedure('api.profile(text,text)'))
+      -- ติดดาวตัวเองไม่ได้
+      and exists (select 1 from pg_constraint where conname = 'stars_not_self')),
+  -- #0147 · ผู้เขียนโพสต์ในฟีดต้องมีรหัส ไม่งั้นกดรูปไปโปรไฟล์ไม่ได้
+  ('feed_author_id',
+      (select prosrc like '%''author'', (select jsonb_build_object(''emp_id''%'
+         from pg_proc where oid = to_regprocedure(
+           'sbc.feed_raw(text,boolean,timestamptz,timestamptz,timestamptz,integer)'))),
   -- #0138 · กอล์ฟ: รายชื่อคนชวนต้องบอกสถานะออนไลน์
   ('minigolf_people_online',
       (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace

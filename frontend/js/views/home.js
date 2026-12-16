@@ -104,7 +104,7 @@ export default async function home(view) {
   const members = team.ok ? team.data.members.filter((m) => !m.me) : [];
   $('#team', view).innerHTML = `<p class="card-title">${L('ทีมของฉัน', 'My team')}${team.ok && team.data.dept_th ? ` · ${esc(pick(team.data, 'dept'))}` : ''}<a href="#/team">${L('ทั้งหมด', 'All')}</a></p>
     ${members.length ? `<ul class="team-list">${members.slice(0, 8).map((m) => `<li data-person="${esc(m.emp_id)}" title="${L('ดูโปรไฟล์', 'View profile')} ${esc(m.name)}">
-        ${avatar(m.avatar, m.name, 30)}<span class="nm ellipsis">${esc(m.name)}${m.nick_th ? ` (${esc(m.nick_th)})` : ''} ${stEmoji(m.status)}<small>${esc(pick(m, 'pos') || '')}</small></span>
+        ${avatar(m.avatar, m.name, 30, '', m.emp_id)}<span class="nm ellipsis">${m.starred ? '<span class="team-star" title="ติดดาวไว้">★</span>' : ''}${esc(m.name)}${m.nick_th ? ` (${esc(m.nick_th)})` : ''} ${stEmoji(m.status)}<small>${esc(pick(m, 'pos') || '')}</small></span>
         <span class="pdot ${m.presence}" title="${presenceText(m.presence)}"></span></li>`).join('')}</ul>
       ${team.ok && team.data.room ? `<button class="btn sm block" style="margin-top:10px" data-room="${esc(team.data.room)}">${icon('chat', 16)} ${L('แชทกลุ่มทีม', 'Team chat')}</button>` : ''}`
       : `<p class="muted small">${L('ยังไม่มีเพื่อนในแผนกเดียวกัน', 'No teammates yet')}</p>`}`;
@@ -208,7 +208,7 @@ export function postCard(n) {
   const au = n.author;
   const ann = !n.points;   // แต้ม 0 = ประกาศ HR/แอดมิน
   return `<article class="card post ${ann ? 'announce' : ''}" data-news="${n.id}">
-    <div class="post-head">${au ? avatar(au.avatar, au.name, 42) : avatar('img/brand/sb-icon-en.png', 'SB', 42)}
+    <div class="post-head">${au ? avatar(au.avatar, au.name, 42, '', au.emp_id) : avatar('img/brand/sb-icon-en.png', 'SB', 42)}
       <div class="grow"><span class="nm">${esc(au ? au.name : 'SB Interlab')}</span> ${ann ? L('โพสต์ประกาศ', 'posted an announcement') : L('โพสต์ข่าว', 'posted news')}
       <small>${n.pinned ? `${icon('pin', 12)} ${L('ปักหมุด', 'Pinned')} · ` : ''}${ago(n.publish_at)}${n.points ? ` · ${n.read ? L('รับแต้มแล้ว', 'Points received') : L(`อ่านรับ ${n.points} แต้ม`, `Read for ${n.points} pts`)}` : ''}</small></div>
       ${ann ? `<span class="tag accent">📢 ${L('ประกาศ', 'Notice')}</span>` : ''}${n.requires_ack ? ` <span class="tag warn">📌 ${L('ต้องรับทราบ', 'Acknowledge')}</span>` : ''}${!n.read ? ` <span class="tag warn">${L('ใหม่', 'New')}</span>` : ''}</div>
@@ -226,10 +226,10 @@ function spotlightHtml(spot, x) {
     <div class="card pad points-card"><p class="card-title">${icon('star', 16)} ${L('แต้มเดือนนี้ของฉัน', 'My points this month')}</p>
       <div class="row"><b style="font-size:2rem;color:var(--brand-text)">+${num(d.my_month)}</b><span class="grow"></span><a class="btn sm" href="#/history">${L('ประวัติ', 'History')}</a></div></div>
     <div class="card pad"><p class="card-title">${icon('trophy', 16)} ${L('อันดับสูงสุด', 'Top ranking')}<a href="#/ranking">${L('ทั้งหมด', 'All')}</a></p>
-      ${d.top.slice(0, 5).map((p) => `<div class="rank-row ${p.emp_id === S.me.emp_id ? 'me' : ''}"><span class="rank-no top${p.rank}">${p.rank}</span>${avatar(p.avatar, p.name, 32)}
+      ${d.top.slice(0, 5).map((p) => `<div class="rank-row ${p.emp_id === S.me.emp_id ? 'me' : ''}"><span class="rank-no top${p.rank}">${p.rank}</span>${avatar(p.avatar, p.name, 32, '', p.emp_id)}
         <span class="grow ellipsis">${esc(p.nick_th || p.name)}</span><span class="pts">${num(p.balance)}</span></div>`).join('') || `<p class="muted small">${L('ยังไม่มีข้อมูล', 'No data yet')}</p>`}</div>
     <div class="card pad"><p class="card-title">${icon('heart', 16)} ${L('ความสำเร็จล่าสุด', 'Recent highlights')}</p>
-      ${d.highlights.slice(0, 6).map((h) => `<div class="list-item">${avatar(h.avatar, h.name, 32)}<div class="grow small"><b>${esc(h.nick_th || h.name)}</b> ${esc(pick(h, 'label'))}
+      ${d.highlights.slice(0, 6).map((h) => `<div class="list-item">${avatar(h.avatar, h.name, 32, '', h.emp_id)}<div class="grow small"><b>${esc(h.nick_th || h.name)}</b> ${esc(pick(h, 'label'))}
         <span class="pts">+${num(h.points)}</span><br><span class="muted">${ago(h.at)}</span></div></div>`).join('') || `<p class="muted small">${L('สัปดาห์นี้ยังไม่มี มาเป็นคนแรกกัน!', 'Nothing yet this week — be the first!')}</p>`}</div>
     <div class="card pad"><p class="card-title">${icon('calendar', 16)} ${L('วันสำคัญที่จะถึง', 'Upcoming')}<a href="#/calendar">${L('ปฏิทิน', 'Calendar')}</a></p>
       ${up.map((c) => `<div class="list-item"><span class="tag ${c.kind === 'holiday' ? 'bad' : 'accent'}">${date(c.day)}</span><span class="grow small">${esc(pick(c, 'label'))}</span></div>`).join('') || `<p class="muted small">${L('ไม่มีรายการ', 'Nothing scheduled')}</p>`}</div>`;
@@ -245,6 +245,8 @@ async function onClick(e) {
     if (k === 'it') { const { openExternal } = await import('../app.js'); return openExternal('servicesit'); }
     return go(k);
   }
+  // กดที่รูป = ไปโปรไฟล์ (#0147) · กดที่ฟองข้อความหรือชื่อ = เปิดแชทเหมือนเดิม
+  if (t.closest('[data-person]')) return;    // ปล่อยให้ตัวจัดการกลางที่ app.js พาไปโปรไฟล์
   const dm = t.closest('[data-dm]'); if (dm) return go('chat/with/' + encodeURIComponent(dm.dataset.dm));
   const room = t.closest('[data-room]'); if (room) return go('chat/' + encodeURIComponent(room.dataset.room));
   const n = t.closest('[data-news]'); if (n) return go('news/' + n.dataset.news);
@@ -257,7 +259,7 @@ let myNote = null, allNotes = [];
 const ROW_MAX = 20;
 const bubble = (txt, empty, st) => `<span class="note-bubble ${empty ? 'empty' : ''}">${st ? `<b class="note-st">${stEmoji(st)}</b>` : ''}${esc(txt)}</span>`;
 const noteItem = (n) => `<button class="note-item" data-dm="${esc(n.emp_id)}" title="${L('ตอบกลับทางแชท', 'Reply in chat')} · ${esc(ago(n.at))}">
-  ${n.body || n.status ? bubble(n.body || stText(n.status).replace(/^\S+\s/, ''), false, n.status) : ''}<span class="note-av">${avatar(n.avatar, n.name, 56, n.presence)}</span>
+  ${n.body || n.status ? bubble(n.body || stText(n.status).replace(/^\S+\s/, ''), false, n.status) : ''}<span class="note-av">${avatar(n.avatar, n.name, 56, n.presence, n.emp_id)}</span>
   <span class="note-nm">${esc(n.nick_th || n.name.split(' ')[0])}</span></button>`;
 
 async function loadNotes(view) {

@@ -1,13 +1,16 @@
 // js/views/team.js — ทีมของฉัน (คนในแผนก + สถานะออนไลน์) และค้นหาเพื่อนร่วมงานทั้งบริษัท
 import { rpc } from '../core/api.js';
-import { L, esc, icon, avatar, num, pick, presenceText, report, empty, stEmoji, stText, $ } from '../core/ui.js';
+import { L, esc, icon, avatar, num, pick, presenceText, report, toast, empty, stEmoji, stText, $ } from '../core/ui.js';
 import { go } from '../core/router.js';
 import { kudosDialog } from '../core/medal.js';
 
-const card = (m) => `<div class="list-item" data-person="${esc(m.emp_id)}" style="cursor:pointer">${avatar(m.avatar, m.name, 44, m.presence)}
-  <div class="grow"><b>${esc(m.name)}</b>${m.nick_th ? ` <span class="muted">(${esc(m.nick_th)})</span>` : ''} ${stEmoji(m.status)}<br>
+const card = (m) => `<div class="list-item ${m.starred ? 'starred' : ''}" data-person="${esc(m.emp_id)}" style="cursor:pointer">${avatar(m.avatar, m.name, 44, m.presence)}
+  <div class="grow"><b>${m.starred ? '<span class="team-star">★</span>' : ''}${esc(m.name)}</b>${m.nick_th ? ` <span class="muted">(${esc(m.nick_th)})</span>` : ''} ${stEmoji(m.status)}<br>
   <small class="muted">${esc(pick(m, 'pos') || '')}${m.dept_th ? ' · ' + esc(pick(m, 'dept')) : ''} · ${m.status ? esc(stText(m.status)) : presenceText(m.presence)}</small></div>
   <button class="btn sm ghost" data-kd="${esc(m.emp_id)}" data-nm="${esc(m.nick_th || m.name)}" title="${L('ชื่นชม', 'Kudos')}" aria-label="${L('ชื่นชม', 'Kudos')}">${icon('heart', 16)}</button>
+  <button class="btn sm ghost star-btn ${m.starred ? 'on' : ''}" data-star="${esc(m.emp_id)}"
+    title="${m.starred ? L('เอาดาวออก', 'Remove star') : L('ติดดาว — เข้าทีมคุณและปักหมุดบนสุดของแชท', 'Star — joins your team and pins to the top of chat')}"
+    aria-label="${L('ติดดาว', 'Star')}">${m.starred ? '★' : '☆'}</button>
   <button class="btn sm" data-dm="${esc(m.emp_id)}">${icon('chat', 16)} ${L('แชท', 'Chat')}</button></div>`;
 
 /** การ์ดสถิติแผนก + วันเกิด/ครบรอบเดือนนี้ + หัวหน้าในแผนก */
@@ -51,6 +54,19 @@ export default async function team(view, mode) {
   view.addEventListener('click', (e) => {
     const r = e.target.closest('[data-room]'); if (r) return go('chat/' + encodeURIComponent(r.dataset.room));
     const d = e.target.closest('[data-dm]'); if (d) { e.stopPropagation(); return go('chat/with/' + encodeURIComponent(d.dataset.dm)); }
+    const sbt = e.target.closest('[data-star]');
+    if (sbt) {   // #0147 ติด/ปลดดาวจากหน้าทีมได้เลย ไม่ต้องเข้าโปรไฟล์
+      e.stopPropagation(); e.preventDefault();
+      sbt.disabled = true;
+      rpc('star_toggle', { p_emp: sbt.dataset.star }).then((r) => {
+        sbt.disabled = false;
+        if (!report(r)) return;
+        toast(r.data.starred ? L('ติดดาวแล้ว · อยู่ในทีมคุณและบนสุดของแชท', 'Starred · in your team and top of chat')
+                             : L('เอาดาวออกแล้ว', 'Star removed'), 'ok');
+        team(view, mode);     // โหลดใหม่ให้กลุ่มจัดเรียงถูก
+      });
+      return;
+    }
     const k = e.target.closest('[data-kd]');
     if (k) {
       e.stopPropagation(); e.preventDefault();
@@ -64,5 +80,10 @@ export default async function team(view, mode) {
   $('#dept', view).textContent = `${L('คนในแผนก', 'Department')} ${pick(t.data, 'dept') || ''} · ${t.data.members.length} ${L('คน', 'people')}`;
   if (t.data.room) $('#room', view).innerHTML = `<button class="btn primary" data-room="${esc(t.data.room)}">${icon('chat', 18)} ${L('แชทกลุ่มทีม', 'Team chat')}</button>`;
   const others = t.data.members.filter((m) => !m.me);
-  $('#list', view).innerHTML = others.length ? others.map(card).join('') : empty(L('ยังไม่มีเพื่อนในแผนกเดียวกัน (แผนกมาจาก Sheet)', 'No teammates yet'), 'users');
+  const star = others.filter((m) => m.starred), rest = others.filter((m) => !m.starred);
+  // #0147 คนที่ติดดาวไว้แยกกลุ่มบนสุด ไม่ว่าอยู่แผนกไหน
+  $('#list', view).innerHTML = others.length
+    ? (star.length ? `<p class="card-title">★ ${L(`ติดดาวไว้ ${star.length} คน`, `${star.length} starred`)}</p>${star.map(card).join('')}
+         ${rest.length ? `<p class="card-title">${L('คนในแผนกเดียวกัน', 'My department')}</p>` : ''}` : '') + rest.map(card).join('')
+    : empty(L('ยังไม่มีเพื่อนในแผนกเดียวกัน (แผนกมาจาก Sheet)', 'No teammates yet'), 'users');
 }

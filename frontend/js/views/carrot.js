@@ -51,11 +51,9 @@ const LINES = () => ({
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 // ── ฟิสิกส์ (ต้องตรงกับ sbc.cg_sim) · big = โลโก้ยักษ์ (พื้นที่ชน/โดน +14) ──
-// angDeg = องศาปา (#0138) · ต้องผ่านค่าเดียวกับที่ส่งไปฐาน ไม่งั้นเส้นที่วาดจะไม่ตรงกับผลจริง
-export function sim(side, power, wind, big = false, size = 0, fire = false, angDeg = 52) {
+export function sim(side, power, wind, big = false, size = 0, fire = false) {
   const F = fieldOf(size);
-  const d = side === 'a' ? 1 : -1, tx = side === 'a' ? F.bx : F.ax, dt = 1 / 120, e = big ? 14 : 0;
-  const ang = Math.min(75, Math.max(20, Number(angDeg) || 52)) * Math.PI / 180;
+  const d = side === 'a' ? 1 : -1, tx = side === 'a' ? F.bx : F.ax, ang = 52 * Math.PI / 180, dt = 1 / 120, e = big ? 14 : 0;
   const wk = fire ? 0.4 : 1.0;
   const pw = Math.min(1, Math.max(0, power || 0)), v = (320 + 680 * pw) * F.vk * (fire ? 1.25 : 1.0);
   let x = side === 'a' ? F.ax : F.bx, y = 120, vx = v * Math.cos(ang) * d, vy = v * Math.sin(ang), t = 0;
@@ -255,8 +253,8 @@ async function lobby(view) {
       <div class="card pad cg-pick"><b>${L('เลือกด่าน (สนามที่จะใช้ตอนท้า)', 'Pick a field for your challenges')}</b>
         <div class="chips-row">${[0, 1, 2].map((i) => `<button class="chip ${invSize === i ? 'on' : ''}" data-fs="${i}">${FIELD_NAMES()[i]}</button>`).join('')}</div>
         <small class="muted">${L('สนามกลาง/ใหญ่: ปาไกลขึ้น ลมแรงขึ้น และมีไอเทม 🔥 ลูกไฟ · คนที่ถูกท้าจะเห็นสนามก่อนกดรับ', 'Medium/Big: longer throws, stronger wind, plus the 🔥 fireball item · the other player sees the field before accepting')}</small></div>
-      <div class="card pad cg-how"><b>${L('วิธีเล่น', 'How to play')}</b> · ${L('กดค้างที่ตัวกระต่ายของคุณแล้วลากขึ้น-ลงเพื่อปรับแรง ปล่อยเพื่อปา · ดูลูกศรลมด้านบน · โดนหัวแรงกว่าโดนตัว · ไอเทมใช้ได้อย่างละครั้ง: 🥕🥕 ดับเบิ้ล 2 ลูก · 🔷 โลโก้ยักษ์ · 🧪 ขวดแล็บ · 💚 เติมพลัง · ฉากสุ่มทุกเกม',
-        'Hold your own bunny and drag up/down to set power, release to throw · watch the wind arrow · head hits hurt more · items once each: 🥕🥕 double · 🔷 giant logo · 🧪 lab bottle · 💚 heal · random scene every game')}</div>
+      <div class="card pad cg-how"><b>${L('วิธีเล่น', 'How to play')}</b> · ${L('กดค้างที่ปุ่มปาหรือที่ตัวกระต่าย แล้วปล่อยตอนเข็มได้แรงที่ต้องการ (จะลากขึ้น-ลงปรับเองก็ได้) · ดูลูกศรลมด้านบน · โดนหัวแรงกว่าโดนตัว · ไอเทมใช้ได้อย่างละครั้ง: 🥕🥕 ดับเบิ้ล 2 ลูก · 🔷 โลโก้ยักษ์ · 🧪 ขวดแล็บ · 💚 เติมพลัง · ฉากสุ่มทุกเกม',
+        'Hold the throw button or your bunny and release at the power you want (or drag up/down to set it) · watch the wind arrow · head hits hurt more · items once each: 🥕🥕 double · 🔷 giant logo · 🧪 lab bottle · 💚 heal · random scene every game')}</div>
       <div class="tabs" id="cgTabs"><button data-t="players" class="${tab === 'players' ? 'on' : ''}">${L('ผู้เล่นออนไลน์', 'Online players')} (${d.players.length})</button>
         <button data-t="board" class="${tab === 'board' ? 'on' : ''}">${L('อันดับ', 'Leaderboard')}</button>
         <button data-t="hist" class="${tab === 'hist' ? 'on' : ''}">${L('ประวัติแพ้/ชนะ', 'Win/loss history')}</button></div>
@@ -353,7 +351,7 @@ async function game(view, id, eng) {
   if (coarse) { document.body.classList.add('cg-play'); fit(); }
   addEventListener('resize', () => { if (coarse) fit(); placeRing(); });
   // มือถือ: ต้องมี overlay เพราะเบราว์เซอร์บังคับให้มี user gesture ก่อนล็อกแนวนอน
-  // คอม: ห้ามใช้ overlay คลุมจอ (บังการลากเล็งจนเล่นไม่ได้) ใช้ปุ่มเล็กบนแถบบนแทน
+  // คอม: ห้ามใช้ overlay คลุมจอ (บังสนามจนเล่นไม่ได้) ใช้ปุ่มเล็กบนแถบบนแทน
   if (coarse && document.fullscreenEnabled && screen.orientation?.lock) {
     const ov = document.createElement('button'); ov.className = 'cg-enter'; ov.type = 'button';
     ov.innerHTML = `<span class="cg-enter-box"><span class="cg-enter-ic">📱↻</span><b>${L('แตะเพื่อเข้าสนาม', 'Tap to enter the field')}</b><small>${L('เกมจะเต็มจอและหมุนเป็นแนวนอน', 'The game goes full screen in landscape')}</small></span>`;
@@ -385,7 +383,7 @@ async function game(view, id, eng) {
     if (document.fullscreenElement) { try { screen.orientation.unlock?.(); } catch { /* */ } document.exitFullscreen?.().catch(() => {}); }
   };
 
-  let st = null, imgs = {}, anim = null, item = null, charging = false, power = 0, angle = 52, dragA = { x: 0, y: 0, k: 1 }, aimHold = 0, cStart = 0, poll = null, busy = false, lastSeq = -1, raf = 0, clockT = 0, lastWind = null;
+  let st = null, imgs = {}, anim = null, item = null, charging = false, dragNowF = false, power = 0, cStart = 0, poll = null, busy = false, lastSeq = -1, raf = 0, clockT = 0, lastWind = null;
   let FD = FD0, trails = [], showTrail = false;   // FD = ขนาดสนามจริงจาก state · trails = เส้นทางที่ปาไปแล้ว (โหมดซ้อม)
   // สีหน้า/ท่าทาง + คำพูด ต่อฝั่ง: { mood: 'ouch'|'happy'|'sad'|'dodge', until, say, sayUntil }
   const fx = { a: {}, b: {} };
@@ -400,17 +398,20 @@ async function game(view, id, eng) {
              k: b.width / cv.width };
   };
   const myX = () => (st && st.me === 'b' ? FD.bx : FD.ax);
-   // me เป็นฝั่ง 'a' หรือ 'b' ไม่ใช่รหัสพนักงาน
+  // วาดหลอดแรงจากค่า power ปัจจุบัน (hud() วาดใหม่เมื่อไหร่ก็เรียกซ้ำได้)
+  const dragNow = () => dragNowF;
+  const paintPow = () => {
+    const nd = $('#cgNeedle', view), fl = $('#cgFill', view), pc = $('#cgPct', view);
+    if (nd) nd.style.left = (power * 100) + '%';
+    if (fl) fl.style.width = (power * 100) + '%';
+    if (pc) pc.textContent = Math.round(power * 100) + '%';
+  };   // me เป็นฝั่ง 'a' หรือ 'b' ไม่ใช่รหัสพนักงาน
   function placeRing() {
     const ring = $('#cgRing', view); if (!ring || !st) return;
     const host = cv.parentElement.getBoundingClientRect();
-    const cb = cv.getBoundingClientRect();
-    const p = scrPos(myX(), GROUND - 205);
-    const w = ring.offsetWidth || 190;
-    // กันล้นขอบสนาม: กระต่ายอยู่ชิดซ้าย/ขวา ไอคอนต้องเลื่อนเข้ามา
-    const x = Math.min(cb.right - w / 2 - 6, Math.max(cb.left + w / 2 + 6, p.x));
-    ring.style.left = (x - host.left) + 'px';
-    ring.style.top = (Math.max(cb.top + ring.offsetHeight + 4, p.y) - host.top) + 'px';
+    const p = scrPos(myX(), GROUND - 150);
+    ring.style.left = (p.x - host.left) + 'px';
+    ring.style.top = (p.y - host.top) + 'px';
   }
   const bubble = (x, y, text, dark) => {
     ctx.font = '700 18px system-ui'; const tw = Math.min(260, ctx.measureText(text).width) + 24, bx = Math.min(W - tw - 6, Math.max(6, x - tw / 2));
@@ -460,54 +461,6 @@ async function game(view, id, eng) {
       trails.forEach((tr) => { ctx.strokeStyle = tr.by === 'a' ? 'rgba(0,195,179,.5)' : 'rgba(255,122,26,.45)'; ctx.beginPath();
         tr.path.forEach((q, i) => { const [px, py] = toScr(q[0], q[1]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }); ctx.stroke(); });
       ctx.restore(); }
-    // ── #0138 เส้นเล็งแบบ Angry Birds ──
-    //    โชว์เป็นจุดประเฉพาะช่วงต้นของวิถี ไม่เฉลยจุดตก (เฉลยหมดเกมจะไม่เหลืออะไรให้ลุ้น)
-    const aimOn = (charging && power > 0.05) || (aimHold > t && st?.status === 'live');
-    if (aimOn && st) {
-      const mine = st.me, lm = st['last_' + mine];
-      const r = sim(mine, power, st.wind || 0, item === 'logo', st.size || 0, item === 'fire', angle);
-      const far = r.path.length;
-      const shown = Math.min(far, Math.round(far * 0.6));    // โชว์ 60% แรกของวิถี ไม่เฉลยจุดตก
-      ctx.save();
-      // หนังสติ๊ก: เส้นยางจากตัวกระต่ายย้อนไปทางที่ลาก
-      const [hx, hy] = toScr(mine === 'a' ? FD.ax : FD.bx, 95);
-      const dir = mine === 'a' ? 1 : -1, rad = angle * Math.PI / 180, pull = 50 + power * 130;
-      const tipX = hx - Math.cos(rad) * pull * dir, tipY = hy + Math.sin(rad) * pull;
-      ctx.strokeStyle = 'rgba(255,122,26,.95)'; ctx.lineWidth = 7; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tipX, tipY); ctx.stroke();
-      ctx.fillStyle = '#ff7a1a'; ctx.beginPath(); ctx.arc(tipX, tipY, 11, 0, 7); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 2.5; ctx.stroke();
-      // จุดประวิถี
-      ctx.lineWidth = 2;
-      for (let i = 6; i < shown; i += 9) {
-        const [px, py] = toScr(r.path[i][0], r.path[i][1]);
-        ctx.globalAlpha = Math.max(0.25, 1 - i / shown * 0.7);
-        ctx.fillStyle = '#ff7a1a'; ctx.strokeStyle = 'rgba(255,255,255,.92)';
-        ctx.beginPath(); ctx.arc(px, py, 7, 0, 7); ctx.fill(); ctx.stroke();
-      }
-      ctx.globalAlpha = 1;
-      // ป้ายองศา/แรง ติดตัวกระต่าย
-      ctx.font = '700 26px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      const tag = `${Math.round(angle)}° · ${Math.round(power * 100)}%`;
-      const tw = ctx.measureText(tag).width + 26;
-      const lx2 = Math.min(FD.w - tw / 2 - 6, Math.max(tw / 2 + 6, tipX));
-      const ly2 = Math.min(H - 48, Math.max(8, tipY + 20));   // ไม่ให้ล้นขอบล่างของสนาม
-      ctx.fillStyle = 'rgba(17,24,33,.88)';
-      ctx.beginPath(); ctx.roundRect(lx2 - tw / 2, ly2, tw, 38, 19); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.fillText(tag, lx2, ly2 + 19);
-      ctx.textBaseline = 'alphabetic';
-      // นัดที่แล้วของเรา เป็นเส้นประจาง ๆ ให้เทียบ
-      if (lm && lm.ang != null) {
-        const pr = sim(mine, lm.power, st.wind || 0, false, st.size || 0, false, lm.ang);
-        ctx.setLineDash([5, 7]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,.34)';
-        ctx.beginPath();
-        pr.path.slice(0, Math.round(pr.path.length * 0.6)).forEach((q, i) => {
-          const [px, py] = toScr(q[0], q[1]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
-        });
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
     // กระต่าย + สีหน้า
     ['a', 'b'].forEach((s) => {
       const x = s === 'a' ? FD.ax : FD.bx, f = fx[s], on = f.mood && t >= f.moodAt && t < f.moodUntil, m = on ? f.mood : null;
@@ -529,7 +482,11 @@ async function game(view, id, eng) {
   };
   const loop = (t) => {
     if (!cv.isConnected) return stop();
-    if (charging) placeRing();
+    if (charging) {
+      // ยังไม่ลาก = เข็มแกว่งไป-มาเองรอบละ 1.6 วินาที (แบบเดิม) · เริ่มลากเมื่อไหร่เข็มหยุด
+      if (!dragNow()) { const k = ((t - cStart) % 1600) / 800; power = k <= 1 ? k : 2 - k; }
+      placeRing(); paintPow();
+    }
     if (anim && !anim.done) {
       const sp = reduce() ? 4 : 1.15; let allDone = true;
       anim.shots.forEach((sh) => {
@@ -578,11 +535,13 @@ async function game(view, id, eng) {
     const keys = mine.some((k) => k === 'power' || k === 'stink') ? ['double', 'power', 'stink', 'heal']
       : (s.size > 0 ? ['double', 'logo', 'bottle', 'heal', 'fire'] : ['double', 'logo', 'bottle', 'heal']);
     const lm = s['last_' + s.me];
-    // #0138: ไม่มีปุ่มและหลอดด้านล่างแล้ว — ลากที่ตัวกระต่ายเอาเองแบบ Angry Birds
-    //         แถบล่างเหลือแค่บอกค่าที่กำลังเล็ง กับค่านัดที่แล้วไว้เล็งซ้ำ
-    const lastTx = !lm ? `<span class="muted">${L('ลากที่ตัวกระต่ายของคุณ ถอยหลังแล้วปล่อย เหมือนหนังสติ๊ก', 'Drag back from your bunny and release, like a slingshot')}</span>`
-      : `<button class="cg-again" id="cgAim" ${myTurn ? '' : 'disabled'} title="${L('เล็งเหมือนนัดที่แล้ว', 'Aim like last throw')}">↺ ${L('นัดที่แล้ว', 'Last')} ${Math.round(lm.ang ?? 52)}° · ${Math.round(lm.power * 100)}% · <i class="r-${esc(lm.res)}">${esc(RES()[lm.res] || '')}</i></button>`;
-    $('#cgCtrl', view).innerHTML = `<div class="cg-read"><b id="cgRead">${myTurn ? L('ตาคุณ · ลากที่ตัวกระต่าย', 'Your turn · drag your bunny') : L('รออีกฝ่าย…', 'Waiting…')}</b>${lastTx}</div>`;
+    const gauge = `<div class="cg-gauge"><div class="cg-gtrack"><i class="cg-gfill" id="cgFill"></i>
+        ${Array.from({ length: 11 }, (_, i) => `<span class="cg-tick ${i % 5 === 0 || i === 10 ? 'big' : ''}" style="left:${i * 10}%">${[0, 5, 10].includes(i) ? `<em>${i * 10}</em>` : ''}</span>`).join('')}
+        ${[25, 75].map((v) => `<span class="cg-tick mid" style="left:${v}%"><em>${v}</em></span>`).join('')}
+        ${lm ? `<span class="cg-glast" style="left:${lm.power * 100}%" title="${L('ครั้งที่แล้ว', 'Last throw')}">▼</span>` : ''}<span class="cg-gneedle" id="cgNeedle" style="left:${power * 100}%"></span></div>
+      <div class="cg-gread"><b id="cgPct">${Math.round(power * 100)}%</b>${lm ? `<span class="cg-glast-tx">▼ ${L('ครั้งที่แล้ว', 'Last')} ${Math.round(lm.power * 100)}% · <i class="r-${esc(lm.res)}">${esc(RES()[lm.res] || '')}</i></span>` : `<span class="muted">${L('กดค้างแล้วปล่อยตอนเข็มอยู่ตรงแรงที่ต้องการ · หรือกดค้างแล้วลากขึ้น-ลงปรับแรงเอง', 'Hold and release when the needle hits the power you want · or hold and drag up/down to set it yourself')}</span>`}</div></div>`;
+    $('#cgCtrl', view).innerHTML = gauge
+      + `<button class="cg-throw" id="cgThrow" ${myTurn ? '' : 'disabled'}>${item ? ITEMS()[item][0] : '🥕'} ${myTurn ? L('กดค้างแล้วปล่อยเพื่อปา!', 'Hold & release to throw!') : L('รออีกฝ่าย…', 'Waiting…')}</button>`;
     // ไอเทมเป็นไอคอนกลมลอยเหนือหัวกระต่ายตัวเอง (#H6 ตามที่ผู้ใช้สั่งข้อ 4)
     $('#cgRing', view).innerHTML = keys.slice(0, 4).map((k) => { const [ic, nm, ds] = ITEMS()[k];
       return `<button class="cg-ring-i ${item === k ? 'on' : ''}" data-item="${k}" ${mine.includes(k) && myTurn ? '' : 'disabled'} title="${esc(nm + ' — ' + ds)}">${ic}</button>`; }).join('');
@@ -635,83 +594,59 @@ async function game(view, id, eng) {
     else { st.turn_left = r.data.turn_left; const c = $('#cgClock', view); if (c) c.textContent = r.data.turn_left; }
   };
   function wireThrow() {
-    // #0138 · หนังสติ๊กแบบ Angry Birds: กดที่ตัวกระต่ายตัวเอง ลากถอยหลัง แล้วปล่อย
-    //   ทิศที่ปา = ตรงข้ามกับทิศที่ลาก · ความแรง = ระยะที่ลาก · องศา = มุมของเวกเตอร์
-    //   ค่าองศาที่เล่นได้จริงคือ 30-65 (วัดแล้ว) แต่เปิดให้ลากถึง 20-75 เพราะการพลาดก็คือส่วนหนึ่งของเกม
-    const canThrow = () => st?.status === 'live' && st.turn === st.me && !(anim && !anim.done) && !busy;
-    // ลากไกลเท่าไรถึงเต็มแรง — คิดเป็นพิกเซลบนจอจริง ไม่ใช่หน่วยสนาม
-    // เพราะคนลากรู้สึกเป็นระยะนิ้วบนจอ · ปรับตามขนาดจอ จอเล็กจะได้ไม่ต้องลากเกินขอบ
-    const dragMax = () => Math.max(90, Math.min(190, cv.getBoundingClientRect().height * 0.52));
-    const show = () => {
-      const r = $('#cgRead', view);
-      if (!r) return;
-      // โชว์ค่าทั้งตอนกำลังลาก และตอนกดเล็งซ้ำนัดที่แล้ว (aimHold)
-      r.textContent = (charging || aimHold > performance.now()) ? `${Math.round(angle)}° · ${Math.round(power * 100)}%`
-        : canThrow() ? L('ตาคุณ · ลากที่ตัวกระต่าย', 'Your turn · drag your bunny') : L('รออีกฝ่าย…', 'Waiting…');
-    };
+    const b = $('#cgThrow', view); if (!b || b.disabled) return;
+    // #0146: ได้ทั้งสองแบบในปุ่มเดียว ผู้เล่นเลือกเองโดยไม่ต้องตั้งค่าอะไร
+    //   กดค้างเฉย ๆ ไม่ขยับ = เข็มแกว่งไป-มาเอง ปล่อยตอนเข็มอยู่ตรงแรงที่ต้องการ (แบบคลาสสิก)
+    //   กดค้างแล้วลากขึ้น-ลง = ปรับแรงเองได้ละเอียด เข็มหยุดแกว่งทันทีที่เริ่มลาก
+    let dragY = 0, dragging = false;
+    const DRAGH = 170;                       // ลากขึ้นเท่านี้ = เต็มแรง
+    const setPow = (v) => { power = Math.min(1, Math.max(0, v)); paintPow(); };
     const startC = (e) => {
-      if (charging || !canThrow()) return;
-      charging = true; aimHold = 0; dragA = scrPos(myX(), GROUND - 95);
-      setAim(e); e.preventDefault();
+      if (charging) return;
+      charging = true; cStart = performance.now(); dragY = e.clientY ?? 0; dragging = false; dragNowF = false;
+      setPow(0); b.classList.add('on');
+      $('#cgDrag', view).hidden = false;
+      e.preventDefault();
     };
-    const setAim = (e) => {
-      // ลากถอยหลังจากตัวกระต่าย → เวกเตอร์ปาคือทิศตรงข้าม
-      const dx = dragA.x - (e.clientX ?? dragA.x);
-      const dy = (e.clientY ?? dragA.y) - dragA.y;
-      const d = st?.me === 'b' ? -dx : dx;     // ฝั่งขวาปาไปทางซ้าย กลับทิศให้
-      const len = Math.hypot(d, dy);
-      power = Math.min(1, len / dragMax());
-      if (len > 8) angle = Math.min(75, Math.max(20, Math.atan2(dy, Math.max(1, d)) * 180 / Math.PI));
-      show();
+    const moveC = (e) => {
+      if (!charging) return;
+      const dy = dragY - (e.clientY ?? 0);
+      if (!dragging && Math.abs(dy) < 12) return;   // ขยับนิดเดียวยังไม่นับว่าลาก เข็มแกว่งต่อ
+      dragging = true; dragNowF = true;             // เริ่มลากแล้ว เข็มหยุด ผู้เล่นคุมเอง
+      setPow(dy / DRAGH);
+      const d = $('#cgDrag', view);
+      if (d) { const host = cv.parentElement.getBoundingClientRect();
+        d.style.left = ((e.clientX ?? 0) - host.left) + 'px';
+        d.style.top = ((e.clientY ?? 0) - host.top) + 'px';
+        d.style.setProperty('--p', Math.round(power * 100) + '%'); }
+      e.preventDefault();
     };
-    const moveC = (e) => { if (charging) { setAim(e); e.preventDefault(); } };
     const release = async (e) => {
       if (!charging) return; e?.preventDefault();
-      charging = false;
-      if (power < 0.05) { power = 0; show(); return; }   // แตะเฉย ๆ ไม่นับเป็นการปา
-      const pw = Math.round(power * 10000) / 10000, an = Math.round(angle * 100) / 100;
-      busy = true; show();
-      const r = eng ? await eng.throw(pw, item, an) : await rpc('cg_throw', { p_id: id, p_power: pw, p_item: item, p_ang: an });
+      charging = false; b.classList.remove('on');
+      $('#cgDrag', view).hidden = true;
+      if (power < 0.03) { setPow(0); return; }      // แตะเฉย ๆ ไม่นับเป็นการปา
+      b.disabled = true;
+      const pw = Math.round(power * 10000) / 10000;
+      const r = eng ? await eng.throw(pw, item) : await rpc('cg_throw', { p_id: id, p_power: pw, p_item: item });
       item = null;
-      if (!report(r)) { busy = false; hud(); return; }
+      if (!report(r)) { hud(); return; }
       apply(r.data);
     };
-    // แตะที่ตัวกระต่ายตัวเอง (เผื่อพลาดนิดหน่อย) หรือจะลากจากตรงไหนบนสนามก็ได้ถ้าแตะใกล้ตัว
+
+    // ลากได้ทั้งที่ตัวกระต่ายบนสนาม และที่ปุ่มด้านล่าง (บางคนถนัดคนละแบบ)
     const near = (e) => {
       const p = scrPos(myX(), GROUND - 95);
-      return Math.hypot((e.clientX ?? 0) - p.x, (e.clientY ?? 0) - p.y) < 110 * Math.max(0.6, p.k);
+      return Math.hypot((e.clientX ?? 0) - p.x, (e.clientY ?? 0) - p.y) < 90 * Math.max(0.6, p.k);
     };
-    if (!cv.dataset.aimWired) {
-      cv.dataset.aimWired = '1';               // ผูกครั้งเดียว hud() วาดใหม่กี่รอบก็ไม่ซ้อน
-      cv.addEventListener('pointerdown', (e) => { if (near(e)) startC(e); });
-      addEventListener('pointermove', moveC);
-      addEventListener('pointerup', release);
-      addEventListener('pointercancel', release);
-    }
-    // ปุ่มเล็งเหมือนนัดที่แล้ว (ผู้ใช้สั่ง "จำระยะองศาค่ายิงเก่า")
-    const ag = $('#cgAim', view);
-    if (ag && !ag.dataset.w) {
-      ag.dataset.w = '1';
-      // กดครั้งแรก = เล็งตามนัดที่แล้วแล้วโชว์เส้นให้ดู · กดซ้ำตอนเส้นยังอยู่ = ปาเลย
-      ag.addEventListener('click', () => {
-        const lm2 = st?.['last_' + st.me]; if (!lm2 || !canThrow()) return;
-        if (aimHold > performance.now() && Math.abs(power - lm2.power) < 1e-6) {
-          aimHold = 0; charging = true; release(null); return;
-        }
-        power = lm2.power; angle = lm2.ang ?? 52; aimHold = performance.now() + 4000;
-        ag.classList.add('on'); setTimeout(() => ag.classList.remove('on'), 4000);
-        show();
-      });
-    }
-    // คีย์บอร์ด: เว้นวรรค/Enter = ปาด้วยค่าที่เล็งไว้ล่าสุด (เข้าถึงได้โดยไม่ต้องลาก)
-    if (!cv.dataset.kbWired) {
-      cv.dataset.kbWired = '1';
-      addEventListener('keydown', (e) => {
-        if (!cv.isConnected || e.repeat || !(e.key === ' ' || e.key === 'Enter')) return;
-        if (!canThrow() || document.activeElement?.tagName === 'BUTTON') return;
-        e.preventDefault(); charging = true; release(null);
-      });
-    }
+    const onCv = (e) => { if (!b.disabled && near(e)) startC(e); };
+    cv.addEventListener('pointerdown', onCv);
+    b.addEventListener('pointerdown', startC);
+    addEventListener('pointermove', moveC);
+    addEventListener('pointerup', release);
+    b.addEventListener('pointerleave', (e) => { if (charging && e.buttons === 0) release(e); });
+    b.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) startC(e); });
+    b.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') release(e); });
   }
   function stop() { clearInterval(poll); clearInterval(clockT); clearInterval(reT); cancelAnimationFrame(raf); }
   // ── หลังจบเกม: ดวลอีกครั้ง (คำท้าคนเดิม) · อีกฝ่ายท้ากลับ = ปุ่มรับบนจอผล · รับแล้วเข้าเกมใหม่ทั้งคู่ ──
@@ -808,8 +743,7 @@ function pracEngine(cfg, meCard, bot) {
   const dmgOf = (hit, item) => { let d = item === 'bottle' || item === 'stink' ? 25 : item === 'fire' ? 30 : hit === 'head' ? 22 : 14;
     if (item === 'logo' || item === 'power') d = Math.round(d * 1.6); return d; };
 
-  const doThrow = (side, pw, item, ang = 52) => {
-    ang = Math.min(75, Math.max(20, Number(ang) || 52));
+  const doThrow = (side, pw, item) => {
     const bag = side === 'a' ? g.items_a : g.items_b;
     if (item && !bag.includes(item)) item = null;
     if (item === 'fire' && g.size === 0) item = null;
@@ -817,19 +751,19 @@ function pracEngine(cfg, meCard, bot) {
     const big = item === 'logo', fire = item === 'fire', heal = item === 'heal' ? 25 : 0;
     const pows = item === 'double' ? [pw, pw + 0.05 <= 1 ? pw + 0.05 : pw - 0.05] : [pw];
     let dmg = 0; const shots = pows.map((p) => {
-      const r = sim(side, p, g.wind, big, g.size, fire, ang), res = { hit: r.hit, x: Math.round(r.x), y: Math.round(r.y), t: Math.round(r.t * 1000) / 1000 };
+      const r = sim(side, p, g.wind, big, g.size, fire), res = { hit: r.hit, x: Math.round(r.x), y: Math.round(r.y), t: Math.round(r.t * 1000) / 1000 };
       const d = ['head', 'body'].includes(r.hit) ? dmgOf(r.hit, item) : 0; dmg += d;
-      return { power: Math.round(p * 10000) / 10000, ang, sim: res, dmg: d };
+      return { power: Math.round(p * 10000) / 10000, sim: res, dmg: d };
     });
     const F = fieldOf(g.size), tx = side === 'a' ? F.bx : F.ax, lx = shots[0].sim.x, lh = shots[0].sim.hit;
     const res = ['head', 'body', 'wall'].includes(lh) ? lh : (side === 'a' ? lx > tx : lx < tx) ? 'long' : 'short';
-    const last = { power: Math.round(pw * 10000) / 10000, ang, item, res };
+    const last = { power: Math.round(pw * 10000) / 10000, item, res };
     if (side === 'a') g.last_a = last; else g.last_b = last;
-    if (dmg && side === 'b') memo = { wind: g.wind, power: pw, ang, item };   // #0138 จำองศาด้วย
+    if (dmg && side === 'b') memo = { wind: g.wind, power: pw, item };
     const meKey = side === 'a' ? 'hp_a' : 'hp_b', opKey = side === 'a' ? 'hp_b' : 'hp_a';
     g[meKey] = Math.min(100, g[meKey] + heal); g[opKey] = Math.max(0, g[opKey] - dmg);
     g.seq += 1;
-    g.last_shot = { by: side, power: last.power, ang, wind: g.wind, item, sim: shots[0].sim, dmg, heal, seq: g.seq, shots };
+    g.last_shot = { by: side, power: last.power, wind: g.wind, item, sim: shots[0].sim, dmg, heal, seq: g.seq, shots };
     g.turn = side === 'a' ? 'b' : 'a'; g.wind = windRand(g.size);
     if (g[opKey] <= 0) { g.status = 'done'; g.winner = side === 'a' ? meCard.emp_id : '__bot'; g.reason = 'ko'; }
     else if (g.turn === 'b') botAt = Date.now() + botCfg(cfg.level).think;
@@ -843,11 +777,11 @@ function pracEngine(cfg, meCard, bot) {
       if (g.status === 'live' && g.turn === 'b' && botAt && Date.now() >= botAt) {
         botAt = 0;
         const it = botItem(cfg.level, g.items_b, g.hp_b, g.hp_a, g.wind);
-        { const aim = botAim('b', g.wind, g.size, cfg.level, it, memo); doThrow('b', aim.power, it, aim.ang); }
+        doThrow('b', botAim('b', g.wind, g.size, cfg.level, it, memo), it);
       }
       return { ok: true, data: snap() };
     },
-    async throw(pw, item, ang) { hist.push(snap()); doThrow('a', pw, item, ang); return { ok: true, data: snap() }; },
+    async throw(pw, item) { hist.push(snap()); doThrow('a', pw, item); return { ok: true, data: snap() }; },
     undo() { if (!hist.length) return false; g = hist.pop(); botAt = 0; return true; },
     reset() { g = base(); hist = []; botAt = 0; memo = null; return true; },
     forfeit() { g.status = 'done'; g.winner = '__bot'; g.reason = 'forfeit'; g.seq += 1; },

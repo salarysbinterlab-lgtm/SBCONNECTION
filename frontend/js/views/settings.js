@@ -1,6 +1,7 @@
 // js/views/settings.js — ตั้งค่าทั้งหมดรวมที่เดียว: โปรไฟล์ · ความปลอดภัย · ธีม/สี · ภาษา · เกี่ยวกับ
 import { CONFIG } from '../core/config.js';
 import { rpc, gas, uploadImage, errText } from '../core/api.js';
+import { cropImage } from '../core/cropper.js';
 import { S, savePrefs, isAdmin } from '../core/state.js';
 import { ACCENTS } from '../core/theme.js';
 import { L, esc, icon, avatar, pick, report, toast, modal, shrinkImage, lang, $, $$ } from '../core/ui.js';
@@ -59,9 +60,11 @@ function profile(box) {
     const inp = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/jpeg,image/png,image/webp' });
     inp.onchange = async () => {
       const f = inp.files?.[0]; if (!f) return;
+      // #0147: ครอปเป็นวงกลม 1:1 ก่อน รูปโปรไฟล์จะได้ไม่โดนตัดหัวตอนแสดงผล
+      const cut = await cropImage(f, { aspect: 1, out: 600, round: true, title: L('ปรับรูปโปรไฟล์', 'Adjust your photo') });
+      if (!cut) return;
       const btn = $('#up', box); btn.disabled = true; btn.textContent = L('กำลังอัปโหลด…', 'Uploading…');
-      const small = await shrinkImage(f, 600, 0.88);
-      const r = await uploadImage(small, 'profile');
+      const r = await uploadImage(cut, 'profile');
       btn.disabled = false;
       if (report(r, L('เปลี่ยนรูปแล้ว', 'Photo updated'))) {
         S.me.avatar = r.data.url;
