@@ -44,6 +44,8 @@ function doPost(e) {
     if (action === 'email_code') return json_(handleEmailCode_(body));
     if (action === 'google_auth') return json_(handleGoogleAuth_(body));
     if (action === 'ai_image') return json_(handleAiImage_(body));
+    if (action === 'ai_buddy') return json_(handleAiBuddy_(body));
+    if (action === 'ai_draft') return json_(handleAiDraft_(body));
     if (action === 'link_preview') return json_(handleLinkPreview_(body));
 
     if (action.indexOf('sys_') === 0) {

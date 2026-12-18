@@ -1,6 +1,6 @@
 // js/views/games.js — เกม: วงล้อเสี่ยงโชค (5 ช่อง แอดมินตั้งรางวัล) · ควิซรายวัน
 // ทั้งสองเกมปิดไว้เป็นค่าเริ่ม — แอดมินเปิดที่ แอดมิน > เกม · ปิดอยู่ = หน้านี้บอกว่ายังไม่เปิด
-import { rpc } from '../core/api.js';
+import { rpc, requestId } from '../core/api.js';
 import { S, emit } from '../core/state.js';
 import { L, esc, icon, avatar, num, ago, report, empty, toast, modal, $ } from '../core/ui.js';
 
@@ -129,13 +129,27 @@ export default async function games(view) {
     }, calm() ? 650 : 4300);
   };
 
-  // ── ควิซ ─────────────────────────────────────────────────────────────────────
+  // ── ควิซ + Streak + แชร์ผลแบบ Wordle (🟩⬜ ไม่สปอยล์คำตอบ) ──────────────────────
+  let QData = null, QStreak = null;
+  const quizShareText = () => {
+    if (!QData?.answered) return '';
+    const d = new Date(Date.now() + 7 * 3600e3);
+    const dd = `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+    const ok = QData.mine?.correct;
+    const st = QStreak?.streak || 1;
+    const rec = (QStreak?.recent || []).map((x) => (x.correct ? '🟩' : '🟥')).join('') || (ok ? '🟩' : '🟥');
+    return `🧪 SB Daily Quiz (${dd})\n${ok ? `🟩 ${L(`ตอบถูก! (+${num(QData.points)} แต้ม)`, `Correct! (+${num(QData.points)} pts)`)}` : `🟥 ${L('ไว้แก้มือพรุ่งนี้!', 'Try again tomorrow!')}`} · 🔥 Streak ${st} ${L('วัน', 'd')}\n${L('7 วันล่าสุด', 'Last 7d')}: ${rec}\n#SBCARE #DailyQuiz`;
+  };
   const paintQuiz = (Q) => {
+    QData = Q;
     const box = $('#quiz', view);
     if (!Q.enabled) { box.innerHTML = `<div class="card pad">${empty(L('ควิซรายวันยังไม่เปิด', 'The daily quiz is not open yet'), 'book')}</div>`; return; }
     if (!Q.question) { box.innerHTML = `<div class="card pad">${empty(L('วันนี้ยังไม่มีคำถาม — พรุ่งนี้มาลองใหม่นะ', 'No question today — try tomorrow'), 'book')}</div>`; return; }
     const q = Q.question, done = Q.answered;
-    box.innerHTML = `<div class="card pad quiz-card"><p class="card-title">🧠 ${L('ควิซประจำวัน', 'Daily quiz')}<span class="tag accent" style="margin-left:auto">+${num(Q.points)} ${L('แต้ม', 'pts')}</span></p>
+    const st = QStreak?.streak || 0;
+    const strip = (QStreak?.recent || []).map((x) => `<span title="${esc(x.day)}">${x.correct ? '🟩' : '🟥'}</span>`).join('');
+    box.innerHTML = `<div class="card pad quiz-card"><p class="card-title">🧠 ${L('ควิซประจำวัน', 'Daily quiz')}${st ? ` <span class="tag warn qz-streak">🔥 ${st} ${L('วันติด', 'd streak')}</span>` : ''}<span class="tag accent" style="margin-left:auto">+${num(Q.points)} ${L('แต้ม', 'pts')}</span></p>
+      ${strip ? `<div class="qz-strip"><small class="muted">${L('สถิติล่าสุด:', 'Recent:')}</small> ${strip}</div>` : ''}
       <p class="quiz-q">${esc((S.prefs.lang === 'en' && q.question_en) || q.question)}</p>
       <div class="quiz-ch">${q.choices.map((c, i) => {
         const cls = !done ? '' : i === Q.answer ? 'right' : (Q.mine.choice === i ? 'wrong' : 'dim');
@@ -143,21 +157,45 @@ export default async function games(view) {
       }).join('')}</div>
       ${done ? `<div class="quiz-res ${Q.mine.correct ? 'yes' : ''}">${Q.mine.correct ? L(`ถูกต้อง! ได้ +${num(Q.points)} แต้ม 🎉`, `Correct! +${num(Q.points)} points 🎉`) : L('ยังไม่ถูก ไม่เป็นไร พรุ่งนี้มีข้อใหม่', 'Not this time — new question tomorrow')}
         ${Q.reason ? `<p class="small" style="margin:6px 0 0">${esc(Q.reason)}</p>` : ''}
-        ${Q.stats ? `<p class="muted small" style="margin:6px 0 0">${L(`วันนี้ตอบแล้ว ${num(Q.stats.n)} คน · ถูก ${num(Q.stats.correct)} คน`, `${num(Q.stats.n)} answered today · ${num(Q.stats.correct)} correct`)}</p>` : ''}</div>`
+        ${Q.stats ? `<p class="muted small" style="margin:6px 0 0">${L(`วันนี้ตอบแล้ว ${num(Q.stats.n)} คน · ถูก ${num(Q.stats.correct)} คน`, `${num(Q.stats.n)} answered today · ${num(Q.stats.correct)} correct`)}</p>` : ''}
+        <div class="row wrap qz-share"><button type="button" class="btn sm primary" id="qShare">🟩 ${L('แชร์ผลลงแชททีม (ไม่สปอยล์)', 'Share to team chat')}</button>
+          <button type="button" class="btn sm ghost" id="qCopy">📋 ${L('คัดลอกผล', 'Copy result')}</button></div></div>`
         : `<p class="muted small" style="margin:10px 0 0">${L('ตอบได้ครั้งเดียว เลือกให้ดีนะ', 'One try only — choose wisely')}</p>`}
       <div id="qhist" class="gh-wrap"></div></div>`;
   };
-  const loadQuiz = async () => { const r = await rpc('quiz_today'); if (!report(r) || !view.isConnected) return; paintQuiz(r.data); if (r.data.enabled) loadQuizHist(); };
+  const loadQuiz = async () => {
+    const [r, st] = await Promise.all([rpc('quiz_today'), rpc('quiz_streak')]);
+    if (!report(r) || !view.isConnected) return;
+    if (st.ok) QStreak = st.data;
+    paintQuiz(r.data);
+    if (r.data.enabled) loadQuizHist();
+  };
 
   view.addEventListener('click', async (e) => {
     const h = e.target.closest('[data-hist]')?.dataset.hist;
     if (h) return openAllHistory(h);
     if (e.target.closest('#wgo')) return spin();
+    if (e.target.closest('#qCopy')) {
+      const txt = quizShareText(); if (!txt) return;
+      try { await navigator.clipboard.writeText(txt); toast(L('คัดลอกผลควิซแล้ว!', 'Quiz result copied!')); } catch { toast(L('คัดลอกไม่สำเร็จ', 'Copy failed'), 'bad'); }
+      return;
+    }
+    if (e.target.closest('#qShare')) {
+      const b = e.target.closest('#qShare'), txt = quizShareText(); if (!txt) return;
+      b.disabled = true;
+      const t = await rpc('my_team');
+      if (!t.ok || !t.data.room) { b.disabled = false; return toast(L('ยังไม่มีแชทกลุ่มทีม', 'No team chat yet'), 'bad'); }
+      const rr = await rpc('chat_send', { p_room: t.data.room, p_body: txt, p_request_id: requestId() });
+      b.disabled = false;
+      report(rr, L('แชร์ผลควิซลงแชททีมแล้ว!', 'Shared quiz result to team chat!'));
+      return;
+    }
     const o = e.target.closest('[data-qc]');
     if (o && !o.disabled) {
       view.querySelectorAll('[data-qc]').forEach((b) => { b.disabled = true; });
       const r = await rpc('quiz_answer', { p_choice: Number(o.dataset.qc) });
       if (!r.ok) { report(r); return loadQuiz(); }
+      const st = await rpc('quiz_streak'); if (st.ok) QStreak = st.data;
       paintQuiz(r.data); setBal(r.data.balance); loadQuizHist();
       if (r.data.mine?.correct) { toast(L('ตอบถูก!', 'Correct!')); if (!calm()) import('../core/fx.js').then((f) => f.confetti({ count: 60 })).catch(() => {}); }
     }

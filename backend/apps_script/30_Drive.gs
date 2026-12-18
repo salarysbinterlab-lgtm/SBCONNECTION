@@ -241,3 +241,96 @@ function decodeHtml_(s) {
     .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&#x27;/g, "'");
 }
+
+// ── น้อง SB Buddy (AI ผู้ช่วยพนักงาน) · GEMINI_API_KEY อยู่เฉพาะใน Script Properties เท่านั้น ──
+function handleAiBuddy_(body) {
+  var s = sb_('sys_session', { p_token: String(body.token || '') });
+  if (!s.ok) return s;
+  var emp = s.data.emp_id;
+  var q = String(body.question || '').replace(/\s+/g, ' ').trim().slice(0, 500);
+  if (q.length < 2) return fail_('E_INVALID', 'พิมพ์คำถามก่อนนะ', 'Please type a question');
+
+  var ctxR = sb_('sys_buddy_context', { p_q: q });
+  var ctx = (ctxR && ctxR.ok && ctxR.data) ? ctxR.data : { kb: [], learned: [], docs: [] };
+  var kb = ctx.kb || [];
+  var bestKb = null, bestScore = 0;
+  var ql = q.toLowerCase();
+  kb.forEach(function (item) {
+    var words = String((item.keywords || '') + ' ' + (item.q || '')).toLowerCase().split(/\s+/).filter(Boolean);
+    var sc = 0;
+    words.forEach(function (w) { if (w.length >= 2 && ql.indexOf(w) >= 0) sc++; });
+    if (sc > bestScore) { bestScore = sc; bestKb = item; }
+  });
+
+  var key = prop_('GEMINI_API_KEY');
+  var answer = '', source = 'kb', kbId = null;
+
+  if (key) {
+    var model = prop_('GEMINI_TEXT_MODEL') || 'gemini-2.5-flash';
+    var sysPrompt = 'คุณคือ "น้อง SB Buddy" ผู้ช่วย AI ประจำแอป SB CARE ของบริษัท SB Interlab ตอบสุภาพ กระชับ เป็นมิตร ใช้ภาษาไทยเป็นหลัก (หรืออังกฤษถ้าผู้ใช้ถามเป็นอังกฤษ) อ้างอิงข้อมูลคลังความรู้ด้านล่างนี้เป็นหลัก หากไม่แน่ใจให้แนะนำติดต่อแอดมินหรือฝ่ายบุคคล\n\n'
+      + 'คลังความรู้บริษัท:\n' + kb.slice(0, 20).map(function (x) { return '- Q: ' + x.q + '\n  A: ' + x.a; }).join('\n')
+      + (ctx.learned && ctx.learned.length ? '\n\nตัวอย่างคำตอบที่พนักงานชอบ:\n' + ctx.learned.slice(0, 10).map(function (x) { return '- Q: ' + x.q + '\n  A: ' + x.a; }).join('\n') : '')
+      + (ctx.docs && ctx.docs.length ? '\n\nเอกสารในแอป: ' + ctx.docs.map(function (d) { return d.title; }).join(', ') : '');
+    try {
+      var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+        method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+        headers: { 'x-goog-api-key': key },
+        payload: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: sysPrompt + '\n\nคำถามพนักงาน: ' + q }] }],
+          generationConfig: { temperature: 0.4, maxOutputTokens: 500 }
+        })
+      });
+      if (res.getResponseCode() === 200) {
+        var json = JSON.parse(res.getContentText() || '{}');
+        var parts = (((json.candidates || [])[0] || {}).content || {}).parts || [];
+        var txt = parts.map(function (p) { return p.text || ''; }).join('').trim();
+        if (txt) { answer = txt; source = 'ai'; }
+      }
+    } catch (err) { console.error('ai_buddy', err); }
+  }
+
+  if (!answer) {
+    if (bestKb && bestScore >= 1) {
+      answer = bestKb.a; source = 'kb'; kbId = bestKb.id;
+    } else {
+      answer = 'น้อง SB Buddy ได้รับคำถาม "' + q + '" แล้วครับ ขณะนี้ยังไม่มีข้อมูลเฉพาะเรื่องนี้ในคลังความรู้ ลองตรวจสอบที่เมนู "เอกสารบริษัท" หรือติดต่อแอดมินได้เลยครับ (คำถามนี้ถูกบันทึกไว้ให้แอดมินเพิ่มข้อมูลแล้ว)';
+      source = 'fallback';
+    }
+  }
+
+  var logged = sb_('sys_buddy_log', { p_emp: emp, p_q: q, p_a: answer, p_source: source, p_kb_id: kbId });
+  return ok_({ id: logged && logged.ok ? logged.data.id : null, answer: answer, source: source });
+}
+
+// ── AI ช่วยร่างข่าว/โพส (ไทย+อังกฤษ) สำหรับแอดมิน ───────────────────────────────────
+function handleAiDraft_(body) {
+  var s = sb_('sys_session', { p_token: String(body.token || '') });
+  if (!s.ok) return s;
+  var perms = s.data.perms || [];
+  if (perms.indexOf('news.manage') < 0 && perms.indexOf('missions.manage') < 0) return fail_('E_FORBIDDEN', 'ไม่มีสิทธิ์', 'Forbidden');
+  var key = prop_('GEMINI_API_KEY');
+  if (!key) return fail_('E_AI_OFF', 'ยังไม่ได้ใส่ GEMINI_API_KEY ใน Script Properties ของ Apps Script', 'GEMINI_API_KEY is not set in Apps Script Script Properties');
+  var topic = String(body.topic || '').replace(/\s+/g, ' ').trim().slice(0, 400);
+  if (topic.length < 3) return fail_('E_INVALID', 'พิมพ์หัวข้อหรือคีย์เวิร์ดก่อน', 'Enter a topic first');
+  var kind = String(body.kind || 'post');
+  var model = prop_('GEMINI_TEXT_MODEL') || 'gemini-2.5-flash';
+  var prompt = 'คุณเป็นผู้ช่วยฝ่ายสื่อสารองค์กรบริษัท SB Interlab ช่วยร่าง' + (kind === 'post' ? 'โพสเพจกิจกรรมบริษัท (โทนสดใส เป็นกันเอง มีอีโมจิพอเหมาะ)' : 'ข่าวประกาศพนักงาน (กระชับ ชัดเจน น่าอ่าน)')
+    + ' จากหัวข้อนี้: "' + topic + '"\nตอบเป็น JSON เท่านั้นในรูปแบบ {"title_th":"...","title_en":"...","body_th":"...","body_en":"..."} ห้ามมีข้อความอื่นนอก JSON';
+  var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { 'x-goog-api-key': key },
+    payload: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.6, maxOutputTokens: 700, responseMimeType: 'application/json' }
+    })
+  });
+  if (res.getResponseCode() !== 200) return fail_('E_AI', 'AI ร่างข้อความไม่สำเร็จ (HTTP ' + res.getResponseCode() + ')', 'AI draft failed');
+  try {
+    var json = JSON.parse(res.getContentText() || '{}');
+    var txt = ((((json.candidates || [])[0] || {}).content || {}).parts || []).map(function (p) { return p.text || ''; }).join('').trim();
+    var out = JSON.parse(txt.replace(/^```json\s*|\s*```$/g, ''));
+    return ok_({ title_th: out.title_th || '', title_en: out.title_en || '', body_th: out.body_th || '', body_en: out.body_en || '' });
+  } catch (err) {
+    return fail_('E_AI', 'แปลงคำตอบ AI ไม่สำเร็จ ลองกดอีกครั้ง', 'Could not parse AI response');
+  }
+}

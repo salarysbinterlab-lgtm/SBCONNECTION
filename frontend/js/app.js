@@ -8,6 +8,8 @@ import { L, esc, icon, navIc, avatar, $, $$, comingSoon, setLang, lang, toast, p
 import { route, startRouter, go, afterRender, render } from './core/router.js';
 import { renderLogin, renderSetPassword } from './views/login.js';
 import { setCommunity, hasCommunity, openCommunity } from './core/links.js';
+import { initCmdK, openCmdK } from './core/cmdk.js';
+import { toggleBuddy } from './core/buddy.js';
 
 const root = document.getElementById('root');
 applyTheme();
@@ -24,6 +26,7 @@ export const MENUS = () => [
   ] },
   { id: 'rewards', th: 'แต้มและรางวัล', en: 'Points & rewards', items: [
     { to: 'rewards', ic: 'gift', th: 'ของรางวัล', en: 'Rewards', sub: L('แลกแต้มเป็นของรางวัล', 'Redeem your points') },
+    { to: 'season', ic: 'trophy', th: 'SB Season Pass & Wrapped', en: 'SB Season Pass & Wrapped', sub: L('เก็บเวล 1–100 ปลดล็อกของแต่ง + สรุปรายเดือน', 'Lv.1–100 rewards + monthly recap') },
     { to: 'ranking', ic: 'trophy', th: 'อันดับ', en: 'Ranking', sub: L('ใครแต้มสูงสุด', 'Top point earners') },
     { to: 'medals', ic: 'trophy', th: 'เหรียญของฉัน', en: 'My medals', sub: L('สะสมเหรียญ ปลดล็อกระดับ', 'Collect and level up') },
     { to: 'history', ic: 'history', th: 'ประวัติแต้ม', en: 'Points history', sub: L('ได้-ใช้แต้มจากอะไร', 'Where points came and went') },
@@ -57,6 +60,7 @@ route('home', () => import('./views/home.js'));
 route('news', () => import('./views/news.js'));
 route('missions', () => import('./views/missions.js'));
 route('rewards', () => import('./views/rewards.js'));
+route('season', () => import('./views/season.js'));
 route('ranking', () => import('./views/ranking.js'));
 route('games', () => import('./views/games.js'));
 route('carrot', () => import('./views/carrot.js'));   // มินิเกมกระต่ายปาแครอท (#0102)
@@ -67,6 +71,7 @@ route('chat', () => import('./views/chat.js'));
 route('inbox', () => import('./views/inbox.js'));
 route('history', () => import('./views/history.js'));
 route('calendar', () => import('./views/calendar.js'));
+route('qr', () => Promise.resolve({ default: async (v, code) => { const { openQrScanner } = await import('./core/qrscan.js'); go('home'); openQrScanner(code ? decodeURIComponent(code) : ''); } }));
 route('settings', () => import('./views/settings.js'));
 route('more', () => import('./views/more.js'));
 route('people', () => import('./views/profile.js'));
@@ -127,8 +132,9 @@ async function mountShell() {
     <a class="brand" href="#/home"><span class="logo"><img src="img/brand/sb-icon-en.png" alt=""></span><span>${esc(CONFIG.appName)}<small>by SB Interlab</small></span></a>
     <nav class="nav">${MENUS().map((m) => `<div class="nav-item" data-menu="${m.id}"><button>${L(m.th, m.en)} ${icon('down', 14)}</button>
       <div class="dropdown">${m.items.map(menuLink).join('')}</div></div>`).join('')}</nav>
-    <div class="top-search"><span>${icon('search', 18)}</span><input id="q" placeholder="${L('ค้นหาเพื่อนร่วมงาน…', 'Search people…')}" autocomplete="off"><div class="search-pop" id="qpop"></div></div>
+    <div class="top-search"><span>${icon('search', 18)}</span><input id="q" placeholder="${L('ค้นหาเพื่อนร่วมงาน…', 'Search people…')}" autocomplete="off"><button type="button" class="cmdk-trigger" id="cmdkBtn" title="${L('ค้นหาด่วนทั้งแอป (Ctrl+K)', 'Quick command (Ctrl+K)')}">⌘K</button><div class="search-pop" id="qpop"></div></div>
     <div class="top-actions">
+      <button type="button" class="btn sm topbar-buddy" id="buddyBtn" title="${L('คุยกับน้อง SB Buddy (AI ผู้ช่วย)', 'Chat with SB Buddy AI')}">🐰 <span>SB Buddy</span></button>
       <a class="icon-btn" href="#/chat" title="${L('แชท', 'Chat')}">${icon('chat', 21)}<span class="badge hide" data-badge="chat"></span></a>
       <a class="icon-btn" href="#/inbox" title="${L('แจ้งเตือน', 'Notifications')}">${icon('bell', 21)}<span class="badge hide" data-badge="notifications"></span></a>
       <div class="menu-wrap" id="meMenu"><button class="me-btn" aria-label="account">${avatar(me.avatar, me.name, 36)}</button>
@@ -167,7 +173,8 @@ async function mountShell() {
     <a href="#/settings" class="me-btn">${avatar(me.avatar, me.name, 38)}</a>
     <div class="title"><span class="logo"><img src="img/brand/sb-icon-en.png" alt=""></span>${esc(CONFIG.appName)}</div>
     <button class="round" id="mPlus" aria-label="${L('สร้าง', 'Create')}">${icon('plus', 22)}</button>
-    <a class="round" href="#/team/search" aria-label="${L('ค้นหา', 'Search')}">${icon('search', 20)}</a>
+    <button type="button" class="round" id="mBuddy" aria-label="SB Buddy" title="SB Buddy">🐰</button>
+    <button type="button" class="round" id="mSearch" aria-label="${L('ค้นหาด่วน', 'Quick search')}">${icon('search', 20)}</button>
   </header>
   <div class="m-tabs" id="mTabs"><button data-tab="feed" class="on">${L('ฟีด', 'Feed')}</button><button data-tab="spot">${L('สปอตไลต์', 'Spotlight')}</button></div>
 
@@ -189,8 +196,12 @@ async function mountShell() {
     <a href="#/more" data-b="more" data-i="4">${icon('menu', 23)}<span>${L('เพิ่มเติม', 'More')}</span></a>
   </nav>`;
 
-  if (!wired) { wired = true; wireShell(); onChange((w) => { if (w === 'badges') { paintBadges(); cgInvitePopup(); cgGo(); } }); afterRender(markActive); }
+  if (!wired) { wired = true; wireShell(); initCmdK(); onChange((w) => { if (w === 'badges') { paintBadges(); cgInvitePopup(); cgGo(); } }); afterRender(markActive); }
   else { $('#mPlus').onclick = quickActions; $('#nbPlus').onclick = quickActions; wireLocal(); }
+  $('#cmdkBtn').onclick = openCmdK;
+  $('#mSearch').onclick = openCmdK;
+  $('#buddyBtn').onclick = toggleBuddy;
+  $('#mBuddy').onclick = toggleBuddy;
   paintBadges();
   startPing(() => { toast(L('หมดเวลาการใช้งาน กรุณาเข้าสู่ระบบใหม่', 'Session ended, please sign in again'), 'info'); logout(); });
   startRouter();

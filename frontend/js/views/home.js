@@ -5,6 +5,7 @@ import { L, esc, icon, navIc, avatar, num, ago, date, pick, toast, report, prese
 import { go } from '../core/router.js';
 import { artUrl } from '../core/art.js';
 import { socialBar, initSocial } from '../core/social.js';
+import { loadCosmetics, styledName, titleBadge, frameClass } from '../core/cosmetic.js';
 
 export async function doCheckin(btn) {
   if (btn) btn.disabled = true;
@@ -82,14 +83,17 @@ export default async function home(view) {
   const [h, x, team, spot, mis, hf, nl] = await Promise.all([
     rpc('home'), rpc('home_extra'), rpc('my_team'), rpc('spotlight'), rpc('mission_list'), rpc('home_feed'), rpc('news_list', { p_limit: 50 }),
   ]);
+  const cosIds = [me.emp_id, ...((spot.ok ? spot.data.top : []) || []).slice(0, 5).map((p) => p.emp_id)];
+  await loadCosmetics(cosIds);
   loadNotes(view);
   if (!view.isConnected) return;
   if (h.ok) { S.balance = h.data.balance; import('../core/fx.js').then((f) => f.checkRankUp(me.emp_id, h.data.rank)); }
   if (hf.ok) paintHero($('#hero', view), hf.data.hero, L(nick, me.nick_en || me.first_en || nick));
 
   // โปรไฟล์
+  const myFr = frameClass(me.emp_id);
   $('#profile', view).innerHTML = h.ok ? `<div class="cover" style="background-image:url('img/ui/home-cover.webp')"></div>
-    <div class="who"><a href="#/people/${encodeURIComponent(me.emp_id)}" title="${L('โปรไฟล์ของฉัน', 'My profile')}">${avatar(me.avatar, me.name, 84)}</a><div class="grow"><h3>${esc(me.name)}</h3>
+    <div class="who"><a href="#/people/${encodeURIComponent(me.emp_id)}" title="${L('โปรไฟล์ของฉัน', 'My profile')}"><span class="${myFr}">${avatar(me.avatar, me.name, 84)}</span></a><div class="grow"><h3>${styledName(me.emp_id, me.name)}</h3>${titleBadge(me.emp_id)}
       <p>${esc(pick(me, 'pos') || '')}${pick(me, 'dept') ? ' · ' + esc(pick(me, 'dept')) : ''}</p></div></div>
     <div class="stats">
       <div><b>${num(h.data.balance)}</b><span>${L('แต้ม', 'Points')}</span></div>
@@ -402,8 +406,8 @@ function spotlightHtml(spot, x) {
     <div class="card pad points-card"><p class="card-title">${icon('star', 16)} ${L('แต้มเดือนนี้ของฉัน', 'My points this month')}</p>
       <div class="row"><b style="font-size:2rem;color:var(--brand-text)">+${num(d.my_month)}</b><span class="grow"></span><a class="btn sm" href="#/history">${L('ประวัติ', 'History')}</a></div></div>
     <div class="card pad"><p class="card-title">${icon('trophy', 16)} ${L('อันดับสูงสุด', 'Top ranking')}<span class="grow"></span><a href="#/ranking">${L('ทั้งหมด', 'All')}</a>${foldBtn('spot_rank')}</p>
-      <div class="fold-body">${d.top.slice(0, 5).map((p) => `<div class="rank-row ${p.emp_id === S.me.emp_id ? 'me' : ''}"><span class="rank-no top${p.rank}">${p.rank}</span>${avatar(p.avatar, p.name, 32, '', p.emp_id)}
-        <span class="grow ellipsis">${esc(p.nick_th || p.name)}</span><span class="pts">${num(p.balance)}</span></div>`).join('') || `<p class="muted small">${L('ยังไม่มีข้อมูล', 'No data yet')}</p>`}</div></div>
+      <div class="fold-body">${d.top.slice(0, 5).map((p) => `<div class="rank-row ${p.emp_id === S.me.emp_id ? 'me' : ''}"><span class="rank-no top${p.rank}">${p.rank}</span><span class="${frameClass(p.emp_id)}">${avatar(p.avatar, p.name, 32, '', p.emp_id)}</span>
+        <span class="grow ellipsis">${styledName(p.emp_id, p.nick_th || p.name)}</span><span class="pts">${num(p.balance)}</span></div>`).join('') || `<p class="muted small">${L('ยังไม่มีข้อมูล', 'No data yet')}</p>`}</div></div>
     <div class="card pad"><p class="card-title">${icon('heart', 16)} ${L('ความสำเร็จล่าสุด', 'Recent highlights')}<span class="grow"></span>${foldBtn('spot_hi')}</p>
       <div class="fold-body">${d.highlights.slice(0, 6).map((h) => `<div class="list-item">${avatar(h.avatar, h.name, 32, '', h.emp_id)}<div class="grow small"><b>${esc(h.nick_th || h.name)}</b> ${esc(pick(h, 'label'))}
         <span class="pts">+${num(h.points)}</span><br><span class="muted">${ago(h.at)}</span></div></div>`).join('') || `<p class="muted small">${L('สัปดาห์นี้ยังไม่มี มาเป็นคนแรกกัน!', 'Nothing yet this week — be the first!')}</p>`}</div></div>

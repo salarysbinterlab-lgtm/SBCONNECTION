@@ -101,7 +101,8 @@ export default async function content(view, kind) {
     }
     const multiImgs = (kind === 'news' || kind === 'post') && Array.isArray(x?.images) ? [...x.images] : [];
     let linkPv = (kind === 'news' || kind === 'post' || kind === 'mission') && x?.link_preview ? { ...x.link_preview } : null;
-    const extraHtml = (kind === 'news' || kind === 'post' ? `<div class="f"><span>${L('รูปภาพเพิ่มเติม (สูงสุด 12 รูป · แนะนำ Layout 2×6 สำหรับโพสเพจแอดมิน)', 'Additional photos (up to 12 · use 2×6 for Admin Page Post)')}</span>
+    const extraHtml = (kind === 'news' || kind === 'post' ? `<div class="f"><div class="row wrap" style="gap:8px"><button type="button" class="btn sm" id="aiDraft">✨ ${L('AI ช่วยร่างหัวข้อ+เนื้อหา (ไทย/อังกฤษ)', 'AI draft title & body (TH/EN)')}</button><small class="muted">${L('พิมพ์หัวข้อสั้นๆ ด้านบนก่อนกด', 'Type a short title above first')}</small></div></div>`
+        + `<div class="f"><span>${L('รูปภาพเพิ่มเติม (สูงสุด 12 รูป · แนะนำ Layout 2×6 สำหรับโพสเพจแอดมิน)', 'Additional photos (up to 12 · use 2×6 for Admin Page Post)')}</span>
         <div class="adm-multi" id="multiList"></div>
         <div class="row" style="gap:8px;margin-top:6px"><button type="button" class="btn sm" id="addMulti">${icon('image', 15)} ${L('เพิ่มรูป', 'Add photos')}</button><small class="muted" id="multiCnt"></small></div></div>` : '')
       + (kind === 'news' || kind === 'post' || kind === 'mission' ? `<div class="f"><div class="row" style="gap:8px"><button type="button" class="btn sm" id="fetchOg">🔍 ${L('ดึงตัวอย่างลิงก์ (OG Preview)', 'Fetch link preview')}</button><button type="button" class="btn sm ghost" id="clearOg">${L('ล้างตัวอย่าง', 'Clear')}</button></div>
@@ -154,6 +155,19 @@ export default async function content(view, kind) {
           toast(L('ดึงตัวอย่างลิงก์แล้ว', 'Link preview fetched'));
         });
         box.querySelector('#clearOg')?.addEventListener('click', () => { linkPv = null; paintOg(); });
+        box.querySelector('#aiDraft')?.addEventListener('click', async (e) => {
+          const topic = box.querySelector('[name="title"]')?.value.trim();
+          if (!topic) return toast(L('พิมพ์หัวข้อหรือคีย์เวิร์ดในช่องหัวข้อก่อนกด', 'Enter a topic in Title first'), 'bad');
+          const b = e.currentTarget; b.disabled = true; b.textContent = '✨ ' + L('กำลังร่าง…', 'Drafting…');
+          const r = await gas('ai_draft', { topic, kind });
+          b.disabled = false; b.textContent = '✨ ' + L('AI ช่วยร่างหัวข้อ+เนื้อหา (ไทย/อังกฤษ)', 'AI draft title & body (TH/EN)');
+          if (!report(r)) return;
+          if (r.data.title_th) box.querySelector('[name="title"]').value = r.data.title_th;
+          if (r.data.title_en && box.querySelector('[name="title_en"]')) box.querySelector('[name="title_en"]').value = r.data.title_en;
+          if (r.data.body_th && box.querySelector('[name="body"]')) box.querySelector('[name="body"]').value = r.data.body_th;
+          if (r.data.body_en && box.querySelector('[name="body_en"]')) box.querySelector('[name="body_en"]').value = r.data.body_en;
+          toast(L('AI ร่างข้อความให้แล้ว ตรวจทานก่อนบันทึกได้เลย!', 'AI draft ready — review before saving!'));
+        });
       },
       actions: [{ label: L('ยกเลิก', 'Cancel'), value: false }, { label: L('บันทึก', 'Save'), kind: 'primary', run: async (box) => {
         const data = readFields(box, schema);

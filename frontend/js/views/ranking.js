@@ -6,6 +6,7 @@ import { S } from '../core/state.js';
 import { L, esc, icon, num, avatar, report, empty, modal, $, $$ } from '../core/ui.js';
 import { flameSvg } from '../core/fire.js';
 import { petArt } from '../core/pet.js';
+import { loadCosmetics, styledName, titleBadge, frameClass } from '../core/cosmetic.js';
 
 // ตลอดกาลมาก่อน เพราะเป็นยอดรวมสะสมจริงของแต่ละคน · เดือน/ปี เป็นมุมมองย่อยถัดไป (#0128)
 const PERIODS = () => [['all', L('ตลอดกาล', 'All-time')], ['month', L('เดือนนี้', 'This month')], ['year', L('ปีนี้', 'This year')]];
@@ -14,8 +15,8 @@ const move = (m) => m === null ? `<span class="rk-mv up" title="${L('เพิ�
   : !m ? '<span class="rk-mv flat" title="—">–</span>'
   : `<span class="rk-mv ${m > 0 ? 'up' : 'down'}" title="${L('เทียบ 7 วันก่อน', 'vs 7 days ago')}">${m > 0 ? '▲' : '▼'}${Math.abs(m)}</span>`;
 const row = (x) => `<div class="rank-row ${x.me ? 'me' : ''}" data-person="${esc(x.emp_id)}" style="cursor:pointer">
-  <span class="rank-no top${x.rank}">${x.rank}</span>${move(x.move)}${avatar(x.avatar, x.name, 38)}
-  <div class="grow"><b class="ellipsis" style="display:block">${esc(x.name)}${x.nick_th ? ` (${esc(x.nick_th)})` : ''}${x.me ? ` <span class="tag accent">${L('คุณ', 'You')}</span>` : ''}</b><small class="muted">${esc(dname(x))}</small></div>
+  <span class="rank-no top${x.rank}">${x.rank}</span>${move(x.move)}<span class="${frameClass(x.emp_id)}">${avatar(x.avatar, x.name, 38)}</span>
+  <div class="grow"><b class="ellipsis" style="display:block">${styledName(x.emp_id, x.name)}${x.nick_th ? ` (${esc(x.nick_th)})` : ''}${x.me ? ` <span class="tag accent">${L('คุณ', 'You')}</span>` : ''}</b>${titleBadge(x.emp_id)}<small class="muted" style="display:block">${esc(dname(x))}</small></div>
   <span class="pts">${num(x.score)}</span></div>`;
 
 export default async function ranking(view, tab) {
@@ -40,6 +41,7 @@ export default async function ranking(view, tab) {
     const r = await rpc('ranking2', { p_period: period, p_dept: dept });
     if (!report(r) || !view.isConnected) return;
     const d = r.data, me = d.me;
+    await loadCosmetics([...(d.top || []), ...(d.around || []), ...(me ? [me] : [])].map((x) => x.emp_id));
     if (!dept && d.depts.length) {
       deptList = d.depts;
       $('#dsel', view).innerHTML = `<option value="">${L('ทุกแผนก', 'All departments')}</option>` + deptList.slice()

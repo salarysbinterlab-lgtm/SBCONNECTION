@@ -6,7 +6,9 @@ import { L, esc, icon, avatar, num, ago, empty, presenceText, report, toast, mod
 import { go } from '../core/router.js';
 import { medalSvg, medalName, tierName, kudosDialog, TIER_ORDER } from '../core/medal.js';
 import { idCardHtml, wireIdCards } from '../core/idcard.js';
+import { openQrScanner, openQrHistory } from '../core/qrscan.js';
 import { framedAvatar } from '../core/frame.js';
+import { loadCosmetics, styledName, titleBadge, frameClass } from '../core/cosmetic.js';
 
 const MONTHS_TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -55,15 +57,17 @@ export default async function profile(view, id) {
   const r = await rpc('profile', { p_emp: emp });
   if (!r.ok) { view.innerHTML = `<div class="page"><div class="card">${empty(L('ไม่พบพนักงานคนนี้', 'Person not found'), 'user')}</div></div>`; return; }
   const p = r.data;
+  await loadCosmetics([p.emp_id]);
+  const fCls = frameClass(p.emp_id);
   const nick = L(p.nick_th, p.nick_en || p.nick_th);
   const tiers = p.medals.reduce((o, m) => (o[m.tier] = (o[m.tier] || 0) + 1, o), {});
   view.innerHTML = `<div class="page prof" style="max-width:1000px">
     <section class="card prof-head">
       <div class="prof-cover" style="background-image:url('${esc(coverUrl(p))}')">${p.me ? `<button class="btn sm cover-btn" id="cv">${icon('image', 16)} ${L('เปลี่ยนรูปปก', 'Change cover')}</button>` : ''}</div>
       <div class="prof-main">
-        ${framedAvatar(p.avatar_big || p.avatar, p.name, 116, p.presence, p.frame)}
+        <span class="${fCls}">${framedAvatar(p.avatar_big || p.avatar, p.name, 116, p.presence, p.frame)}</span>
         <div class="grow">
-          <h2>${esc(p.name)}${nick ? ` <small class="muted">(${esc(nick)})</small>` : ''} ${stEmoji(p.status)}</h2>${p.status ? `<p class="pf-status">${esc(stText(p.status))}</p>` : ''}
+          <h2>${styledName(p.emp_id, p.name)}${nick ? ` <small class="muted">(${esc(nick)})</small>` : ''} ${stEmoji(p.status)}</h2>${titleBadge(p.emp_id)}${p.status ? `<p class="pf-status">${esc(stText(p.status))}</p>` : ''}
           <p class="muted">${esc(L(p.pos_th, p.pos_en || p.pos_th) || '')}${p.dept_th ? ` · ${esc(L(p.dept_th, p.dept_en || p.dept_th))}` : ''}</p>
           <div class="row wrap prof-tags">
             ${p.presence ? `<span class="tag">${esc(presenceText(p.presence))}</span>` : ''}
@@ -89,7 +93,9 @@ export default async function profile(view, id) {
       </div>
     </section>
     <div class="prof-grid">
-      <section class="card pad prof-card-col"><p class="card-title">${icon('user', 18)} ${L('บัตรพนักงาน', 'Employee card')}</p>${idCardHtml(p)}</section>
+      <section class="card pad prof-card-col"><p class="card-title">${icon('user', 18)} ${L('บัตรพนักงาน', 'Employee card')}</p>${idCardHtml(p)}
+        ${p.me ? `<div class="idc-qr-bar"><button type="button" class="btn primary block" id="qrScanBtn">📷 ${L('สแกน QR อบรม / เข้างาน', 'Scan Event / Training QR')}</button>
+          <button type="button" class="btn sm ghost block" id="qrHistBtn">📋 ${L('ประวัติเช็คอินอบรม / กิจกรรม', 'My QR check-in history')}</button></div>` : ''}</section>
       <div class="stack">
       <section class="card pad">
         <p class="card-title">${icon('trophy', 18)} ${L('เหรียญและความสำเร็จ', 'Medals & achievements')}
@@ -108,6 +114,8 @@ export default async function profile(view, id) {
       </section></div>
     </div></div>`;
   wireIdCards(view);
+  $('#qrScanBtn', view)?.addEventListener('click', () => openQrScanner());
+  $('#qrHistBtn', view)?.addEventListener('click', () => openQrHistory());
   paintFirePairs(view, p);
   $('#dm', view)?.addEventListener('click', () => go('chat/with/' + encodeURIComponent(p.emp_id)));
   $('#star', view)?.addEventListener('click', async (e) => {

@@ -2773,3 +2773,85 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0175 | 2026-12-18 16:19 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612181616 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+=== #0173 | 2026-12-18 17:55 | เพิ่ม | V3.5 Phase 1: Command Palette (Ctrl+K) + Quiz Streak & ปุ่มแชร์ผลควิซแบบ Wordle (🟩🟥 ไม่สปอยล์) ===
+โดย     : Antigravity (ผู้ใช้สั่ง V3.5 Phase 1)
+ไฟล์    : backend/supabase/migrations/076_ux_quiz_v2.sql (ใหม่), backend/supabase/verify/v3_verify.sql,
+         frontend/js/core/cmdk.js (ใหม่), frontend/js/core/api.js, frontend/js/app.js,
+         frontend/js/views/games.js, frontend/css/app.css, _ai/V35_PHASE_PLAN.md, _ai/TODO.txt
+อะไร    : 1) 076_ux_quiz_v2.sql: เพิ่ม api.quiz_streak(p_token) (นับวันตอบควิซต่อเนื่อง + ประวัติ 7 วัน) และ api.cmdk_search(p_token, p_q) (ค้นหาคน/ข่าว/ภารกิจ/รางวัลในคำสั่งเดียว)
+         2) Command Palette (core/cmdk.js + app.js): กด Ctrl+K / ปุ่ม ⌘K บน Topbar (หรือไอคอนค้นหามือถือ) เพื่อค้นหาและวาร์ปได้ทั้งเมนู เกม เพื่อน ข่าว ภารกิจ และของรางวัล พร้อมคีย์บอร์ด ↑↓/Enter/Esc
+         3) Quiz Share Card & Streak (views/games.js): แสดงป้าย 🔥 Streak + แถบสถิติ 7 วัน (🟩🟥) และปุ่ม "🟩 แชร์ผลลงแชททีม (ไม่สปอยล์)" + "📋 คัดลอกผล" หลังตอบควิซ
+         4) เพิ่มด่านตรวจ v35_phase1_ux_quiz_076 ใน v3_verify.sql (รวม 85 ด่าน)
+ทำไม    : V3.5 Phase 1 — เพิ่ม UX สไตล์แอป SaaS ยุคใหม่และลูกเล่นแชร์ผลควิซแบบ Wordle
+กระทบ   : DB=ใช่ (076) · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่ (PUSH.bat)
+ย้อนกลับ : ลบ 076_ux_quiz_v2.sql, frontend/js/core/cmdk.js และ revert ไฟล์ข้างต้น
+
+=== #0174 | 2026-12-18 19:25 | แก้ | แก้หน้าต่าง Note ที่มีเพลงชื่อยาวล้นจอมือถือ (CSS Grid min-width:0 + overflow:hidden) ===
+โดย     : Antigravity (ผู้ใช้ส่งภาพตัวอย่างแจ้งบั๊กโน้ตเพลงล้นจอ)
+ไฟล์    : frontend/css/app.css
+อะไร    : เพิ่ม min-width: 0; max-width: 100%; overflow: hidden ให้ .nv-wrap, .nv-wrap > *, .nv-head, .nv-card, .nv-music, .ny-box, .ny-top
+         และ flex: none; white-space: nowrap ให้ปุ่มเล่น/หยุด เพื่อไม่ให้ชื่อเพลงยาวดันหน้าต่าง modal ล้นจอมือถือ (ตัดเป็น … พอดีจออัตโนมัติ)
+ทำไม    : CSS Grid ค่าเริ่มต้น min-width: auto ทำให้ข้อความชื่อเพลงยาว (nowrap) ดันกล่องโน้ตล้นขอบขวาบนมือถือ
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่
+ย้อนกลับ : revert frontend/css/app.css
+
+=== #0175 | 2026-12-18 19:35 | เพิ่ม | V3.5 Phase 2: ระบบ QR เช็คอินงานบริษัท/อบรม ผูกปุ่มสแกนกล้องในบัตรพนักงาน + หน้าแอดมินสร้าง QR ===
+โดย     : Antigravity (ผู้ใช้สั่ง V3.5 Phase 2)
+ไฟล์    : backend/supabase/migrations/077_emp_card_qr.sql (ใหม่), backend/supabase/verify/v3_verify.sql,
+         frontend/js/core/qrscan.js (ใหม่), frontend/js/admin/qrevents.js (ใหม่),
+         frontend/js/views/profile.js, frontend/js/app.js, frontend/js/admin.js, frontend/js/core/cmdk.js,
+         frontend/css/app.css, scripts/gen-config.mjs, frontend/_headers, _ai/V35_PHASE_PLAN.md, _ai/TODO.txt
+อะไร    : 1) 077_emp_card_qr.sql: ตาราง sbc.qr_events & sbc.qr_claims (กันสแกนซ้ำ 1 คน/ครั้ง) + RPC api.qr_claim (รับทั้งโค้ดและ URL), api.qr_my_history, api.adm_qr_list/save/claims
+         2) เปิดสิทธิ์กล้อง Permissions-Policy: camera=(self) ใน scripts/gen-config.mjs → frontend/_headers
+         3) ผูกปุ่ม "📷 สแกน QR อบรม / เข้างาน" และ "📋 ประวัติเช็คอินอบรม / กิจกรรม" ไว้ใต้บัตรพนักงาน 3 มิติในหน้าโปรไฟล์ (views/profile.js) + ลิงก์ตรง #/qr/<code> + Command Palette
+         4) core/qrscan.js: ขอสิทธิ์เปิดกล้องสแกน QR (BarcodeDetector) พร้อมช่องกรอกโค้ดสำรองทุกอุปกรณ์ แจกแต้มทันที + confetti
+         5) หน้าแอดมินใหม่ "QR เช็คอินงาน/อบรม" (admin/qrevents.js): สร้าง/แก้กิจกรรม สุ่มโค้ด เปิดจอ QR ฉายขึ้นโปรเจกเตอร์ และดู/คัดลอกรายชื่อคนเข้างานไปวาง Excel
+         6) เพิ่มด่านตรวจ v35_phase2_qr_checkin_077 ใน v3_verify.sql (รวม 86 ด่าน)
+ทำไม    : V3.5 Phase 2 — ใช้บัตรพนักงานที่มีอยู่แล้วต่อยอดสแกน QR เข้าอบรม/Townhall/กิจกรรมบริษัทรับแต้มอัตโนมัติ
+กระทบ   : DB=ใช่ (077) · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่ (hold ไว้รอดันพร้อมกันตามสั่ง)
+ย้อนกลับ : ลบ 077_emp_card_qr.sql, core/qrscan.js, admin/qrevents.js และ revert ไฟล์ข้างต้น
+
+=== #0176 | 2026-12-18 19:48 | เพิ่ม | V3.5 Phase 4 (ยุบ Phase 3 รวมเข้าด้วยกัน): SB Season Pass (Lv.1-100) + ของแต่งลิมิเต็ดทุกเวล 10 + SB Wrapped รายเดือน ===
+โดย     : Antigravity (ผู้ใช้สั่งยุบ Phase 3 ร้านของแต่ง ไปรวมใน SB Season Pass LVL 100 + SB Wrapped)
+ไฟล์    : backend/supabase/migrations/078_season_pass_wrapped.sql (ใหม่), backend/supabase/verify/v3_verify.sql,
+         frontend/js/core/cosmetic.js (ใหม่), frontend/js/views/season.js (ใหม่), frontend/js/admin/season.js (ใหม่),
+         frontend/js/core/api.js, frontend/js/app.js, frontend/js/admin.js, frontend/js/core/cmdk.js,
+         frontend/js/views/home.js, frontend/js/views/profile.js, frontend/js/views/ranking.js,
+         frontend/css/app.css, _ai/V35_PHASE_PLAN.md, _ai/TODO.txt
+อะไร    : 1) 078_season_pass_wrapped.sql: ตาราง sbc.seasons, sbc.season_items (10 ไอเทมพิเศษ Lv.10..100: ฉายาใต้ชื่อ, ชื่อสีไล่เฉด, กรอบโปรไฟล์ลิมิเต็ด), sbc.season_claims, sbc.emp_cosmetics + employees.cosmetics
+         2) กติกา SB Season Pass: นับทุกกิจกรรม (เช็คอิน/ข่าว/ภารกิจ/ชื่นชม/QR/ควิซ/วงล้อ) ทุก 3 กิจกรรม = 1 เลเวล (ทำเกินทบเวลถัดไปอัตโนมัติ) · เวลปกติได้ +1 แต้ม · ทุกเลเวล 10 ได้ของแต่งลิมิเต็ด · กดรับทั้งหมดหรือทีละเวลได้ (api.season_pass / season_claim / cosmetic_equip / cosmetic_map)
+         3) แสดงของแต่งโปรไฟล์ (ชื่อสีไล่เฉด, ฉายาใต้ชื่อ, กรอบลิมิเต็ด) ในหน้าแรก, โปรไฟล์, และอันดับ (home.js, profile.js, ranking.js)
+         4) SB Wrapped (api.my_wrapped): สไลด์การ์ดสรุปประจำเดือนสไตล์ Spotify (แต้มรวม Top %, กิจกรรมรวม, เพื่อนซี้แชท, เลเวลซีซัน) + ปุ่มแชร์ลงแชททีม
+         5) แอดมิน (admin/season.js): ตั้งค่าแต้มต่อเวล, จำนวนกิจกรรมต่อ 1 เวล, ช่วงวัน, และเปิด/ปิดแต่ละซีซันได้
+         6) เพิ่มด่านตรวจ v35_phase4_season_wrapped_078 ใน v3_verify.sql (รวม 87 ด่าน)
+ทำไม    : V3.5 Phase 4 — รวมระบบของแต่งทั้งหมดเข้า SB Season Pass LVL 1-100 ให้สนุกและตั้งค่า/เปิดปิดได้จากแอดมิน
+กระทบ   : DB=ใช่ (078) · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่ (hold ไว้รอดันพร้อมกัน)
+ย้อนกลับ : ลบ 078_season_pass_wrapped.sql, core/cosmetic.js, views/season.js, admin/season.js และ revert ไฟล์ข้างต้น
+
+=== #0177 | 2026-12-18 19:56 | เพิ่ม | V3.5 Phase 5 (จบ V3.5): น้อง SB Buddy (Top Nav Bar → Drawer ขวา · เคลียร์แชท 00:00 น. + เก็บ Q&A เรียนรู้) + AI ร่างโพสแอดมิน ===
+โดย     : Antigravity (ผู้ใช้สั่ง V3.5 Phase 5 — เฟสสุดท้ายของ V3.5)
+ไฟล์    : backend/supabase/migrations/079_sb_buddy_ai.sql (ใหม่), backend/supabase/verify/v3_verify.sql,
+         backend/apps_script/20_Router.gs, backend/apps_script/30_Drive.gs,
+         frontend/js/core/buddy.js (ใหม่), frontend/js/admin/buddy.js (ใหม่),
+         frontend/js/core/api.js, frontend/js/app.js, frontend/js/admin.js,
+         frontend/js/admin/content.js, frontend/css/app.css, _ai/V35_PHASE_PLAN.md, _ai/TODO.txt
+อะไร    : 1) 079_sb_buddy_ai.sql: ตาราง sbc.buddy_qa_log (เก็บ Q&A + 👍/👎 ถาวรไว้วิเคราะห์และเรียนรู้) + sbc.buddy_kb (คลังความรู้บริษัท)
+            · api.buddy_today คืนเฉพาะข้อความวันนี้ (day_th = sbc.today_th()) → แชทฝั่ง User ล้างสะอาดอัตโนมัติทุกวันหลัง 00:00 น.
+            · api.buddy_feedback, api.sys_buddy_context, api.sys_buddy_log, api.adm_buddy_logs/kb_save/kb_delete
+         2) Apps Script (20_Router.gs, 30_Drive.gs): action ai_buddy & ai_draft อ่าน GEMINI_API_KEY จาก Script Properties เท่านั้น (ไม่หลุดออกหน้าเว็บ/GitHub)
+            พร้อม Smart KB Fallback ถ้ายังไม่ใส่คีย์ก็ยังตอบจากคลังความรู้บริษัทได้ทันที
+         3) หน้าเว็บ (core/buddy.js, app.js): ปุ่ม "🐰 SB Buddy" บน Top Nav Bar (ทั้งคอมและมือถือ ไม่ลอยเกะกะ) กดแล้วสไลด์กล่องแชทออกจากด้านขวา + ปุ่ม 👍/👎 สอนน้อง
+         4) หน้าแอดมิน (admin/buddy.js, admin/content.js): ดูประวัติคำถามทั้งหมด + ปุ่ม "✨ สอนน้อง" เข้าคลังความรู้ + ปุ่ม "✨ AI ช่วยร่างหัวข้อ+เนื้อหา (ไทย/อังกฤษ)" ในหน้าสร้างโพส/ข่าว
+         5) เพิ่มด่านตรวจ v35_phase5_sb_buddy_079 ใน v3_verify.sql (รวม 88 ด่าน)
+ทำไม    : V3.5 Phase 5 — นำ AI ผู้ช่วยกลับมาแบบปลอดภัย (คีย์อยู่ฝั่ง Apps Script เท่านั้น) พร้อมเก็บ Q&A วิเคราะห์และล้างแชท User ทุกเที่ยงคืน
+กระทบ   : DB=ใช่ (079) · Apps Script=ใช่ (20_Router.gs, 30_Drive.gs) · Frontend=ใช่ · ต้อง deploy=ใช่ (พร้อม PUSH.bat รอบเดียวจบ!)
+ย้อนกลับ : ลบ 079_sb_buddy_ai.sql, core/buddy.js, admin/buddy.js และ revert ไฟล์ข้างต้น

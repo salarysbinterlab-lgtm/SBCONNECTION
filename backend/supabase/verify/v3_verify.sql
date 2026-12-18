@@ -493,6 +493,36 @@ with checks(name, ok) as (values
   -- #0168 · 074-075: คลังมินิกอล์ฟ 7 คอร์ส 35 หลุมไม่ซ้ำ (สุ่ม 5 ด่านทุกตา)
   ('game_phase3_4_golf_35holes',
       (select count(*) = 7 and sum(jsonb_array_length(holes)) = 35 from sbc.mg_courses where active and id between 1 and 7)
-      and not exists (select 1 from sbc.mg_courses c, jsonb_array_elements(c.holes) h where c.id between 4 and 7 and h->'goff' is null))
+      and not exists (select 1 from sbc.mg_courses c, jsonb_array_elements(c.holes) h where c.id between 4 and 7 and h->'goff' is null)),
+  -- #0173 · 076_ux_quiz_v2: Command Palette (cmdk_search) + Quiz Streak (quiz_streak)
+  ('v35_phase1_ux_quiz_076',
+      to_regprocedure('api.quiz_streak(text)') is not null
+      and to_regprocedure('api.cmdk_search(text,text)') is not null),
+  -- #0175 · 077_emp_card_qr: ระบบ QR เช็คอินงาน/อบรม ผูกบัตรพนักงาน
+  ('v35_phase2_qr_checkin_077',
+      to_regclass('sbc.qr_events') is not null
+      and to_regclass('sbc.qr_claims') is not null
+      and to_regprocedure('api.qr_claim(text,text)') is not null
+      and to_regprocedure('api.adm_qr_save(text,jsonb)') is not null
+      and not has_table_privilege('anon', 'sbc.qr_events', 'select')),
+  -- #0176 · 078_season_pass_wrapped: SB Season Pass (Lv.1-100) + Cosmetics + SB Wrapped
+  ('v35_phase4_season_wrapped_078',
+      to_regclass('sbc.seasons') is not null
+      and to_regclass('sbc.season_items') is not null
+      and (select count(*) = 10 from sbc.season_items)
+      and to_regprocedure('api.season_pass(text)') is not null
+      and to_regprocedure('api.season_claim(text,integer)') is not null
+      and to_regprocedure('api.cosmetic_equip(text,text,text)') is not null
+      and to_regprocedure('api.my_wrapped(text,text)') is not null
+      and to_regprocedure('api.adm_season_save(text,jsonb)') is not null),
+  -- #0177 · 079_sb_buddy_ai: น้อง SB Buddy (รีเซ็ตแชท 00:00 น. + เก็บ Q&A เรียนรู้)
+  ('v35_phase5_sb_buddy_079',
+      to_regclass('sbc.buddy_qa_log') is not null
+      and to_regclass('sbc.buddy_kb') is not null
+      and to_regprocedure('api.buddy_today(text)') is not null
+      and to_regprocedure('api.buddy_feedback(text,bigint,boolean)') is not null
+      and to_regprocedure('api.sys_buddy_context(text)') is not null
+      and to_regprocedure('api.sys_buddy_log(text,text,text,text,bigint)') is not null
+      and not has_table_privilege('anon', 'sbc.buddy_qa_log', 'select'))
 )
 select name, case when ok then 'ok' else '_FAIL' end as result from checks order by ok, name;

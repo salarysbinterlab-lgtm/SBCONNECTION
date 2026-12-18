@@ -4,7 +4,7 @@ import { CONFIG } from './config.js';
 import { busyStart, busyEnd } from './fx.js';
 
 // เรียกเบื้องหลังเป็นระยะ — ไม่ต้องโชว์แถบกำลังโหลด
-const QUIET = new Set(['ping', 'visit', 'people_search', 'chat_poll', 'chat_rooms', 'badges', 'notes_feed']);
+const QUIET = new Set(['ping', 'visit', 'people_search', 'cmdk_search', 'quiz_streak', 'cosmetic_map', 'buddy_today', 'chat_poll', 'chat_rooms', 'badges', 'notes_feed']);
 
 const TOKEN_KEY = 'sbc_token';
 

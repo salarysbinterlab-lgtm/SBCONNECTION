@@ -29,12 +29,15 @@ export const SECTIONS = () => [
   { to: 'polls', ic: 'grid', t: L('โพลและแบบสำรวจ', 'Polls & surveys'), perm: 'news.manage' },
   { to: 'documents', ic: 'archive', t: L('เอกสารบริษัท', 'Company documents'), perm: 'news.manage' },
   { to: 'missions', ic: 'target', t: L('ภารกิจ', 'Missions'), perm: 'missions.manage' },
+  { to: 'qrevents', ic: 'target', t: L('QR เช็คอินงาน/อบรม', 'QR Event Check-in'), perm: 'missions.manage' },
   { to: 'submissions', ic: 'check', t: L('ตรวจภารกิจ', 'Review submissions'), perm: 'missions.review' },
   { to: 'rewards', ic: 'gift', t: L('ของรางวัล', 'Rewards'), perm: 'rewards.manage' },
+  { to: 'season', ic: 'trophy', t: L('SB Season Pass (Lv.1–100)', 'SB Season Pass'), perm: 'rewards.manage' },
   { to: 'medals', ic: 'trophy', t: L('เหรียญและคำชื่นชม', 'Medals & kudos'), perm: 'medals.manage' },
   { to: 'redemptions', ic: 'coin', t: L('การแลกรางวัล', 'Redemptions'), perm: 'redemptions.manage' },
   { to: 'calendar', ic: 'calendar', t: L('ปฏิทินและนัดหมาย', 'Calendar & events'), perm: 'news.manage' },
   { to: 'notify', ic: 'bell', t: L('ส่งแจ้งเตือน', 'Send notification'), perm: 'news.manage' },
+  { to: 'buddy', ic: 'sparkle', t: L('น้อง SB Buddy (AI Q&A)', 'SB Buddy AI Q&A'), perm: 'news.manage' },
   { h: L('ระบบ', 'System') },
   { to: 'online', ic: 'bell', t: L('ออนไลน์ / ปิดปรับปรุง', 'Online / maintenance'), perm: 'users.view' },
   { to: 'logs', ic: 'history', t: L('บันทึกกิจกรรม', 'Activity log'), perm: 'logs.view' },
@@ -57,10 +60,13 @@ route('calendar', () => import('./admin/calendar.js'));
 route('posts', () => import('./admin/content.js').then((m) => ({ default: (v, ...a) => m.default(v, 'post', ...a) })));
 route('news', () => import('./admin/content.js').then((m) => ({ default: (v, ...a) => m.default(v, 'news', ...a) })));
 route('missions', () => import('./admin/content.js').then((m) => ({ default: (v, ...a) => m.default(v, 'mission', ...a) })));
+route('qrevents', () => import('./admin/qrevents.js'));
 route('rewards', () => import('./admin/content.js').then((m) => ({ default: (v, ...a) => m.default(v, 'reward', ...a) })));
+route('season', () => import('./admin/season.js'));
 route('submissions', () => import('./admin/review.js').then((m) => ({ default: m.submissions })));
 route('redemptions', () => import('./admin/review.js').then((m) => ({ default: m.redemptions })));
 route('notify', () => import('./admin/notify.js'));
+route('buddy', () => import('./admin/buddy.js'));
 route('polls', () => import('./admin/polls.js'));
 route('documents', () => import('./admin/documents.js'));
 route('suggestions', () => import('./admin/suggestions.js'));
