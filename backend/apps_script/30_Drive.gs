@@ -6,12 +6,14 @@
 var UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
 var UPLOAD_MIME = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
 // ประเภทไฟล์ → สิทธิ์ที่ต้องมี (ว่าง = พนักงานทุกคนอัปของตัวเองได้)
-var UPLOAD_KIND_PERM = { profile: '', cover: '', evidence: '', cert: '', news: 'news.manage', mission: 'missions.manage', reward: 'rewards.manage', ui: 'home.manage' };
+var UPLOAD_KIND_PERM = { profile: '', cover: '', chatbg: '', evidence: '', cert: '', news: 'news.manage', mission: 'missions.manage', reward: 'rewards.manage', ui: 'home.manage' };
 // ประเภทที่รับ PDF ได้ด้วย (ใบเซอร์อบรมมักเป็น PDF)
 var UPLOAD_PDF_KINDS = { cert: true };
 // รูปประจำตัวบุคคล: 1 คน = 1 ไฟล์ ชื่อไฟล์ = รหัสพนักงาน (เช่น img_profile/1374.jpg) · เปิดดูได้ทุกคน (สาธารณะ)
 // อัปใหม่ = แทนที่ของเดิม (ไฟล์เก่าของคนนั้นในโฟลเดอร์เดียวกันลงถังขยะ เหลือไฟล์เดียวเสมอ)
 var PERSON_KINDS = { profile: true, cover: true };
+// รูปพื้นหลังห้องแชท: 1 ห้อง = 1 ไฟล์ (ใครอัปใหม่เขียนทับ/ลงถังขยะไฟล์เก่าของห้องนั้น ไม่กินพื้นที่)
+var ROOM_KINDS = { chatbg: true };
 
 function folder_(kind) {
   var name = CFG.FOLDERS[kind];
@@ -64,7 +66,10 @@ function handleUpload_(body) {
   var folderKind = kind === 'evidence' ? 'evidence' : kind;
   var stamp = Utilities.formatDate(new Date(), CFG.TIMEZONE, 'yyyyMMdd_HHmmss');
   var person = PERSON_KINDS[kind] === true;
-  var fileName = person ? emp + '.' + ext : kind + '_' + emp + '_' + stamp + '.' + ext;
+  var isRoom = ROOM_KINDS[kind] === true;
+  var roomKey = isRoom ? String(body.ref_id || '').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 64) : '';
+  if (isRoom && !roomKey) return fail_('E_INVALID', 'ไม่ระบุห้องแชท', 'Missing chat room');
+  var fileName = person ? emp + '.' + ext : isRoom ? 'chatbg_' + roomKey + '.' + ext : kind + '_' + emp + '_' + stamp + '.' + ext;
   var folder = folder_(folderKind);
   var file = folder.createFile(Utilities.newBlob(bytes, mime, fileName));
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
@@ -80,7 +85,18 @@ function handleUpload_(body) {
   }
   // ลงทะเบียนสำเร็จแล้วค่อยเก็บกวาดของเดิม (ถ้าพังกลางทาง รูปเดิมยังอยู่)
   if (person) replacePersonFiles_(folder, kind, emp, file.getId(), reg.data.old_file_id);
+  if (isRoom) replaceRoomFiles_(folder, 'chatbg_' + roomKey, file.getId());
   return ok_({ file_id: file.getId(), url: reg.data.url });
+}
+
+function replaceRoomFiles_(folder, prefix, keepId) {
+  Object.keys(UPLOAD_MIME).forEach(function (m) {
+    var it = folder.getFilesByName(prefix + '.' + UPLOAD_MIME[m]);
+    while (it.hasNext()) {
+      var f = it.next();
+      try { if (f.getId() !== keepId && !f.isTrashed()) f.setTrashed(true); } catch (err) { /* ข้าม */ }
+    }
+  });
 }
 
 /** ไฟล์รูปเก่าของคนนี้ในโฟลเดอร์เดียวกัน → ถังขยะ: ชื่อรหัส (นามสกุลอื่น), ชื่อแบบเก่า <kind>_<รหัส>_<เวลา>, และไฟล์ที่ฐานจำไว้ */
@@ -177,4 +193,51 @@ function handleAiImage_(body) {
   if (!reg.ok) { file.setTrashed(true); return reg; }
   sb_('sys_ai_image_log', { p_emp: s.data.emp_id, p_file_id: file.getId(), p_prompt: prompt, p_model: model });
   return ok_({ file_id: file.getId(), url: reg.data.url, model: model });
+}
+
+// ── ดึงภาพตัวอย่างและข้อความ OpenGraph จากลิงก์ภายนอก (Facebook / TikTok / YouTube / Web) ──
+function handleLinkPreview_(body) {
+  var s = sb_('sys_session', { p_token: String(body.token || '') });
+  if (!s.ok) return s;
+  var perms = s.data.perms || [];
+  if (perms.indexOf('news.manage') < 0 && perms.indexOf('missions.manage') < 0) return fail_('E_FORBIDDEN', 'ไม่มีสิทธิ์', 'Forbidden');
+  var url = String(body.url || '').trim();
+  if (!/^https?:\/\/[^/\s]+/i.test(url) || url.length > 1000) return fail_('E_INVALID', 'ลิงก์ไม่ถูกต้อง', 'Invalid URL');
+  if (/^https?:\/\/(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/i.test(url)) {
+    return fail_('E_INVALID', 'ไม่อนุญาตลิงก์ภายใน', 'Local URLs are not allowed');
+  }
+  try {
+    var res = UrlFetchApp.fetch(url, {
+      muteHttpExceptions: true,
+      followRedirects: true,
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; SBCarePreview/1.0)', 'Accept-Language': 'th,en;q=0.8' }
+    });
+    var html = String(res.getContentText() || '').slice(0, 120000);
+    var meta = function (prop) {
+      var r1 = new RegExp('<meta[^>]+(?:property|name)=["\']' + prop + '["\'][^>]+content=["\']([^"\']*)["\']', 'i');
+      var r2 = new RegExp('<meta[^>]+content=["\']([^"\']*)["\'][^>]+(?:property|name)=["\']' + prop + '["\']', 'i');
+      var m = html.match(r1) || html.match(r2);
+      return m ? decodeHtml_(m[1]).trim() : '';
+    };
+    var tm = html.match(/<title[^>]*>([^<]+)<\/title>/i);
+    var title = meta('og:title') || meta('twitter:title') || (tm ? decodeHtml_(tm[1]).trim() : '');
+    var desc = meta('og:description') || meta('twitter:description') || meta('description') || '';
+    var image = meta('og:image') || meta('twitter:image') || '';
+    var site = meta('og:site_name') || (url.match(/^https?:\/\/(?:www\.)?([^\/]+)/i) || ['', ''])[1];
+    return ok_({
+      url: url,
+      title: title.slice(0, 160),
+      desc: desc.slice(0, 280),
+      image: /^https?:\/\//i.test(image) ? image.slice(0, 600) : '',
+      site: String(site || '').slice(0, 60)
+    });
+  } catch (err) {
+    return fail_('E_SERVER', 'ดึงตัวอย่างลิงก์ไม่ได้ (แพลตฟอร์มอาจบล็อก) แต่ยังบันทึกลิงก์ได้ตามปกติ', 'Could not fetch preview');
+  }
+}
+
+function decodeHtml_(s) {
+  return String(s || '')
+    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&#x27;/g, "'");
 }

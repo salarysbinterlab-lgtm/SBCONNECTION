@@ -74,8 +74,14 @@ export default async function settings(view) {
 
   view.addEventListener('click', async (e) => {
     if (e.target.closest('#fp')) {
+      const st = await rpc('adm_first_password_stats');
+      const info = st.ok ? `<div class="card pad" style="margin-bottom:12px;background:var(--soft)">
+        <b>${L('สถานะปัจจุบัน', 'Current status')}</b>: ${st.data.is_set ? L('ตั้งรหัสกลางแล้ว', 'Set') : L('ยังไม่ตั้งรหัสกลาง', 'Not set')}
+        · ${L(`รอใช้ First Pass ${st.data.waiting_count} คน`, `${st.data.waiting_count} waiting for First Pass`)}
+        · ${L(`ตั้งรหัสเองแล้ว ${st.data.set_count} คน`, `${st.data.set_count} set own password`)}</div>` : '';
       return modal({ title: L('รหัสผ่านเข้าครั้งแรก (รหัสกลาง)', 'First-login password'),
-        body: `<p class="muted">${L('ใช้ได้เฉพาะพนักงานที่ยังไม่เคยตั้งรหัสเอง เข้าแล้วต้องตั้งรหัสใหม่ทันที · ระบบเก็บแบบเข้ารหัส อ่านย้อนไม่ได้', 'Only for employees who never set their own password; they must change it right away. Stored hashed.')}</p>
+        body: `${info}<p class="muted">${L('ใช้ได้เฉพาะพนักงานที่ยังไม่เคยตั้งรหัสเอง (ยกเว้นบัญชี admin และคนที่ตั้งรหัสผ่านแล้ว) เข้าแล้วต้องตั้งรหัสใหม่ทันที · ระบบเก็บแบบเข้ารหัส อ่านย้อนไม่ได้',
+          'Only for employees who never set their own password (excludes admin and users with existing passwords); they must change it right away. Stored hashed.')}</p>
           <label class="f"><span>${L('รหัสใหม่ (6–32 ตัว A–Z a–z 0–9)', 'New password (6–32 A–Z a–z 0–9)')}</span><input class="input" id="v" maxlength="32" autocomplete="off"></label>`,
         actions: [{ label: L('ยกเลิก', 'Cancel'), value: false }, { label: L('บันทึก', 'Save'), kind: 'primary', run: async (m) => report(await rpc('adm_first_password_set', { p_plain: m.querySelector('#v').value.trim() }), L('บันทึกแล้ว', 'Saved')) || false }] });
     }

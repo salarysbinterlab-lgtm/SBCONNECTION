@@ -139,3 +139,13 @@
 
 [HOLD — ยังไม่ทำ ตามที่ผู้ใช้สั่ง]
   AI chat / แชท (ตาราง ai_chat_logs, chat_faq, direct_messages เก็บไว้ใน public → archive)
+
+[ระบบ — รอบใหม่จาก new version update.txt (2026-12-18 · แผนเต็ม + checkpoint อยู่ที่ _ai/PHASE_PLAN.md)]
+  [x] Phase 0 (063 · #0154): แก้ 4 จุด SQL regression (mg_next→mg_finish_stats, mg_quit→mg_turn_next, cg_tick→cg_wind_for, home_extra→missions_open period/dept)
+  [x] Phase 1 (064 · #0155): Auth/Session/Concurrency/ยกเลิกล็อก 15 นาที/จำ login ถาวร/admin temp pw/first pass (ข้อ 1, 4, 10)
+  [x] Phase 2 (065 · #0156): หน้าปกใหญ่+ครอป · ประวัติวงล้อ/ควิซ 5+ทั้งหมด · ชื่นชม 2 ครั้ง/วัน (ข้อ 15, 16, 17)
+  [x] Phase 3 (066 · #0157): แชทเกมแนวนอนไม่บัง · real-time กอล์ฟ/แครอทไม่วาร์ป · เสถียรภาพห้อง/จับคู่ (ข้อ 2, 3, 12)
+  [x] Phase 4 (067 · #0158): ปาแครอทแผนที่เต็มจอ · สมดุลแรง 15-90% × ลม · ไอเทมรวมแถบล่าง+ดาเมจหัว/ตัว+แก้หาย (ข้อ 5)
+  [x] Phase 5 (068 · #0159): โน้ตยาว+สี Two-Tone+เพลง YouTube Highlight · แชทพื้นหลังอัปโหลดทับได้+Unsend+Edit+กดโปรไฟล์ (ข้อ 6, 14)
+  [x] Phase 6 (069 · #0160): ประกาศปักหมุดถาวร Collage 1-8 รูป · ข่าวบังคับอ่าน 20-30 วิ · OG Link Preview ข่าว/ภารกิจ (ข้อ 7, 8, 9, 11)
+  [x] Phase 7 (070 · #0161): ปฏิทินสีช่องวัน/โน้ตสี/แท็กคน-แผนก/ปักหมุดขวาไม่หายจนกว่า HR แก้หรือเลยวัน (ข้อ 13)

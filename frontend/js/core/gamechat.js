@@ -37,6 +37,7 @@ export function gameChat(host, { kind, gid, onTaunt = null } = {}) {
   host.innerHTML = `<div class="gc">
     <button class="gc-tab" id="gcTab" aria-expanded="false">💬 <b id="gcBadge" hidden>0</b></button>
     <div class="gc-box" id="gcBox" hidden>
+      <div class="gc-head"><span>💬 ${L('แชทในเกม', 'Game chat')}</span><button type="button" class="gc-x" id="gcClose" aria-label="${L('ปิด', 'Close')}">✕</button></div>
       <div class="gc-log" id="gcLog"></div>
       <div class="gc-pick" id="gcPick">
         <div class="gc-seg"><button class="on" data-pk="sticker">${L('สติ๊กเกอร์', 'Stickers')}</button>
@@ -99,11 +100,18 @@ export function gameChat(host, { kind, gid, onTaunt = null } = {}) {
     }
   };
 
-  $('#gcTab', host).addEventListener('click', () => {
-    open = !open; box.hidden = !open;
+  const toggle = (next) => {
+    open = next; box.hidden = !open;
     $('#gcTab', host).setAttribute('aria-expanded', String(open));
     if (open) { unread = 0; setBadge(); log.scrollTop = log.scrollHeight; }
-  });
+  };
+  $('#gcTab', host).addEventListener('click', () => toggle(!open));
+  $('#gcClose', host)?.addEventListener('click', () => toggle(false));
+  const onDocTap = (e) => {
+    if (!open || host.contains(e.target)) return;
+    if (e.target.tagName === 'CANVAS' && (innerHeight <= 540 || innerWidth <= 960)) toggle(false);
+  };
+  document.addEventListener('pointerdown', onDocTap);
   $('#gcForm', host).addEventListener('submit', (e) => {
     e.preventDefault();
     const v = input.value.trim(); input.value = '';
@@ -119,7 +127,7 @@ export function gameChat(host, { kind, gid, onTaunt = null } = {}) {
   pull();
   timer = setInterval(pull, POLL_MS);
   return {
-    stop() { dead = true; clearInterval(timer); },
-    open() { if (!open) $('#gcTab', host).click(); },
+    stop() { dead = true; clearInterval(timer); document.removeEventListener('pointerdown', onDocTap); },
+    open() { if (!open) toggle(true); },
   };
 }

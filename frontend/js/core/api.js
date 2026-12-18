@@ -29,15 +29,15 @@ const READ = {
   news_list: [S30, 1], news_bookmarks: [S30, 0], mission_list: [S30, 1], reward_list: [S30, 1], my_redemptions: [S30, 0],
   my_points_summary: [S30, 1], my_history: [S30, 0], ranking2: [M1, 1], dept_battle: [M1, 0], streak_board: [M1, 0], monthly_stars: [M5, 0],
   medals_mine: [M1, 1], medals_insights: [M1, 0], profile: [S30, 1], fire_pairs: [S30, 0], directory: [M5, 1], my_team: [M1, 1],
-  my_team_stats: [M1, 0], calendar: [M5, 1], documents: [M5, 1], poll_list: [S30, 0], training_list: [M1, 0], hr_info: [M5, 1],
+  my_team_stats: [M1, 0], calendar: [M5, 1], calendar_pinned: [M1, 1], documents: [M5, 1], poll_list: [S30, 0], training_list: [M1, 0], hr_info: [M5, 1],
   onboarding: [M1, 0], app_info: [M5, 1], festival_now: [M5, 1], auth_me: [0, 1], bunny_get: [S30, 0],
   rank_board: [S30, 0], pet_list: [S30, 0], pet_context: [M1, 0],
 };
 const TTL_MAX = 60e3;
 // อ่านอย่างเดียว แต่ไม่จำ (ข้อมูลสด) — เรียกแล้วไม่ล้างแคช
-const NOCLEAR = new Set(['chat_typing', 'chat_readers', 'news_acks_mine', 'mood_today', 'online_now', 'moments', 'wheel_status', 'quiz_today', 'notifications', 'chat_fire',
+const NOCLEAR = new Set(['chat_typing', 'chat_readers', 'news_acks_mine', 'news_open', 'mood_today', 'online_now', 'moments', 'wheel_status', 'wheel_history', 'quiz_today', 'quiz_history', 'notifications', 'chat_fire',
   'chat_share_options', 'bunnies', 'reactions_who', 'comments', 'news_get', 'news_detail', 'my_points', 'servicesit_ticket',
-  'chat_rooms', 'chat_messages', 'ping', 'adm_settings2', 'adm_db_stats', 'adm_emp_form', 'feed', 'feed_seen', 'feed_new_count', 'my_activity', 'gifts', 'email_link_status', 'adm_email_link', 'cg_lobby', 'cg_state', 'mg_state', 'mg_lobby', 'mg_courses', 'mg_board', 'gc_read', 'gc_send']);   // gc_* = แชทในเกม เรียกทุก 1.2 วิ ถ้าไม่ใส่จะล้างแคชทั้งแอปรัว ๆ
+  'chat_rooms', 'chat_messages', 'ping', 'adm_settings2', 'adm_db_stats', 'adm_emp_form', 'adm_first_password_stats', 'feed', 'feed_seen', 'feed_new_count', 'my_activity', 'gifts', 'email_link_status', 'adm_email_link', 'cg_lobby', 'cg_state', 'mg_state', 'mg_lobby', 'mg_courses', 'mg_board', 'gc_read', 'gc_send']);   // gc_* = แชทในเกม เรียกทุก 1.2 วิ ถ้าไม่ใส่จะล้างแคชทั้งแอปรัว ๆ
 const MEM = new Map();
 const LS = 'sbc_cache:';
 // เปิดแคชในหน่วยความจำ (#0087) · ปิด = false (ดึงสดทุกครั้ง)

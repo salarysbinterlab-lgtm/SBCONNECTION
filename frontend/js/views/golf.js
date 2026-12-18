@@ -21,7 +21,7 @@ const relTag = (r) => r === 0 ? L('พาร์', 'Par') : r < 0 ? String(r) : '
 const relCls = (r) => r < 0 ? 'gs-bird' : r === 0 ? 'gs-par' : 'gs-bog';
 const totTag = (t) => t === 0 ? 'E' : t > 0 ? '+' + t : String(t);
 const PLAY_MAX = 4000;        // มาตรการคุมเวลาข้อ 2: อนิเมชันช็อตหนึ่งยาวสุด 4 วินาที
-const POLL_MS = 900;   // ถี่หน่อยเพื่อให้ป้าย "ตาคุณ" ขึ้นเร็ว ไม่ใช่แตะแล้วเงียบ
+const POLL_MS = 750;   // ถี่หน่อยเพื่อให้เห็นลูกเพื่อนสดและป้าย "ตาคุณ" ขึ้นเร็ว
 
 // ════════════════════════ หน้ารวม ════════════════════════
 async function lobby(view) {
@@ -236,6 +236,9 @@ async function play(view, id) {
   let overview = false, busy = false, anim = null, trail = null, raf = 0, dead = false;
   const sunk = {};            // emp → เวลาที่ลูกเริ่มจมลงหลุม
   let drag = null, poll = 0, clock = 0, lastSeq = st.seq, shownShot = '', clockEnd = 0, endShown = '', watching = false;
+  // คิวช็อตเพื่อน: เล่นทุกช็อตตามลำดับต่อเนื่อง ไม่ข้ามช็อต ไม่วาร์ป (#0157)
+  let seenShotId = Math.max(st.last?.id || 0, ...((st.shots || []).map((s) => s.id || 0)));
+  let shotQ = [], pendingState = null;
   // ส่วนต่างนาฬิกาเครื่องกับนาฬิกาฐาน — ใช้วาดประตูเลื่อนให้ตรงกับที่ฐานคำนวณ
   let tOff = (st.now ?? 0) - Date.now() / 1000;
   const hasGate = () => (hole.gates || []).length > 0;
@@ -371,9 +374,10 @@ async function play(view, id) {
     const k = reduce() ? 1 : 0.18;
     cam.x += (tg.x - cam.x) * k; cam.y += (tg.y - cam.y) * k; cam.scale += (tg.scale - cam.scale) * k;
 
-    // ลูกคนอื่นไหลไปหาตำแหน่งล่าสุดจากฐานแบบนุ่ม ๆ (ไม่กระตุกตอน poll มาถึง)
+    // ลูกคนอื่นไหลไปหาตำแหน่งล่าสุดจากฐานแบบนุ่ม ๆ (ยกเว้นลูกที่กำลังวิ่งหรือรอเล่นในคิว shotQ)
+    const queued = shotQ.length ? new Set(shotQ.map((s) => s.emp)) : null;
     for (const p of st.players) {
-      if (p.me || p.left || (anim && anim.emp === p.emp)) continue;
+      if (p.me || p.left || (anim && anim.emp === p.emp) || queued?.has(p.emp)) continue;
       const b = balls[p.emp]; if (!b) { balls[p.emp] = { x: p.x, y: p.y }; continue; }
       b.x += (p.x - b.x) * 0.22; b.y += (p.y - b.y) * 0.22;
     }
@@ -508,6 +512,7 @@ async function play(view, id) {
       }
       trail = s.path;
       shownShot = `${me.emp}-${r.data.state.hole_no}-${r.data.strokes}`;
+      if (r.data.state.last?.id) seenShotId = Math.max(seenShotId, r.data.state.last.id);
       apply(r.data.state);
       if (s.water) toast(L('ตกน้ำ! ปรับเพิ่ม 1 ครั้ง กลับไปตีที่เดิม', 'In the water! +1 stroke, back to the previous spot'), 'warn');
     };
@@ -519,20 +524,39 @@ async function play(view, id) {
     } else finish();
   }
 
-  // ── ช็อตของเพื่อน: เล่นอนิเมชันให้ดูด้วย ──
-  function playOthers(data) {
-    const last = data.last;
-    if (!last || last.emp === me.emp) return false;
-    const key = `${last.emp}-${data.hole_no}-${last.n}`;
-    if (key === shownShot) return false;
-    shownShot = key;
-    const res = last.res;
-    if (!res || !res.path || res.path.length < 2) return false;
-    anim = { emp: last.emp, path: res.path, t0: performance.now(), t0g: res.t0 ?? null,
-             dur: Math.min(PLAY_MAX, reduce() ? 1 : (res.t || 1) * 1000),
-             end: { x: res.x, y: res.y }, done: null };
+  // ── คิวช็อตของเพื่อน: เล่นอนิเมชันต่อเนื่องทีละช็อต ไม่ข้าม ไม่วาร์ป (#0157) ──
+  function enqueueShots(data) {
+    if (data.hole_no !== st.hole_no) return 0;
+    const list = (data.shots && data.shots.length) ? data.shots : (data.last ? [data.last] : []);
+    let added = 0;
+    for (const s of list) {
+      const sid = s.id || 0;
+      if (sid && sid <= seenShotId) continue;
+      if (sid) seenShotId = sid;
+      if (s.emp === me.emp) continue;
+      const key = `${s.emp}-${data.hole_no}-${s.n}`;
+      if (!sid && key === shownShot) continue;
+      shownShot = key;
+      if (s.res && s.res.path && s.res.path.length >= 2) { shotQ.push(s); added++; }
+    }
+    return added;
+  }
+  function drainShots() {
+    if (anim) return;
+    const next = shotQ.shift();
+    if (!next) {
+      if (pendingState) { const d = pendingState; pendingState = null; apply(d); }
+      return;
+    }
+    const res = next.res;
     if (res.auto) toast(L('หมดเวลา ระบบตีให้', 'Time up — the system took the shot'), 'info');
-    return true;
+    anim = {
+      emp: next.emp, path: res.path, t0: performance.now(), t0g: res.t0 ?? null,
+      dur: Math.min(PLAY_MAX, reduce() ? 1 : (res.t || 1) * 1000),
+      end: { x: res.x, y: res.y },
+      done: () => { paintLive(); drainShots(); },
+    };
+    paintLive();
   }
 
   // ── รับสถานะใหม่ ──
@@ -545,7 +569,8 @@ async function play(view, id) {
       // หลุมเปลี่ยนแล้ว ต้องปิดกล่องสรุปหลุมเดิมให้ทุกคน
       // ไม่ใช่แค่คนที่กดปุ่ม "หลุมถัดไป" เอง — ไม่งั้นกล่องจะบังจอคนอื่นไว้ แตะตีไม่ได้
       // แล้วตาของเขาจะถูกตีอัตโนมัติทิ้งไปเรื่อย ๆ จนครบเพดาน
-      hole = grid(st.hole); trail = null; shownShot = ''; anim = null; endShown = ''; watching = false;
+      hole = grid(st.hole); trail = null; shownShot = ''; anim = null; shotQ = []; pendingState = null; endShown = ''; watching = false;
+      seenShotId = Math.max(st.last?.id || 0, ...((st.shots || []).map((s) => s.id || 0)));
       Object.keys(sunk).forEach((k) => delete sunk[k]);
       const ov = $('#gOver', view); ov.hidden = true; ov.innerHTML = '';
       cam = { ...camTarget() };
@@ -709,9 +734,15 @@ async function play(view, id) {
       if (d.turn_left != null) { clockEnd = Date.now() + d.turn_left * 1000; }
       return;
     }
-    // #0147 ผลัดตาแล้ว ช็อตมาทีละคน จึงรอให้อนิเมชันปัจจุบันจบก่อนค่อยรับสถานะใหม่
-    // (ถ้ารับทับทันที ลูกจะกระโดดกลางทาง) แต่แถบสกอร์ด้านบนอัปเดตได้เลย
-    if (anim) { lastSeq = d.seq; paintHudSoon(d); st.players = d.players; st.card = d.card; return; }
+    // #0157: คิวช็อตเพื่อนทั้งหมดแล้วเล่นอนิเมชันต่อเนื่องจนจบก่อนอัปเดตสถานะปลายทาง (ไม่วาร์ป)
+    const added = enqueueShots(d);
+    if (added > 0 || anim || shotQ.length > 0) {
+      lastSeq = d.seq;
+      pendingState = d;
+      paintHudSoon(d);
+      drainShots();
+      return;
+    }
     apply(d);
   }
   // อัปเดตแถบบนทันทีแม้อนิเมชันยังเล่นอยู่ จะได้เห็นสกอร์เปลี่ยน

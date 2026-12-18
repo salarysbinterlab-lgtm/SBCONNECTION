@@ -79,7 +79,7 @@ with checks(name, ok) as (values
                              and exists (select 1 from sbc.roles where role = 'hr')
                              and exists (select 1 from sbc.role_perms where role = 'hr' and perm = 'suggestions.manage')
                              and not has_table_privilege('anon', 'sbc.certificates', 'select')),
-  ('feed_status_ready',      to_regprocedure('api.note_set(text,text,text,integer)') is not null
+  ('feed_status_ready',      to_regprocedure('api.note_set(text,text,text,integer,text,jsonb)') is not null
                              and exists (select 1 from information_schema.columns where table_schema = 'sbc' and table_name = 'notes' and column_name = 'status')
                              and pg_get_constraintdef((select oid from pg_constraint where conname = 'reactions_target_type_check')) like '%poll%'),
   ('festivals_ready',        to_regprocedure('api.festival_now(text)') is not null
@@ -157,7 +157,7 @@ with checks(name, ok) as (values
                              and exists (select 1 from information_schema.columns where table_schema = 'sbc' and table_name = 'employees' and column_name = 'google_sub')
                              and not has_table_privilege('anon', 'sbc.email_codes', 'select')),
   ('carrot_game_ready',      to_regprocedure('api.cg_throw(text,bigint,numeric,text,numeric)') is not null and to_regprocedure('api.cg_lobby(text)') is not null
-                             and (sbc.cg_sim('a', 0.83, 3)->>'hit') = 'head' and (sbc.cg_sim('a', 0.5, 0)->>'hit') = 'wall'
+                             and (sbc.cg_sim('a', 0.50, 0)->>'hit') in ('head', 'body') and (sbc.cg_sim('a', 0.05, 0)->>'hit') = 'wall'
                              and (select prosrc ~ 'cg_pending' from pg_proc where oid = 'api.ping(text)'::regprocedure)
                              and not has_table_privilege('anon', 'sbc.cg_games', 'select')),
   ('carrot_v2_ready',        to_regprocedure('api.cg_outfit_save(text,jsonb)') is not null and to_regprocedure('api.cg_reward_info(text)') is not null
@@ -168,7 +168,7 @@ with checks(name, ok) as (values
   ('google_client_set',      coalesce(sbc.setting('auth.google_client_id') #>> '{}', '') ~ '^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$'),
   ('carrot_v3_ready',        to_regprocedure('api.cg_history(text,text)') is not null and to_regprocedure('api.cg_board(text,text)') is not null
                              and to_regprocedure('api.adm_cg_save(text,jsonb)') is not null and to_regclass('sbc.cg_seasons') is not null
-                             and (sbc.cg_sim('a', 0.80, 3, true)->>'hit') = 'head' and sbc.setting_page('games.carrot_reward') = 'games'
+                             and (sbc.cg_sim('a', 0.50, 0, true)->>'hit') = 'head' and sbc.setting_page('games.carrot_reward') = 'games'
                              and (select prosrc ~ 'shots' from pg_proc where oid = 'api.cg_throw(text,bigint,numeric,text,numeric)'::regprocedure)),
   ('chat_v2_ready',          to_regprocedure('api.chat_sticker(text,text,text,uuid)') is not null and to_regprocedure('api.chat_typing(text,text)') is not null
                              and to_regprocedure('api.chat_theme_set(text,text,integer)') is not null and to_regprocedure('api.chat_readers(text,text,bigint)') is not null
@@ -186,10 +186,10 @@ with checks(name, ok) as (values
                              and exists (select 1 from pg_attribute where attrelid = 'sbc.cg_games'::regclass and attname = 'size' and not attisdropped)
                              and exists (select 1 from pg_attribute where attrelid = 'sbc.cg_invites'::regclass and attname = 'size' and not attisdropped)
                              and (select prosrc ~ 'cg_wind_for' from pg_proc where oid = 'api.cg_throw(text,bigint,numeric,text,numeric)'::regprocedure)
-                             and (sbc.cg_sim('a', 0.84, 0, false, 0, false)->>'hit') in ('head', 'body')
-                             and (sbc.cg_sim('a', 0.84, 0, false, 1, false)->>'hit') in ('head', 'body')
-                             and (sbc.cg_sim('a', 0.84, 0, false, 2, false)->>'hit') in ('head', 'body')
-                             and (sbc.cg_sim('a', 0.5, 0, false)->>'x')::numeric = 482),
+                             and (sbc.cg_sim('a', 0.50, 0, false, 0, false)->>'hit') in ('head', 'body')
+                             and (sbc.cg_sim('a', 0.50, 0, false, 1, false)->>'hit') in ('head', 'body')
+                             and (sbc.cg_sim('a', 0.50, 0, false, 2, false)->>'hit') in ('head', 'body')
+                             and (sbc.cg_sim('a', 0.05, 0, false)->>'hit') = 'wall'),
   ('stars_activity_ready',   to_regprocedure('sbc.stars_score(text,timestamptz,timestamptz)') is not null
                              and to_regprocedure('sbc.stars_table(timestamptz,timestamptz,integer)') is not null
                              and to_regprocedure('api.stars_live(text)') is not null
@@ -401,6 +401,78 @@ with checks(name, ok) as (values
              where oid = to_regprocedure('api.mg_people(text,text)'))
       -- #0143 ไม่พิมพ์คำค้น = เฉพาะคนออนไลน์ (รายชื่อยาวเคยดันปุ่มเริ่มตกขอบ pop-up)
       and (select prosrc like '%then sbc.cg_online%' from pg_proc
-             where oid = to_regprocedure('api.mg_people(text,text)')))
+             where oid = to_regprocedure('api.mg_people(text,text)'))),
+  -- #0154 · 063_audit_fixes: แก้ 4 จุด regression จากการตรวจ SQL เชิงลึก
+  ('audit_fixes_063',
+      (select prosrc like '%mg_finish_stats%' from pg_proc
+         where oid = to_regprocedure('api.mg_next(text,bigint)'))
+      and (select prosrc like '%mg_turn_next%' from pg_proc
+             where oid = to_regprocedure('api.mg_quit(text,bigint)'))
+      and (select prosrc like '%cg_wind_for%' from pg_proc
+             where oid = to_regprocedure('sbc.cg_tick(bigint)'))
+      and (select prosrc like '%mission_period_start%' from pg_proc
+             where oid = to_regprocedure('api.home_extra(text)'))),
+  -- #0155 · 064_auth_session_v2: ไม่ล็อก 15 นาที · session ถาวร · first pass ห้ามใช้กับ admin/dev
+  ('auth_session_v2_ready',
+      coalesce((select value::text::int from sbc.settings where key = 'auth.max_fail_user'), -1) = 0
+      and coalesce((select value::text::int from sbc.settings where key = 'auth.max_fail_ip'), -1) = 0
+      and coalesce((select value::text::int from sbc.settings where key = 'session.days'), 0) >= 365
+      and to_regprocedure('api.adm_first_password_stats(text)') is not null
+      and (select prosrc like '%lower(e.emp_id) <> ''admin''%' from pg_proc
+             where oid = to_regprocedure('api.auth_login(text,text,text)'))),
+  -- #0156 · 065_profile_games_kudos: ประวัติวงล้อ/ควิซทั้งบริษัท + ชื่นชมวันละ 2 ครั้ง
+  ('phase2_profile_games_kudos',
+      coalesce((select value::text::int from sbc.settings where key = 'kudos.daily_limit'), 0) = 2
+      and to_regprocedure('api.wheel_history(text,integer,integer)') is not null
+      and to_regprocedure('api.quiz_history(text,integer,integer)') is not null
+      and not (select prosrc like '%qq.answer%' from pg_proc
+                 where oid = to_regprocedure('api.quiz_history(text,integer,integer)'))),
+  -- #0157 · 066_game_stability: คิวช็อตสดไม่วาร์ป + กวาดห้อง/เกมค้าง + กันท้าซ้อน
+  ('phase3_game_stability',
+      to_regprocedure('sbc.mg_cleanup_stale()') is not null
+      and to_regprocedure('sbc.mg_leave_others(text,bigint)') is not null
+      and to_regprocedure('sbc.cg_sweep_emp(text)') is not null
+      and (select prosrc like '%''shots''%' from pg_proc
+             where oid = to_regprocedure('sbc.mg_state_json(bigint,text)'))
+      and (select prosrc like '%pg_advisory_xact_lock%' from pg_proc
+             where oid = to_regprocedure('api.cg_invite(text,text,integer)'))),
+  -- #0158 · 067_carrot_rebalance: ฟิสิกส์ลม×แรงปาช่วง 15-90% + ดาเมจหัว/ตัวทุกไอเทม
+  ('phase4_carrot_rebalance',
+      (sbc.cg_sim('a', 0.50, 0, false, 0, false, 52)->>'hit') in ('head', 'body')
+      and (sbc.cg_sim('a', 0.28, 10, false, 0, false, 52)->>'hit') in ('head', 'body')
+      and (sbc.cg_sim('a', 0.85, -10, false, 0, false, 52)->>'hit') in ('head', 'body')
+      and (sbc.cg_sim('a', 0.75, 0, false, 0, false, 52)->>'hit') not in ('head', 'body')
+      and (select prosrc like '%then case when v_head then 40 else 26 end%' from pg_proc
+             where oid = to_regprocedure('api.cg_throw(text,bigint,numeric,text,numeric)'))),
+  -- #0159 · 068_notes_chat_v3: Note 300 ตัว+Two-Tone+YouTube & Chat bg+Edit+Unsend
+  ('phase5_notes_chat_v3',
+      exists (select 1 from information_schema.columns where table_schema = 'sbc' and table_name = 'notes' and column_name = 'bg')
+      and exists (select 1 from information_schema.columns where table_schema = 'sbc' and table_name = 'notes' and column_name = 'music')
+      and exists (select 1 from information_schema.columns where table_schema = 'sbc' and table_name = 'chat_themes' and column_name = 'bg_file')
+      and exists (select 1 from information_schema.columns where table_schema = 'sbc' and table_name = 'chat_messages' and column_name = 'deleted_at')
+      and to_regprocedure('api.note_set(text,text,text,integer,text,jsonb)') is not null
+      and to_regprocedure('api.chat_bg_set(text,text,text)') is not null
+      and to_regprocedure('api.chat_edit(text,bigint,text)') is not null
+      and to_regprocedure('api.chat_unsend(text,bigint)') is not null),
+  -- #0160 · 069_feed_news_mission_v2: ปักหมุดตลอด + Collage 1-8 รูป (4/4) + Link Preview + จับเวลาอ่าน
+  ('phase6_feed_news_mission_v2',
+      exists (select 1 from information_schema.columns where table_schema = 'sbc' and table_name = 'news' and column_name = 'images')
+      and exists (select 1 from information_schema.columns where table_schema = 'sbc' and table_name = 'news' and column_name = 'layout')
+      and exists (select 1 from information_schema.columns where table_schema = 'sbc' and table_name = 'news' and column_name = 'link_url')
+      and exists (select 1 from information_schema.columns where table_schema = 'sbc' and table_name = 'news' and column_name = 'read_sec')
+      and exists (select 1 from information_schema.columns where table_schema = 'sbc' and table_name = 'missions' and column_name = 'link_preview')
+      and to_regclass('sbc.news_opens') is not null
+      and to_regprocedure('api.news_open(text,bigint)') is not null
+      and to_regprocedure('api.adm_news_v2_extra(text,bigint,jsonb,text,text,jsonb,integer)') is not null
+      and to_regprocedure('api.adm_mission_preview(text,bigint,jsonb)') is not null),
+  -- #0161 · 070_calendar_v2: สีช่องวัน + สีโน้ต + แท็กคน/แผนก + แผงปักหมุดด้านขวา
+  ('phase7_calendar_v2',
+      exists (select 1 from information_schema.columns where table_schema = 'sbc' and table_name = 'calendar' and column_name = 'cell_color')
+      and exists (select 1 from information_schema.columns where table_schema = 'sbc' and table_name = 'calendar' and column_name = 'note_color')
+      and exists (select 1 from information_schema.columns where table_schema = 'sbc' and table_name = 'calendar' and column_name = 'tagged_emps')
+      and exists (select 1 from information_schema.columns where table_schema = 'sbc' and table_name = 'calendar' and column_name = 'tagged_depts')
+      and exists (select 1 from information_schema.columns where table_schema = 'sbc' and table_name = 'calendar' and column_name = 'pinned')
+      and to_regprocedure('sbc.cal_visible_to(sbc.calendar,text,smallint)') is not null
+      and to_regprocedure('api.calendar_pinned(text)') is not null)
 )
 select name, case when ok then 'ok' else '_FAIL' end as result from checks order by ok, name;

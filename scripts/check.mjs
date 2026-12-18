@@ -120,7 +120,7 @@ export function runChecks({ ci = false, changelog = true } = {}) {
     const inRepo = git('rev-parse', '--verify', 'HEAD').code === 0;
     if (inRepo) {
       const st = git('status', '--porcelain', '--untracked-files=all');
-      const changed = st.out.split(/\r?\n/).filter(Boolean).map((l) => l.slice(3).replace(/^"|"$/g, '').split(' -> ').pop());
+      const changed = st.out.split(/\r?\n/).filter(Boolean).map((l) => l.replace(/^\s*[A-Z?!]{1,2}\s+/, '').replace(/^"|"$/g, '').split(' -> ').pop());
       const real = changed.filter((f) => !GENERATED.has(f) && !f.startsWith('_ai/'));
       if (real.length && !changed.includes('_ai/CHANGELOG.txt')) {
         fails.push(`${real.length} file(s) changed but _ai/CHANGELOG.txt has no new entry. Add one (LOG_CHANGE.bat). First: ${real.slice(0, 3).join(', ')}`);

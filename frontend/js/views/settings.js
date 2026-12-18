@@ -36,7 +36,8 @@ function profile(box) {
   box.innerHTML = `<h3>${L('โปรไฟล์', 'Profile')}</h3>
     <div class="set-row">${avatar(me.avatar, me.name, 84)}
       <div class="grow"><h4>${esc(me.name)}</h4><p>${esc(me.emp_id)} · ${esc(pick(me, 'pos') || '')} ${pick(me, 'dept') ? '· ' + esc(pick(me, 'dept')) : ''}</p></div>
-      <button class="btn" id="up">${icon('upload', 18)} ${L('เปลี่ยนรูปโปรไฟล์', 'Change photo')}</button></div>
+      <div class="row wrap" style="gap:8px"><button class="btn" id="up">${icon('upload', 18)} ${L('เปลี่ยนรูปโปรไฟล์', 'Change photo')}</button>
+        <button class="btn ghost" id="upCov">${icon('image', 18)} ${L('เปลี่ยนรูปหน้าปก', 'Change cover')}</button></div></div>
     <div class="set-row"><div class="grow"><h4>${L('ชื่อ (ไทย)', 'Name (Thai)')}</h4><p>${esc([me.first_th, me.last_th].filter(Boolean).join(' ') || '-')}${me.nick_th ? ` (${esc(me.nick_th)})` : ''}</p></div></div>
     <div class="set-row"><div class="grow"><h4>${L('ชื่อ (อังกฤษ)', 'Name (English)')}</h4><p>${esc([me.first_en, me.last_en].filter(Boolean).join(' ') || '-')}${me.nick_en ? ` (${esc(me.nick_en)})` : ''}</p></div></div>
     <div class="set-row"><div class="grow"><h4>${L('แสดงวันเกิดให้เพื่อนเห็น', 'Show my birthday to colleagues')}</h4>
@@ -55,6 +56,10 @@ function profile(box) {
   $('#contact', box).onchange = async (e) => {
     const r = await savePrefs({ show_contact: e.target.checked });
     report(r, e.target.checked ? L('เพื่อนเห็นเบอร์/อีเมลในสมุดรายชื่อแล้ว', 'Contact details visible') : L('ซ่อนเบอร์/อีเมลแล้ว', 'Contact details hidden'));
+  };
+  $('#upCov', box).onclick = async () => {
+    const [{ coverPicker }, pr] = await Promise.all([import('./profile.js'), rpc('profile', { p_emp: me.emp_id })]);
+    if (pr.ok) await coverPicker(pr.data);
   };
   $('#up', box).onclick = () => {
     const inp = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/jpeg,image/png,image/webp' });

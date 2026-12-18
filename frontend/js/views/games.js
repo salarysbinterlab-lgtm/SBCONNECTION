@@ -2,7 +2,7 @@
 // ทั้งสองเกมปิดไว้เป็นค่าเริ่ม — แอดมินเปิดที่ แอดมิน > เกม · ปิดอยู่ = หน้านี้บอกว่ายังไม่เปิด
 import { rpc } from '../core/api.js';
 import { S, emit } from '../core/state.js';
-import { L, esc, icon, num, ago, report, empty, toast, $ } from '../core/ui.js';
+import { L, esc, icon, avatar, num, ago, report, empty, toast, modal, $ } from '../core/ui.js';
 
 const lbl = (s) => (S.prefs.lang === 'en' && s.label_en) || s.label_th;
 const calm = () => document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -51,10 +51,57 @@ export default async function games(view) {
         <button class="wheel-hub" id="wgo" ${W.spins ? '' : 'disabled'}>${W.spins ? L('หมุน!', 'SPIN') : '⏳'}</button></div>
       <p class="muted small center" style="margin:10px 0 0">${wheelInfo()}</p>
       <div id="wres" class="wheel-res" aria-live="polite"></div>
-      ${W.recent.length ? `<details class="wheel-hist"><summary class="small muted">${L('ที่หมุนได้ล่าสุด', 'Recent spins')}</summary>
-        ${W.recent.map((x) => `<div class="row small" style="gap:8px;padding:4px 0"><span class="grow">${esc(x.label)}${x.kind === 'gift' ? ` <span class="tag ${x.fulfilled ? 'ok' : 'warn'}">${x.fulfilled ? L('รับแล้ว', 'Received') : L('รอรับของ', 'To collect')}</span>` : ''}</span><span class="muted">${ago(x.at)}</span></div>`).join('')}</details>` : ''}</div>`;
+      <div id="whist" class="gh-wrap"></div></div>`;
   };
-  const loadWheel = async () => { const r = await rpc('wheel_status'); if (!report(r) || !view.isConnected) return; W = r.data; paintWheel(); };
+  const deptOf = (x) => (S.prefs.lang === 'en' && x.dept_en) || x.dept_th || '';
+  const wheelRow = (x) => `<div class="gh-row">
+    ${avatar(x.avatar, x.name, 30, '', x.emp_id)}
+    <div class="grow" style="min-width:0"><b class="ellipsis" style="display:block" data-person="${esc(x.emp_id)}">${esc(x.name)}</b>
+      <small class="muted">${deptOf(x) ? esc(deptOf(x)) + ' · ' : ''}${ago(x.at)}</small></div>
+    <span class="tag ${x.kind === 'none' ? '' : 'accent'}">${esc(x.label)}</span></div>`;
+  const quizRow = (x) => `<div class="gh-row">
+    ${avatar(x.avatar, x.name, 30, '', x.emp_id)}
+    <div class="grow" style="min-width:0"><b class="ellipsis" style="display:block" data-person="${esc(x.emp_id)}">${esc(x.name)}</b>
+      <small class="muted">${deptOf(x) ? esc(deptOf(x)) + ' · ' : ''}${ago(x.at)}</small></div>
+    <span class="tag ${x.correct ? 'ok' : ''}">${x.correct ? `✓ ${L('ตอบถูก', 'Correct')}${x.points ? ` +${x.points}` : ''}` : `✗ ${L('ยังไม่ถูก', 'Wrong')}`}</span></div>`;
+
+  const paintHistory = (boxId, title, fn, rowHtml, d) => {
+    const el = $(boxId, view); if (!el || !d) return;
+    if (!d.items.length) { el.innerHTML = `<p class="muted small" style="margin:8px 0 0">${L('ยังไม่มีประวัติการเล่น', 'No history yet')}</p>`; return; }
+    el.innerHTML = `<div class="gh-head"><span class="small muted"><b>${title}</b> (${L('5 ลำดับล่าสุด', 'Latest 5')})</span>
+      ${d.total > 5 ? `<button type="button" class="btn sm ghost" data-hist="${fn}">${L(`ดูทั้งหมด (${num(d.total)})`, `View all (${num(d.total)})`)}</button>` : ''}</div>
+      <div class="gh-list">${d.items.map(rowHtml).join('')}</div>`;
+  };
+  const openAllHistory = async (fn) => {
+    const isW = fn === 'wheel_history';
+    const rowHtml = isW ? wheelRow : quizRow;
+    let off = 0, list = [];
+    const loadPage = async (m) => {
+      const r = await rpc(fn, { p_limit: 30, p_offset: off });
+      if (!report(r)) return;
+      list = list.concat(r.data.items);
+      off += r.data.items.length;
+      const body = m.querySelector('#ghAll');
+      if (body) body.innerHTML = list.length ? `<div class="gh-list">${list.map(rowHtml).join('')}</div>` : empty(L('ยังไม่มีประวัติ', 'No history yet'));
+      const more = m.querySelector('#ghMore');
+      if (more) { more.hidden = !r.data.has_more; more.disabled = false; }
+    };
+    modal({
+      title: isW ? L('ประวัติผู้หมุนวงล้อทั้งหมด', 'All lucky wheel spins') : L('ประวัติผู้ร่วมตอบควิซทั้งหมด', 'All daily quiz answers'),
+      wide: true,
+      body: `<div id="ghAll"><div class="skel" style="height:180px"></div></div>
+        <div class="t-center" style="margin-top:12px"><button type="button" class="btn sm" id="ghMore" hidden>${L('โหลดเพิ่มเติม', 'Load more')}</button></div>`,
+      actions: [{ label: L('ปิด', 'Close'), kind: 'primary' }],
+      onOpen: (m) => {
+        loadPage(m);
+        m.querySelector('#ghMore').onclick = (ev) => { ev.currentTarget.disabled = true; loadPage(m); };
+      },
+    });
+  };
+
+  const loadWheelHist = async () => { const r = await rpc('wheel_history', { p_limit: 5, p_offset: 0 }); if (r.ok && view.isConnected) paintHistory('#whist', L('ประวัติคนหมุนล่าสุด', 'Recent spins'), 'wheel_history', wheelRow, r.data); };
+  const loadQuizHist = async () => { const r = await rpc('quiz_history', { p_limit: 5, p_offset: 0 }); if (r.ok && view.isConnected) paintHistory('#qhist', L('ประวัติคนตอบควิซล่าสุด', 'Recent quiz answers'), 'quiz_history', quizRow, r.data); };
+  const loadWheel = async () => { const r = await rpc('wheel_status'); if (!report(r) || !view.isConnected) return; W = r.data; paintWheel(); if (W.enabled) loadWheelHist(); };
 
   const spin = async () => {
     if (spinning || !W?.spins) return;
@@ -77,6 +124,7 @@ export default async function games(view) {
       $('#wspins', view).textContent = `${L('สิทธิ์', 'Spins')} ${d.spins}`;
       const go = $('#wgo', view); go.disabled = !d.spins; go.textContent = d.spins ? L('หมุน!', 'SPIN') : '⏳';
       setBal(d.balance);
+      loadWheelHist();
       if (win && !calm()) import('../core/fx.js').then((f) => { const b = $('#wrot', view).getBoundingClientRect(); f.confetti({ count: 80, x: b.left + b.width / 2, y: b.top + b.height / 2 }); }).catch(() => {});
     }, calm() ? 650 : 4300);
   };
@@ -96,18 +144,21 @@ export default async function games(view) {
       ${done ? `<div class="quiz-res ${Q.mine.correct ? 'yes' : ''}">${Q.mine.correct ? L(`ถูกต้อง! ได้ +${num(Q.points)} แต้ม 🎉`, `Correct! +${num(Q.points)} points 🎉`) : L('ยังไม่ถูก ไม่เป็นไร พรุ่งนี้มีข้อใหม่', 'Not this time — new question tomorrow')}
         ${Q.reason ? `<p class="small" style="margin:6px 0 0">${esc(Q.reason)}</p>` : ''}
         ${Q.stats ? `<p class="muted small" style="margin:6px 0 0">${L(`วันนี้ตอบแล้ว ${num(Q.stats.n)} คน · ถูก ${num(Q.stats.correct)} คน`, `${num(Q.stats.n)} answered today · ${num(Q.stats.correct)} correct`)}</p>` : ''}</div>`
-        : `<p class="muted small" style="margin:10px 0 0">${L('ตอบได้ครั้งเดียว เลือกให้ดีนะ', 'One try only — choose wisely')}</p>`}</div>`;
+        : `<p class="muted small" style="margin:10px 0 0">${L('ตอบได้ครั้งเดียว เลือกให้ดีนะ', 'One try only — choose wisely')}</p>`}
+      <div id="qhist" class="gh-wrap"></div></div>`;
   };
-  const loadQuiz = async () => { const r = await rpc('quiz_today'); if (!report(r) || !view.isConnected) return; paintQuiz(r.data); };
+  const loadQuiz = async () => { const r = await rpc('quiz_today'); if (!report(r) || !view.isConnected) return; paintQuiz(r.data); if (r.data.enabled) loadQuizHist(); };
 
   view.addEventListener('click', async (e) => {
+    const h = e.target.closest('[data-hist]')?.dataset.hist;
+    if (h) return openAllHistory(h);
     if (e.target.closest('#wgo')) return spin();
     const o = e.target.closest('[data-qc]');
     if (o && !o.disabled) {
       view.querySelectorAll('[data-qc]').forEach((b) => { b.disabled = true; });
       const r = await rpc('quiz_answer', { p_choice: Number(o.dataset.qc) });
       if (!r.ok) { report(r); return loadQuiz(); }
-      paintQuiz(r.data); setBal(r.data.balance);
+      paintQuiz(r.data); setBal(r.data.balance); loadQuizHist();
       if (r.data.mine?.correct) { toast(L('ตอบถูก!', 'Correct!')); if (!calm()) import('../core/fx.js').then((f) => f.confetti({ count: 60 })).catch(() => {}); }
     }
   });

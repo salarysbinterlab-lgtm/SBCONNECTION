@@ -5,9 +5,17 @@ import { bunnySvg } from '../core/bunny.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const thToday = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
-const kindColor = (c) => c.color || (c.kind === 'holiday' ? 'var(--bad)' : 'var(--brand)');
+const kindColor = (c) => c.color || c.cell_color || (c.kind === 'holiday' ? 'var(--bad)' : 'var(--brand)');
 const kindName = (k) => ({ holiday: L('วันหยุด', 'Holiday'), event: L('กิจกรรม/นัดหมาย', 'Event') }[k] || k);
 const daysUntil = (day) => Math.round((Date.parse(day + 'T00:00:00Z') - Date.parse(thToday() + 'T00:00:00Z')) / 864e5);
+const safeHex = (v) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : '');
+const tagBadges = (c) => {
+  const out = [];
+  if (c.pinned) out.push(`<span class="tag accent">📌 ${L('ปักหมุด', 'Pinned')}</span>`);
+  if (c.tagged_me) out.push(`<span class="tag warn">🏷️ ${L('แท็กคุณ', 'Tagged you')}</span>`);
+  if (c.tagged_dept) out.push(`<span class="tag ok">👥 ${L('ทีมของคุณ', 'Your team')}</span>`);
+  return out.join(' ');
+};
 
 /** ไฟล์ .ics (ทั้งวัน · ถ้ามีเวลา "09:00" หรือ "09:00-10:30" ใส่เวลาไทยให้) */
 function ics(list) {
@@ -36,8 +44,8 @@ function download(name, text) {
 
 export default async function calendar(view) {
   const now = new Date(Date.now() + 7 * 3600e3);
-  let y = now.getUTCFullYear(), m = now.getUTCMonth(), monthItems = [], upItems = [];
-  view.innerHTML = `<div class="page cal-page" style="max-width:900px">
+  let y = now.getUTCFullYear(), m = now.getUTCMonth(), monthItems = [], upItems = [], pinItems = [];
+  view.innerHTML = `<div class="page cal-page" style="max-width:1180px">
     <div class="cal-hero">
       <div class="cal-hero-art" aria-hidden="true">${bunnySvg({}, 96, { title: '' })}</div>
       <div class="cal-hero-tx">
@@ -52,7 +60,37 @@ export default async function calendar(view) {
       </div>
     </div>
     <div id="up"></div>
-    <div class="card pad cal-card" id="body"></div></div>`;
+    <div class="cal-layout">
+      <div class="card pad cal-card" id="body"></div>
+      <aside class="cal-pin-side" id="pinnedSide"><div class="card pad"><div class="skel" style="height:140px"></div></div></aside>
+    </div></div>`;
+
+  // แผงวันสำคัญที่ปักหมุดด้านขวา (ไม่หายจนกว่า HR/แอดมินจะแก้หรือเลยวันนั้นไปแล้ว)
+  const loadPinned = async () => {
+    const r = await rpc('calendar_pinned');
+    const box = $('#pinnedSide', view);
+    if (!r.ok || !box || !view.isConnected) return;
+    pinItems = r.data.items || [];
+    box.innerHTML = `<div class="card pad cal-pin-box">
+      <p class="card-title" style="margin-bottom:10px">📌 ${L('วันสำคัญที่ปักหมุด', 'Pinned important dates')}${pinItems.length ? ` <span class="tag accent">${pinItems.length}</span>` : ''}</p>
+      ${pinItems.length ? `<div class="stack" style="gap:10px">${pinItems.map((c) => {
+        const n = daysUntil(c.day), cc = safeHex(c.cell_color), nc = safeHex(c.note_color);
+        return `<div class="cal-pin-card" style="--k:${kindColor(c)}${cc ? `;--cell:${cc}` : ''}">
+          <div class="row wrap" style="gap:6px">
+            <b class="cal-pin-when">${n === 0 ? L('วันนี้', 'Today') : n === 1 ? L('พรุ่งนี้', 'Tomorrow') : L(`อีก ${n} วัน`, `in ${n}d`)}</b>
+            <small class="muted">${new Date(c.day + 'T00:00:00Z').toLocaleDateString(lang() === 'en' ? 'en-GB' : 'th-TH', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })}${c.time ? ' · ' + esc(c.time) : ''}</small>
+            <span class="grow"></span>
+            <button class="btn sm ghost" data-ics="${c.id}" title="${L('เพิ่มลงปฏิทินของฉัน', 'Add to my calendar')}">${icon('calendar', 13)}</button>
+          </div>
+          <div class="cal-pin-title">${esc(pick(c, 'label'))}</div>
+          ${c.note ? `<div class="cal-note" ${nc ? `style="--nc:${nc}"` : ''}>${esc(c.note)}</div>` : ''}
+          <div class="row wrap" style="gap:4px;margin-top:6px">${tagBadges(c)}${!c.tagged_me && !c.tagged_dept ? `<span class="tag">🌐 ${L('ทั้งบริษัท', 'Company-wide')}</span>` : ''}</div>
+        </div>`;
+      }).join('')}</div>`
+      : `<p class="muted small" style="margin:8px 0">${L('ยังไม่มีวันสำคัญที่ปักหมุด', 'No pinned important dates yet')}</p>`}
+      <small class="muted" style="display:block;margin-top:10px;font-size:.74rem">${L('หมุดจาก HR/แอดมินจะแสดงค้างไว้จนกว่าจะเลยวันหรือมีการแก้ไข', 'Pinned by HR/Admin — stays until the date passes or is edited')}</small>
+    </div>`;
+  };
 
   // นัดที่กำลังจะมาถึง (60 วัน) — นับถอยหลัง
   const loadUp = async () => {
@@ -63,7 +101,7 @@ export default async function calendar(view) {
     $('#up', view).innerHTML = upItems.length ? `<div class="cal-up">${upItems.map((c) => {
       const n = daysUntil(c.day);
       return `<div class="card cal-up-item" style="--k:${kindColor(c)}"><b class="cal-up-n">${n === 0 ? L('วันนี้', 'Today') : n === 1 ? L('พรุ่งนี้', 'Tomorrow') : L(`อีก ${n} วัน`, `in ${n} days`)}</b>
-        <span class="ellipsis"><b>${esc(pick(c, 'label'))}</b></span><small class="muted">${new Date(c.day + 'T00:00:00Z').toLocaleDateString(lang() === 'en' ? 'en-GB' : 'th-TH', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })}${c.time ? ' · ' + esc(c.time) : ''}</small>
+        <span class="ellipsis"><b>${c.pinned ? '📌 ' : ''}${esc(pick(c, 'label'))}</b></span><small class="muted">${new Date(c.day + 'T00:00:00Z').toLocaleDateString(lang() === 'en' ? 'en-GB' : 'th-TH', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })}${c.time ? ' · ' + esc(c.time) : ''}</small>
         <button class="btn sm ghost" data-ics="${c.id}" title="${L('เพิ่มลงปฏิทินของฉัน', 'Add to my calendar')}">${icon('calendar', 14)} .ics</button></div>`;
     }).join('')}</div>` : '';
   };
@@ -87,8 +125,12 @@ export default async function calendar(view) {
     for (let d = 1; d <= days; d++) {
       const key = `${y}-${pad(m + 1)}-${pad(d)}`;
       const ev = byDay[key] || [];
-      cells += `<div class="cal-day ${key === today ? 'today' : ''} ${ev.some((x) => x.kind === 'holiday') ? 'holiday' : ''} ${ev.length ? 'has' : ''}">
-        <b class="small">${d}</b>${ev.map((x) => `<div class="cal-ev ${x.kind}" style="--k:${kindColor(x)}">${x.time ? `<span class="t">${esc(x.time)}</span> ` : ''}${esc(pick(x, 'label'))}</div>`).join('')}</div>`;
+      const cellHex = ev.map((x) => safeHex(x.cell_color)).find(Boolean) || '';
+      cells += `<div class="cal-day ${key === today ? 'today' : ''} ${ev.some((x) => x.kind === 'holiday') ? 'holiday' : ''} ${ev.length ? 'has' : ''} ${cellHex ? 'colored' : ''}"${cellHex ? ` style="--cell:${cellHex}"` : ''}>
+        <b class="small">${d}</b>${ev.map((x) => {
+          const nc = safeHex(x.note_color);
+          return `<div class="cal-ev ${x.kind}" style="--k:${nc || kindColor(x)}">${x.pinned ? '📌 ' : ''}${x.tagged_me || x.tagged_dept ? '🏷️ ' : ''}${x.time ? `<span class="t">${esc(x.time)}</span> ` : ''}${esc(pick(x, 'label'))}</div>`;
+        }).join('')}</div>`;
     }
     const sub = $('#calSub', view);
     if (sub) sub.textContent = monthItems.length
@@ -97,10 +139,13 @@ export default async function calendar(view) {
     $('#body', view).innerHTML = `${kinds.length ? `<div class="ch-legend" style="margin:0 0 12px">${kinds.map((c) => `<span class="ch-leg"><i style="background:${kindColor(c)}"></i>${esc(kindName(c.kind))}</span>`).join('')}
         <span class="grow"></span><button class="btn sm ghost" id="icsMonth">${icon('down', 14)} ${L('ส่งออกทั้งเดือน (.ics)', 'Export month (.ics)')}</button></div>` : ''}
       <div class="cal-grid">${head.map((h) => `<div class="cal-h">${h}</div>`).join('')}${cells}</div>
-      <div class="stack cal-list">${monthItems.map((c) => `<div class="list-item ${c.day === today ? 'today' : ''}"><span class="tag cal-tag" style="--k:${kindColor(c)}">${Number(c.day.slice(8))}</span>
-        <span class="grow"><b>${esc(pick(c, 'label'))}</b>${c.time ? ` <span class="muted small">· ${esc(c.time)}</span>` : ''}
-        ${c.note ? `<small class="muted" style="display:block;white-space:pre-line">${esc(c.note)}</small>` : ''}</span>
-        ${c.day >= today ? `<button class="btn sm ghost" data-ics="${c.id}" title="${L('เพิ่มลงปฏิทินของฉัน', 'Add to my calendar')}">${icon('calendar', 14)}</button>` : ''}</div>`).join('')
+      <div class="stack cal-list">${monthItems.map((c) => {
+        const nc = safeHex(c.note_color), cc = safeHex(c.cell_color);
+        return `<div class="list-item ${c.day === today ? 'today' : ''}"${cc ? ` style="background:color-mix(in srgb,${cc} 28%,var(--card))"` : ''}><span class="tag cal-tag" style="--k:${kindColor(c)}">${Number(c.day.slice(8))}</span>
+          <span class="grow"><b>${esc(pick(c, 'label'))}</b>${c.time ? ` <span class="muted small">· ${esc(c.time)}</span>` : ''} ${tagBadges(c)}
+          ${c.note ? `<small class="${nc ? 'cal-note' : 'muted'}" style="display:block;white-space:pre-line${nc ? `;--nc:${nc}` : ''}">${esc(c.note)}</small>` : ''}</span>
+          ${c.day >= today ? `<button class="btn sm ghost" data-ics="${c.id}" title="${L('เพิ่มลงปฏิทินของฉัน', 'Add to my calendar')}">${icon('calendar', 14)}</button>` : ''}</div>`;
+      }).join('')
         || `<p class="muted small t-center">${L('เดือนนี้ยังไม่มีวันหยุดหรือนัดหมาย', 'Nothing this month')}</p>`}</div>`;
   };
   view.addEventListener('click', (e) => {
@@ -110,9 +155,9 @@ export default async function calendar(view) {
     if (e.target.closest('#icsMonth')) { download(`sbcare-${y}-${pad(m + 1)}.ics`, ics(monthItems)); return toast(L('ดาวน์โหลดแล้ว เปิดไฟล์เพื่อเพิ่มลงปฏิทิน', 'Downloaded — open it to add to your calendar')); }
     const b = e.target.closest('[data-ics]');
     if (b) {
-      const c = monthItems.concat(upItems).find((x) => String(x.id) === b.dataset.ics); if (!c) return;
+      const c = monthItems.concat(upItems, pinItems).find((x) => String(x.id) === b.dataset.ics); if (!c) return;
       download(`sbcare-${c.day}.ics`, ics([c])); toast(L('ดาวน์โหลดแล้ว เปิดไฟล์เพื่อเพิ่มลงปฏิทิน', 'Downloaded — open it to add to your calendar'));
     }
   });
-  loadUp(); load();
+  loadPinned(); loadUp(); load();
 }

@@ -142,7 +142,7 @@ export function kudosDialog(person, preset = '') {
       <div class="kudos-head"><img src="img/ui/st-hello.webp" width="72" height="72" alt=""><p class="muted small">${L('คำชมสั้นๆ ทำให้วันของเพื่อนดีขึ้นได้', 'A few kind words can make their day')}</p></div>
       <div class="chips-row">${QUICK.map(([th, en]) => `<button type="button" class="chip" data-q="${esc(L(th, en))}">${esc(L(th, en))}</button>`).join('')}</div>
       <textarea class="input" id="kdMsg" rows="3" maxlength="200" placeholder="${L('เขียนคำชื่นชม…', 'Write something nice…')}">${esc(preset)}</textarea>
-      <p class="muted small"><span id="kdN">${[...preset].length}</span>/200 · ${L('ขึ้นในหน้าโปรไฟล์ของเพื่อน (ไม่ขึ้นฟีด)', 'Shown on their profile (not in the feed)')}</p></div>`,
+      <p class="muted small"><span id="kdN">${[...preset].length}</span>/200 · ${L('ชื่นชมเพื่อนได้วันละ 2 ครั้ง · ขึ้นในหน้าโปรไฟล์ของเพื่อน (ไม่ขึ้นฟีด)', 'Up to 2 kudos per day · shown on their profile (not in the feed)')}</p></div>`,
     actions: [{ label: L('ยกเลิก', 'Cancel'), kind: 'ghost', value: false }, { label: L('ส่งคำชื่นชม', 'Send kudos'), kind: 'primary', run: async (m) => {
       const msg = m.querySelector('#kdMsg').value.trim();
       if (!msg) { toast(L('เขียนข้อความก่อน', 'Write a message first'), 'bad'); return false; }

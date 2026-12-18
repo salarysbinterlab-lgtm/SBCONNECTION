@@ -23,6 +23,7 @@
     "folders": {
       "profile": "img_profile",
       "cover": "img_cover",
+      "chatbg": "img_chatbg",
       "news": "img_news",
       "reward": "img_reward",
       "mission": "img_mission",

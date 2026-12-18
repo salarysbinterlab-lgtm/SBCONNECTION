@@ -1,8 +1,8 @@
 // js/views/chat.js — แชทข้อความล้วน: ห้องทีม (แผนก) + คุยสองคน · ไฟแชท + น้องกระต่ายประจำคู่ (คุยสองคน) · แชร์ข่าว/ภารกิจ (+ไฟโบนัส)
 // ดึงข้อความใหม่ทุก 4 วิ (เฉพาะห้องที่เปิด) เงียบนานค่อยๆ ห่างเป็น 6 → 10 วิ มีข้อความใหม่กลับมา 4 วิ · รายการห้องทุก 60 วิ · แอปอยู่เบื้องหลัง = หยุด · ข้อความในแอปเก็บ 3 วัน (ย้อนหลังทั้งหมดอยู่ใน Sheet)
-import { rpc, requestId } from '../core/api.js';
+import { rpc, requestId, uploadImage } from '../core/api.js';
 import { S, emit } from '../core/state.js';
-import { L, esc, icon, avatar, time, date, ago, presenceText, report, empty, toast, modal, $ } from '../core/ui.js';
+import { L, esc, icon, avatar, time, date, ago, presenceText, report, empty, toast, modal, confirmBox, shrinkImage, $ } from '../core/ui.js';
 import { fireChip, fireInfo, flameSvg } from '../core/fire.js';
 import { mountPet, petLineHtml, petArt } from '../core/pet.js';
 import { go } from '../core/router.js';
@@ -43,7 +43,7 @@ export default async function chat(view, a, b) {
   let timers = [];
   let busy = false;
   let pet = null;   // น้องกระต่ายประจำคู่ (เฉพาะห้องคุยสองคน)
-  let theme = 0, typingNames = [], seen = null, typingSent = 0, panelTab = 'emoji', emoCat = 0;
+  let theme = 0, bgUrl = '', typingNames = [], seen = null, typingSent = 0, panelTab = 'emoji', emoCat = 0;
   const inv = new Map(); let invGo = 0;   // สถานะการ์ดคำท้า (id → ข้อมูล)
 
   // #0120: มือถือเปิดห้องแชท = เต็มจอแบบ Messenger (ไม่มีหัวแอป/แถบเมนูล่างบัง · กล่องพิมพ์ติดล่าง · ขยับตามคีย์บอร์ด)
@@ -87,6 +87,17 @@ export default async function chat(view, a, b) {
     paintRooms();
   };
 
+  const bubbleInner = (m) => {
+    if (m.deleted) return `<div class="bubble unsent">🚫 ${L('ยกเลิกข้อความแล้ว', 'Message unsent')}</div>`;
+    if (m.share) return shareCard(m);
+    if (m.meta?.sticker) return `<div class="sticker" title="${esc(m.body)}">${stickerSvg(m.meta.sticker, { scarf: deptColor(m), size: 128 })}</div>`;
+    return `<div class="bubble">${esc(m.body).replace(/#\/news\/(\d+)/g, (_, id) => `<a href="#/news/${id}" class="chat-link">${L('เปิดอ่านข่าว', 'Open news')} →</a>`)}${m.edited_at ? `<span class="msg-ed">(${L('แก้ไขแล้ว', 'edited')})</span>` : ''}</div>`;
+  };
+  const msgActions = (m) => {
+    if (!m.me || m.kind !== 'text' || m.deleted) return '';
+    const canEdit = !m.share && !m.meta?.sticker;
+    return `<span class="msg-acts">${canEdit ? `<button type="button" class="msg-ab" data-medit="${m.id}" title="${L('แก้ไขข้อความ', 'Edit')}">✎</button>` : ''}<button type="button" class="msg-ab" data-muns="${m.id}" title="${L('ยกเลิกข้อความ', 'Unsend')}">↶</button></span>`;
+  };
   const msgHtml = (m, prev) => {
     const day = new Date(m.at).toDateString();
     const sep = !prev || new Date(prev.at).toDateString() !== day ? `<div class="day-sep">${date(m.at)}</div>` : '';
@@ -94,9 +105,9 @@ export default async function chat(view, a, b) {
     if (m.kind === 'pet' && m.meta?.ev === 'mg_invite') return sep + mgCardHtml(m);
     if (m.kind === 'pet') return sep + petLineHtml(m);   // บรรทัดระบบของน้อง (ทั้งคู่เห็นเหมือนกัน)
     const same = prev && prev.kind !== 'pet' && prev.sender === m.sender && (new Date(m.at) - new Date(prev.at)) < 5 * 60e3 && !sep;
-    return `${sep}<div class="msg ${m.me ? 'me' : ''}" data-id="${m.id}">${m.me ? '' : same ? '<span style="width:30px"></span>' : avatar(m.avatar, m.name, 30)}
-      <div>${!m.me && !same && room?.startsWith('dept:') ? `<div class="meta">${esc(m.nick_th || m.name)}</div>` : ''}
-      ${m.share ? shareCard(m) : m.meta?.sticker ? `<div class="sticker" title="${esc(m.body)}">${stickerSvg(m.meta.sticker, { scarf: deptColor(m), size: 128 })}</div>` : `<div class="bubble">${esc(m.body).replace(/#\/news\/(\d+)/g, (_, id) => `<a href="#/news/${id}" class="chat-link">${L('เปิดอ่านข่าว', 'Open news')} →</a>`)}</div>`}<div class="meta" style="${m.me ? 'text-align:right' : ''}">${time(m.at)}</div></div></div>`;
+    return `${sep}<div class="msg ${m.me ? 'me' : ''}" data-id="${m.id}">${m.me ? '' : same ? '<span style="width:30px"></span>' : avatar(m.avatar, m.name, 30, '', m.sender)}
+      <div>${!m.me && !same && room?.startsWith('dept:') ? `<div class="meta" data-person="${esc(m.sender)}" style="cursor:pointer">${esc(m.nick_th || m.name)}</div>` : ''}
+      <div class="msg-body">${bubbleInner(m)}</div><div class="meta" style="${m.me ? 'text-align:right' : ''}">${msgActions(m)}${time(m.at)}</div></div></div>`;
   };
   // การ์ดข่าว/ภารกิจที่แชร์ · ฝั่งรับเห็น "+ไฟ" ถ้ายังไม่เปิดและเป็นของวันนี้
   const shareCard = (m) => {
@@ -220,8 +231,27 @@ export default async function chat(view, a, b) {
     await poll(); kick();
   };
 
-  // ── ธีม · กำลังพิมพ์ · อ่านแล้ว ──
-  const applyTheme = () => { const th = $('#thread', view); if (!th) return; th.className = th.className.replace(/\bcth-\d\b/g, '').trim() + ` cth-${theme}`; th.classList.toggle('cth-dark', theme === 1 || theme === 8); };
+  // ── ธีม + ภาพพื้นหลังห้อง · กำลังพิมพ์ · อ่านแล้ว ──
+  const applyTheme = () => {
+    const th = $('#thread', view); if (!th) return;
+    th.className = th.className.replace(/\bcth-\d\b/g, '').trim() + ` cth-${theme}`;
+    th.classList.toggle('cth-dark', theme === 1 || theme === 8);
+    th.classList.toggle('has-bg', !!bgUrl);
+    const ms = $('#msgs', view);
+    if (ms) ms.style.backgroundImage = bgUrl ? `url('${String(bgUrl).replace(/'/g, '%27')}')` : '';
+  };
+  const patchUpdates = (list) => {
+    if (!list?.length) return;
+    const box = $('#msgs', view); if (!box) return;
+    list.forEach((u) => {
+      const m = msgs.find((x) => x.id === u.id); if (!m) return;
+      if (m.deleted === u.deleted && m.body === u.body && m.edited_at === u.edited_at) return;
+      m.deleted = u.deleted; m.body = u.body; m.edited_at = u.edited_at;
+      const el = box.querySelector(`.msg[data-id="${m.id}"]`); if (!el) return;
+      const b = el.querySelector('.msg-body'); if (b) b.innerHTML = bubbleInner(m);
+      if (m.deleted) el.querySelector('.msg-acts')?.remove();
+    });
+  };
   const paintTyping = () => {
     const el = $('#typing', view); if (!el) return;
     el.hidden = !typingNames.length;
@@ -240,7 +270,12 @@ export default async function chat(view, a, b) {
     }
   };
   function extras(d) {
-    if (typeof d.theme === 'number' && d.theme !== theme) { theme = d.theme; applyTheme(); }
+    let dirty = false;
+    if (typeof d.theme === 'number' && d.theme !== theme) { theme = d.theme; dirty = true; }
+    const nextBg = d.bg || '';
+    if (nextBg !== bgUrl) { bgUrl = nextBg; dirty = true; }
+    if (dirty) applyTheme();
+    patchUpdates(d.updates);
     typingNames = d.typing || []; paintTyping();
     seen = d.seen || null; paintSeen();
   }
@@ -263,11 +298,36 @@ export default async function chat(view, a, b) {
   };
   const pickTheme = async () => {
     if (room.startsWith('dept:') && (S.me.role || 'user') === 'user') return toast(L('ธีมห้องแผนก เปลี่ยนได้เฉพาะหัวหน้า/HR/แอดมิน', 'Only leads/HR/admins can change the team room theme'), 'info');
-    await modal({ title: L('🎨 ธีมแชท (ทั้งห้องเห็น)', '🎨 Chat theme (everyone in the room sees it)'), wide: true,
-      body: `<div class="cth-grid">${CHAT_THEMES().map(([nm, bg, me], i) => `<button type="button" class="cth-pick cth-${i} ${i === theme ? 'on' : ''}" data-th="${i}">
+    await modal({ title: L('🎨 ธีมและภาพพื้นหลังแชท (ทั้งห้องเห็น)', '🎨 Chat theme & wallpaper (shared)'), wide: true,
+      body: `<div class="cth-bg-bar">
+          <button type="button" class="btn sm primary" id="bgUp">${icon('upload', 15)} ${L('อัปโหลดภาพพื้นหลังแชท', 'Upload wallpaper')}</button>
+          ${bgUrl ? `<button type="button" class="btn sm ghost" id="bgDel">${L('ลบภาพพื้นหลัง', 'Remove wallpaper')}</button>` : ''}
+          <small class="muted">${L('1 ห้อง 1 ไฟล์ · อัปใหม่จะเขียนทับภาพเดิม ไม่กินพื้นที่', '1 file per room · new upload replaces the old one')}</small>
+        </div>
+        <div class="cth-grid">${CHAT_THEMES().map(([nm, bg, me], i) => `<button type="button" class="cth-pick cth-${i} ${i === theme ? 'on' : ''}" data-th="${i}">
           <span class="cth-prev"><i class="o"></i><i class="m" style="background:${me}"></i></span><b>${esc(nm)}</b></button>`).join('')}</div>`,
       actions: [{ label: L('ปิด', 'Close'), value: null }],
       onOpen: (m) => m.addEventListener('click', async (e) => {
+        if (e.target.closest('#bgUp')) {
+          const inp = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/jpeg,image/png,image/webp' });
+          inp.onchange = async () => {
+            const f = inp.files?.[0]; if (!f) return;
+            const btn = m.querySelector('#bgUp'); btn.disabled = true; btn.textContent = L('กำลังอัปโหลด…', 'Uploading…');
+            const small = await shrinkImage(f, 1400, 0.82);
+            const up = await uploadImage(small, 'chatbg', { ref_type: 'chat_room', ref_id: room });
+            if (!report(up)) { btn.disabled = false; btn.textContent = L('อัปโหลดภาพพื้นหลังแชท', 'Upload wallpaper'); return; }
+            const sr = await rpc('chat_bg_set', { p_room: room, p_file_id: up.data.file_id });
+            btn.disabled = false;
+            if (!report(sr, L('เปลี่ยนภาพพื้นหลังแล้ว — ทั้งห้องเห็น', 'Wallpaper updated for everyone'))) return;
+            bgUrl = sr.data.bg || up.data.url || ''; applyTheme(); m.querySelector('[data-x]')?.click(); await poll(); kick();
+          };
+          inp.click(); return;
+        }
+        if (e.target.closest('#bgDel')) {
+          const sr = await rpc('chat_bg_set', { p_room: room, p_file_id: null });
+          if (!report(sr, L('ลบภาพพื้นหลังแล้ว', 'Wallpaper removed'))) return;
+          bgUrl = ''; applyTheme(); m.querySelector('[data-x]')?.click(); await poll(); kick(); return;
+        }
         const b = e.target.closest('[data-th]'); if (!b || b.disabled) return;
         b.disabled = true;
         const r = await rpc('chat_theme_set', { p_room: room, p_theme: Number(b.dataset.th) });
@@ -281,11 +341,12 @@ export default async function chat(view, a, b) {
     let saved = {}; try { saved = JSON.parse(sessionStorage.getItem('sbc_room_' + room) || '{}'); } catch {}
     const info = rooms.find((r) => r.room === room) || saved;
     const title = info.kind === 'team' || room.startsWith('dept:') ? L('ทีม ', 'Team ') + (info.title || '') : info.title || L('แชท', 'Chat');
+    const dmOther = room.startsWith('dm:') ? (info.other || room.split(':').slice(1).find((x) => x !== S.me.emp_id) || '') : '';
     $('#thread', view).innerHTML = `<div class="thread-head">
         <a class="icon-btn" href="#/chat" aria-label="back">${icon('left')}</a>
-        ${room.startsWith('dept:') ? `<span class="av brand-ic" style="--s:40px">${icon('users', 20)}</span>` : avatar(info.avatar, info.title || '?', 40, info.presence)}
-        <div class="grow"><b>${esc(title)}</b><br><small class="muted">${room.startsWith('dept:') ? L('ทุกคนในแผนก', 'Everyone in your department') : presenceText(info.presence)}</small></div>
-        <button class="icon-btn cth-btn" id="thBtn" title="${L('ธีมแชท', 'Chat theme')}" aria-label="${L('ธีมแชท', 'Chat theme')}">🎨</button>
+        ${room.startsWith('dept:') ? `<span class="av brand-ic" style="--s:40px">${icon('users', 20)}</span>` : avatar(info.avatar, info.title || '?', 40, info.presence, dmOther)}
+        <div class="grow" ${dmOther ? `data-person="${esc(dmOther)}" style="cursor:pointer"` : ''}><b>${esc(title)}</b><br><small class="muted">${room.startsWith('dept:') ? L('ทุกคนในแผนก', 'Everyone in your department') : presenceText(info.presence)}</small></div>
+        <button class="icon-btn cth-btn" id="thBtn" title="${L('ธีมและภาพพื้นหลังแชท', 'Chat theme & wallpaper')}" aria-label="${L('ธีมแชท', 'Chat theme')}">🎨</button>
         ${room.startsWith('dm:') ? `<button class="fire-head" id="fireHead" data-fire aria-label="${L('ไฟแชท', 'Chat fire')}"></button>` : ''}</div>
       <div class="msgs" id="msgs"><div class="view-loading" style="min-height:120px"><div class="spinner"></div></div></div>
       <div class="typing" id="typing" hidden></div>
@@ -293,7 +354,7 @@ export default async function chat(view, a, b) {
       <div class="ce-panel" id="cePanel" hidden><div class="ce-tabs"><button type="button" data-ptab="emoji">😊 ${L('อีโมจิ', 'Emoji')}</button><button type="button" data-ptab="sticker">🐰 ${L('สติกเกอร์', 'Stickers')}</button></div><div class="ce-body"></div></div>
       <form class="composer-bar" id="send">${room.startsWith('dm:') ? `<button type="button" class="icon-btn share-open" id="shareBtn" title="${L('แชร์ข่าว/ภารกิจ ให้เพื่อน (+ไฟโบนัส)', 'Share news / a mission (+bonus fire)')}" aria-label="${L('แชร์', 'Share')}">${icon('plus', 20)}</button>` : ''}<button type="button" class="icon-btn ce-open" data-panel="emoji" title="${L('อีโมจิ', 'Emoji')}" aria-label="${L('อีโมจิ', 'Emoji')}">😊</button><button type="button" class="icon-btn ce-open" id="cgBtn" title="${L('ชวนเล่นเกม', 'Play a game')}" aria-label="${L('ชวนเล่นเกม', 'Play a game')}">🎮</button><button type="button" class="icon-btn ce-open" data-panel="sticker" title="${L('สติกเกอร์', 'Stickers')}" aria-label="${L('สติกเกอร์', 'Stickers')}">🐰</button><textarea class="input" id="txt" maxlength="1000" rows="1" placeholder="${L('พิมพ์ข้อความ…', 'Type a message…')}"></textarea>
         <button class="btn primary" aria-label="send" style="width:46px;padding:0">${icon('send', 18)}</button></form>`;
-    msgs = []; lastId = 0; fire = null; paintFire(); inv.clear(); theme = 0; typingNames = []; seen = null; applyTheme();
+    msgs = []; lastId = 0; fire = null; paintFire(); inv.clear(); theme = 0; bgUrl = ''; typingNames = []; seen = null; applyTheme();
     pet?.destroy(); pet = null;
     if (room.startsWith('dm:')) {
       pet = mountPet($('#thread', view), $('#msgs', view), { room, partner: info.title || '', onChange: () => { loadFire(); poll(); } });
@@ -360,6 +421,35 @@ export default async function chat(view, a, b) {
     fireInfo(fire, info.title || '', petArt(fire.pet, 78));
   };
   view.addEventListener('click', (e) => {
+    const meEdit = e.target.closest('[data-medit]');
+    if (meEdit) {
+      const mid = Number(meEdit.dataset.medit), m = msgs.find((x) => x.id === mid);
+      if (!m || m.deleted) return;
+      modal({
+        title: L('แก้ไขข้อความ', 'Edit message'),
+        body: `<textarea class="input" id="edMsg" rows="3" maxlength="1000">${esc(m.body)}</textarea>`,
+        actions: [{ label: L('ยกเลิก', 'Cancel'), value: false }, { label: L('บันทึก', 'Save'), kind: 'primary', run: async (el) => {
+          const nb = el.querySelector('#edMsg').value.trim();
+          if (!nb) { toast(L('ข้อความว่างไม่ได้', 'Message cannot be empty'), 'bad'); return false; }
+          const r = await rpc('chat_edit', { p_msg_id: mid, p_body: nb });
+          if (!report(r, L('แก้ไขข้อความแล้ว', 'Message edited'))) return false;
+          patchUpdates([{ id: mid, body: r.data.body, edited_at: r.data.edited_at, deleted: false }]);
+          return true;
+        } }],
+      });
+      return;
+    }
+    const meUns = e.target.closest('[data-muns]');
+    if (meUns) {
+      const mid = Number(meUns.dataset.muns);
+      confirmBox(L('ยกเลิกข้อความนี้?', 'Unsend this message?'), L('ข้อความจะหายไปจากหน้าแชทของทุกคน', 'This message will be removed for everyone in the chat'), L('ยกเลิกข้อความ', 'Unsend'), 'danger').then(async (ok) => {
+        if (!ok) return;
+        const r = await rpc('chat_unsend', { p_msg_id: mid });
+        if (!report(r, L('ยกเลิกข้อความแล้ว', 'Message unsent'))) return;
+        patchUpdates([{ id: mid, body: '', edited_at: null, deleted: true }]);
+      });
+      return;
+    }
     const sh = e.target.closest('[data-share]'); if (sh) return openShare(sh);
     if (e.target.closest('#thBtn')) return pickTheme();
     const mgj = e.target.closest('[data-mgjoin]');

@@ -1,8 +1,8 @@
 // js/admin/users.js — พนักงานและบัญชี
 // ข้อมูลหลักอยู่ในฐาน: แอดมินเพิ่ม/แก้พนักงานได้ที่นี่ (#0094) · Sheet EMPLOYEES รับค่าที่แก้ในแอปทุก 10 นาที และยังแก้ใน Sheet ได้
 import { rpc } from '../core/api.js';
-import { can } from '../core/state.js';
-import { L, esc, icon, avatar, num, ago, report, $ } from '../core/ui.js';
+import { can, S } from '../core/state.js';
+import { L, esc, icon, avatar, num, ago, report, confirmBox, modal, toast, $ } from '../core/ui.js';
 import { head, table } from './common.js';
 
 export default async function users(view) {
@@ -28,10 +28,25 @@ export default async function users(view) {
         esc(u.dept_th || '-'), `<span class="tag accent">${esc(u.role)}</span>`, num(u.balance),
         u.last_login ? ago(u.last_login) : '<span class="muted">-</span>',
         u.status !== 'active' ? `<span class="tag warn">${L('พ้นสภาพ', 'Inactive')}</span>` : u.locked ? `<span class="tag bad">${L('ล็อก', 'Locked')}</span>` : u.has_password ? `<span class="tag ok">${L('ตั้งรหัสแล้ว', 'Active')}</span>` : `<span class="tag warn">${L('ยังไม่ตั้งรหัส', 'No password yet')}</span>`,
-        `<a class="btn sm" href="#/user/${esc(u.emp_id)}">${L('ดูข้อมูล', 'Open')}</a>`,
+        `<div class="row" style="gap:6px;justify-content:flex-end">${can('users.manage') && u.status === 'active' && (u.role !== 'dev' || S.me?.role === 'dev')
+          ? `<button class="btn sm ghost" data-temp="${esc(u.emp_id)}" title="${L('ออกรหัสชั่วคราว', 'Issue temp password')}">${icon('lock', 14)} ${L('รหัสชั่วคราว', 'Temp PW')}</button>` : ''}<a class="btn sm" href="#/user/${esc(u.emp_id)}">${L('ดูข้อมูล', 'Open')}</a></div>`,
       ]));
   };
   view.addEventListener('click', async (e) => {
+    const tmp = e.target.closest('[data-temp]')?.dataset.temp;
+    if (tmp) {
+      const u = items.find((x) => x.emp_id === tmp);
+      if (!(await confirmBox(L('ออกรหัสชั่วคราว?', 'Issue temporary password?'),
+        (u ? `${u.name} (${u.emp_id}) ` : `${tmp} `) + L('จะถูกออกจากระบบทุกเครื่องและต้องตั้งรหัสใหม่ทันทีที่เข้า', 'will be signed out everywhere and must set a new password on sign-in')))) return;
+      const r = await rpc('adm_user_issue_temp', { p_emp_id: tmp });
+      if (!report(r)) return;
+      modal({ title: L('รหัสชั่วคราว', 'Temporary password'),
+        body: `<p>${L('แจ้งรหัสนี้ให้พนักงานโดยตรง (แสดงครั้งเดียว)', 'Give this to the employee directly (shown once)')}</p>
+          <div class="card pad" style="font-size:1.6rem;font-weight:800;letter-spacing:.08em;text-align:center;user-select:all">${esc(r.data.temp_password)}</div>
+          <p class="muted small" style="margin-top:10px">${L(`ใช้ได้ ${r.data.hours} ชั่วโมง · พนักงานต้องตั้งรหัสใหม่ทันทีที่เข้า`, `Valid for ${r.data.hours} hours · employee must set a new password on sign-in`)}</p>`,
+        actions: [{ label: L('คัดลอก', 'Copy'), run: async () => { await navigator.clipboard?.writeText(r.data.temp_password); toast(L('คัดลอกแล้ว', 'Copied')); return false; } }, { label: L('ปิด', 'Close'), kind: 'primary' }] });
+      return;
+    }
     const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
     const f = await import('./empform.js');
     if (a === 'add' && await f.openEmpForm()) load();

@@ -2457,3 +2457,128 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0153 | 2026-12-16 10:35 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612161032 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+=== #0154 | 2026-12-18 10:30 | แก้ | backend ===
+โดย     : Antigravity (อนุมัติโดยผู้ใช้ "แก้1-4")
+ไฟล์    : backend/supabase/migrations/063_audit_fixes.sql, backend/supabase/verify/v3_verify.sql, scripts/check.mjs, _ai/PHASE_PLAN.md, _ai/TODO.txt
+อะไร    : แก้ 4 จุด SQL regression ที่พบจากการตรวจโค้ดเชิงลึก (Phase 0):
+           1) api.mg_next เรียก sbc.mg_finish_stats(p_game) เพื่ออัปเดต mg_best และลบแชทในเกม gc_clear ทันทีเมื่อจบเกม
+           2) api.mg_quit คืน sbc.mg_turn_next(p_game) เมื่อคนที่ถึงตากดออก และเรียก gc_clear เมื่อห้องปิด
+           3) sbc.cg_tick สุ่มลมตอนหมดเวลาตาด้วย sbc.cg_wind_for(g.size) ตามขนาดสนามจริง
+           4) api.home_extra กรองตัวนับ missions_open ด้วยแผนก (m.dept_id) และรอบภารกิจ (sbc.mission_period_start)
+           + แก้บั๊ก check.mjs ที่ .trim() ตัดช่องว่างนำหน้าบรรทัดแรกของ git status จน _ai/CHANGELOG.txt กลายเป็น ai/CHANGELOG.txt
+           + สร้างแผนการทำงานแบ่ง 7 เฟสพร้อมจุดเซฟความคืบหน้าไว้ที่ _ai/PHASE_PLAN.md
+ทำไม    : อุดช่องโหว่ regression จากรอบ 060/045/047 และเตรียมแผนแบ่งเฟสสำหรับ 17 ข้อใน new version update.txt
+กระทบ   : DB=ใช่ (063_audit_fixes + 008_grants + v3_verify 73 ด่าน) · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat (หรือคืนฟังก์ชันทั้ง 4 ตัวจาก 060/054/044/047)
+
+=== #0155 | 2026-12-18 10:38 | แก้ | auth ===
+โดย     : Antigravity (อนุมัติโดยผู้ใช้ "เริ่ม Phase 1")
+ไฟล์    : backend/supabase/migrations/064_auth_session_v2.sql, backend/supabase/verify/v3_verify.sql, frontend/js/views/login.js, frontend/js/core/state.js, frontend/js/core/api.js, frontend/js/admin/users.js, frontend/js/admin/userdetail.js, frontend/js/admin/settings.js, _ai/PHASE_PLAN.md, _ai/TODO.txt
+อะไร    : Phase 1 (ข้อ 1, 4, 10 จาก new version update.txt):
+           1) ยกเลิกล็อก 15 นาทีหลังผิด 5 ครั้ง (ตั้ง auth.max_fail_user/ip = 0 และข้าม query นับผิดเมื่อเป็น 0 ลดโหลดฐานตอนคนเข้าพร้อมกัน)
+           2) ปรับลำดับตรวจ bcrypt ใน api.auth_login ให้ประหยัด CPU ลดโอกาสคอขวดตอนคนล็อกอินพร้อมกัน + ลดการอัปเดต last_seen_at ใน session_emp เหลือชม.ละครั้ง
+           3) ปรับ session.days = 3650 วัน + ยืดอายุ session เดิมให้จำไว้จนกว่าจะกด Logout เอง + แก้ dead code E_COOLDOWN ใน state.js ไม่ให้เด้งออกตอนเน็ตสะดุด
+           4) First Pass: เตรียม credentials(must_change=true) ให้พนักงาน active ที่ยังไม่มี pw_hash ทุกคน (ห้ามใช้กับ admin/dev และไม่แตะคนที่ตั้งรหัสแล้ว) + เพิ่ม api.adm_first_password_stats แสดงยอดในหน้าตั้งค่าระบบ
+           5) เพิ่มปุ่ม "รหัสชั่วคราว" 1 คลิกในตาราง admin/users.js (admin และ dev ใช้ได้) + เติม role hr ที่ขาดใน admin/userdetail.js + ปรับข้อความหน้า login.js
+ทำไม    : แก้ปัญหาคนล็อกอินพร้อมกันติดล็อก 15 นาทีจาก IP เดียวกัน, ให้จำ login ถาวร, และจัดระเบียบ First Pass / รหัสชั่วคราว
+กระทบ   : DB=ใช่ (064_auth_session_v2 + 008_grants + v3_verify 74 ด่าน) · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat (หรือคืน auth.max_fail_user=5, auth.max_fail_ip=20, session.days=7 ใน settings)
+
+=== #0156 | 2026-12-18 10:44 | เพิ่ม | frontend,backend ===
+โดย     : Antigravity (อนุมัติโดยผู้ใช้ "Phase 2 เริ่ม ทำพร้อมทดสอบทุกครั้ง")
+ไฟล์    : backend/supabase/migrations/065_profile_games_kudos.sql, backend/supabase/verify/v3_verify.sql, frontend/js/core/api.js, frontend/js/core/medal.js, frontend/js/views/profile.js, frontend/js/views/settings.js, frontend/js/views/games.js, frontend/css/app.css, _ai/PHASE_PLAN.md, _ai/TODO.txt
+อะไร    : Phase 2 (ข้อ 15, 16, 17 จาก new version update.txt):
+           1) ข้อ 15 หน้าโปรไฟล์: ขยายความสูงภาพหน้าปก .prof-cover จาก 150→260px (มือถือ 120→185px), ปรับสัดส่วนครอป 2.5:1 (1600px) และเพิ่มปุ่ม "เปลี่ยนรูปหน้าปก" พร้อม cropper ในหน้าตั้งค่าด้วย
+           2) ข้อ 16 วงล้อ/ควิซหน้าบ้าน: เพิ่ม api.wheel_history และ api.quiz_history คืนชื่อ แผนก รางวัล/ผลลัพธ์ (ไม่เฉลยคำตอบควิซ) + แสดง 5 ลำดับล่าสุดและปุ่ม "ดูทั้งหมด" แบบโหลดเพิ่มได้ใน views/games.js
+           3) ข้อ 17 ชื่นชมเพื่อน: ปรับ kudos.daily_limit = 2 ครั้ง/วัน + อัปเดตข้อความโควตาใน kudosDialog
+ทำไม    : ให้หน้าปกโปรไฟล์ใหญ่สวยและครอปได้ทุกจุด, สร้างบรรยากาศร่วมสนุกในวงล้อ/ควิซด้วยการเห็นประวัติคนเล่น, และคุมสมดุลการปั๊มเหรียญชื่นชม
+กระทบ   : DB=ใช่ (065_profile_games_kudos + 008_grants + v3_verify 75 ด่าน) · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat (หรือคืน kudos.daily_limit = 5 ใน settings)
+
+=== #0157 | 2026-12-18 10:50 | แก้ | games ===
+โดย     : Antigravity (อนุมัติโดยผู้ใช้ "Phase 3 เริ่ม ทำพร้อมทดสอบทุกครั้ง")
+ไฟล์    : backend/supabase/migrations/066_game_stability.sql, backend/supabase/verify/v3_verify.sql, frontend/js/core/gamechat.js, frontend/js/views/golf.js, frontend/js/views/carrot.js, frontend/css/app.css, _ai/PHASE_PLAN.md, _ai/TODO.txt
+อะไร    : Phase 3 (ข้อ 2, 3, 12 จาก new version update.txt):
+           1) ข้อ 2 แชทในเกมจอแนวนอน: ย้ายกล่องแชทขึ้นมุมขวาบนเป็นแถบข้างกึ่งโปร่งใสขนาดกะทัดรัดในจอแนวนอน/จอเตี้ย + เพิ่มปุ่มปิด ✕ และแตะบนสนามเพื่อพับแชทอัตโนมัติ ไม่บังปุ่มปาและสนามเกม
+           2) ข้อ 3 Real-time เกมไม่วาร์ป: เจอต้นเหตุว่า golf.js ไม่ได้เรียก playOthers() ใน tick() ทำให้ลูกเพื่อนวาร์ปตรงไปจุดจบ · แก้โดยให้ sbc.mg_state_json ส่งคิว shots ล่าสุด 10 ช็อต และทำคิวเล่นอนิเมชันต่อเนื่อง (shotQ + seenShotId) + เร่ง poll เหลือ 750ms ทั้งกอล์ฟและแครอท
+           3) ข้อ 12 เสถียรภาพห้อง/จับคู่: เพิ่ม sbc.mg_cleanup_stale (กวาดห้องค้าง >30 นาที/ห้องว่าง), sbc.mg_leave_others (โอน host + สลับตาเมื่อสลับห้อง), sbc.cg_sweep_emp (กวาดเกม/คำท้าค้างก่อนเช็ก E_CG_BUSY) + advisory lock กันท้าสวนพร้อมกันใน api.cg_invite
+ทำไม    : แก้แชทบังเกมแนวนอน, แก้ลูกกอล์ฟวาร์ปให้เห็นภาพเพื่อนตีสดจริง, และแก้ห้อง/คำท้าค้างที่ทำให้สร้างห้องหรือจับคู่ไม่เสถียร
+กระทบ   : DB=ใช่ (066_game_stability + 008_grants + v3_verify 76 ด่าน) · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
+
+=== #0158 | 2026-12-18 10:56 | แก้ | games ===
+โดย     : Antigravity (อนุมัติโดยผู้ใช้ "Phase 4 เริ่มทำ พร้อมทดสอบทุกครั้ง")
+ไฟล์    : backend/supabase/migrations/067_carrot_rebalance.sql, backend/supabase/verify/v3_verify.sql, frontend/js/views/carrot.js, frontend/css/app.css, _ai/PHASE_PLAN.md, _ai/TODO.txt
+อะไร    : Phase 4 (ข้อ 5 จาก new version update.txt — ยกเครื่องสมดุลและหน้าจอปาแครอท):
+           1) แผนที่กว้างเต็มจอทุกขนาด (.cg-full + canvas width:100% object-fit:contain)
+           2) ปรับสมดุลสูตรความเร็ว (580+600*pw)*vk และแรงลมตามขนาดสนาม (wa=26/21/17) ทั้ง SQL sbc.cg_sim และ JS carrot.js (รวมบอท) → ช่วงปาโดนกระจาย 17-91% ตามลม (ลมสงบ ~50%, ลมส่งแรง ~17-35%, ลมต้านแรง ~79-91%) ปา 75% มั่วๆ ไม่โดนตลอดอีกต่อไป
+           3) แก้บั๊กไอเทมหาย (.slice(0,4) เดิมตัดลูกไฟทิ้ง + โชว์ไอเทมคงเหลือทั้งสองฝั่งใต้หลอดเลือด) และย้ายปุ่มไอเทมทั้งหมดกลับมาแถบเดียวกับหลอดปาแบบกะทัดรัดพร้อมป้ายดาเมจ ตัว/หัว
+           4) ปรับดาเมจหัว/ตัวสม่ำเสมอทุกไอเทม (ปกติ/heal/double 12/22 · โลโก้ยักษ์ 22/35 · ขวดแล็บ 22/34 · ลูกไฟ 26/40) ทั้ง SQL api.cg_throw และโหมดซ้อม
+ทำไม    : ทำให้เกมปาแครอทต้องคำนวณลมจริง ไอเทมครบไม่หาย และเห็นแผนที่กว้างเต็มตา
+กระทบ   : DB=ใช่ (067_carrot_rebalance + 008_grants + v3_verify 77 ด่าน) · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
+
+=== #0159 | 2026-12-18 11:02 | เพิ่ม | frontend,backend ===
+โดย     : Antigravity (อนุมัติโดยผู้ใช้ "Phase 5 เริ่มทำ พร้อมทดสอบทุกครั้ง")
+ไฟล์    : backend/supabase/migrations/068_notes_chat_v3.sql, backend/supabase/verify/v3_verify.sql, backend/apps_script/30_Drive.gs, backend/apps_script/00_Config.gs, config/ids.json, scripts/gen-config.mjs, frontend/_headers, frontend/js/views/home.js, frontend/js/views/chat.js, frontend/css/app.css, _ai/PHASE_PLAN.md, _ai/TODO.txt
+อะไร    : Phase 5 (ข้อ 6 + ข้อ 14 จาก new version update.txt):
+           1) ข้อ 6 Note v2: ขยายโน้ตเป็น 300 ตัวอักษร, กดกล่องโน้ตเปิดหน้าต่างอ่านเต็มแบบ Facebook กดปิดได้, เลือกสีพื้นหลัง Two-Tone 10 แบบ (notes.bg), และเพิ่มเพลง Highlight จาก YouTube ฟรีผ่าน youtube-nocookie.com (notes.music + เปิด CSP frame-src)
+           2) ข้อ 14 Chat v3: อัปโหลดภาพพื้นหลังแชทร่วมกันทั้งห้อง (โฟลเดอร์ img_chatbg · 1 ห้อง 1 ไฟล์ อัปใหม่ย้ายไฟล์เก่าลงถังขยะไม่กินพื้นที่ · api.chat_bg_set), ยกเลิกข้อความ Unsend (api.chat_unsend), แก้ไขข้อความ (api.chat_edit) พร้อมซิงก์ updates สดใน api.chat_messages, และกดรูป/ชื่อในแชทไปหน้าโปรไฟล์เพื่อนได้ทันที
+ทำไม    : ยกระดับฟีเจอร์โน้ตและแชทให้ครบเครื่องสไตล์ Facebook/IG/Messenger โดยไม่เปลืองพื้นที่ Drive
+กระทบ   : DB=ใช่ (068_notes_chat_v3 + 008_grants + v3_verify 78 ด่าน) · Apps Script=ใช่ (30_Drive.gs + โฟลเดอร์ img_chatbg) · Sheet=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
+
+=== #0160 | 2026-12-18 11:25 | เพิ่ม/แก้ไข | Phase 6: ประกาศปักหมุด Collage 1-8 รูป + OG Link Preview + จับเวลาอ่านข่าว ===
+โดย     : Antigravity (ผู้ใช้สั่ง Phase 6 จาก new version update.txt ข้อ 7, 8, 9, 11)
+ไฟล์    : backend/supabase/migrations/069_feed_news_mission_v2.sql (ใหม่), backend/apps_script/20_Router.gs,
+         backend/apps_script/30_Drive.gs, frontend/js/core/api.js, frontend/js/views/home.js,
+         frontend/js/views/news.js, frontend/js/views/missions.js, frontend/js/admin/content.js,
+         frontend/css/app.css, backend/supabase/verify/v3_verify.sql, _ai/PHASE_PLAN.md, _ai/TODO.txt
+อะไร    : 1) ขยาย sbc.news (images jsonb 1-8 รูป, layout 8 แบบรวม 4/4 grid44, link_url, link_preview, read_sec ค่าเริ่ม 25 วิ)
+            + sbc.missions (link_preview) + ตาราง sbc.news_opens + sbc.file_urls + ข้อความ E_READ_WAIT
+         2) ปักหมุดตลอดบนฟีด (sbc.feed_pinned อ่าน images/layout/link_url/link_preview/read_sec และไม่ถูกซ่อนด้วย feed_seen)
+            + เพิ่ม collageHtml/linkPreviewHtml + Lightbox กดขยายดูภาพได้ในหน้าอ่านข่าว
+         3) ข่าวแบบปกติที่มีแต้ม: เรียก api.news_open แล้วนับถอยหลัง read_sec (หยุดเมื่อสลับแท็บ) ฝั่ง SQL เช็กเวลาจริงก่อนแจกแต้ม
+            · ข่าวแบบลิงก์ภายนอก (link_url): แสดง OG Preview Card กดเปิดลิงก์รับแต้มทันทีทั้งจากหน้าฟีดและหน้าข่าว
+         4) ภารกิจ: แสดง OG Link Preview Card บนการ์ดและหน้าต่างส่งภารกิจ + รองรับโหมดแนบหลักฐานและโหมดรับแต้มทันที (⚡ Instant)
+            + Apps Script action link_preview (ดึง og:title/og:description/og:image บล็อก IP ภายใน)
+            + หน้าแอดมิน (admin/content.js): อัปโหลดได้ถึง 8 รูป เลือก Layout 8 แบบ และปุ่มดึงตัวอย่างลิงก์
+         5) เพิ่มด่านตรวจ phase6_feed_news_mission_v2 ใน v3_verify.sql (79 ด่าน)
+ทำไม    : ข้อ 7, 8, 9, 11 จาก new version update.txt — ประกาศรูปเยอะจัดเรียงสวย ปักหมุดไม่หาย ข่าวอ่านจริงไม่กดปุ๊บปิดปั๊บ และลิงก์โซเชียลมีตัวอย่าง
+กระทบ   : DB=ใช่ (069) · Apps Script=ใช่ (20_Router.gs, 30_Drive.gs) · Frontend=ใช่ · ต้อง deploy=ใช่ (PUSH.bat)
+ย้อนกลับ : ลบ 069_feed_news_mission_v2.sql และ revert ไฟล์ข้างต้น
+
+=== #0161 | 2026-12-18 11:35 | เพิ่ม/แก้ไข | Phase 7: ปฏิทิน v2 (สีช่องวัน/โน้ต, แท็กคน/แผนก+แจ้งเตือน, ปักหมุดขวา) ===
+โดย     : Antigravity (ผู้ใช้สั่ง Phase 7 จาก new version update.txt ข้อ 13 — เฟสสุดท้าย)
+ไฟล์    : backend/supabase/migrations/070_calendar_v2.sql (ใหม่), frontend/js/core/api.js,
+         frontend/js/views/calendar.js, frontend/js/admin/calendar.js, frontend/css/app.css,
+         backend/supabase/verify/v3_verify.sql, _ai/PHASE_PLAN.md, _ai/TODO.txt
+อะไร    : 1) ขยาย sbc.calendar เพิ่ม cell_color, note_color, tagged_emps text[], tagged_depts smallint[], pinned boolean
+            + Helper sbc.cal_visible_to & sbc.cal_row_json (ไม่แท็กใคร=ทุกคนเห็น, แท็กคน/แผนก=เฉพาะผู้เกี่ยวข้องเห็น)
+         2) เพิ่ม api.calendar_pinned(p_token) คืนวันสำคัญที่ปักหมุดและยังไม่เลยวัน (day >= today_th) — ผู้ใช้ลบเองไม่ได้ ค้างจนกว่า HR/แอดมินแก้หรือเลยวัน
+         3) อัปเดต api.adm_calendar & api.adm_calendar_save รองรับสีช่องวัน สีโน้ต แท็กคน/แผนก และส่งแจ้งเตือน (sbc.notifications) ให้พนักงานที่เพิ่งถูกแท็กอัตโนมัติ
+         4) หน้าปฏิทินผู้ใช้ (views/calendar.js): เปลี่ยนเป็น 2 คอลัมน์ มีแผง "📌 วันสำคัญที่ปักหมุด" ด้านขวา + ลงสีช่องวัน + สีโน้ต + ป้ายแท็กคุณ/ทีมของคุณ
+         5) หน้าแอดมินปฏิทิน (admin/calendar.js): จานสีช่องวัน & สีโน้ต, เลือกแท็กแผนกแบบ pill, ค้นหาแท็กพนักงานรายคนแบบ chips, และปักหมุดด้านขวา
+         6) เพิ่มด่านตรวจ phase7_calendar_v2 ใน v3_verify.sql (80 ด่าน)
+ทำไม    : ข้อ 13 จาก new version update.txt — ปฏิทินสื่อสารวันสำคัญและนัดหมายเฉพาะทีม/บุคคลได้ชัดเจน ไม่หล่นหาย
+กระทบ   : DB=ใช่ (070) · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่ (PUSH.bat)
+ย้อนกลับ : ลบ 070_calendar_v2.sql และ revert ไฟล์ข้างต้น
+
+=== #0162 | 2026-12-18 11:40 | แก้ | อัปเดตด่านตรวจเก่า 4 ด่านใน v3_verify.sql ให้ตรงฟิสิกส์ปาแครอท Phase 4 และ note_set 6-arg Phase 5 ===
+โดย     : Antigravity (แก้ผล STOP ตอน PUSH.bat)
+ไฟล์    : backend/supabase/verify/v3_verify.sql
+อะไร    : อัปเดตด่านตรวจเดิม 4 ตัวที่ยังอ้างค่าก่อนปรับปรุงใน Phase 4–5:
+         1) feed_status_ready: เช็ก api.note_set(text,text,text,integer,text,jsonb) แทน 4-arg เดิม
+         2) carrot_game_ready, carrot_v3_ready, carrot_fields_ready: อัปเดตค่าแรงทดสอบ cg_sim ให้ตรงสูตรสมดุลใหม่ 067 (pw=0.50 โดน 3 สนาม, pw=0.65 heavy โดนหัว, pw=0.05 ชนกำแพง)
+ทำไม    : Migration 063–070 รันผ่านทั้งหมด แต่ v3_verify.sql ยังตรวจค่าฟิสิกส์/signature เก่าทำให้ PUSH.bat หยุดที่ขั้น [3/8]
+กระทบ   : DB=ไม่ (ไฟล์ verify เท่านั้น) · Apps Script=ไม่ · Frontend=ไม่ · ต้อง deploy=ใช่ (กด PUSH.bat ซ้ำได้เลย)
+ย้อนกลับ : revert backend/supabase/verify/v3_verify.sql

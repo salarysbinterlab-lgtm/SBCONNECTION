@@ -1,9 +1,9 @@
 // js/views/news.js — ข่าวสาร: รายการ (ทั้งหมด/ยังไม่อ่าน/ปักหมุด) + หน้าอ่าน (เปิดอ่านครั้งแรกได้แต้ม)
 import { rpc, requestId } from '../core/api.js';
 import { S, emit } from '../core/state.js';
-import { L, esc, icon, num, date, pick, toast, report, nl2br, empty, $, $$ } from '../core/ui.js';
+import { L, esc, icon, num, date, pick, toast, report, nl2br, empty, modal, $, $$ } from '../core/ui.js';
 import { go } from '../core/router.js';
-import { postCard } from './home.js';
+import { postCard, collageHtml, linkPreviewHtml } from './home.js';
 import { socialBar, initSocial, openMarked } from '../core/social.js';
 
 export default async function news(view, id) {
@@ -38,6 +38,7 @@ export default async function news(view, id) {
     $('#moreWrap', view).innerHTML = hasMore ? `<button class="btn" id="more">${L('โหลดเพิ่ม', 'Load more')}</button>` : '';
   };
   view.addEventListener('click', (e) => {
+    if (e.target.closest('a[data-ext-link]')) return;
     const t = e.target.closest('[data-t]');
     if (t) { tab = t.dataset.t; $$('#tabs button', view).forEach((b) => b.classList.toggle('on', b === t)); paint(false); return; }
     if (e.target.closest('#more')) return load(items.at(-1)?.id);
@@ -56,17 +57,24 @@ async function detail(view, id) {
   const mins = Math.max(1, Math.round(body.length / 700));            // ~700 ตัวอักษรไทย/นาที
   const related = r.ok ? r.data.items.filter((x) => x.id !== id).sort((a, b) => (a.read - b.read) || (b.id - a.id)).slice(0, 3) : [];
   if (!n) { view.innerHTML = `<div class="page"><div class="card">${empty(L('ไม่พบข่าวนี้', 'News not found'), 'news')}</div></div>`; return; }
+  const imgs = Array.isArray(n.images) && n.images.length ? n.images : (n.image ? [n.image] : []);
+  const readSec = Number(n.read_sec ?? 25);
+  const mediaHtml = imgs.length > 1 || (n.layout && n.layout !== 'auto')
+    ? collageHtml(imgs, n.layout)
+    : imgs[0] ? `<img src="${esc(imgs[0].replace(/sz=w\d+/, 'sz=w1600'))}" alt="" data-lb="${esc(imgs[0].replace(/sz=w\d+/, 'sz=w1600'))}" style="width:100%;max-height:460px;object-fit:cover;cursor:zoom-in">` : '';
   view.innerHTML = `<div class="read-prog" aria-hidden="true"><i></i></div><div class="page" style="max-width:760px">
     <div class="row wrap" style="gap:8px"><a href="#/news" class="btn ghost sm">${icon('left', 16)} ${L('ข่าวทั้งหมด', 'All news')}</a><span class="grow"></span>
       <button class="btn sm ${isSaved ? 'primary' : ''}" id="save" aria-pressed="${isSaved}">${icon('archive', 14)} <span>${isSaved ? L('บันทึกแล้ว', 'Saved') : L('บันทึก', 'Save')}</span></button>
       <button class="btn sm" id="shareTeam">${icon('chat', 14)} ${L('แชร์ในแชททีม', 'Share to team chat')}</button></div>
     <article class="card" style="margin-top:12px;overflow:hidden">
-      ${n.image ? `<img src="${esc(n.image.replace(/sz=w\d+/, 'sz=w1600'))}" alt="" style="width:100%;max-height:460px;object-fit:cover">` : ''}
+      ${mediaHtml}
       <div class="pad">
         <div class="row wrap">${n.pinned ? `<span class="tag accent">${icon('pin', 12)} ${L('ปักหมุด', 'Pinned')}</span>` : ''}<span class="muted small">${date(n.publish_at, true)} · ${L(`อ่าน ${mins} นาที`, `${mins} min read`)}</span>
           <span class="grow"></span><span id="pts">${n.points ? `<span class="tag ${n.read ? 'ok' : 'warn'}">${n.read ? L('รับแต้มแล้ว', 'Points received') : `+${num(n.points)} ${L('แต้ม', 'pts')}`}</span>` : ''}</span></div>
+        ${!n.read && n.points > 0 ? `<div class="read-timer" id="readTimer"></div>` : ''}
         <h2 style="margin-top:10px">${esc(pick(n, 'title'))}</h2>
         <div style="font-size:1.05em;line-height:1.75">${nl2br(pick(n, 'body'))}</div>
+        ${n.link_url ? `<div style="margin-top:16px">${linkPreviewHtml(n.link_url, n.link_preview, pick(n, 'title'))}</div>` : ''}
         ${needAck ? `<div class="ack-box ${acked ? 'done' : ''}" id="ackBox">${acked ? `${icon('check', 18)} <b>${L('คุณรับทราบประกาศนี้แล้ว', 'You have acknowledged this')}</b>`
           : `<div class="grow"><b>${L('ประกาศนี้ต้องกดรับทราบ', 'This announcement needs acknowledgement')}</b><br><small class="muted">${L('อ่านจนจบแล้วกดปุ่มเพื่อยืนยันว่าคุณรับทราบ', 'Read it through, then confirm below')}</small></div>
             <button class="btn primary" id="ack">${icon('check', 16)} ${L('รับทราบ', 'Acknowledge')}</button>`}</div>` : ''}
@@ -75,6 +83,17 @@ async function detail(view, id) {
       <div class="related-grid">${related.map((x) => `<a class="card related" href="#/news/${x.id}">${x.image ? `<img src="${esc(x.image)}" alt="" loading="lazy">` : `<span class="related-ic">${icon('news', 28)}</span>`}
         <div class="pad-s"><b>${esc(pick(x, 'title'))}</b>${x.read ? '' : `<br><span class="tag warn">${L('ยังไม่อ่าน', 'Unread')}</span>`}</div></a>`).join('')}</div>` : ''}</div>`;
   openMarked(view);
+  // Lightbox สำหรับกดดูภาพขยาย
+  view.addEventListener('click', (e) => {
+    const lb = e.target.closest('[data-lb]');
+    if (lb) {
+      modal({
+        title: pick(n, 'title'), wide: true,
+        body: `<img class="lb-img" src="${esc(lb.dataset.lb)}" alt="">`,
+        actions: [{ label: L('ปิด', 'Close'), kind: 'primary' }],
+      });
+    }
+  });
   // แถบความคืบหน้าการอ่าน (ไม่ขึ้นกับว่าใครเป็นตัวเลื่อนหน้า)
   const art = $('article', view), bar = $('.read-prog i', view);
   const onScroll = () => {
@@ -105,12 +124,48 @@ async function detail(view, id) {
     b.disabled = false;
     report(rr, L('แชร์ในแชททีมแล้ว', 'Shared to team chat'));
   });
-  if (!n.read) {
+
+  // ระบบรับแต้มอ่านข่าว: ถ้ามีลิงก์ภายนอก -> กดลิงก์ได้แต้มทันที | ถ้าเป็นข่าวปกติ -> จับเวลา read_sec
+  let timer = null, claimed = false;
+  const claimRead = async () => {
+    if (claimed) return;
+    claimed = true;
     const rr = await rpc('news_read', { p_news_id: id });
-    if (rr.ok && rr.data.points > 0) {
-      S.balance = rr.data.balance; emit('balance');
-      toast(L(`อ่านข่าวรับ +${rr.data.points} แต้ม`, `+${rr.data.points} pts for reading`));
-      const p = $('#pts', view); if (p) p.innerHTML = `<span class="tag ok">${L('รับแต้มแล้ว', 'Points received')}</span>`;
+    if (rr.ok) {
+      if (rr.data.points > 0) {
+        S.balance = rr.data.balance; emit('balance');
+        toast(L(`อ่านข่าวรับ +${rr.data.points} แต้ม`, `+${rr.data.points} pts for reading`));
+      }
+      const p = $('#pts', view); if (p && n.points) p.innerHTML = `<span class="tag ok">${L('รับแต้มแล้ว', 'Points received')}</span>`;
+      const tm = $('#readTimer', view); if (tm) tm.remove();
+    } else {
+      claimed = false;
+    }
+  };
+  if (!n.read) {
+    if (n.points > 0 && n.link_url) {
+      const tm = $('#readTimer', view);
+      if (tm) tm.innerHTML = `<span>🔗 ${L(`กดเปิดลิงก์ด้านล่างเพื่อรับ +${num(n.points)} แต้มทันที`, `Open the link below to earn +${num(n.points)} pts instantly`)}</span>`;
+      view.addEventListener('click', (e) => { if (e.target.closest('a[data-ext-link]')) claimRead(); });
+    } else if (n.points > 0 && readSec > 0) {
+      rpc('news_open', { p_news_id: id });
+      let left = readSec;
+      const paintTimer = () => {
+        const tm = $('#readTimer', view); if (!tm) return;
+        const pct = Math.min(100, Math.round(((readSec - left) / readSec) * 100));
+        tm.innerHTML = `<span>⏱️ ${L(`อ่านต่ออีก ${left} วิ เพื่อรับ +${num(n.points)} แต้ม`, `Read ${left}s more for +${num(n.points)} pts`)}</span><div class="progress"><i style="width:${pct}%"></i></div>`;
+      };
+      paintTimer();
+      timer = setInterval(() => {
+        if (!view.isConnected) { clearInterval(timer); return; }
+        if (document.hidden) return;
+        left = Math.max(0, left - 1);
+        paintTimer();
+        if (left <= 0) { clearInterval(timer); claimRead(); }
+      }, 1000);
+    } else {
+      claimRead();
     }
   }
+  return () => { clearInterval(timer); document.removeEventListener('scroll', onScroll, true); };
 }

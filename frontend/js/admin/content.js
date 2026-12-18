@@ -1,16 +1,30 @@
 // js/admin/content.js — จัดการ ข่าว / ภารกิจ / ของรางวัล (ฟอร์มเดียวกัน ต่างแค่ช่อง)
-import { rpc } from '../core/api.js';
-import { L, esc, icon, num, date, report, modal, confirmBox, toast, $ } from '../core/ui.js';
+import { rpc, gas, uploadImage } from '../core/api.js';
+import { L, esc, icon, num, date, report, modal, confirmBox, toast, shrinkImage, $ } from '../core/ui.js';
 import { head, table, fields, readFields, wireUploads } from './common.js';
 
 const STATUS = () => [['active', L('เผยแพร่', 'Active')], ['draft', L('ฉบับร่าง', 'Draft')], ['archived', L('เก็บแล้ว', 'Archived')]];
+const LAYOUTS = () => [
+  ['auto', L('อัตโนมัติ (ตามจำนวนรูป)', 'Auto (by count)')],
+  ['single', L('รูปเดี่ยวเต็มความกว้าง', 'Single full width')],
+  ['grid2', L('2 คอลัมน์ (คู่)', '2-column grid')],
+  ['grid3', L('3 คอลัมน์', '3-column grid')],
+  ['grid4', L('2x2 (4 รูป)', '2x2 grid (4)')],
+  ['grid44', L('4/4 บน-ล่าง (สูงสุด 8 รูป)', '4/4 two-row (up to 8)')],
+  ['hero', L('รูปใหญ่บน + แถวล่าง', 'Hero top + strip')],
+  ['mosaic', L('โมเสก (ซ้ายใหญ่ + ขวาเรียง)', 'Mosaic (left feature)')],
+];
+const imgThumb = (fid) => !fid ? '' : /^(https?:|img\/)/.test(fid) ? fid : `https://drive.google.com/thumbnail?id=${encodeURIComponent(fid)}&sz=w300`;
 const SCHEMA = {
   news: () => [
     { k: 'title', label: L('หัวข้อ (ไทย)', 'Title (Thai)'), req: true }, { k: 'title_en', label: L('หัวข้อ (อังกฤษ)', 'Title (English)') },
     { k: 'body', label: L('เนื้อหา (ไทย)', 'Body (Thai)'), type: 'textarea' }, { k: 'body_en', label: L('เนื้อหา (อังกฤษ)', 'Body (English)'), type: 'textarea' },
-    { k: 'image_file', label: L('รูปประกอบ', 'Image'), type: 'image', kind: 'news' },
+    { k: 'image_file', label: L('รูปปกหลัก', 'Cover image'), type: 'image', kind: 'news' },
+    { k: 'layout', label: L('รูปแบบการจัดวางภาพ (กรณีหลายรูป)', 'Image layout (multi-photo)'), type: 'select', opts: LAYOUTS(), def: 'auto', extra: true },
+    { k: 'link_url', label: L('ลิงก์ภายนอก (กดเปิดลิงก์รับแต้มทันที)', 'External link (instant points on click)'), extra: true },
     { k: 'points', label: L('แต้มเมื่ออ่าน (0 = ประกาศทั่วไป ขึ้นป้าย "ประกาศ")', 'Points for reading (0 = plain announcement)'), type: 'number', def: 0 },
-    { k: 'pinned', label: L('ปักหมุดไว้บนสุด', 'Pin to top'), type: 'bool' },
+    { k: 'read_sec', label: L('เวลาอ่านขั้นต่ำก่อนได้แต้ม (วินาที · 0 = ทันที)', 'Min read seconds for points (0 = instant)'), type: 'number', def: 25, extra: true },
+    { k: 'pinned', label: L('ปักหมุดไว้บนสุด (อยู่ตลอดจนกว่าจะแก้/ลบ)', 'Pin to top (stays until unpinned)'), type: 'bool' },
     { k: 'requires_ack', label: L('ต้องให้พนักงานกด "รับทราบ" (เปิดครั้งแรกจะแจ้งเตือนทุกคน)', 'Require "Acknowledge" (turning it on notifies everyone)'), type: 'bool' },
     { k: 'publish_at', label: L('เผยแพร่เมื่อ', 'Publish at'), type: 'datetime' }, { k: 'expire_at', label: L('หมดอายุ (ไม่บังคับ)', 'Expires (optional)'), type: 'datetime' },
     { k: 'status', label: L('สถานะ', 'Status'), type: 'select', opts: STATUS(), def: 'active' },
@@ -69,21 +83,86 @@ export default async function content(view, kind) {
       if (!depts) { const d = await rpc('adm_departments'); depts = d.ok ? d.data.items : []; }
       schema.find((f) => f.k === 'dept_id').opts = [['', L('— ทุกคน —', '— everyone —')]].concat(depts.map((d) => [String(d.id), `${L(d.name_th, d.name_en || d.name_th)} (${d.n})`]));
     }
+    const multiImgs = kind === 'news' && Array.isArray(x?.images) ? [...x.images] : [];
+    let linkPv = (kind === 'news' || kind === 'mission') && x?.link_preview ? { ...x.link_preview } : null;
+    const extraHtml = (kind === 'news' ? `<div class="f"><span>${L('รูปภาพเพิ่มเติม (สูงสุด 8 รูป สำหรับจัด Layout เช่น 4/4)', 'Additional photos (up to 8, e.g. 4/4 grid)')}</span>
+        <div class="adm-multi" id="multiList"></div>
+        <div class="row" style="gap:8px;margin-top:6px"><button type="button" class="btn sm" id="addMulti">${icon('image', 15)} ${L('เพิ่มรูป', 'Add photos')}</button><small class="muted" id="multiCnt"></small></div></div>` : '')
+      + (kind === 'news' || kind === 'mission' ? `<div class="f"><div class="row" style="gap:8px"><button type="button" class="btn sm" id="fetchOg">🔍 ${L('ดึงตัวอย่างลิงก์ (OG Preview)', 'Fetch link preview')}</button><button type="button" class="btn sm ghost" id="clearOg">${L('ล้างตัวอย่าง', 'Clear')}</button></div>
+        <div id="ogPrev" style="margin-top:8px"></div></div>` : '');
     await modal({
       title: x ? L('แก้ไข', 'Edit') : L('เพิ่มใหม่', 'Add new'), wide: true,
-      body: `<form id="cf">${fields(schema, x || {})}</form>`,
-      onOpen: (box) => wireUploads(box),
+      body: `<form id="cf">${fields(schema, x || {})}${extraHtml}</form>`,
+      onOpen: (box) => {
+        wireUploads(box);
+        const paintMulti = () => {
+          const ml = box.querySelector('#multiList'), mc = box.querySelector('#multiCnt');
+          if (!ml) return;
+          ml.innerHTML = multiImgs.map((fid, i) => `<div class="adm-multi-item"><img src="${esc(imgThumb(fid))}" alt=""><button type="button" data-rm="${i}" title="${L('ลบ', 'Remove')}">✕</button></div>`).join('');
+          if (mc) mc.textContent = `${multiImgs.length}/8`;
+        };
+        const paintOg = () => {
+          const op = box.querySelector('#ogPrev'); if (!op) return;
+          op.innerHTML = linkPv && (linkPv.title || linkPv.image || linkPv.desc)
+            ? `<div class="og-card" style="pointer-events:none">${linkPv.image ? `<div class="og-pic"><img src="${esc(linkPv.image)}" alt=""></div>` : ''}<div class="og-body"><small class="muted">🔗 ${esc(linkPv.site || '')}</small><b>${esc(linkPv.title || '')}</b>${linkPv.desc ? `<p class="muted small">${esc(linkPv.desc)}</p>` : ''}</div></div>`
+            : `<small class="muted">${L('ยังไม่มีตัวอย่างลิงก์ — ใส่ลิงก์แล้วกด "ดึงตัวอย่างลิงก์"', 'No preview yet — enter URL and click Fetch')}</small>`;
+        };
+        paintMulti(); paintOg();
+        box.querySelector('#multiList')?.addEventListener('click', (e) => {
+          const rm = e.target.closest('[data-rm]'); if (!rm) return;
+          multiImgs.splice(Number(rm.dataset.rm), 1); paintMulti();
+        });
+        box.querySelector('#addMulti')?.addEventListener('click', () => {
+          if (multiImgs.length >= 8) return toast(L('ครบ 8 รูปแล้ว', 'Max 8 photos'), 'bad');
+          const inp = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', multiple: true });
+          inp.onchange = async () => {
+            const btn = box.querySelector('#addMulti'); btn.disabled = true;
+            for (const f of Array.from(inp.files || []).slice(0, 8 - multiImgs.length)) {
+              const small = await shrinkImage(f, 1400, 0.85);
+              const r = await uploadImage(small, 'news');
+              if (r.ok && r.data?.file_id) { multiImgs.push(r.data.file_id); paintMulti(); }
+              else report(r);
+            }
+            btn.disabled = false;
+          };
+          inp.click();
+        });
+        box.querySelector('#fetchOg')?.addEventListener('click', async (e) => {
+          const u = box.querySelector('[name="link_url"]')?.value.trim();
+          if (!u) return toast(L('กรุณาใส่ลิงก์ก่อน', 'Enter a link first'), 'bad');
+          const b = e.currentTarget; b.disabled = true;
+          const r = await gas('link_preview', { url: u });
+          b.disabled = false;
+          if (!report(r)) return;
+          linkPv = r.data; paintOg();
+          toast(L('ดึงตัวอย่างลิงก์แล้ว', 'Link preview fetched'));
+        });
+        box.querySelector('#clearOg')?.addEventListener('click', () => { linkPv = null; paintOg(); });
+      },
       actions: [{ label: L('ยกเลิก', 'Cancel'), value: false }, { label: L('บันทึก', 'Save'), kind: 'primary', run: async (box) => {
         const data = readFields(box, schema);
         if (x) data.id = x.id;
         const r = await rpc('adm_content_save', { p_kind: kind, p_data: data });
         if (kind === 'news' && r.ok) {
-          const ex = await rpc('adm_news_extra', { p_id: r.data.id, p_requires_ack: !!data.requires_ack });
-          if (!report(ex)) return false;
+          const [ex, ex2] = await Promise.all([
+            rpc('adm_news_extra', { p_id: r.data.id, p_requires_ack: !!data.requires_ack }),
+            rpc('adm_news_v2_extra', {
+              p_id: r.data.id,
+              p_images: multiImgs,
+              p_layout: data.layout || 'auto',
+              p_link_url: data.link_url || null,
+              p_link_preview: data.link_url ? linkPv : null,
+              p_read_sec: Number(data.read_sec ?? 25),
+            }),
+          ]);
+          if (!report(ex) || !report(ex2)) return false;
         }
         if (kind === 'mission' && r.ok) {
-          const ex = await rpc('adm_mission_extra', { p_id: r.data.id, p_period: data.period || 'once', p_dept_id: data.dept_id ? Number(data.dept_id) : null });
-          if (!report(ex)) return false;
+          const [ex, ex2] = await Promise.all([
+            rpc('adm_mission_extra', { p_id: r.data.id, p_period: data.period || 'once', p_dept_id: data.dept_id ? Number(data.dept_id) : null }),
+            rpc('adm_mission_preview', { p_id: r.data.id, p_preview: data.link_url ? linkPv : null }),
+          ]);
+          if (!report(ex) || !report(ex2)) return false;
         }
         if (!report(r, L('บันทึกแล้ว', 'Saved'))) return false;
         load(); return true;

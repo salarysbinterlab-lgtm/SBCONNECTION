@@ -25,12 +25,9 @@ export async function loadMe() {
   if (!getToken()) return 'login';
   const r = await rpc('auth_me');
   if (!r.ok) {
-    if (r.code === 'E_SESSION') { setToken(''); return 'login'; }
-    if (r.code === 'E_NETWORK') return 'offline';
+    if (r.code === 'E_SESSION' || r.code === 'E_COOLDOWN') { setToken(''); return 'login'; }
+    if (r.code === 'E_NETWORK' || r.code === 'E_SERVER') return 'offline';
     return 'login';
-  }
-  if (!r.ok) {
-    if (r.code === 'E_COOLDOWN') { setToken(''); return 'login'; }
   }
   S.me = r.data.user;
   S.perms = r.data.perms || [];

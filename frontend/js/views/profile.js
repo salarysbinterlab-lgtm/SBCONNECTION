@@ -28,7 +28,7 @@ export function coverPicker(p) {
     body: `<div class="cover-pick">${COVER_PRESETS.map((c) => `<button type="button" class="${cur === c ? 'on' : ''}" data-cv="${c}" style="background-image:url('img/ui/${c}.webp')" aria-label="${c}"></button>`).join('')}</div>
       <div class="row wrap" style="margin-top:12px"><button type="button" class="btn" data-up>${icon('upload', 16)} ${L('อัปโหลดรูปเอง', 'Upload my own')}</button>
         <button type="button" class="btn ghost" data-cv="">${L('ใช้ค่าเริ่มต้น', 'Use default')}</button>
-        <span class="muted small">${L('แนะนำภาพแนวนอน 3:1 · รูปเก็บใน Google Drive', 'Landscape 3:1 recommended · stored in Google Drive')}</span></div>`,
+        <span class="muted small">${L('อัปโหลดแล้วเลื่อน ย่อขยาย ครอปได้ · รูปเก็บใน Google Drive', 'Drag, zoom & crop before saving · stored in Google Drive')}</span></div>`,
     onOpen: (m, close) => m.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-cv]');
       if (b) { if (report(await rpc('profile_cover_set', { p_preset: b.dataset.cv }), L('เปลี่ยนปกแล้ว', 'Cover updated'))) close(true); return; }
@@ -37,7 +37,7 @@ export function coverPicker(p) {
         inp.onchange = async () => {
           const f = inp.files?.[0]; if (!f) return;
           // #0147: ให้เลื่อน/ย่อขยาย/ครอปก่อน แล้วค่อยอัปโหลด · กดยกเลิกคือไม่เปลี่ยนอะไร
-          const cut = await cropImage(f, { aspect: 3, out: 1600, title: L('ปรับรูปปก', 'Adjust your cover') });
+          const cut = await cropImage(f, { aspect: 2.5, out: 1600, title: L('ปรับรูปปก', 'Adjust your cover') });
           if (!cut) return;
           const btn = m.querySelector('[data-up]'); btn.disabled = true; btn.textContent = L('กำลังอัปโหลด…', 'Uploading…');
           const r = await uploadImage(cut, 'cover');

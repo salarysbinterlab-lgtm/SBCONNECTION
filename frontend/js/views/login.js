@@ -146,7 +146,7 @@ export function renderLogin(root, onDone) {
         <button class="btn block lg-go" id="go" type="submit">${L('เข้าสู่ระบบ', 'Sign in')} <span aria-hidden="true">→</span></button>
       </form>
       <p class="muted small t-center lg-first">${L('เข้าครั้งแรก? ใช้รหัสผ่านเริ่มต้นที่ฝ่ายบุคคล/IT แจ้ง แล้วตั้งรหัสใหม่', 'First time? Use the starter password from HR/IT, then set your own')}</p>
-      <div class="secure-note">${icon('lock', 14)} ${L('การเชื่อมต่อปลอดภัย · ล็อกอินผิด 5 ครั้งระบบล็อก 15 นาที', 'Secure connection · 5 failed tries locks for 15 minutes')}</div>
+      <div class="secure-note">${icon('lock', 14)} ${L('การเชื่อมต่อปลอดภัย · จดจำการเข้าสู่ระบบจนกว่าจะกดออกจากระบบ', 'Secure connection · stays signed in until you sign out')}</div>
       <div id="altLogin"></div>`);
     wireCommon(root, draw);
     const form = $('#f', root);
@@ -201,9 +201,8 @@ function help() {
     body: `<ul class="lg-help">
       <li><b>${L('รหัสพนักงาน', 'Employee ID')}</b> — ${L('รหัสเดียวกับบัตรพนักงาน เช่น SB001', 'Same as your staff card, e.g. SB001')}</li>
       <li><b>${L('เข้าครั้งแรก', 'First time')}</b> — ${L('ใช้รหัสผ่านเริ่มต้นจากฝ่ายบุคคล/IT แล้วระบบจะให้ตั้งรหัสใหม่', 'Use the starter password from HR/IT, then set your own')}</li>
-      <li><b>${L('ลืมรหัสผ่าน', 'Forgot password')}</b> — ${L('กด "ลืมรหัสผ่าน?" หรือให้แอดมินออกรหัสชั่วคราวให้', 'Tap "Forgot password?" or ask an admin for a temporary password')}</li>
-      <li><b>${L('ถูกล็อก', 'Locked out')}</b> — ${L('ผิด 5 ครั้งต้องรอ 15 นาที', 'After 5 wrong tries, wait 15 minutes')}</li>
-      <li><b>${L('จดจำฉัน', 'Remember me')}</b> — ${L('ไม่ติ๊กเมื่อใช้เครื่องส่วนกลาง ปิดเบราว์เซอร์แล้วจะออกจากระบบเอง', 'Leave unticked on shared devices — closing the browser signs you out')}</li>
+      <li><b>${L('ลืมรหัสผ่าน', 'Forgot password')}</b> — ${L('ผู้ที่ผูกอีเมล/Google แล้วสามารถกด "ลืมรหัสผ่าน?" เพื่อตั้งรหัสใหม่ได้เอง · หากยังไม่ผูก ติดต่อ Admin/Dev ให้ออกรหัสชั่วคราวให้', 'If you linked email/Google, tap "Forgot password?" to reset yourself · otherwise ask Admin/Dev for a temporary password')}</li>
+      <li><b>${L('จดจำฉัน', 'Remember me')}</b> — ${L('ระบบจะจำการเข้าสู่ระบบไว้จนกว่าจะกดออกจากระบบเอง · ไม่ติ๊กเมื่อใช้เครื่องส่วนกลาง', 'Stays signed in until you sign out · untick on shared devices')}</li>
     </ul>
     <p class="muted small"><a href="/privacy.html" target="_blank" rel="noopener">${L('นโยบายความเป็นส่วนตัว', 'Privacy policy')}</a> — ${L('ข้อมูลที่เก็บ และการเชื่อมบัญชี Google', 'what we keep and how Google linking works')}</p>`,
     actions: [{ label: L('เข้าใจแล้ว', 'Got it'), kind: 'primary' }],

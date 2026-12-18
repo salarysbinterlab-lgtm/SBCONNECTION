@@ -44,6 +44,7 @@ function doPost(e) {
     if (action === 'email_code') return json_(handleEmailCode_(body));
     if (action === 'google_auth') return json_(handleGoogleAuth_(body));
     if (action === 'ai_image') return json_(handleAiImage_(body));
+    if (action === 'link_preview') return json_(handleLinkPreview_(body));
 
     if (action.indexOf('sys_') === 0) {
       if (!sameKey_(body.key, prop_('SYS_KEY'))) return json_(fail_('E_FORBIDDEN', 'ไม่มีสิทธิ์', 'Forbidden'));

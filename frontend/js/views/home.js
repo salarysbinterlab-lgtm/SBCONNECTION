@@ -205,16 +205,37 @@ const greeting = () => {
 };
 
 
+export function collageHtml(images, layout = 'auto') {
+  const list = (Array.isArray(images) ? images : []).filter(Boolean).slice(0, 8);
+  if (!list.length) return '';
+  const lay = layout && layout !== 'auto' ? layout : (list.length === 1 ? 'single' : list.length === 2 ? 'grid2' : list.length === 3 ? 'grid3' : list.length <= 4 ? 'grid4' : 'grid44');
+  return `<div class="collage col-${esc(lay)} n-${list.length}">${list.map((u, idx) =>
+    `<img src="${esc(u)}" alt="" loading="lazy" data-lb="${esc(u.replace(/sz=w\d+/, 'sz=w1600'))}" data-lb-i="${idx}">`).join('')}</div>`;
+}
+
+export function linkPreviewHtml(url, pv, label = '') {
+  if (!url) return '';
+  const p = pv && typeof pv === 'object' ? pv : {};
+  const host = p.site || (() => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } })();
+  return `<a class="og-card" href="${esc(url)}" target="_blank" rel="noopener" data-ext-link="${esc(url)}">
+    ${p.image ? `<div class="og-pic"><img src="${esc(p.image)}" alt="" loading="lazy"></div>` : ''}
+    <div class="og-body"><small class="muted">🔗 ${esc(host || L('ลิงก์ภายนอก', 'External link'))}</small>
+      <b>${esc(p.title || label || url)}</b>
+      ${p.desc ? `<p class="muted small">${esc(p.desc)}</p>` : ''}</div></a>`;
+}
+
 export function postCard(n) {
   const au = n.author;
   const ann = !n.points;   // แต้ม 0 = ประกาศ HR/แอดมิน
-  return `<article class="card post ${ann ? 'announce' : ''}" data-news="${n.id}">
+  const imgs = Array.isArray(n.images) && n.images.length ? n.images : (n.image ? [n.image] : []);
+  return `<article class="card post ${ann ? 'announce' : ''} ${n.pinned ? 'is-pinned' : ''}" data-news="${n.id}">
     <div class="post-head">${au ? avatar(au.avatar, au.name, 42, '', au.emp_id) : avatar('img/brand/sb-icon-en.png', 'SB', 42)}
       <div class="grow"><span class="nm">${esc(au ? au.name : 'SB Interlab')}</span> ${ann ? L('โพสต์ประกาศ', 'posted an announcement') : L('โพสต์ข่าว', 'posted news')}
-      <small>${n.pinned ? `${icon('pin', 12)} ${L('ปักหมุด', 'Pinned')} · ` : ''}${ago(n.publish_at)}${n.points ? ` · ${n.read ? L('รับแต้มแล้ว', 'Points received') : L(`อ่านรับ ${n.points} แต้ม`, `Read for ${n.points} pts`)}` : ''}</small></div>
-      ${ann ? `<span class="tag accent">📢 ${L('ประกาศ', 'Notice')}</span>` : ''}${n.requires_ack ? ` <span class="tag warn">📌 ${L('ต้องรับทราบ', 'Acknowledge')}</span>` : ''}${!n.read ? ` <span class="tag warn">${L('ใหม่', 'New')}</span>` : ''}</div>
+      <small>${n.pinned ? `${icon('pin', 12)} ${L('ปักหมุดตลอด', 'Pinned')} · ` : ''}${ago(n.publish_at)}${n.points ? ` · ${n.read ? L('รับแต้มแล้ว', 'Points received') : n.link_url ? L(`กดดูลิงก์รับ ${n.points} แต้ม`, `Open link for ${n.points} pts`) : L(`อ่าน ${n.read_sec || 25} วิ รับ ${n.points} แต้ม`, `Read ${n.read_sec || 25}s for ${n.points} pts`)}` : ''}</small></div>
+      ${n.pinned ? `<span class="tag accent">📌 ${L('ปักหมุด', 'Pinned')}</span>` : ann ? `<span class="tag accent">📢 ${L('ประกาศ', 'Notice')}</span>` : ''}${n.requires_ack ? ` <span class="tag warn">📌 ${L('ต้องรับทราบ', 'Acknowledge')}</span>` : ''}${!n.read ? ` <span class="tag warn">${L('ใหม่', 'New')}</span>` : ''}</div>
     <div class="post-body"><b class="post-title">${esc(pick(n, 'title'))}</b>${n.body ? `<div class="clamp">${esc(pick(n, 'body'))}</div>` : ''}</div>
-    ${n.image ? `<img class="post-img" src="${esc(n.image)}" alt="" loading="lazy">` : ''}
+    ${imgs.length > 1 || (n.layout && n.layout !== 'auto') ? collageHtml(imgs, n.layout) : imgs[0] ? `<img class="post-img" src="${esc(imgs[0])}" alt="" loading="lazy">` : ''}
+    ${n.link_url ? `<div style="padding:0 16px 12px">${linkPreviewHtml(n.link_url, n.link_preview, pick(n, 'title'))}</div>` : ''}
     ${socialBar('news', n.id, n.social)}
   </article>`;
 }
@@ -246,22 +267,100 @@ async function onClick(e) {
     if (k === 'it') { const { openExternal } = await import('../app.js'); return openExternal('servicesit'); }
     return go(k);
   }
-  // กดที่รูป = ไปโปรไฟล์ (#0147) · กดที่ฟองข้อความหรือชื่อ = เปิดแชทเหมือนเดิม
+  // กดที่รูป = ไปโปรไฟล์ (#0147) · กดที่กล่องข้อความโน้ต = เปิดอ่านโน้ตยาวทั้งหมด (#0159)
   if (t.closest('[data-person]')) return;    // ปล่อยให้ตัวจัดการกลางที่ app.js พาไปโปรไฟล์
+  const nopen = t.closest('[data-note-open]');
+  if (nopen) { const emp = nopen.dataset.noteOpen; const hit = allNotes.find((x) => x.emp_id === emp); if (hit) return openNoteViewer(hit); }
   const dm = t.closest('[data-dm]'); if (dm) return go('chat/with/' + encodeURIComponent(dm.dataset.dm));
   const room = t.closest('[data-room]'); if (room) return go('chat/' + encodeURIComponent(room.dataset.room));
+  if (t.closest('a[data-ext-link]')) {
+    const nCard = t.closest('[data-news]');
+    if (nCard) rpc('news_read', { p_news_id: Number(nCard.dataset.news) }).then((rr) => {
+      if (rr.ok && rr.data.points > 0) { S.balance = rr.data.balance; emit('balance'); toast(L(`รับ +${rr.data.points} แต้ม`, `+${rr.data.points} pts`)); }
+    });
+    return;
+  }
   const n = t.closest('[data-news]'); if (n) return go('news/' + n.dataset.news);
   const g = t.closest('[data-go]'); if (g) return go(g.dataset.go);
   const hr = t.closest('[data-href]'); if (hr) return window.open(hr.dataset.href, '_blank', 'noopener');
 }
 
-// ── โน้ต "กำลังคิดอะไรอยู่" + สถานะอีโมจิ — เรียงตามความสนิท · เลื่อนซ้าย-ขวา · ดูทั้งหมด ────────────────
+// ── โน้ต "กำลังคิดอะไรอยู่" + สถานะอีโมจิ + สี Two-Tone + เพลง YouTube Highlight (#0159) ─────────
 let myNote = null, allNotes = [];
 const ROW_MAX = 20;
-const bubble = (txt, empty, st) => `<span class="note-bubble ${empty ? 'empty' : ''}">${st ? `<b class="note-st">${stEmoji(st)}</b>` : ''}${esc(txt)}</span>`;
-const noteItem = (n) => `<button class="note-item" data-dm="${esc(n.emp_id)}" title="${L('ตอบกลับทางแชท', 'Reply in chat')} · ${esc(ago(n.at))}">
-  ${n.body || n.status ? bubble(n.body || stText(n.status).replace(/^\S+\s/, ''), false, n.status) : ''}<span class="note-av">${avatar(n.avatar, n.name, 56, n.presence, n.emp_id)}</span>
-  <span class="note-nm">${esc(n.nick_th || n.name.split(' ')[0])}</span></button>`;
+const NOTE_BGS = [
+  ['', L('ปกติ', 'Default')],
+  ['mint', L('มิ้นต์', 'Mint')],
+  ['sunset', L('ซันเซ็ต', 'Sunset')],
+  ['berry', L('เบอร์รี', 'Berry')],
+  ['ocean', L('โอเชียน', 'Ocean')],
+  ['lavender', L('ลาเวนเดอร์', 'Lavender')],
+  ['gold', L('โกลด์', 'Gold')],
+  ['navy', L('กรมท่า', 'Navy')],
+  ['forest', L('ฟอเรสต์', 'Forest')],
+  ['rose', L('โรส', 'Rose')],
+  ['cyber', L('ไซเบอร์', 'Cyber')],
+];
+const parseYtId = (raw) => {
+  const s = String(raw || '').trim();
+  if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+  const m = s.match(/(?:youtube\.com\/(?:watch\?.*v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : '';
+};
+const parseSec = (raw) => {
+  const s = String(raw || '').trim();
+  if (!s) return 0;
+  if (/^\d+:\d{1,2}$/.test(s)) { const [m, sc] = s.split(':').map(Number); return m * 60 + sc; }
+  return Math.max(0, Math.floor(Number(s) || 0));
+};
+const bubble = (txt, empty, st, bg = '', music = null) => `<span class="note-bubble ${empty ? 'empty' : ''} ${bg ? 'nb-bg-' + esc(bg) : ''}">${st ? `<b class="note-st">${stEmoji(st)}</b>` : ''}<span class="nb-txt">${esc(txt)}</span>${music?.yt_id ? `<span class="nb-mus">🎵 ${esc(music.title || 'Music')}</span>` : ''}</span>`;
+const noteItem = (n) => `<div class="note-item" role="group">
+  ${n.body || n.status || n.music ? `<button type="button" class="note-bub-btn" data-note-open="${esc(n.emp_id)}" title="${L('แตะเพื่ออ่านโน้ตเต็ม', 'Tap to read full note')} · ${esc(ago(n.at))}">${bubble(n.body || (n.status ? stText(n.status).replace(/^\S+\s/, '') : ''), false, n.status, n.bg, n.music)}</button>` : ''}
+  <span class="note-av">${avatar(n.avatar, n.name, 56, n.presence, n.emp_id)}</span>
+  <button type="button" class="note-nm" data-note-open="${esc(n.emp_id)}">${esc(n.nick_th || n.name.split(' ')[0])}</button></div>`;
+
+async function openNoteViewer(n) {
+  const { modal } = await import('../core/ui.js');
+  const m = n.music && n.music.yt_id ? n.music : null;
+  const embedUrl = m ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(m.yt_id)}?start=${Number(m.start) || 0}&autoplay=1&rel=0` : '';
+  modal({
+    title: `${esc(n.nick_th || n.name)} · ${L('โน้ต', 'Note')}`,
+    body: `<div class="nv-wrap">
+      <div class="nv-head">${avatar(n.avatar, n.name, 46, n.presence, n.emp_id)}
+        <div class="grow"><b>${esc(n.name)}</b><br><small class="muted">${ago(n.at)}${n.status ? ' · ' + esc(stText(n.status)) : ''}</small></div>
+        <button type="button" class="btn sm ghost" data-nv-prof="${esc(n.emp_id)}">${L('ดูโปรไฟล์', 'Profile')}</button></div>
+      <div class="nv-card ${n.bg ? 'nb-bg-' + esc(n.bg) : ''}">
+        ${n.status ? `<div class="nv-st">${stEmoji(n.status)} ${esc(stText(n.status).replace(/^\S+\s/, ''))}</div>` : ''}
+        ${n.body ? `<p class="nv-body">${esc(n.body).replace(/\n/g, '<br>')}</p>` : ''}
+        ${m ? `<div class="nv-music"><div class="row" style="gap:8px;align-items:center"><span>🎵</span><b class="grow ellipsis">${esc(m.title || 'YouTube')}</b>
+            <small class="muted">${Math.floor((m.start || 0) / 60)}:${String((m.start || 0) % 60).padStart(2, '0')}</small>
+            <button type="button" class="btn sm primary" id="nvPlay">▶ ${L('เล่นเพลง', 'Play')}</button></div>
+            <div id="nvYt" class="nv-yt" hidden></div></div>` : ''}
+      </div></div>`,
+    actions: [
+      { label: L('ตอบกลับทางแชท', 'Reply in chat'), kind: 'primary', run: () => { go('chat/with/' + encodeURIComponent(n.emp_id)); return true; } },
+      { label: L('ปิด', 'Close'), value: false },
+    ],
+    onOpen: (el) => {
+      el.querySelector('[data-nv-prof]')?.addEventListener('click', () => { el.closest('.modal-bg')?.remove(); go('people/' + encodeURIComponent(n.emp_id)); });
+      const pb = el.querySelector('#nvPlay'), yt = el.querySelector('#nvYt');
+      if (pb && yt && embedUrl) {
+        let playing = false;
+        pb.onclick = () => {
+          playing = !playing;
+          if (playing) {
+            yt.hidden = false;
+            yt.innerHTML = `<iframe src="${embedUrl}" title="YouTube" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+            pb.textContent = '⏹ ' + L('หยุดเพลง', 'Stop');
+          } else {
+            yt.hidden = true; yt.innerHTML = '';
+            pb.textContent = '▶ ' + L('เล่นเพลง', 'Play');
+          }
+        };
+      }
+    },
+  });
+}
 
 async function loadNotes(view) {
   const box = $('#notes', view); if (!box) return;
@@ -276,7 +375,7 @@ async function loadNotes(view) {
       <button class="notes-arrow left" data-nscroll="-1" aria-label="${L('เลื่อนซ้าย', 'Scroll left')}" hidden>${icon('left', 18)}</button>
       <div class="notes-row" id="notesRow">
         <button class="note-item" data-note-me title="${L('เขียนโน้ต / ตั้งสถานะ', 'Write a note / set status')}">
-          ${myNote ? bubble(myNote.body || stText(myNote.status).replace(/^\S+\s/, ''), false, myNote.status) : bubble(L('คิดอะไรอยู่?', "What's on your mind?"), true)}
+          ${myNote ? bubble(myNote.body || (myNote.status ? stText(myNote.status).replace(/^\S+\s/, '') : ''), false, myNote.status, myNote.bg, myNote.music) : bubble(L('คิดอะไรอยู่?', "What's on your mind?"), true)}
           <span class="note-av">${avatar(me.avatar, me.name, 56)}${myNote ? '' : `<span class="note-plus">${icon('plus', 14)}</span>`}</span>
           <span class="note-nm">${L('โน้ตของคุณ', 'Your note')}</span></button>
         ${row.map(noteItem).join('')}
@@ -314,31 +413,60 @@ async function notesAll() {
         m.querySelector('#ng').innerHTML = allNotes.filter((n) => !q || `${n.name} ${n.nick_th || ''} ${n.body}`.toLowerCase().includes(q)).map(noteItem).join('')
           || `<p class="muted small">${L('ไม่พบ', 'No match')}</p>`;
       });
-      m.addEventListener('click', (e) => { const d = e.target.closest('[data-dm]'); if (d) { m.closest('.modal-bg')?.remove(); go('chat/with/' + encodeURIComponent(d.dataset.dm)); } });
+      m.addEventListener('click', (e) => {
+        const no = e.target.closest('[data-note-open]');
+        if (no) { const hit = allNotes.find((x) => x.emp_id === no.dataset.noteOpen); if (hit) { m.closest('.modal-bg')?.remove(); openNoteViewer(hit); } return; }
+        const d = e.target.closest('[data-dm]'); if (d) { m.closest('.modal-bg')?.remove(); go('chat/with/' + encodeURIComponent(d.dataset.dm)); }
+      });
     } });
 }
 
 export async function editNote() {
   const { modal } = await import('../core/ui.js');
   const cur = myNote?.body || '';
-  let st = myNote?.status || '', days = 1;
+  let st = myNote?.status || '', days = 1, bg = myNote?.bg || '';
+  const curM = myNote?.music || null;
+  const curYt = curM?.yt_id ? `https://youtu.be/${curM.yt_id}` : '';
+  const curStart = curM?.start ? `${Math.floor(curM.start / 60)}:${String(curM.start % 60).padStart(2, '0')}` : '';
   const actions = [];
-  if (myNote) actions.push({ label: L('ลบโน้ต', 'Delete note'), kind: 'ghost', run: () => saveNote('', '', 1) });
-  actions.push({ label: L('แชร์', 'Share'), kind: 'primary', run: (m) => saveNote(m.querySelector('#nt').value, st, days) });
+  if (myNote) actions.push({ label: L('ลบโน้ต', 'Delete note'), kind: 'ghost', run: () => saveNote('', '', 1, '', null) });
+  actions.push({ label: L('แชร์', 'Share'), kind: 'primary', run: (m) => {
+    const ytRaw = m.querySelector('#nyt').value.trim();
+    const ytId = parseYtId(ytRaw);
+    if (ytRaw && !ytId) { toast(L('ลิงก์ YouTube ไม่ถูกต้อง', 'Invalid YouTube link'), 'bad'); return false; }
+    const music = ytId ? { yt_id: ytId, title: m.querySelector('#nytt').value.trim() || 'YouTube Music', start: parseSec(m.querySelector('#nyts').value), dur: 30 } : null;
+    return saveNote(m.querySelector('#nt').value, st, days, bg, music);
+  } });
   modal({
     title: L('โน้ตและสถานะของคุณ', 'Your note & status'),
     body: `<div class="note-edit">
-        <span class="note-bubble big"><textarea id="nt" maxlength="60" rows="2" placeholder="${L('คิดอะไรอยู่? เช่น ประชุมทั้งวัน (ไม่ใส่ก็ได้ ถ้าเลือกสถานะ)', "What's on your mind? (optional if you pick a status)")}">${esc(cur)}</textarea></span>
+        <span class="note-bubble big ${bg ? 'nb-bg-' + esc(bg) : ''}" id="ntPrev"><textarea id="nt" maxlength="300" rows="3" placeholder="${L('คิดอะไรอยู่? พิมพ์ได้ยาวถึง 300 ตัวอักษร (กดอ่านเต็มได้)', "What's on your mind? Up to 300 characters")}">${esc(cur)}</textarea></span>
         ${avatar(S.me.avatar, S.me.name, 64)}
-        <p class="muted small"><span id="ntc">${[...cur].length}</span>/60</p></div>
-      <p class="card-title" style="margin:10px 0 6px">${L('สถานะข้างชื่อ', 'Status next to your name')}</p>
+        <p class="muted small"><span id="ntc">${[...cur].length}</span>/300</p></div>
+      <p class="card-title" style="margin:10px 0 6px">🎨 ${L('สีพื้นหลังโน้ต (Two-Tone)', 'Note color (Two-Tone)')}</p>
+      <div class="nb-pick" id="bgp">${NOTE_BGS.map(([k, nm]) => `<button type="button" class="nb-sw ${k ? 'nb-bg-' + k : ''} ${bg === k ? 'on' : ''}" data-bg="${k}" title="${esc(nm)}">${k ? '' : 'Aa'}</button>`).join('')}</div>
+      <p class="card-title" style="margin:12px 0 6px">🎵 ${L('เพลง Highlight จาก YouTube (ฟรี · ไม่บังคับ)', 'YouTube Highlight Music (Free · optional)')}</p>
+      <div class="stack" style="gap:6px">
+        <input class="input" id="nyt" value="${esc(curYt)}" placeholder="${L('วางลิงก์ YouTube เช่น https://youtu.be/...', 'Paste YouTube link e.g. https://youtu.be/...')}">
+        <div class="row" style="gap:8px">
+          <input class="input grow" id="nytt" maxlength="80" value="${esc(curM?.title || '')}" placeholder="${L('ชื่อเพลง / ศิลปิน (แสดงบนโน้ต)', 'Song title / artist')}">
+          <input class="input" id="nyts" style="width:110px" value="${esc(curStart)}" placeholder="${L('เริ่ม 0:45', 'Start 0:45')}" title="${L('วินาทีหรือ นาที:วินาที ที่เริ่มท่อนฮุก', 'Highlight start time (mm:ss)')}">
+        </div>
+      </div>
+      <p class="card-title" style="margin:12px 0 6px">${L('สถานะข้างชื่อ', 'Status next to your name')}</p>
       <div class="st-pick" id="stp">${STATUSES.map(([k, e, th, en]) => `<button type="button" class="chip ${st === k ? 'on' : ''}" data-st="${k}">${e} ${L(th, en)}</button>`).join('')}</div>
       <p class="card-title" style="margin:12px 0 6px">${L('แสดงนาน', 'Show for')}</p>
-      <div class="seg" id="dyp">${[[1, L('1 วัน', '1 day')], [3, L('3 วัน', '3 days')], [7, L('7 วัน', '7 days')]].map(([v, t]) => `<button type="button" data-dy="${v}" class="${v === 1 ? 'on' : ''}">${t}</button>`).join('')}</div>
-      <p class="muted small" style="margin-top:10px">${L('เพื่อนร่วมงานเห็นโน้ตและอีโมจิข้างชื่อคุณ · หมดเวลาแล้วหายเอง', 'Colleagues see your note and the emoji next to your name · it disappears automatically')}</p>`,
+      <div class="seg" id="dyp">${[[1, L('1 วัน', '1 day')], [3, L('3 วัน', '3 days')], [7, L('7 วัน', '7 days')]].map(([v, t]) => `<button type="button" data-dy="${v}" class="${v === 1 ? 'on' : ''}">${t}</button>`).join('')}</div>`,
     actions,
     onOpen: (m) => {
-      const t = m.querySelector('#nt'); t.addEventListener('input', () => { m.querySelector('#ntc').textContent = [...t.value].length; });
+      const t = m.querySelector('#nt'), prev = m.querySelector('#ntPrev');
+      t.addEventListener('input', () => { m.querySelector('#ntc').textContent = [...t.value].length; });
+      m.querySelector('#bgp').onclick = (e) => {
+        const b = e.target.closest('[data-bg]'); if (!b) return;
+        bg = b.dataset.bg;
+        prev.className = 'note-bubble big' + (bg ? ' nb-bg-' + bg : '');
+        m.querySelectorAll('[data-bg]').forEach((x) => x.classList.toggle('on', x.dataset.bg === bg));
+      };
       m.querySelector('#stp').onclick = (e) => { const b = e.target.closest('[data-st]'); if (!b) return; st = st === b.dataset.st ? '' : b.dataset.st;
         m.querySelectorAll('[data-st]').forEach((x) => x.classList.toggle('on', x.dataset.st === st)); };
       m.querySelector('#dyp').onclick = (e) => { const b = e.target.closest('[data-dy]'); if (!b) return; days = Number(b.dataset.dy);
@@ -347,9 +475,9 @@ export async function editNote() {
   });
 }
 
-async function saveNote(text, st, days) {
-  if (!String(text || '').trim() && !st && myNote === null) { toast(L('ใส่ข้อความหรือเลือกสถานะก่อน', 'Write something or pick a status'), 'bad'); return false; }
-  const r = await rpc('note_set', { p_body: text, p_status: st || null, p_days: days || 1 });
+async function saveNote(text, st, days, bg = '', music = null) {
+  if (!String(text || '').trim() && !st && !music && myNote === null) { toast(L('ใส่ข้อความ สถานะ หรือเพลงอย่างน้อย 1 อย่าง', 'Write a note, pick a status, or add music'), 'bad'); return false; }
+  const r = await rpc('note_set', { p_body: text, p_status: st || null, p_days: days || 1, p_bg: bg || null, p_music: music });
   if (!report(r)) return false;
   myNote = r.data.note;
   toast(myNote ? L('แชร์แล้ว', 'Shared') : L('ลบโน้ตแล้ว', 'Note deleted'));
