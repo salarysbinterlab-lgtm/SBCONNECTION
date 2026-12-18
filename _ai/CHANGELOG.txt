@@ -2713,3 +2713,11 @@
 ทำไม    : Migration 072-075 รันผ่านทั้งหมดและผ่าน 83/84 ด่าน เหลือแค่ minigolf_ready ที่ตรวจ sum(par) = 15 ของ Course 1
 กระทบ   : DB=ใช่ (รันซ้ำเฉพาะ 073 อัตโนมัติตอน PUSH.bat) · Apps Script=ไม่ · Frontend=ไม่
 ย้อนกลับ : revert 073_golf_random_and_5holes.sql
+
+=== #0171 | 2026-12-18 14:23 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612181416 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
