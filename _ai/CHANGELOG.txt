@@ -2910,3 +2910,11 @@
 ทำไม    : ให้ Season Pass เริ่มต้นอย่างยุติธรรมที่ 0 พร้อมกันทุกคน และยกระดับหน้า Season Pass ให้สวยพรีเมียมตรงธีมแบรนด์ SB CARE
 กระทบ   : DB=ใช่ (080) · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่
 ย้อนกลับ : ลบ 080_season_start_fresh.sql, sp-hero-bg.jpg และ revert season.js, app.css
+
+=== #0183 | 2026-12-18 20:27 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612182021 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
