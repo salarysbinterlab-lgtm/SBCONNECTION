@@ -197,16 +197,17 @@ export default async function chat(view, a, b) {
   };
 
   // ── การ์ดคำท้าเกม ──
+  const cgSizeTxt = (sz) => (Number(sz) === 1 ? L('สนามกลาง 🔥', 'Medium 🔥') : Number(sz) === 2 ? L('สนามใหญ่ 🔥', 'Large 🔥') : L('สนามปกติ', 'Normal'));
   const cgCardHtml = (m) => `<div class="cg-cinv ${m.me ? 'me' : ''}" data-cginv="${m.meta.invite}"><div class="cg-cinv-in">
-      <span class="cg-cinv-ic">🥕</span><div class="grow"><b>${esc(m.meta.name || m.name)}</b> ${m.meta.open ? L('ท้าใครก็ได้ในห้องนี้!', 'challenges anyone here!') : L('ท้าเล่นกระต่ายปาแครอท!', 'challenges you to a carrot toss!')}
-      <small class="muted">${time(m.at)}</small><div class="cg-cinv-st"><span class="muted small">…</span></div></div></div></div>`;
+      <span class="cg-cinv-ic">🥕</span><div class="grow"><b>${esc(m.meta.name || m.name)}</b> ${m.meta.open ? L('สร้างห้องกระต่ายปาแครอท!', 'created a Carrot Toss room!') : L('ชวนเล่นกระต่ายปาแครอท!', 'invites you to Carrot Toss!')}
+      <small class="muted">${esc(cgSizeTxt(m.meta.size))} · ${time(m.at)}</small><div class="cg-cinv-st"><span class="muted small">…</span></div></div></div></div>`;
   const paintInv = (x) => {
     const el = $(`[data-cginv="${x.id}"] .cg-cinv-st`, view); if (!el) return;
     const mins = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     el.innerHTML = x.status === 'pending'
-      ? (x.can_accept ? `<button class="btn sm primary" data-cgacc="${x.id}">🥕 ${L('รับคำท้า', 'Accept')}</button>${x.open ? '' : `<button class="btn sm" data-cgdec="${x.id}">${L('ไม่รับ', 'Decline')}</button>`}`
-        : x.mine ? `<span class="tag warn">⏳ ${L('รอตอบ', 'Waiting')} ${mins(x.left)}</span><button class="btn sm ghost" data-cgcan="${x.id}">${L('ยกเลิก', 'Cancel')}</button>` : `<span class="tag warn">⏳ ${mins(x.left)}</span>`)
-      : x.status === 'accepted' ? `<span class="tag ok">✅ ${x.to ? L(`${x.to.nick || x.to.name} รับแล้ว`, `${x.to.nick || x.to.name} accepted`) : L('รับแล้ว', 'Accepted')}</span>${x.game ? `<a class="btn sm primary" href="#/carrot/${x.game}">${L('เข้าเกม', 'Enter game')} →</a>` : ''}`
+      ? (x.can_accept ? `<button class="btn sm primary" data-cgacc="${x.id}">🥕 ${L('เข้าร่วมห้อง', 'Join room')}</button>${x.open ? '' : `<button class="btn sm" data-cgdec="${x.id}">${L('ไม่รับ', 'Decline')}</button>`}`
+        : x.mine ? `<span class="tag warn">⏳ ${L('Waiting player join', 'Waiting')} ${mins(x.left)}</span><button class="btn sm ghost" data-cgcan="${x.id}">${L('ยกเลิก', 'Cancel')}</button>` : `<span class="tag warn">⏳ ${mins(x.left)}</span>`)
+      : x.status === 'accepted' ? `<span class="tag ok">✅ ${x.to ? L(`${x.to.nick || x.to.name} เข้าร่วมแล้ว`, `${x.to.nick || x.to.name} joined`) : L('เข้าร่วมแล้ว', 'Joined')}</span>${x.game ? `<a class="btn sm primary" href="#/carrot/${x.game}">${L('เข้าเกม', 'Enter game')} →</a>` : ''}`
       : x.status === 'declined' ? `<span class="tag bad">❌ ${L('ไม่รับ', 'Declined')}</span>`
       : x.status === 'cancelled' ? `<span class="tag">🚫 ${L('ยกเลิกแล้ว', 'Cancelled')}</span>` : `<span class="tag">⌛ ${L('หมดเวลา', 'Expired')}</span>`;
   };
@@ -217,18 +218,110 @@ export default async function chat(view, a, b) {
     r.data.items.forEach((x) => {
       const old = inv.get(x.id); inv.set(x.id, x); paintInv(x);
       // คนชวน: เพื่อนรับแล้ว → เข้าเกมเลย (ครั้งเดียว)
-      if (x.mine && x.status === 'accepted' && x.game && old?.status === 'pending' && invGo !== x.game) { invGo = x.game; toast(L('เพื่อนรับคำท้าแล้ว! เข้าเกม…', 'Challenge accepted! Entering…'), 'ok'); (() => { try { sessionStorage.setItem('cg_from', location.hash); } catch { /* */ } })(); go('carrot/' + x.game); }
+      if (x.mine && x.status === 'accepted' && x.game && old?.status === 'pending' && invGo !== x.game) { invGo = x.game; toast(L('เพื่อนเข้าร่วมแล้ว! เข้าเกม…', 'Player joined! Entering…'), 'ok'); (() => { try { sessionStorage.setItem('cg_from', location.hash); } catch { /* */ } })(); go('carrot/' + x.game); }
     });
+  };
+  // หน้าต่าง Waiting player join with me สำหรับกระต่ายปาแครอท (รอเพื่อนกดเข้าร่วมจากแชท)
+  const waitCarrotJoin = (invId, size, vsName) => {
+    const w = document.createElement('div');
+    w.className = 'cg-wait';
+    w.innerHTML = `<div class="cg-wait-box">
+      <div class="cg-spin">🥕</div>
+      <h3>${L('Waiting player join with me…', 'Waiting player join with me…')}</h3>
+      <p class="muted small">${L(`รอ ${vsName} กดเข้าร่วมจากห้องแชท`, `Waiting for ${vsName} to join from chat`)} · <b>${esc(cgSizeTxt(size))}</b></p>
+      <b id="cgWl">5:00</b>
+      <div class="row" style="gap:8px;margin-top:8px">
+        <button type="button" class="btn sm ghost" id="cgWHide">${L('พับลงไปคุยแชทต่อ', 'Hide to chat')}</button>
+        <button type="button" class="btn sm" id="cgWCan">${L('ยกเลิกห้อง', 'Cancel room')}</button>
+      </div></div>`;
+    document.body.appendChild(w);
+    let tm = null;
+    const close = () => { clearInterval(tm); w.remove(); };
+    w.querySelector('#cgWHide').onclick = close;
+    w.querySelector('#cgWCan').onclick = async () => {
+      await rpc('cg_invite_cancel', { p_id: invId });
+      close(); refreshInv(true);
+      toast(L('ยกเลิกห้องแล้ว', 'Room cancelled'));
+    };
+    const tickWait = async () => {
+      if (!w.isConnected || !view.isConnected) return close();
+      const r = await rpc('cg_invite_status', { p_ids: [invId] });
+      const x = r.ok ? r.data.items?.[0] : null;
+      if (!x) return;
+      const el = w.querySelector('#cgWl');
+      if (el) el.textContent = `${Math.floor(x.left / 60)}:${String(x.left % 60).padStart(2, '0')}`;
+      if (x.status === 'accepted' && x.game) {
+        close();
+        if (invGo !== x.game) {
+          invGo = x.game;
+          toast(L('เพื่อนเข้าร่วมแล้ว! เข้าเกม…', 'Player joined! Entering…'), 'ok');
+          try { sessionStorage.setItem('cg_from', location.hash); } catch { /* */ }
+          go('carrot/' + x.game);
+        }
+      } else if (x.status !== 'pending') {
+        close(); refreshInv(true);
+        toast(x.status === 'declined' ? L('เพื่อนไม่สะดวกเล่นตอนนี้', 'Declined') : L('หมดเวลารอแล้ว', 'Timed out'));
+      }
+    };
+    tm = setInterval(tickWait, 1200);
+    tickWait();
   };
   const inviteGame = async () => {
     const info = rooms.find((r) => r.room === room) || {};
+    const vsName = room.startsWith('dm:') ? info.title || '' : L('เพื่อนในห้อง', 'your team');
     let record = null;
     if (room.startsWith('dm:') && info.other) { const h = await rpc('cg_history', { p_opp: info.other }); if (h.ok) record = { wins: h.data.wins, losses: h.data.losses }; }
-    const g = await pickGame({ vs: room.startsWith('dm:') ? info.title || '' : L('ทุกคนในแผนก', 'your team'), open: room.startsWith('dept:'), record });
-    if (g !== 'carrot') return;
-    const r = await rpc('cg_chat_invite', { p_room: room });
-    if (!report(r, L('ส่งคำท้าแล้ว — รอตอบ 5 นาที', 'Challenge sent — 5 minutes to answer'))) return;
-    await poll(); kick();
+    const g = await pickGame({ vs: vsName, open: room.startsWith('dept:'), record });
+    if (!g) return;
+    if (g === 'carrot') {
+      let sz = 0;
+      const okCreate = await modal({
+        title: '🥕 ' + L('สร้างห้องกระต่ายปาแครอท — เลือกด่าน', 'Create Carrot Toss Room — Pick Stage'),
+        body: `<p class="muted small" style="margin:0 0 10px">${L('เลือกขนาดสนามก่อนสร้างห้อง แล้วส่งคำเชิญลงแชท', 'Choose field size before creating room and inviting in chat')}</p>
+          <div class="stack" id="cgSzPick" style="gap:8px">
+            <button type="button" class="btn primary" data-sz="0">🌿 ${L('สนามปกติ (ใกล้ · ไอเทมพื้นฐาน 4 ชิ้น)', 'Normal Field (Classic · 4 items)')}</button>
+            <button type="button" class="btn" data-sz="1">🔥 ${L('สนามกลาง (กว้างขึ้น + ลูกไฟทะลุลม)', 'Medium Field (Wider + Fireball)')}</button>
+            <button type="button" class="btn" data-sz="2">🏔️ ${L('สนามใหญ่ (ระยะไกลสุด + ลูกไฟทะลุลม)', 'Large Field (Longest + Fireball)')}</button>
+          </div>`,
+        onOpen: (mm) => mm.querySelector('#cgSzPick').addEventListener('click', (e) => {
+          const b = e.target.closest('[data-sz]'); if (!b) return;
+          sz = Number(b.dataset.sz);
+          mm.querySelectorAll('[data-sz]').forEach((x) => x.classList.toggle('primary', x === b));
+        }),
+        actions: [{ label: L('ยกเลิก', 'Cancel'), value: false }, { label: L('สร้างห้อง & ชวนเล่น', 'Create Room & Invite'), kind: 'primary', value: true }],
+      });
+      if (!okCreate) return;
+      const r = await rpc('cg_chat_invite', { p_room: room, p_size: sz });
+      if (!report(r, L('สร้างห้องแล้ว — รอเพื่อนเข้าร่วม', 'Room created — waiting for player'))) return;
+      await poll(); kick();
+      waitCarrotJoin(r.data.id, sz, vsName);
+      return;
+    }
+    if (g === 'golf') {
+      let maxp = room.startsWith('dm:') ? 2 : 4, tsec = 25;
+      const okGolf = await modal({
+        title: '⛳ ' + L('สร้างห้องมินิกอล์ฟ SB (สุ่ม 5 ด่าน)', 'Create Mini Golf Room (Random 5 Holes)'),
+        body: `<p class="muted small" style="margin:0 0 10px">🎲 ${L('ระบบจะสุ่ม 5 ด่านไม่ซ้ำจากทุกสนาม (ปนกันทั้งง่ายและท้าทาย) แล้วส่งการ์ดชวนลงแชท', 'Deals 5 random holes from all stages mixed together and posts an invite in chat')}</p>
+          <div class="row" style="gap:10px">
+            <label class="f grow"><span>${L('จำนวนผู้เล่นสูงสุด', 'Max players')}</span>
+              <select class="input" id="mgP"><option value="2" ${maxp === 2 ? 'selected' : ''}>2 ${L('คน', 'players')}</option><option value="3">3 ${L('คน', 'players')}</option><option value="4" ${maxp === 4 ? 'selected' : ''}>4 ${L('คน', 'players')}</option></select></label>
+            <label class="f grow"><span>${L('เวลาต่อตา', 'Turn timer')}</span>
+              <select class="input" id="mgT"><option value="15">15 ${L('วิ', 's')}</option><option value="25" selected>25 ${L('วิ', 's')}</option><option value="40">40 ${L('วิ', 's')}</option></select></label>
+          </div>`,
+        actions: [{ label: L('ยกเลิก', 'Cancel'), value: false }, { label: '🎲 ' + L('สร้างห้อง & ชวนในแชท', 'Create Room & Invite'), kind: 'primary', run: (mm) => {
+          maxp = Number(mm.querySelector('#mgP').value);
+          tsec = Number(mm.querySelector('#mgT').value);
+          return true;
+        } }],
+      });
+      if (!okGolf) return;
+      const cr = await rpc('mg_create', { p_course: 0, p_max: maxp, p_sec: tsec });
+      if (!report(cr)) return;
+      const invR = await rpc('mg_chat_invite', { p_game: cr.data.id, p_room: room });
+      if (!report(invR, L('สร้างห้องและส่งคำชวนในแชทแล้ว!', 'Room created & invited in chat!'))) return;
+      try { sessionStorage.setItem('mg_from', location.hash); } catch { /* */ }
+      go('golf/' + cr.data.id);
+    }
   };
 
   // ── ธีม + ภาพพื้นหลังห้อง · กำลังพิมพ์ · อ่านแล้ว ──

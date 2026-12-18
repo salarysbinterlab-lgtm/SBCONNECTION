@@ -462,8 +462,8 @@ async function openNoteViewer(n) {
             <img class="nv-mthumb" src="https://i.ytimg.com/vi/${encodeURIComponent(m.yt_id)}/mqdefault.jpg" alt="">
             <div class="grow" style="min-width:0"><b class="ellipsis" style="display:block">🎵 ${esc(m.title || 'YouTube')}</b>
               <small class="muted">${fmtSec(m.start || 0)} – ${fmtSec((m.start || 0) + (m.dur || 30))} (${m.dur || 30}s)</small></div>
-            <button type="button" class="btn sm primary" id="nvPlay">▶ ${L('เล่นเพลง', 'Play')}</button></div>
-            <div id="nvYt" class="nv-yt" hidden></div></div>` : ''}
+            <button type="button" class="btn sm primary" id="nvPlay">⏹ ${L('หยุดเพลง', 'Stop')}</button></div>
+            <div id="nvYt" class="nv-yt-hid" aria-hidden="true"></div></div>` : ''}
       </div></div>`,
     actions,
     onOpen: (el) => {
@@ -476,13 +476,12 @@ async function openNoteViewer(n) {
           playing = false;
           clearInterval(loopTm); loopTm = null;
           if (player) { try { player.destroy(); } catch {} player = null; }
-          yt.hidden = true; yt.innerHTML = '';
+          yt.innerHTML = '';
           pb.textContent = '▶ ' + L('เล่นเพลง', 'Play');
         };
-        pb.onclick = async () => {
-          if (playing) return stopPlay();
+        const startPlay = async () => {
+          if (playing) return;
           playing = true;
-          yt.hidden = false;
           pb.textContent = '⏹ ' + L('หยุดเพลง', 'Stop');
           const YT = await loadYtApi();
           if (!el.isConnected || !playing) return stopPlay();
@@ -490,6 +489,7 @@ async function openNoteViewer(n) {
             yt.innerHTML = '<div id="nvYtHost"></div>';
             player = new YT.Player(yt.querySelector('#nvYtHost'), {
               host: 'https://www.youtube-nocookie.com',
+              width: 200, height: 200,
               videoId: m.yt_id,
               playerVars: { start: startS, autoplay: 1, rel: 0, modestbranding: 1, playsinline: 1 },
               events: {
@@ -504,9 +504,11 @@ async function openNoteViewer(n) {
               } catch {}
             }, 500);
           } else {
-            yt.innerHTML = `<iframe src="${embedUrl}" title="YouTube" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+            yt.innerHTML = `<iframe src="${embedUrl}" title="YouTube" allow="autoplay; encrypted-media"></iframe>`;
           }
         };
+        pb.onclick = () => (playing ? stopPlay() : startPlay());
+        startPlay();
       }
     },
   });
@@ -603,18 +605,18 @@ export async function editNote() {
             <img class="ny-thumb" id="nyThumb" alt="">
             <div class="grow" style="min-width:0">
               <input class="input sm" id="nytt" maxlength="80" value="${esc(curM?.title || '')}" placeholder="${L('ชื่อเพลง / ศิลปิน', 'Song title / artist')}">
-              <div class="row" style="gap:8px;margin-top:6px;align-items:center">
-                <button type="button" class="btn sm primary" id="nyPlay">▶ ${L('ทดลองฟังท่อนนี้', 'Preview clip')}</button>
+              <div class="row wrap" style="gap:6px;margin-top:6px;align-items:center">
+                <button type="button" class="btn sm primary" id="nyPlay">⏹ ${L('หยุด', 'Stop')}</button>
                 <span class="tag accent" id="nyWin">0:00 – 0:30</span>
-                <input type="hidden" id="nyts" value="${esc(curStart || '0:00')}">
+                <input class="input sm" id="nyts" style="width:74px;text-align:center" value="${esc(curStart || '0:00')}" placeholder="0:45" title="${L('พิมพ์เวลาเริ่ม เช่น 0:45', 'Start time e.g. 0:45')}">
               </div>
             </div>
           </div>
           <div class="ny-scrub">
             <input type="range" id="nyRange" min="0" max="300" step="1" value="${Number(curM?.start) || 0}">
-            <div class="row" style="justify-content:space-between"><small class="muted">0:00</small><small class="muted" id="nyHint">${L('ลากเลือกจุดเริ่มท่อนฮุก (30 วิ)', 'Drag to pick 30s highlight')}</small><small class="muted" id="nyMax">5:00</small></div>
+            <div class="row" style="justify-content:space-between"><small class="muted">0:00</small><small class="muted" id="nyHint">${L('ลากหรือพิมพ์เวลาเริ่มท่อนฮุก (เล่นเสียงอัตโนมัติ · ไม่แสดง MV)', 'Drag or type start time (auto-plays audio only)')}</small><small class="muted" id="nyMax">5:00</small></div>
           </div>
-          <div class="nv-yt" id="nyYt" hidden></div>
+          <div class="nv-yt-hid" id="nyYt" aria-hidden="true"></div>
         </div>
       </div>
       <p class="card-title" style="margin:12px 0 6px">${L('สถานะข้างชื่อ', 'Status next to your name')}</p>
@@ -644,8 +646,8 @@ export async function editNote() {
       const stopEd = () => {
         edPlaying = false; clearInterval(edLoop); edLoop = null;
         if (edPlayer) { try { edPlayer.destroy(); } catch {} edPlayer = null; }
-        nyYt.hidden = true; nyYt.innerHTML = '';
-        nyPlay.textContent = '▶ ' + L('ทดลองฟังท่อนนี้', 'Preview clip');
+        nyYt.innerHTML = '';
+        nyPlay.textContent = '▶ ' + L('เล่นเพลง', 'Play');
       };
       const syncWin = () => {
         const s = Number(nyRange.value) || 0;
@@ -657,16 +659,17 @@ export async function editNote() {
         const s = Number(nyRange.value) || 0;
         if (edPlayer && edPlayer.seekTo) {
           try { edPlayer.seekTo(s, true); if (autoPlay) edPlayer.playVideo(); } catch {}
-          edPlaying = true; nyYt.hidden = false; nyPlay.textContent = '⏹ ' + L('หยุด', 'Stop');
+          edPlaying = true; nyPlay.textContent = '⏹ ' + L('หยุด', 'Stop');
           return;
         }
-        nyYt.hidden = false; edPlaying = true; nyPlay.textContent = '⏹ ' + L('หยุด', 'Stop');
+        edPlaying = true; nyPlay.textContent = '⏹ ' + L('หยุด', 'Stop');
         const YT = await loadYtApi();
         if (!m.isConnected || !curVid) return stopEd();
         if (YT && YT.Player) {
           nyYt.innerHTML = '<div id="edYtHost"></div>';
           edPlayer = new YT.Player(nyYt.querySelector('#edYtHost'), {
             host: 'https://www.youtube-nocookie.com',
+            width: 200, height: 200,
             videoId: curVid,
             playerVars: { start: s, autoplay: autoPlay ? 1 : 0, rel: 0, modestbranding: 1, playsinline: 1 },
             events: {
@@ -692,7 +695,7 @@ export async function editNote() {
             } catch {}
           }, 500);
         } else {
-          nyYt.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(curVid)}?start=${s}&autoplay=1&rel=0" title="YouTube" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+          nyYt.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(curVid)}?start=${s}&autoplay=1&rel=0" title="YouTube" allow="autoplay; encrypted-media"></iframe>`;
         }
       };
       const onUrl = async (isInit = false) => {
@@ -717,7 +720,12 @@ export async function editNote() {
       ytIn.addEventListener('input', () => onUrl(false));
       ytIn.addEventListener('paste', () => setTimeout(() => onUrl(false), 30));
       nyRange.addEventListener('input', () => { syncWin(); if (edPlayer && edPlayer.seekTo) { try { edPlayer.seekTo(Number(nyRange.value) || 0, true); } catch {} } });
-      nyRange.addEventListener('change', () => { syncWin(); if (edPlaying) startPreview(true); });
+      nyRange.addEventListener('change', () => { syncWin(); startPreview(true); });
+      nyTs.addEventListener('change', () => {
+        const s = parseSec(nyTs.value);
+        if (s > Number(nyRange.max)) nyRange.max = String(s + 30);
+        nyRange.value = String(s); syncWin(); startPreview(true);
+      });
       nyPlay.onclick = () => (edPlaying ? stopEd() : startPreview(true));
       if (curYt) onUrl(true);
     },

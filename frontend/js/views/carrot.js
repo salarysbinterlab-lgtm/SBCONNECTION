@@ -299,7 +299,7 @@ async function lobby(view) {
       (k === 'pick' ? $('.cg-pick', view) : $('#cgTabs', view))?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
-    if (e.target.closest('#gpAll')) return import('../core/gamepick.js').then((m) => m.pickGame()).then((k) => { if (k === 'carrot_train') go('carrot/train'); });
+    if (e.target.closest('#gpAll')) return import('../core/gamepick.js').then((m) => m.pickGame()).then((k) => { if (k === 'carrot_train') go('carrot/train'); if (k === 'golf') go('golf'); });
     const t = e.target.closest('[data-t]');
     if (t) { tab = t.dataset.t; paint(); if (tab === 'board') loadBoard(); if (tab === 'hist') loadHist(); return; }
     const by = e.target.closest('[data-by]'); if (by) { boardBy = by.dataset.by; paint(); return loadBoard(); }

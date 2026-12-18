@@ -175,7 +175,7 @@ with checks(name, ok) as (values
                              and sbc.chat_sticker_label('b16') is not null and sbc.chat_theme_name(9) is not null
                              and (select prosrc ~ 'chat_typing' from pg_proc where oid = 'api.chat_messages(text,text,bigint)'::regprocedure)
                              and not has_table_privilege('anon', 'sbc.chat_typing', 'select') and not has_table_privilege('anon', 'sbc.chat_themes', 'select')),
-  ('carrot_chat_ready',      to_regprocedure('api.cg_chat_invite(text,text)') is not null and to_regprocedure('api.cg_invite_status(text,jsonb)') is not null
+  ('carrot_chat_ready',      to_regprocedure('api.cg_chat_invite(text,text,integer)') is not null and to_regprocedure('api.cg_invite_status(text,jsonb)') is not null
                              and to_regprocedure('sbc.cg_wind()') is not null and to_regprocedure('sbc.cg_go(text)') is not null
                              and (select prosrc ~ 'cg_go' from pg_proc where oid = 'api.ping(text)'::regprocedure)
                              and (select prosrc ~ 'last_a' from pg_proc where oid = 'api.cg_throw(text,bigint,numeric,text,numeric)'::regprocedure)
@@ -479,6 +479,20 @@ with checks(name, ok) as (values
       (select prosrc like '%read_today%' from pg_proc where oid = to_regprocedure('api.news_list(text,integer,bigint)'))
       and (select prosrc like '%approved_today%' from pg_proc where oid = to_regprocedure('api.mission_list(text)'))
       and (select prosrc like '%grid26%' and prosrc like '%limit 12%' from pg_proc
-             where oid = to_regprocedure('api.adm_news_v2_extra(text,bigint,jsonb,text,text,jsonb,integer)')))
+             where oid = to_regprocedure('api.adm_news_v2_extra(text,bigint,jsonb,text,text,jsonb,integer)'))),
+  -- #0166 · 072_chat_games_v2: ชวนแครอทจากแชทเลือกขนาดสนาม (3-arg) + ไม่มี overload 2-arg ค้าง
+  ('game_phase1_chat_hub_072',
+      to_regprocedure('api.cg_chat_invite(text,text,integer)') is not null
+      and to_regprocedure('api.cg_chat_invite(text,text)') is null),
+  -- #0167 · 073_golf_random_and_5holes: สุ่ม 5 ด่านทุกตา (custom_holes) + คอร์ส 3 ใหม่ 5 ด่าน (รวม 15 ด่าน)
+  ('game_phase2_golf_random_073',
+      exists (select 1 from information_schema.columns where table_schema = 'sbc' and table_name = 'mg_games' and column_name = 'custom_holes')
+      and to_regprocedure('sbc.mg_random_holes(integer)') is not null
+      and (select jsonb_array_length(holes) = 5 and par = 17 from sbc.mg_courses where id = 3)
+      and jsonb_array_length(sbc.mg_random_holes(5)) = 5),
+  -- #0168 · 074-075: คลังมินิกอล์ฟ 7 คอร์ส 35 หลุมไม่ซ้ำ (สุ่ม 5 ด่านทุกตา)
+  ('game_phase3_4_golf_35holes',
+      (select count(*) = 7 and sum(jsonb_array_length(holes)) = 35 from sbc.mg_courses where active and id between 1 and 7)
+      and not exists (select 1 from sbc.mg_courses c, jsonb_array_elements(c.holes) h where c.id between 4 and 7 and h->'goff' is null))
 )
 select name, case when ok then 'ok' else '_FAIL' end as result from checks order by ok, name;

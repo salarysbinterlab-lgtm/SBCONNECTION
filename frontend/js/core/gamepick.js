@@ -3,7 +3,8 @@
 import { L, esc, num, modal } from './ui.js';
 
 const GAMES = () => [
-  { key: 'carrot', ic: '🥕', name: L('กระต่ายปาแครอท', 'Bunny carrot toss'), desc: L('ผลัดกันปา ดูลม ใช้ไอเทม 2 คน', 'Take turns, read the wind, use items · 2 players'), ready: true },
+  { key: 'carrot', ic: '🥕', name: L('กระต่ายปาแครอท', 'Bunny carrot toss'), desc: L('เลือกขนาดสนาม ดูลม ใช้ไอเทม · 2 คน', 'Pick field size, read wind, use items · 2 players'), ready: true },
+  { key: 'golf', ic: '⛳', name: L('มินิกอล์ฟ SB', 'Mini Golf SB'), desc: L('สร้างห้องชวนเพื่อน ตี 5 หลุมสุดมันส์ · 2–4 คน', 'Create room, 5-hole course · 2–4 players'), ready: true },
   { key: 'xo', ic: '❌⭕', name: L('XO กระต่าย', 'Bunny XO'), desc: L('เรียงให้ได้ 3 ก่อนชนะ', 'Three in a row wins') },
   { key: 'memory', ic: '🧠', name: L('จับคู่ภาพ', 'Memory match'), desc: L('จำตำแหน่ง จับคู่ให้ไว', 'Remember and match fast') },
   { key: 'tap', ic: '⚡', name: L('กดเร็ววัดใจ', 'Quick tap'), desc: L('ใครกดเร็วกว่าชนะ', 'Fastest finger wins') },

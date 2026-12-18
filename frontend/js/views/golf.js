@@ -33,13 +33,12 @@ async function lobby(view) {
     <div id="gMine"></div>
     <div class="card pad g-modes">
       <div class="g-mode"><b>🏌️ ${L('เล่นคนเดียว', 'Solo')}</b>
-        <small class="muted">${L('ซ้อมเก็บสกอร์ของตัวเอง', 'Practise and record your own score')}</small>
+        <small class="muted">${L('สุ่ม 5 ด่านใหม่ทุกตา (รวมทุกด่านทั้งง่ายและท้าทาย)', '5 random holes every game (all stages mixed)')}</small>
         <div id="gSolo" class="g-courses"><div class="spinner"></div></div></div>
       <div class="g-mode"><b>👥 ${L('เล่นกับเพื่อน', 'With friends')}</b>
-        <small class="muted">${L('ทุกคนตีพร้อมกัน ไม่ต้องรอกัน · ลงหลุมแล้วรอคนอื่นให้ครบ',
-          'Everyone plays at once · once you are in, you wait for the rest')}</small>
+        <small class="muted">${L('สร้างห้องสุ่ม 5 ด่าน · ชวนเพื่อนจากรหัสห้องหรือจากแชท',
+          'Create a random 5-hole room · invite via code or chat')}</small>
         <div class="g-mkrow">
-          <label>${L('คอร์ส', 'Course')}<select id="gMkCourse"></select></label>
           <label>${L('จำนวนคน', 'Players')}
             <select id="gMax"><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label>
           <label>${L('เวลาต่อตา', 'Time per turn')}
@@ -49,7 +48,7 @@ async function lobby(view) {
               <option value="40">40 ${L('วินาที', 'sec')}</option>
               <option value="60">60 ${L('วินาที', 'sec')}</option>
             </select></label>
-          <button class="btn" id="gMake">${L('สร้างห้อง', 'Create room')}</button>
+          <button class="btn primary" id="gMake">🎲 ${L('สร้างห้อง (สุ่ม 5 ด่าน)', 'Create room (Random 5)')}</button>
         </div>
         <p class="muted small" style="margin:4px 0 0">${L(
           'หมดเวลาตาแล้วระบบจะตีให้ แล้วข้ามไปคนถัดไป เพื่อไม่ให้เกมค้าง',
@@ -66,17 +65,16 @@ async function lobby(view) {
   const [cs, bd, lb] = await Promise.all([rpc('mg_courses'), rpc('mg_board'), rpc('mg_lobby', {}, { fresh: true })]);
 
   const solo = $('#gSolo', view);
-  if (!cs.ok) solo.innerHTML = `<p class="muted">${esc(cs.th || cs.code)}</p>`;
-  else solo.innerHTML = cs.data.courses.map((c) => `
-    <button class="g-course" data-id="${c.id}">
-      <span class="g-cbadge ${c.diff ? 'hard' : ''}">${c.diff ? L('ยากมาก', 'Very hard') : L('เริ่มต้น', 'Beginner')}</span>
-      <b>${esc(L(c.th, c.en))}</b>
-      <small>${c.holes} ${L('หลุม', 'holes')} · ${L('พาร์รวม', 'par')} ${c.par}</small>
-      <span class="g-go">${icon('right')}</span></button>`).join('');
+  const totalHoles = cs.ok ? cs.data.courses.reduce((s, c) => s + (Number(c.holes) || 5), 0) : 15;
+  solo.innerHTML = `<button class="g-course" data-id="0">
+      <span class="g-cbadge">🎲 RANDOM</span>
+      <b>${L('สุ่ม 5 ด่านทันที', 'Random 5 Holes')}</b>
+      <small>${L(`สุ่ม 5 ด่านจากคลังทั้งหมด ${totalHoles} ด่าน (ปนกันทุกแบบ)`, `5 random stages from ${totalHoles}-hole pool`)}</small>
+      <span class="g-go">${icon('right')}</span></button>`;
   solo.addEventListener('click', async (e) => {
     const b = e.target.closest('.g-course'); if (!b) return;
     b.disabled = true;
-    const r = await rpc('mg_start', { p_course: Number(b.dataset.id) });
+    const r = await rpc('mg_start', { p_course: 0 });
     b.disabled = false;
     if (!r.ok) return toast(r.th || r.code, 'err');
     go('golf/' + r.data.id);
@@ -84,12 +82,10 @@ async function lobby(view) {
 
   // มาตรการคุมเวลาข้อ 4: ค่าเริ่มต้น 2 คน · 3–4 คนเตือนว่านาน
   const maxSel = $('#gMax', view);
-  if (cs.ok) $('#gMkCourse', view).innerHTML = cs.data.courses.map((c) =>
-    `<option value="${c.id}">${esc(L(c.th, c.en))} · ${L('พาร์', 'par')} ${c.par}${c.diff ? ' · ' + L('ยากมาก', 'very hard') : ''}</option>`).join('');
   $('#gMake', view).addEventListener('click', async (e) => {
     e.target.disabled = true;
     const r = await rpc('mg_create', {
-      p_course: Number($('#gMkCourse', view).value || 1),
+      p_course: 0,
       p_max: Number(maxSel.value),
       p_sec: Number($('#gSec', view).value),
     });
@@ -176,7 +172,7 @@ async function play(view, id) {
     { th: 'เตรียมสนามทุกหลุม', en: 'Preparing every hole',
       run: async () => {
         if (!first?.ok) return;
-        // หา id ของคอร์สจากรหัสคอร์สที่สถานะส่งมา แล้วดึงหลุมทั้งชุดมาเตรียมภาพไว้ล่วงหน้า
+        if (first.data.course === 'random' && first.data.hole) { course = { holes: [first.data.hole] }; return; }
         const cs = await rpc('mg_courses', {}, { fresh: true });
         const row = cs.ok ? cs.data.courses.find((c) => c.code === first.data.course) : null;
         if (!row) return;
@@ -569,7 +565,7 @@ async function play(view, id) {
       // หลุมเปลี่ยนแล้ว ต้องปิดกล่องสรุปหลุมเดิมให้ทุกคน
       // ไม่ใช่แค่คนที่กดปุ่ม "หลุมถัดไป" เอง — ไม่งั้นกล่องจะบังจอคนอื่นไว้ แตะตีไม่ได้
       // แล้วตาของเขาจะถูกตีอัตโนมัติทิ้งไปเรื่อย ๆ จนครบเพดาน
-      hole = grid(st.hole); trail = null; shownShot = ''; anim = null; shotQ = []; pendingState = null; endShown = ''; watching = false;
+      hole = grid(st.hole); prepHole(hole); trail = null; shownShot = ''; anim = null; shotQ = []; pendingState = null; endShown = ''; watching = false;
       seenShotId = Math.max(st.last?.id || 0, ...((st.shots || []).map((s) => s.id || 0)));
       Object.keys(sunk).forEach((k) => delete sunk[k]);
       const ov = $('#gOver', view); ov.hidden = true; ov.innerHTML = '';
@@ -612,8 +608,8 @@ async function play(view, id) {
     const ov = $('#gOver', view);
     ov.hidden = false;
     const n = st.players.filter((p) => !p.left).length;
-    ov.innerHTML = `<div class="g-card g-room"><h3>👥 ${L('ห้องของคุณ', 'Your room')}</h3>
-      <p class="muted">${L('บอกรหัสนี้ให้เพื่อนกดเข้าห้อง', 'Share this code with your friends')}</p>
+    ov.innerHTML = `<div class="g-card g-room"><h3>⏳ ${L('Waiting player join with me…', 'Waiting player join with me…')}</h3>
+      <p class="muted">${L('รอเพื่อนกดเข้าร่วมจากแชท หรือบอกรหัสห้องนี้ให้เพื่อน', 'Waiting for players to join from chat, or share this room code')}</p>
       <div class="g-code" id="gCodeBox" title="${L('แตะเพื่อคัดลอก', 'Tap to copy')}">${esc(st.room || '')}</div>
       <div class="g-roomscroll">
       <ul class="g-wlist">${st.players.filter((p) => !p.left).map((p, i) =>

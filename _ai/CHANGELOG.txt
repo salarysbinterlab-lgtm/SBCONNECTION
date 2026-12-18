@@ -2643,3 +2643,73 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0167 | 2026-12-18 13:27 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612181324 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+=== #0166 | 2026-12-18 13:52 | เพิ่ม/แก้ไข | Game Phase 1: เกมในแชทเพิ่มมินิกอล์ฟ + เลือกด่านสร้างห้องก่อน & Waiting player join ทั้ง 2 เกม ===
+โดย     : Antigravity (ผู้ใช้สั่ง Game Phase 1)
+ไฟล์    : backend/supabase/migrations/072_chat_games_v2.sql (ใหม่), backend/supabase/verify/v3_verify.sql,
+         frontend/js/core/gamepick.js, frontend/js/views/chat.js, frontend/js/views/golf.js,
+         frontend/js/views/carrot.js, _ai/GAME_PHASE_PLAN.md
+อะไร    : 1) เพิ่มเกม ⛳ มินิกอล์ฟ SB เข้าหน้าต่างเลือกเกมในแชท (core/gamepick.js) คู่กับ 🥕 กระต่ายปาแครอท
+         2) อัปเกรด api.cg_chat_invite(p_token, p_room, p_size default 0) ให้เลือกขนาดสนาม (ปกติ/กลาง/ใหญ่) และกวาดห้องค้างก่อนสร้างคำท้า
+         3) ทั้ง 2 เกมในแชทต้องเลือกด่าน/ตั้งค่าห้องก่อนสร้าง → ส่งการ์ดชวนลงแชท → ขึ้นหน้า "Waiting player join with me…"
+            (แครอทขึ้น overlay รอเพื่อนกดรับพร้อมนับถอยหลัง/พับได้/ยกเลิกได้ · กอล์ฟสร้างห้อง + ส่งการ์ดชวนลงแชทแล้วพาเข้าหน้าห้องรอทันที)
+         4) อัปเดต carrot_chat_ready และเพิ่มด่านตรวจ game_phase1_chat_hub_072 ใน v3_verify.sql (รวม 82 ด่าน)
+ทำไม    : Game Phase 1 ข้อ 1 — ให้การชวนเล่นทั้งกระต่ายปาแครอทและมินิกอล์ฟจากแชทมี flow เลือกด่านสร้างห้องและหน้า Waiting เหมือนกัน
+กระทบ   : DB=ใช่ (072) · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่ (PUSH.bat)
+ย้อนกลับ : ลบ 072_chat_games_v2.sql และ revert ไฟล์ข้างต้น
+
+=== #0167 | 2026-12-18 14:00 | เพิ่ม/แก้ไข | Game Phase 2: มินิกอล์ฟสุ่ม 5 ด่านทุกตา (ตัดยาก/ง่าย) + ปรับด่านเก่า + สร้างด่านใหม่เพิ่ม 5 ด่าน ===
+โดย     : Antigravity (ผู้ใช้สั่ง Game Phase 2)
+ไฟล์    : backend/supabase/migrations/073_golf_random_and_5holes.sql (ใหม่), backend/supabase/verify/v3_verify.sql,
+         frontend/js/views/golf.js, frontend/js/views/chat.js, _ai/GAME_PHASE_PLAN.md
+อะไร    : 1) เพิ่มคอลัมน์ custom_holes jsonb ใน sbc.mg_games + Helper sbc.mg_random_holes(5)
+            รวมทุกด่านจากทุกคอร์ส (15 ด่านไม่ซ้ำ) สุ่ม 5 ด่านใหม่ทุกตาทั้งโหมดคนเดียว เล่นกับเพื่อน และชวนจากแชท (ไม่แบ่งความยาก/ง่ายแล้ว)
+         2) ปรับด่านเก่าที่ยากเกินไป (Course 1 หลุม 5 "ลาดชัน" ลดแรงสโลป+ขยายช่อง · Course 2 หลุม 4 "เขาวงกตชั้นวาง" ลดหลุมทราย/หญ้ารก)
+            โดยคงหลุมที่ v3_verify.sql ทดสอบไว้ครบ
+         3) สร้างด่านใหม่เพิ่มอีก 5 ด่าน (Course 3 "รวมมิตร SB"): พินบอลแล็บ, สะพานข้ามน้ำ, ทางด่วนบูสต์, ท่อวาร์ปคู่, ประตูกลสายพาน
+            ทดสอบฟิสิกส์จริงด้วย golf_sim.js ผ่านครบทุกด่าน (รวมคลังทั้งหมด 15 ด่าน)
+         4) หน้า golf.js & chat.js: เอาป้าย/ตัวเลือกความยาก-ง่ายและคอร์สออก เหลือปุ่ม "🎲 สุ่ม 5 ด่านทันที" และ "🎲 สร้างห้อง (สุ่ม 5 ด่าน)"
+            (พร้อมแก้ชื่อพารามิเตอร์ p_max/p_sec ใน chat.js และเพิ่ม prepHole เมื่อเปลี่ยนหลุมสุ่ม)
+         5) เพิ่มด่านตรวจ game_phase2_golf_random_073 ใน v3_verify.sql (รวม 83 ด่าน)
+ทำไม    : Game Phase 2 ข้อ 2 & 3 — ตัดระบบความยาก/ง่ายออก สุ่ม 5 ด่านทุกตาจากทุกด่านปนกัน + ปรับด่านเก่า + เพิ่มด่านใหม่ 5 ด่าน
+กระทบ   : DB=ใช่ (073) · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่ (PUSH.bat)
+ย้อนกลับ : ลบ 073_golf_random_and_5holes.sql และ revert ไฟล์ข้างต้น
+
+=== #0168 | 2026-12-18 14:05 | เพิ่ม | Game Phase 3-4: เพิ่มด่านมินิกอล์ฟใหม่ 20 หลุม (Course 4-7 · รวมคลังสุ่มทั้งหมด 35 ด่านไม่ซ้ำ) ===
+โดย     : Antigravity (ผู้ใช้สั่ง Game Phase 3-4)
+ไฟล์    : backend/supabase/migrations/074_golf_courses_4_5.sql (ใหม่),
+         backend/supabase/migrations/075_golf_courses_6_7.sql (ใหม่),
+         backend/supabase/verify/v3_verify.sql, _ai/GAME_PHASE_PLAN.md
+อะไร    : 1) 074_golf_courses_4_5.sql: เพิ่ม Course 4 "สวนชิ่งสนุก" (5 หลุม) และ Course 5 "อุโมงค์วาร์ป" (5 หลุม)
+         2) 075_golf_courses_6_7.sql: เพิ่ม Course 6 "สายพานโรงงาน" (5 หลุม) และ Course 7 "แกรนด์ทัวร์ SB" (5 หลุม)
+         3) ผ่านการทดสอบฟิสิกส์จริงด้วย golf_sim.js ครบทั้ง 20 หลุมใหม่ รวมคลังสุ่ม Random ทั้งหมดเป็น 7 ชุด 35 ด่านไม่ซ้ำ
+         4) เพิ่มด่านตรวจ game_phase3_4_golf_35holes ใน v3_verify.sql (รวม 84 ด่าน)
+ทำไม    : Game Phase 3-4 — ขยายคลังด่านมินิกอล์ฟให้สุ่ม 5 ด่านทุกตาได้หลากหลาย ไม่จำเจ
+กระทบ   : DB=ใช่ (074, 075) · Apps Script=ไม่ · Frontend=ไม่ · ต้อง deploy=ใช่ (PUSH.bat)
+ย้อนกลับ : ลบ 074_golf_courses_4_5.sql, 075_golf_courses_6_7.sql และลบ row id 4..7 ใน sbc.mg_courses
+
+=== #0169 | 2026-12-18 14:12 | ปรับปรุง | เพลงในโน้ต: เล่นเสียงอัตโนมัติทันทีแบบไม่แสดง MV + เลือกเวลาเริ่มได้ทั้งลากและพิมพ์ ===
+โดย     : Antigravity (ผู้ใช้สั่งปรับ UX เพลงโน้ต)
+ไฟล์    : frontend/js/views/home.js, frontend/css/app.css
+อะไร    : 1) ซ่อนกรอบวิดีโอ MV (ใช้ container .nv-yt-hid ขนาด 1x1px opacity 0.01 เพื่อให้เสียง YouTube เล่นต่อเนื่องโดยไม่แสดง MV)
+         2) หน้าเขียนโน้ต: วางลิงก์ YouTube ปุ๊บ → ดึงชื่อเพลง+ปกอัตโนมัติ + เล่นเสียงทันที + ลากสไลเดอร์หรือพิมพ์เวลาเริ่ม (เช่น 0:45) เพื่อเปลี่ยนท่อนได้สดๆ
+         3) หน้าอ่านโน้ต (Note Viewer): กดเปิดโน้ตที่มีเพลง → เล่นเสียงท่อน Highlight 30 วิอัตโนมัติทันทีแบบไม่แสดง MV พร้อมปุ่มหยุด/เล่น
+ทำไม    : ให้ฟีลเหมือนเพลงในโน้ต IG แท้ๆ (มีแต่ปกเพลง + ชื่อเพลง + เสียง ไม่มีกรอบ MV มากวนหน้าจอ)
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่ (PUSH.bat)
+ย้อนกลับ : revert frontend/js/views/home.js และ frontend/css/app.css
+
+=== #0170 | 2026-12-18 14:16 | แก้ | แก้ par หลุม 5 คอร์ส 1 ใน 073_golf_random_and_5holes.sql เป็น 4 ให้พาร์รวมตรง 15 (ผ่าน minigolf_ready) ===
+โดย     : Antigravity (แก้ผล STOP ตอน PUSH.bat)
+ไฟล์    : backend/supabase/migrations/073_golf_random_and_5holes.sql
+อะไร    : ปรับ "par": 5 → "par": 4 ในหลุม 5 ("ลาดชัน") ของ Course 1 เพื่อให้ผลรวมพาร์ของ Course 1 เป็น 15 ตรงตามด่านตรวจ minigolf_ready
+ทำไม    : Migration 072-075 รันผ่านทั้งหมดและผ่าน 83/84 ด่าน เหลือแค่ minigolf_ready ที่ตรวจ sum(par) = 15 ของ Course 1
+กระทบ   : DB=ใช่ (รันซ้ำเฉพาะ 073 อัตโนมัติตอน PUSH.bat) · Apps Script=ไม่ · Frontend=ไม่
+ย้อนกลับ : revert 073_golf_random_and_5holes.sql

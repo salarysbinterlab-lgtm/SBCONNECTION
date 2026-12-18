@@ -2347,6 +2347,7 @@ body.cg-play .cg-act-row .cg-throw { height: 36px !important; min-width: 126px; 
 .nv-card:not([class*="nb-bg-"]) .nv-music { background: var(--card); border: 1px solid var(--line); }
 .nv-yt { margin-top: 10px; border-radius: 10px; overflow: hidden; aspect-ratio: 16 / 9; }
 .nv-yt iframe { width: 100%; height: 100%; border: 0; display: block; }
+.nv-yt-hid { position: fixed; width: 1px; height: 1px; opacity: .01; pointer-events: none; bottom: 0; right: 0; overflow: hidden; z-index: -1; }
 .nv-mthumb { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; flex: none; background: var(--bg); }
 .ny-box { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; background: var(--bg); display: grid; gap: 10px; }
 .ny-box[hidden] { display: none; }
