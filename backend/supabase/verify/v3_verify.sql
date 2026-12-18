@@ -473,6 +473,12 @@ with checks(name, ok) as (values
       and exists (select 1 from information_schema.columns where table_schema = 'sbc' and table_name = 'calendar' and column_name = 'tagged_depts')
       and exists (select 1 from information_schema.columns where table_schema = 'sbc' and table_name = 'calendar' and column_name = 'pinned')
       and to_regprocedure('sbc.cal_visible_to(sbc.calendar,text,smallint)') is not null
-      and to_regprocedure('api.calendar_pinned(text)') is not null)
+      and to_regprocedure('api.calendar_pinned(text)') is not null),
+  -- #0165 · 071_home_boxes_post_v1: โพสเพจแอดมิน 2x6 (12 รูป) + บ็อกข่าว/ภารกิจวันต่อวัน
+  ('home_boxes_post_071',
+      (select prosrc like '%read_today%' from pg_proc where oid = to_regprocedure('api.news_list(text,integer,bigint)'))
+      and (select prosrc like '%approved_today%' from pg_proc where oid = to_regprocedure('api.mission_list(text)'))
+      and (select prosrc like '%grid26%' and prosrc like '%limit 12%' from pg_proc
+             where oid = to_regprocedure('api.adm_news_v2_extra(text,bigint,jsonb,text,text,jsonb,integer)')))
 )
 select name, case when ok then 'ok' else '_FAIL' end as result from checks order by ok, name;

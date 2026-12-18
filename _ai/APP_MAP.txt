@@ -47,7 +47,7 @@
 
 
 ### AUTO START (scripts/build-map.mjs — อย่าแก้ส่วนนี้ด้วยมือ)
-อัปเดต: 2026-12-18 11:52
+อัปเดต: 2026-12-18 13:16
 
 [ID ที่ระบบใช้ — ค่าจริงอยู่ใน config/ids.json เท่านั้น]
   app.name
@@ -82,7 +82,7 @@
 [ตารางฐานข้อมูล sbc — 99 ตาราง]
   migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes, features, reactions, comments, medal_kinds, medals, medal_awards, kudos, visits, wishlist, notify_batches, notify_templates, monthly_stars, news_bookmarks, polls, poll_votes, news_acks, documents, document_opens, suggestions, suggestion_limits, hr_policies, trainings, certificates, onboarding_steps, onboarding_done, festivals, festival_dates, moods, dept_champs, wheel_slots, wheel_bank, wheel_spins, quiz_questions, quiz_answers, fire_tiers, chat_fires, chat_fire_days, fire_points, chat_shares, bunnies, pair_pets, fire_restores, perm_patches, feed_seen, rank_top, rank_events, job_state, feed_broadcasts, email_codes, cg_lobby, cg_invites, cg_games, cg_stats, cg_qwins, cg_seasons, chat_typing, chat_themes, mg_courses, mg_games, mg_players, mg_scores, mg_shots, mg_stats, mg_best, stars, news_opens
 
-[ฟังก์ชันที่เรียกได้ api.* — 368 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
+[ฟังก์ชันที่เรียกได้ api.* — 371 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
   api.app_info()  [003]
   api.auth_login(p_emp_id , p_password , p_user_agent ?)  [003]
   api.auth_logout(p_token)  [003]
@@ -451,6 +451,9 @@
   api.calendar_pinned(p_token)  [070]
   api.adm_calendar(p_token , p_from , p_to)  [070]
   api.adm_calendar_save(p_token , p_data)  [070]
+  api.news_list(p_token , p_limit ?, p_before_id ?)  [071]
+  api.mission_list(p_token)  [071]
+  api.adm_news_v2_extra(p_token , p_id , p_images ?, p_layout ?, p_link_url ?, p_link_preview ?, p_read_sec ?)  [071]
 
 [Apps Script]
   00_Config.gs: 
@@ -589,6 +592,7 @@
         068_notes_chat_v3.sql
         069_feed_news_mission_v2.sql
         070_calendar_v2.sql
+        071_home_boxes_post_v1.sql
       verify/
         v3_verify.sql
     tests/

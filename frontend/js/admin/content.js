@@ -11,6 +11,7 @@ const LAYOUTS = () => [
   ['grid3', L('3 คอลัมน์', '3-column grid')],
   ['grid4', L('2x2 (4 รูป)', '2x2 grid (4)')],
   ['grid44', L('4/4 บน-ล่าง (สูงสุด 8 รูป)', '4/4 two-row (up to 8)')],
+  ['grid26', L('2×6 โพสเพจแอดมิน (สูงสุด 12 รูป)', '2×6 Admin page post (up to 12)')],
   ['hero', L('รูปใหญ่บน + แถวล่าง', 'Hero top + strip')],
   ['mosaic', L('โมเสก (ซ้ายใหญ่ + ขวาเรียง)', 'Mosaic (left feature)')],
 ];
@@ -24,7 +25,7 @@ const SCHEMA = {
     { k: 'link_url', label: L('ลิงก์ภายนอก (กดเปิดลิงก์รับแต้มทันที)', 'External link (instant points on click)'), extra: true },
     { k: 'points', label: L('แต้มเมื่ออ่าน (0 = ประกาศทั่วไป ขึ้นป้าย "ประกาศ")', 'Points for reading (0 = plain announcement)'), type: 'number', def: 0 },
     { k: 'read_sec', label: L('เวลาอ่านขั้นต่ำก่อนได้แต้ม (วินาที · 0 = ทันที)', 'Min read seconds for points (0 = instant)'), type: 'number', def: 25, extra: true },
-    { k: 'pinned', label: L('ปักหมุดไว้บนสุด (อยู่ตลอดจนกว่าจะแก้/ลบ)', 'Pin to top (stays until unpinned)'), type: 'bool' },
+    { k: 'pinned', label: L('ปักหมุดเป็น "โพสแอดมินบนสุด" (แสดง 1 โพสล่าสุดใต้โน้ต พร้อมรูป 2×6 และ React)', 'Pin as Top Admin Post (shows 1 latest post under Notes with 2×6 photos & reactions)'), type: 'bool' },
     { k: 'requires_ack', label: L('ต้องให้พนักงานกด "รับทราบ" (เปิดครั้งแรกจะแจ้งเตือนทุกคน)', 'Require "Acknowledge" (turning it on notifies everyone)'), type: 'bool' },
     { k: 'publish_at', label: L('เผยแพร่เมื่อ', 'Publish at'), type: 'datetime' }, { k: 'expire_at', label: L('หมดอายุ (ไม่บังคับ)', 'Expires (optional)'), type: 'datetime' },
     { k: 'status', label: L('สถานะ', 'Status'), type: 'select', opts: STATUS(), def: 'active' },
@@ -85,7 +86,7 @@ export default async function content(view, kind) {
     }
     const multiImgs = kind === 'news' && Array.isArray(x?.images) ? [...x.images] : [];
     let linkPv = (kind === 'news' || kind === 'mission') && x?.link_preview ? { ...x.link_preview } : null;
-    const extraHtml = (kind === 'news' ? `<div class="f"><span>${L('รูปภาพเพิ่มเติม (สูงสุด 8 รูป สำหรับจัด Layout เช่น 4/4)', 'Additional photos (up to 8, e.g. 4/4 grid)')}</span>
+    const extraHtml = (kind === 'news' ? `<div class="f"><span>${L('รูปภาพเพิ่มเติม (สูงสุด 12 รูป · แนะนำ Layout 2×6 สำหรับโพสเพจแอดมิน)', 'Additional photos (up to 12 · use 2×6 for Admin Page Post)')}</span>
         <div class="adm-multi" id="multiList"></div>
         <div class="row" style="gap:8px;margin-top:6px"><button type="button" class="btn sm" id="addMulti">${icon('image', 15)} ${L('เพิ่มรูป', 'Add photos')}</button><small class="muted" id="multiCnt"></small></div></div>` : '')
       + (kind === 'news' || kind === 'mission' ? `<div class="f"><div class="row" style="gap:8px"><button type="button" class="btn sm" id="fetchOg">🔍 ${L('ดึงตัวอย่างลิงก์ (OG Preview)', 'Fetch link preview')}</button><button type="button" class="btn sm ghost" id="clearOg">${L('ล้างตัวอย่าง', 'Clear')}</button></div>
@@ -99,7 +100,7 @@ export default async function content(view, kind) {
           const ml = box.querySelector('#multiList'), mc = box.querySelector('#multiCnt');
           if (!ml) return;
           ml.innerHTML = multiImgs.map((fid, i) => `<div class="adm-multi-item"><img src="${esc(imgThumb(fid))}" alt=""><button type="button" data-rm="${i}" title="${L('ลบ', 'Remove')}">✕</button></div>`).join('');
-          if (mc) mc.textContent = `${multiImgs.length}/8`;
+          if (mc) mc.textContent = `${multiImgs.length}/12`;
         };
         const paintOg = () => {
           const op = box.querySelector('#ogPrev'); if (!op) return;
@@ -113,11 +114,11 @@ export default async function content(view, kind) {
           multiImgs.splice(Number(rm.dataset.rm), 1); paintMulti();
         });
         box.querySelector('#addMulti')?.addEventListener('click', () => {
-          if (multiImgs.length >= 8) return toast(L('ครบ 8 รูปแล้ว', 'Max 8 photos'), 'bad');
+          if (multiImgs.length >= 12) return toast(L('ครบ 12 รูปแล้ว', 'Max 12 photos'), 'bad');
           const inp = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', multiple: true });
           inp.onchange = async () => {
             const btn = box.querySelector('#addMulti'); btn.disabled = true;
-            for (const f of Array.from(inp.files || []).slice(0, 8 - multiImgs.length)) {
+            for (const f of Array.from(inp.files || []).slice(0, 12 - multiImgs.length)) {
               const small = await shrinkImage(f, 1400, 0.85);
               const r = await uploadImage(small, 'news');
               if (r.ok && r.data?.file_id) { multiImgs.push(r.data.file_id); paintMulti(); }

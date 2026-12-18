@@ -5,7 +5,7 @@ import { L, esc, icon, avatar, num, ago, date, report, modal, confirmBox, toast,
 import { pointsChart, donut, missionBars, dayStrip, wireCharts } from './charts.js';
 
 const ROLES = [['user', 'พนักงาน / Employee'], ['manager', 'หัวหน้า / Manager'], ['exec', 'ผู้บริหาร / Executive'],
-  ['hr', 'ฝ่ายบุคคล / HR'], ['admin', 'แอดมิน / Admin'], ['admin_it', 'IT Admin'], ['dev', 'Dev / Owner']];
+  ['admin', 'แอดมิน / Admin'], ['admin_it', 'IT Admin'], ['dev', 'Dev / Owner']];
 const TIER_NAMES = ['', 'ทดลองงาน', 'จูเนียร์', 'มิดเลเวล', 'ซีเนียร์', 'ลีด', 'ผู้จัดการ', 'ผู้อำนวยการ/กรรมการ', 'รองประธาน', 'C-Level', 'Exclusive', 'ประธาน/CEO'];
 const PRESENCE = { online: ['ออนไลน์', '#16a34a'], away: ['ไม่อยู่ชั่วคราว', '#f59e0b'], offline: ['ออฟไลน์', '#94a3b8'] };
 

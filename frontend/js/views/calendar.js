@@ -88,7 +88,7 @@ export default async function calendar(view) {
         </div>`;
       }).join('')}</div>`
       : `<p class="muted small" style="margin:8px 0">${L('ยังไม่มีวันสำคัญที่ปักหมุด', 'No pinned important dates yet')}</p>`}
-      <small class="muted" style="display:block;margin-top:10px;font-size:.74rem">${L('หมุดจาก HR/แอดมินจะแสดงค้างไว้จนกว่าจะเลยวันหรือมีการแก้ไข', 'Pinned by HR/Admin — stays until the date passes or is edited')}</small>
+      <small class="muted" style="display:block;margin-top:10px;font-size:.74rem">${L('หมุดจากแอดมินจะแสดงค้างไว้จนกว่าจะเลยวันหรือมีการแก้ไข', 'Pinned by Admin — stays until the date passes or is edited')}</small>
     </div>`;
   };
 

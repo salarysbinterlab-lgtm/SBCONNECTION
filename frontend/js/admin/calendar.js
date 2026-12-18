@@ -87,7 +87,7 @@ function edit(c, after, depts = [], people = []) {
         <div class="cal-chips" id="empChips"></div>
         <input class="input" id="empSearch" placeholder="${L('พิมพ์ชื่อหรือรหัสพนักงานเพื่อเพิ่ม...', 'Search name or ID to tag...')}" autocomplete="off">
         <div class="cal-emp-drop" id="empDrop" hidden></div></div>
-      <label class="check f"><input type="checkbox" name="pinned" ${c.pinned ? 'checked' : ''}> 📌 ${L('ปักหมุดวันสำคัญไว้แถบขวา (ค้างไว้จนกว่าจะเลยวันหรือ HR แก้ไข/ลบ)', 'Pin to right-side Important Dates panel (stays until passed or edited)')}</label>
+      <label class="check f"><input type="checkbox" name="pinned" ${c.pinned ? 'checked' : ''}> 📌 ${L('ปักหมุดวันสำคัญไว้แถบขวา (ค้างไว้จนกว่าจะเลยวันหรือแอดมินแก้ไข/ลบ)', 'Pin to right-side Important Dates panel (stays until passed or edited)')}</label>
       <label class="check f"><input type="checkbox" name="to_feed" ${c.to_feed ? 'checked' : ''}> ${L('ดันขึ้นฟีดชุมชน (ทุกคนเห็นในหน้าแรก)', 'Post to the community feed')}</label>
     </form>`,
     onOpen: (mm) => {

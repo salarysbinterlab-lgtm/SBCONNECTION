@@ -2590,3 +2590,48 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0164 | 2026-12-18 11:55 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612181152 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+=== #0163 | 2026-12-18 12:12 | ปรับปรุง | กดโน้ตตัวเองเปิดหน้าต่างอ่าน/ฟังเพลงก่อน พร้อมปุ่มลบและเขียนใหม่เหมือน IG/Facebook ===
+โดย     : Antigravity (ผู้ใช้ทดสอบหลัง PUSH แล้วสั่งปรับ UX โน้ตตัวเอง)
+ไฟล์    : frontend/js/views/home.js
+อะไร    : เมื่อมีโน้ตของตัวเองอยู่แล้ว การกดที่ "โน้ตของคุณ" จะเปิด Note Viewer ให้กดอ่านโน้ตเต็มและกดฟังเพลง YouTube ของตัวเองได้ก่อน
+         พร้อมปุ่ม "🗑️ ลบโน้ต", "✏️ เขียนโน้ตใหม่ / แก้ไข", และ "ปิด" (ถ้ายังไม่มีโน้ตจะเปิดหน้าเขียนโน้ตทันทีตามเดิม)
+ทำไม    : ให้ใช้งานเหมือน Instagram / Facebook Notes สามารถเปิดอ่านหรือฟังเพลงที่ตัวเองแชร์ไว้ได้โดยไม่เด้งไปหน้าแก้ไขทันที
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่ (PUSH.bat --skip-db --skip-gas ได้)
+ย้อนกลับ : revert frontend/js/views/home.js
+
+=== #0164 | 2026-12-18 12:20 | เพิ่ม/ปรับปรุง | ตัวเลือกเพลงโน้ตแบบ IG (วางลิงก์ YouTube แล้วโผล่ตัวเล่น + ดึงชื่อเพลง + สไลเดอร์เลือกท่อน 30 วิ) ===
+โดย     : Antigravity (ผู้ใช้สั่งให้ทำแบบฟรีที่ใกล้เคียง IG Notes ที่สุด)
+ไฟล์    : frontend/js/views/home.js, frontend/css/app.css, scripts/gen-config.mjs, frontend/_headers
+อะไร    : 1) หน้าเขียนโน้ต: วางลิงก์ YouTube ปุ๊บ → ดึงชื่อเพลงอัตโนมัติ (YouTube oEmbed ฟรี) + แสดงปกคลิป + โหลดตัวเล่น YouTube IFrame API
+            อ่านความยาวเพลงจริง และแสดงสไลเดอร์ลากเลือกจุดเริ่มท่อนฮุก 30 วินาทีพร้อมทดลองฟังวนลูปทันที (ไม่ต้องพิมพ์ตัวเลขเวลาเอง)
+         2) หน้าอ่านโน้ต (Note Viewer): แสดงปกคลิป + ช่วงเวลาท่อนฮุก (เช่น 0:45 – 1:15) และเล่นวนเฉพาะท่อน 30 วินาทีที่เลือกไว้เหมือน IG
+            (มี fallback ไป embed ปกติอัตโนมัติถ้า IFrame API โหลดไม่ได้)
+         3) อัปเดต CSP ใน scripts/gen-config.mjs (+ frontend/_headers) เพิ่ม https://www.youtube.com https://s.ytimg.com ใน script-src และ youtube.com ใน connect-src
+ทำไม    : ให้การใส่เพลงและเลือกท่อนเพลงในโน้ตใช้งานง่ายเหมือน IG Notes โดยยังฟรี 100% ไม่ต้องใช้ API Key
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่ (PUSH.bat --skip-db --skip-gas ได้)
+ย้อนกลับ : revert frontend/js/views/home.js, frontend/css/app.css, scripts/gen-config.mjs แล้วรัน node scripts/gen-config.mjs
+
+=== #0165 | 2026-12-18 12:35 | เพิ่ม/แก้ไข | หน้าแรก: โพสเพจแอดมิน 1 โพสบนสุด (2x6 สูงสุด 12 รูป) + บ็อก NEWS & ภารกิจวันต่อวัน + เอา role HR ออก ===
+โดย     : Antigravity (ผู้ใช้ส่งภาพตัวอย่างและสั่งปรับ 6 ข้อก่อน PUSH รอบเดียว)
+ไฟล์    : backend/supabase/migrations/071_home_boxes_post_v1.sql (ใหม่), backend/supabase/verify/v3_verify.sql,
+         frontend/js/views/home.js, frontend/js/admin/content.js, frontend/js/admin/userdetail.js,
+         frontend/js/views/calendar.js, frontend/js/admin/calendar.js, frontend/css/app.css
+อะไร    : 1) โพสเพจแอดมินบนสุดใต้โน้ต (#adminPost): แสดง 1 โพสล่าสุดที่ปักหมุด รองรับรูปสูงสุด 12 รูป เรียงแบบ 2x6 (grid26) + Lightbox + กด React/คอมเมนต์ได้
+         2) บ็อก NEWS (#homeNews) อยู่เหนือบ็อกภารกิจ: ข่าวยังไม่อ่านโชว์การ์ดเต็ม (อยู่จนกว่าจะอ่าน), อ่านสำเร็จวันนี้ย่อเหลือ 1 บรรทัด "✅ ... อ่านข่าวสำเร็จแล้ว",
+            วันถัดไปซ่อนอัตโนมัติ (เก็บข้อมูลไว้ให้แอดมิน), แสดงสูงสุด 5 รายการ + ปุ่ม "อ่านข่าวทั้งหมด"
+         3) บ็อกภารกิจ (#homeMissions) แสดงทั้งหมดแบบเดียวกับ NEWS: ยังไม่ผ่านโชว์การ์ดเต็ม (ถ้าส่งแล้วขึ้น "รอแอดมินอนุมัติ"),
+            ผ่านเมื่อแอดมินอนุมัติ (อนุมัติวันนี้ย่อ 1 บรรทัด "✅ ... ทำภารกิจสำเร็จแล้ว", วันถัดไปซ่อน), สูงสุด 5 รายการ + ปุ่ม "ดูภารกิจทั้งหมด"
+         4) เอา role 'hr' ออกจาก admin/userdetail.js (HR เป็น user แผนกปกติ แอดมินใช้เฉพาะ ID admin) และแก้ข้อความ HR/แอดมิน → แอดมิน
+         5) เพิ่มด่านตรวจ home_boxes_post_071 ใน v3_verify.sql (รวม 81 ด่าน)
+ทำไม    : จัดลำดับหน้าแรกให้ชัดเจน (Notes → โพสเพจแอดมิน 1 โพส 2x6 → บ็อก NEWS → บ็อกภารกิจ → ฟีดชุมชน) และลดความรกสำหรับข่าว/ภารกิจที่ทำเสร็จแล้ว
+กระทบ   : DB=ใช่ (071) · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่ (PUSH.bat รอบเดียวจบ)
+ย้อนกลับ : ลบ 071_home_boxes_post_v1.sql และ revert ไฟล์ข้างต้น
