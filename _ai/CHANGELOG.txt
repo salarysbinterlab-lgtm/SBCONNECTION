@@ -2582,3 +2582,11 @@
 ทำไม    : Migration 063–070 รันผ่านทั้งหมด แต่ v3_verify.sql ยังตรวจค่าฟิสิกส์/signature เก่าทำให้ PUSH.bat หยุดที่ขั้น [3/8]
 กระทบ   : DB=ไม่ (ไฟล์ verify เท่านั้น) · Apps Script=ไม่ · Frontend=ไม่ · ต้อง deploy=ใช่ (กด PUSH.bat ซ้ำได้เลย)
 ย้อนกลับ : revert backend/supabase/verify/v3_verify.sql
+
+=== #0163 | 2026-12-18 11:48 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612181144 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
