@@ -2855,3 +2855,11 @@
 ทำไม    : V3.5 Phase 5 — นำ AI ผู้ช่วยกลับมาแบบปลอดภัย (คีย์อยู่ฝั่ง Apps Script เท่านั้น) พร้อมเก็บ Q&A วิเคราะห์และล้างแชท User ทุกเที่ยงคืน
 กระทบ   : DB=ใช่ (079) · Apps Script=ใช่ (20_Router.gs, 30_Drive.gs) · Frontend=ใช่ · ต้อง deploy=ใช่ (พร้อม PUSH.bat รอบเดียวจบ!)
 ย้อนกลับ : ลบ 079_sb_buddy_ai.sql, core/buddy.js, admin/buddy.js และ revert ไฟล์ข้างต้น
+
+=== #0178 | 2026-12-18 19:59 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612181952 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
