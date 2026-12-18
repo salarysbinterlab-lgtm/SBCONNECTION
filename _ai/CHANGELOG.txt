@@ -2891,3 +2891,22 @@
 ทำไม    : ให้ SB Buddy มีเอกลักษณ์ตรงกับ Mascot หลักของแบรนด์และดูเท่ทันสมัยขึ้น
 กระทบ   : DB=ไม่ · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่
 ย้อนกลับ : ลบ frontend/img/ui/sb-buddy-cool.jpg และ revert app.js, core/buddy.js, app.css
+
+=== #0182 | 2026-12-18 20:18 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612182015 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0182 | 2026-12-18 20:22 | แก้ไข/ออกแบบ | SB Season Pass เริ่มจาก 0 วันนี้ + ออกแบบ UI ภาพนิ่งและภาพขยับตามโทนโลโก้และ Mascot ===
+โดย     : Antigravity
+ไฟล์    : backend/supabase/migrations/080_season_start_fresh.sql, frontend/img/ui/sp-hero-bg.jpg, frontend/js/views/season.js, frontend/css/app.css
+อะไร    : 1) DB (080_season_start_fresh.sql): ตั้ง start_at = now() ให้ซีซันที่เปิดอยู่ พร้อมล้าง season_claims, emp_cosmetics และ cosmetics เพื่อเริ่มนับจาก 0 ทุกคนตั้งแต่วันนี้วันแรก ไม่นับกิจกรรมย้อนหลัง
+         2) ภาพนิ่ง (sp-hero-bg.jpg): เจนพื้นหลัง Hero Banner 16:9 โทน Deep Navy + Mint-Teal (#00c3b3) + Cyan + Champagne Gold สไตล์คริสตัล Glassmorphism ตามสีโลโก้ SB Interlab ผสานน้อง Mascot สวมมงกุฎทองชูถ้วยรางวัล (st-champion.webp)
+         3) ภาพขยับ & UI (season.js, app.css): คลื่นแสง Aurora เคลื่อนไหว, ประกายดาวลอยขึ้น, แสงเงาวิ่งผ่าน (Sheen), น้อง Mascot ลอยนุ่มๆ ในวงแหวนแสงหมุน 2 ชั้น, หลอด XP แสงวิ่ง, แถบ Milestone Showcase Lv.10-100 และสไลด์ SB Wrapped ที่มีน้อง Mascot ลอยพร้อมแสงวิ่ง
+ทำไม    : ให้ Season Pass เริ่มต้นอย่างยุติธรรมที่ 0 พร้อมกันทุกคน และยกระดับหน้า Season Pass ให้สวยพรีเมียมตรงธีมแบรนด์ SB CARE
+กระทบ   : DB=ใช่ (080) · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่
+ย้อนกลับ : ลบ 080_season_start_fresh.sql, sp-hero-bg.jpg และ revert season.js, app.css

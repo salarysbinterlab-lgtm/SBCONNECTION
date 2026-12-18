@@ -47,7 +47,7 @@
 
 
 ### AUTO START (scripts/build-map.mjs — อย่าแก้ส่วนนี้ด้วยมือ)
-อัปเดต: 2026-12-18 20:14
+อัปเดต: 2026-12-18 20:20
 
 [ID ที่ระบบใช้ — ค่าจริงอยู่ใน config/ids.json เท่านั้น]
   app.name
@@ -630,6 +630,7 @@
         077_emp_card_qr.sql
         078_season_pass_wrapped.sql
         079_sb_buddy_ai.sql
+        080_season_start_fresh.sql
       verify/
         v3_verify.sql
     tests/
@@ -664,7 +665,7 @@
     i18n/
       en.json
       th.json
-    img/  (176 รูป)
+    img/  (177 รูป)
     index.html
     js/
       admin/
