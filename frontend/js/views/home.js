@@ -112,15 +112,21 @@ export default async function home(view) {
       ${team.ok && team.data.room ? `<button class="btn sm block" style="margin-top:10px" data-room="${esc(team.data.room)}">${icon('chat', 16)} ${L('แชทกลุ่มทีม', 'Team chat')}</button>` : ''}`
       : `<p class="muted small">${L('ยังไม่มีเพื่อนในแผนกเดียวกัน', 'No teammates yet')}</p>`}`;
 
-  // ── 1) โพสแอดมินบนสุด (ได้แค่ 1 โพสล่าสุดที่ปักหมุด · รูปเรียงได้ 2×6 สูงสุด 12 รูป · กด React ได้) ──
+  // ── 1) โพสแอดมินบนสุด (1 โพสล่าสุดสไตล์เพจ · รูปเรียงได้ 2×6 สูงสุด 12 รูป · กด React ได้ · ไม่ใช่ข่าวอ่าน) ──
   const allNews = nl.ok ? (nl.data.items || []) : [];
+  homeNewsCache = allNews;
   const topPost = allNews.find((n) => n.pinned) || null;
   $('#adminPost', view).innerHTML = topPost ? adminPagePostCard(topPost) : '';
 
-  // ── 2) บ็อก NEWS (อยู่เหนือภารกิจ · ยังไม่อ่านโชว์การ์ดเต็ม · อ่านวันนี้ย่อ 1 บรรทัด · วันถัดไปซ่อน · สูงสุด 5 รายการ) ──
-  const boxNews = allNews.filter((n) => !n.pinned && (!n.read || n.read_today))
-    .sort((a, b) => Number(a.read) - Number(b.read));
-  $('#homeNews', view).innerHTML = homeNewsBox(boxNews);
+  // ── 2) บ็อก NEWS (อยู่เหนือภารกิจ · กดแล้วเปิด Pop-up นับเวลา 20 วิ · อ่านวันนี้ย่อ 1 บรรทัด · สูงสุด 5 รายการ) ──
+  const paintNewsBox = () => {
+    const boxNews = homeNewsCache.filter((n) => !n.pinned && (!n.read || n.read_today))
+      .sort((a, b) => Number(a.read) - Number(b.read));
+    const el = $('#homeNews', view);
+    if (el) el.innerHTML = homeNewsBox(boxNews);
+  };
+  paintNewsBox();
+  view.__paintNewsBox = paintNewsBox;
 
   // ── 3) บ็อกภารกิจ (แสดงทั้งหมดแบบเดียวกับ NEWS · ผ่านเมื่อแอดมินอนุมัติ · อนุมัติวันนี้ย่อ 1 บรรทัด · วันถัดไปซ่อน · สูงสุด 5 รายการ) ──
   const allMis = mis.ok ? (mis.data.items || []) : [];
@@ -226,7 +232,7 @@ export function collageHtml(images, layout = 'auto') {
     `<img src="${esc(u)}" alt="" loading="lazy" data-lb="${esc(u.replace(/sz=w\d+/, 'sz=w1600'))}" data-lb-i="${idx}">`).join('')}</div>`;
 }
 
-/** โพสแอดมินบนสุดใต้โน้ต (1 โพสล่าสุด · สไตล์เพจ · รูปเรียงได้ 2×6 สูงสุด 12 รูป · กด React/คอมเมนต์ได้) */
+/** โพสแอดมินบนสุดใต้โน้ต (1 โพสล่าสุด · สไตล์เพจเฟซบุ๊ก · รูปเรียงได้ 2×6 สูงสุด 12 รูป · กด React/คอมเมนต์ได้) */
 function adminPagePostCard(n) {
   const au = n.author;
   const imgs = Array.isArray(n.images) && n.images.length ? n.images : (n.image ? [n.image] : []);
@@ -234,16 +240,15 @@ function adminPagePostCard(n) {
   return `<article class="card post admin-page-post is-pinned">
     <div class="post-head">${au ? avatar(au.avatar, au.name, 42, '', au.emp_id) : avatar('img/brand/sb-icon-en.png', 'SB', 42)}
       <div class="grow"><span class="nm">${esc(au ? au.name : 'SB Interlab')}</span> <span class="tag accent">📌 ${L('โพสแอดมิน', 'Admin Post')}</span>
-        <small>${ago(n.publish_at)}</small></div>
-      <a class="btn sm ghost" href="#/news/${n.id}">${L('เปิดดู', 'Open')}</a></div>
-    <div class="post-body" data-news="${n.id}" style="cursor:pointer"><b class="post-title">${esc(pick(n, 'title'))}</b>${n.body ? `<div style="white-space:pre-line;line-height:1.65;margin-top:4px">${esc(pick(n, 'body'))}</div>` : ''}</div>
+        <small>${ago(n.publish_at)}</small></div></div>
+    <div class="post-body"><b class="post-title">${esc(pick(n, 'title'))}</b>${n.body ? `<div style="white-space:pre-line;line-height:1.65;margin-top:4px">${esc(pick(n, 'body'))}</div>` : ''}</div>
     ${imgs.length > 1 || (n.layout && n.layout !== 'auto') ? collageHtml(imgs, lay) : imgs[0] ? `<img class="post-img" src="${esc(imgs[0])}" data-lb="${esc(imgs[0].replace(/sz=w\d+/, 'sz=w1600'))}" alt="" loading="lazy" style="cursor:zoom-in">` : ''}
     ${n.link_url ? `<div style="padding:0 16px 12px">${linkPreviewHtml(n.link_url, n.link_preview, pick(n, 'title'))}</div>` : ''}
     ${socialBar('news', n.id, n.social)}
   </article>`;
 }
 
-/** บ็อก NEWS หน้าแรก: ยังไม่อ่าน = การ์ดเต็มแบบภาพตัวอย่าง · อ่านวันนี้แล้ว = ย่อ 1 บรรทัด · สูงสุด 5 รายการ */
+/** บ็อก NEWS หน้าแรก: กดแล้วเปิด Pop-up ดูรูป+ข้อมูล 20 วิ (ปิดก่อนไม่ได้แต้ม) · อ่านวันนี้แล้ว = ย่อ 1 บรรทัด · สูงสุด 5 รายการ */
 function homeNewsBox(list) {
   if (!list.length) return '';
   const show = list.slice(0, 5);
@@ -253,17 +258,85 @@ function homeNewsBox(list) {
       <a href="#/news">${L('อ่านข่าวทั้งหมด', 'All news')}</a></p>
     <div class="hbox-list">${show.map((n) => {
       if (n.read) {
-        return `<a class="hbox-done" href="#/news/${n.id}"><span class="hbox-chk">✅</span><span class="grow ellipsis">${esc(pick(n, 'title'))}</span><span class="tag ok">${L('อ่านข่าวสำเร็จแล้ว', 'Read')}</span></a>`;
+        return `<button type="button" class="hbox-done" data-news-pop="${n.id}"><span class="hbox-chk">✅</span><span class="grow ellipsis" style="text-align:left">${esc(pick(n, 'title'))}</span><span class="tag ok">${L('อ่านข่าวสำเร็จแล้ว', 'Read')}</span></button>`;
       }
       const bg = n.image ? `url('${esc(n.image)}')` : artUrl('waves', 'navy');
-      return `<div class="feature" style="background-image:${bg}" data-go="news/${n.id}">
+      const sec = Number(n.read_sec ?? 20);
+      return `<div class="feature" style="background-image:${bg}" data-news-pop="${n.id}">
         <div class="glass"><span class="ico">${icon('news', 22)}</span>
           <div class="grow"><b class="ellipsis" style="display:block">${esc(pick(n, 'title'))}</b>
-            <small class="muted ellipsis" style="display:block">${n.points ? `+${num(n.points)} ${L('แต้ม', 'pts')} · ${n.link_url ? L('กดดูลิงก์รับแต้มทันที', 'Open link for instant pts') : L(`อ่าน ${n.read_sec || 25} วิ`, `Read ${n.read_sec || 25}s`)}` : L('ประกาศบริษัท', 'Announcement')}</small></div>
-          <button class="btn primary sm">${L('อ่านข่าว', 'Read')}</button></div></div>`;
+            <small class="muted ellipsis" style="display:block">${n.points ? `+${num(n.points)} ${L('แต้ม', 'pts')} · ${n.link_url ? L('กดดูลิงก์รับแต้มทันที', 'Open link for instant pts') : L(`อ่าน ${sec} วิ`, `Read ${sec}s`)}` : L('ประกาศบริษัท', 'Announcement')}</small></div>
+          <button type="button" class="btn primary sm">${L('อ่านข่าว', 'Read')}</button></div></div>`;
     }).join('')}</div>
     ${list.length > 5 ? `<div class="hbox-more"><a class="btn sm ghost block" href="#/news">${L(`อ่านข่าวทั้งหมด (${list.length} รายการ)`, `Read all news (${list.length})`)} →</a></div>` : ''}
   </section>`;
+}
+
+/** Pop-up อ่านข่าวแบบต้องดู 20 วิ (เหมือนภารกิจ · กดปิดก่อนไม่ได้แต้ม) */
+export async function openNewsPopup(n, onDone) {
+  if (!n) return;
+  const { modal, nl2br } = await import('../core/ui.js');
+  const imgs = Array.isArray(n.images) && n.images.length ? n.images : (n.image ? [n.image] : []);
+  const readSec = Number(n.read_sec ?? 20);
+  const mediaHtml = imgs.length > 1 || (n.layout && n.layout !== 'auto')
+    ? collageHtml(imgs, n.layout)
+    : imgs[0] ? `<img src="${esc(imgs[0].replace(/sz=w\d+/, 'sz=w1600'))}" alt="" data-lb="${esc(imgs[0].replace(/sz=w\d+/, 'sz=w1600'))}" style="width:100%;max-height:340px;object-fit:cover;border-radius:12px;margin-bottom:12px;cursor:zoom-in">` : '';
+  let timer = null, claimed = !!n.read;
+  await modal({
+    title: '📰 ' + pick(n, 'title'),
+    wide: true,
+    body: `<div class="np-wrap">
+      ${!n.read && n.points > 0 ? `<div class="read-timer" id="npTimer" style="margin:0 0 12px"></div>` : n.read ? `<div class="row" style="margin-bottom:10px"><span class="tag ok">✅ ${L('อ่านข่าวสำเร็จแล้ว', 'Already read')}</span></div>` : ''}
+      ${mediaHtml}
+      <div style="font-size:1rem;line-height:1.7">${nl2br(pick(n, 'body'))}</div>
+      ${n.link_url ? `<div style="margin-top:14px">${linkPreviewHtml(n.link_url, n.link_preview, pick(n, 'title'))}</div>` : ''}
+    </div>`,
+    actions: [{ label: L('ปิด', 'Close'), kind: 'primary', value: false }],
+    onOpen: (box) => {
+      const tmEl = box.querySelector('#npTimer');
+      const claim = async () => {
+        if (claimed) return;
+        claimed = true;
+        const rr = await rpc('news_read', { p_news_id: n.id });
+        if (rr.ok) {
+          n.read = true; n.read_today = true;
+          if (rr.data.points > 0) {
+            S.balance = rr.data.balance; emit('balance');
+            toast(L(`อ่านข่าวสำเร็จ +${rr.data.points} แต้ม!`, `News read +${rr.data.points} pts!`));
+          }
+          if (tmEl) tmEl.innerHTML = `<span style="color:var(--ok)">✅ ${L(`อ่านข่าวสำเร็จแล้ว${rr.data.points ? ` (+${rr.data.points} แต้ม)` : ''}`, `Read complete${rr.data.points ? ` (+${rr.data.points} pts)` : ''}`)}</span>`;
+          if (onDone) onDone();
+        } else {
+          claimed = false;
+        }
+      };
+      if (!n.read) {
+        if (n.points > 0 && n.link_url) {
+          if (tmEl) tmEl.innerHTML = `<span>🔗 ${L(`กดเปิดลิงก์ด้านล่างเพื่อรับ +${num(n.points)} แต้มทันที`, `Open the link below for +${num(n.points)} pts`)}</span>`;
+          box.addEventListener('click', (e) => { if (e.target.closest('a[data-ext-link]')) claim(); });
+        } else if (n.points > 0 && readSec > 0) {
+          rpc('news_open', { p_news_id: n.id });
+          let left = readSec;
+          const paint = () => {
+            if (!tmEl) return;
+            const pct = Math.min(100, Math.round(((readSec - left) / readSec) * 100));
+            tmEl.innerHTML = `<span>⏱️ ${L(`อ่านต่ออีก ${left} วิ เพื่อรับ +${num(n.points)} แต้ม (ปิดก่อนไม่ได้แต้ม)`, `Read ${left}s more for +${num(n.points)} pts (closing early gives 0 pts)`)}</span><div class="progress"><i style="width:${pct}%"></i></div>`;
+          };
+          paint();
+          timer = setInterval(() => {
+            if (!box.isConnected) { clearInterval(timer); return; }
+            if (document.hidden) return;
+            left = Math.max(0, left - 1);
+            paint();
+            if (left <= 0) { clearInterval(timer); claim(); }
+          }, 1000);
+        } else {
+          claim();
+        }
+      }
+    },
+  });
+  clearInterval(timer);
 }
 
 /** บ็อกภารกิจหน้าแรก: ยังไม่ผ่าน = การ์ดเต็มแบบภาพตัวอย่าง · แอดมินอนุมัติวันนี้แล้ว = ย่อ 1 บรรทัด · สูงสุด 5 รายการ */
@@ -367,13 +440,19 @@ async function onClick(e) {
     modal({ title: L('ดูรูปภาพ', 'Photo'), wide: true, body: `<img class="lb-img" src="${esc(lb.dataset.lb)}" alt="">`, actions: [{ label: L('ปิด', 'Close'), kind: 'primary' }] });
     return;
   }
+  const npop = t.closest('[data-news-pop]');
+  if (npop) {
+    const hit = homeNewsCache.find((x) => String(x.id) === npop.dataset.newsPop);
+    if (hit) openNewsPopup(hit, () => document.getElementById('view')?.__paintNewsBox?.());
+    return;
+  }
   const n = t.closest('[data-news]'); if (n) return go('news/' + n.dataset.news);
   const g = t.closest('[data-go]'); if (g) return go(g.dataset.go);
   const hr = t.closest('[data-href]'); if (hr) return window.open(hr.dataset.href, '_blank', 'noopener');
 }
 
 // ── โน้ต "กำลังคิดอะไรอยู่" + สถานะอีโมจิ + สี Two-Tone + เพลง YouTube Highlight (#0159) ─────────
-let myNote = null, allNotes = [];
+let myNote = null, allNotes = [], homeNewsCache = [];
 const ROW_MAX = 20;
 const NOTE_BGS = [
   ['', L('ปกติ', 'Default')],

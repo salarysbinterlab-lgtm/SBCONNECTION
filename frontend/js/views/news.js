@@ -3,7 +3,7 @@ import { rpc, requestId } from '../core/api.js';
 import { S, emit } from '../core/state.js';
 import { L, esc, icon, num, date, pick, toast, report, nl2br, empty, modal, $, $$ } from '../core/ui.js';
 import { go } from '../core/router.js';
-import { postCard, collageHtml, linkPreviewHtml } from './home.js';
+import { postCard, collageHtml, linkPreviewHtml, openNewsPopup } from './home.js';
 import { socialBar, initSocial, openMarked } from '../core/social.js';
 
 export default async function news(view, id) {
@@ -33,7 +33,7 @@ export default async function news(view, id) {
     paint(r.data.items.length === 20);
   };
   const paint = (hasMore) => {
-    const show = items.filter((n) => tab === 'all' || (tab === 'unread' && !n.read) || (tab === 'pinned' && n.pinned) || (tab === 'saved' && saved.has(n.id)));
+    const show = items.filter((n) => !n.pinned && (tab === 'all' || (tab === 'unread' && !n.read) || (tab === 'saved' && saved.has(n.id))));
     $('#list', view).innerHTML = show.length ? show.map(postCard).join('') : `<div class="card">${empty(tab === 'saved' ? L('ยังไม่ได้บันทึกข่าว — กด "บันทึก" ในหน้าอ่านข่าว', 'No saved news yet — tap "Save" when reading') : L('ไม่มีข่าวในหมวดนี้', 'Nothing here'), tab === 'saved' ? 'archive' : 'news')}</div>`;
     $('#moreWrap', view).innerHTML = hasMore ? `<button class="btn" id="more">${L('โหลดเพิ่ม', 'Load more')}</button>` : '';
   };
@@ -42,7 +42,12 @@ export default async function news(view, id) {
     const t = e.target.closest('[data-t]');
     if (t) { tab = t.dataset.t; $$('#tabs button', view).forEach((b) => b.classList.toggle('on', b === t)); paint(false); return; }
     if (e.target.closest('#more')) return load(items.at(-1)?.id);
-    const n = e.target.closest('[data-news]'); if (n) go('news/' + n.dataset.news);
+    const n = e.target.closest('[data-news]');
+    if (n) {
+      const hit = items.find((x) => String(x.id) === n.dataset.news);
+      if (hit) return openNewsPopup(hit, () => paint(false));
+      go('news/' + n.dataset.news);
+    }
   });
   load();
 }
@@ -58,7 +63,7 @@ async function detail(view, id) {
   const related = r.ok ? r.data.items.filter((x) => x.id !== id).sort((a, b) => (a.read - b.read) || (b.id - a.id)).slice(0, 3) : [];
   if (!n) { view.innerHTML = `<div class="page"><div class="card">${empty(L('ไม่พบข่าวนี้', 'News not found'), 'news')}</div></div>`; return; }
   const imgs = Array.isArray(n.images) && n.images.length ? n.images : (n.image ? [n.image] : []);
-  const readSec = Number(n.read_sec ?? 25);
+  const readSec = Number(n.read_sec ?? 20);
   const mediaHtml = imgs.length > 1 || (n.layout && n.layout !== 'auto')
     ? collageHtml(imgs, n.layout)
     : imgs[0] ? `<img src="${esc(imgs[0].replace(/sz=w\d+/, 'sz=w1600'))}" alt="" data-lb="${esc(imgs[0].replace(/sz=w\d+/, 'sz=w1600'))}" style="width:100%;max-height:460px;object-fit:cover;cursor:zoom-in">` : '';

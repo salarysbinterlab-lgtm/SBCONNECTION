@@ -24,7 +24,8 @@ export const SECTIONS = () => [
   { to: 'games', ic: 'gift', t: L('เกม (วงล้อ/ควิซ)', 'Games (wheel/quiz)'), perm: 'rewards.manage' },
   { to: 'golfbot', ic: 'star', t: L('ซ้อมมินิกอล์ฟ (บอท)', 'Mini golf practice (bot)'), perm: 'rewards.manage' },
   { to: 'fires', ic: 'star', t: L('ไฟแชท', 'Chat fire'), perm: 'rewards.manage' },
-  { to: 'news', ic: 'news', t: L('ข่าวสาร', 'News'), perm: 'news.manage' },
+  { to: 'posts', ic: 'pin', t: L('โพสหน้าแรก (เพจ)', 'Home Posts'), perm: 'news.manage' },
+  { to: 'news', ic: 'news', t: L('ข่าวสาร (NEWS)', 'News'), perm: 'news.manage' },
   { to: 'polls', ic: 'grid', t: L('โพลและแบบสำรวจ', 'Polls & surveys'), perm: 'news.manage' },
   { to: 'documents', ic: 'archive', t: L('เอกสารบริษัท', 'Company documents'), perm: 'news.manage' },
   { to: 'missions', ic: 'target', t: L('ภารกิจ', 'Missions'), perm: 'missions.manage' },
@@ -53,6 +54,7 @@ route('golfbot', () => import('./admin/golfbot.js'));   // ห้องซ้อ
 route('fires', () => import('./admin/fires.js'));
 route('medals', () => import('./admin/medals.js'));
 route('calendar', () => import('./admin/calendar.js'));
+route('posts', () => import('./admin/content.js').then((m) => ({ default: (v, ...a) => m.default(v, 'post', ...a) })));
 route('news', () => import('./admin/content.js').then((m) => ({ default: (v, ...a) => m.default(v, 'news', ...a) })));
 route('missions', () => import('./admin/content.js').then((m) => ({ default: (v, ...a) => m.default(v, 'mission', ...a) })));
 route('rewards', () => import('./admin/content.js').then((m) => ({ default: (v, ...a) => m.default(v, 'reward', ...a) })));

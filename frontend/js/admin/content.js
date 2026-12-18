@@ -17,15 +17,23 @@ const LAYOUTS = () => [
 ];
 const imgThumb = (fid) => !fid ? '' : /^(https?:|img\/)/.test(fid) ? fid : `https://drive.google.com/thumbnail?id=${encodeURIComponent(fid)}&sz=w300`;
 const SCHEMA = {
+  post: () => [
+    { k: 'title', label: L('หัวข้อโพส (ไทย)', 'Post title (Thai)'), req: true }, { k: 'title_en', label: L('หัวข้อโพส (อังกฤษ)', 'Post title (English)') },
+    { k: 'body', label: L('ข้อความโพส (เช่น วันนี้คือภาพกิจกรรมเรานะคะ...)', 'Post text'), type: 'textarea' }, { k: 'body_en', label: L('ข้อความโพส (อังกฤษ)', 'Post text (English)'), type: 'textarea' },
+    { k: 'image_file', label: L('รูปปกหลัก (กรณีมีรูปเดียว)', 'Cover image'), type: 'image', kind: 'news' },
+    { k: 'layout', label: L('รูปแบบจัดวางรูปภาพ (แนะนำ 2×6 สำหรับหลายรูป)', 'Photo layout (2×6 recommended)'), type: 'select', opts: LAYOUTS(), def: 'grid26', extra: true },
+    { k: 'link_url', label: L('ลิงก์แนบ (ไม่บังคับ)', 'Attached link (optional)'), extra: true },
+    { k: 'publish_at', label: L('เผยแพร่เมื่อ', 'Publish at'), type: 'datetime' }, { k: 'expire_at', label: L('หมดอายุ (ไม่บังคับ)', 'Expires (optional)'), type: 'datetime' },
+    { k: 'status', label: L('สถานะ', 'Status'), type: 'select', opts: STATUS(), def: 'active' },
+  ],
   news: () => [
-    { k: 'title', label: L('หัวข้อ (ไทย)', 'Title (Thai)'), req: true }, { k: 'title_en', label: L('หัวข้อ (อังกฤษ)', 'Title (English)') },
-    { k: 'body', label: L('เนื้อหา (ไทย)', 'Body (Thai)'), type: 'textarea' }, { k: 'body_en', label: L('เนื้อหา (อังกฤษ)', 'Body (English)'), type: 'textarea' },
-    { k: 'image_file', label: L('รูปปกหลัก', 'Cover image'), type: 'image', kind: 'news' },
+    { k: 'title', label: L('หัวข้อข่าว (ไทย)', 'Title (Thai)'), req: true }, { k: 'title_en', label: L('หัวข้อข่าว (อังกฤษ)', 'Title (English)') },
+    { k: 'body', label: L('เนื้อหาข่าว (ไทย)', 'Body (Thai)'), type: 'textarea' }, { k: 'body_en', label: L('เนื้อหาข่าว (อังกฤษ)', 'Body (English)'), type: 'textarea' },
+    { k: 'image_file', label: L('รูปปกข่าว', 'Cover image'), type: 'image', kind: 'news' },
     { k: 'layout', label: L('รูปแบบการจัดวางภาพ (กรณีหลายรูป)', 'Image layout (multi-photo)'), type: 'select', opts: LAYOUTS(), def: 'auto', extra: true },
     { k: 'link_url', label: L('ลิงก์ภายนอก (กดเปิดลิงก์รับแต้มทันที)', 'External link (instant points on click)'), extra: true },
-    { k: 'points', label: L('แต้มเมื่ออ่าน (0 = ประกาศทั่วไป ขึ้นป้าย "ประกาศ")', 'Points for reading (0 = plain announcement)'), type: 'number', def: 0 },
-    { k: 'read_sec', label: L('เวลาอ่านขั้นต่ำก่อนได้แต้ม (วินาที · 0 = ทันที)', 'Min read seconds for points (0 = instant)'), type: 'number', def: 25, extra: true },
-    { k: 'pinned', label: L('ปักหมุดเป็น "โพสแอดมินบนสุด" (แสดง 1 โพสล่าสุดใต้โน้ต พร้อมรูป 2×6 และ React)', 'Pin as Top Admin Post (shows 1 latest post under Notes with 2×6 photos & reactions)'), type: 'bool' },
+    { k: 'points', label: L('แต้มเมื่ออ่านครบเวลา', 'Points for reading'), type: 'number', def: 5 },
+    { k: 'read_sec', label: L('เวลาอ่านขั้นต่ำก่อนได้แต้ม (วินาที · ค่าเริ่ม 20 วิ)', 'Min read seconds (default 20s)'), type: 'number', def: 20, extra: true },
     { k: 'requires_ack', label: L('ต้องให้พนักงานกด "รับทราบ" (เปิดครั้งแรกจะแจ้งเตือนทุกคน)', 'Require "Acknowledge" (turning it on notifies everyone)'), type: 'bool' },
     { k: 'publish_at', label: L('เผยแพร่เมื่อ', 'Publish at'), type: 'datetime' }, { k: 'expire_at', label: L('หมดอายุ (ไม่บังคับ)', 'Expires (optional)'), type: 'datetime' },
     { k: 'status', label: L('สถานะ', 'Status'), type: 'select', opts: STATUS(), def: 'active' },
@@ -54,24 +62,31 @@ const SCHEMA = {
     { k: 'status', label: L('สถานะ', 'Status'), type: 'select', opts: STATUS(), def: 'active' },
   ],
 };
-const TITLE = () => ({ news: [L('ข่าวสารและประกาศ', 'News & announcements'), 'news'], mission: [L('ภารกิจ', 'Missions'), 'target'], reward: [L('ของรางวัล', 'Rewards'), 'gift'] });
+const TITLE = () => ({ post: [L('โพสหน้าแรก (สไตล์เพจ · แสดง 1 โพสล่าสุดบนสุด)', 'Home Page Posts (latest 1 shown on top)'), 'pin'], news: [L('ข่าวสาร (NEWS)', 'News'), 'news'], mission: [L('ภารกิจ', 'Missions'), 'target'], reward: [L('ของรางวัล', 'Rewards'), 'gift'] });
 
 export default async function content(view, kind) {
   const [title, ic] = TITLE()[kind];
-  view.innerHTML = head(ic, title, `<button class="btn primary" id="add">${icon('plus', 18)} ${L('เพิ่มใหม่', 'Add new')}</button>`) + `
+  const apiKind = kind === 'post' ? 'news' : kind;
+  view.innerHTML = head(ic, title, `<button class="btn primary" id="add">${icon('plus', 18)} ${kind === 'post' ? L('สร้างโพสใหม่', 'New post') : L('เพิ่มใหม่', 'Add new')}</button>`) + `
+    ${kind === 'post' ? `<p class="muted small" style="margin:-4px 0 10px">${L('โพสล่าสุดที่สถานะ "เผยแพร่" จะแสดง 1 โพสบนสุดใต้โน้ตหน้าแรก (รองรับรูปสูงสุด 12 รูป เรียง 2×6 และกด React ได้)', 'The latest Active post appears at the very top under Notes (up to 12 photos in 2×6 grid + reactions)')}</p>` : ''}
     <div class="toolbar"><select class="input" id="st"><option value="">${L('ทุกสถานะ', 'All statuses')}</option>${STATUS().map(([v, t]) => `<option value="${v}" ${v === 'active' ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
     <div class="card pad" id="list"><div class="skel"></div></div>`;
   let items = [];
   const load = async () => {
-    const r = await rpc('adm_content_list', { p_kind: kind, p_status: $('#st', view).value || null });
+    const r = await rpc('adm_content_list', { p_kind: apiKind, p_status: $('#st', view).value || null });
     if (!report(r) || !view.isConnected) return;
-    items = r.data.items;
+    items = kind === 'post' ? r.data.items.filter((x) => x.pinned)
+          : kind === 'news' ? r.data.items.filter((x) => !x.pinned)
+          : r.data.items;
     const tag = (s) => `<span class="tag ${s === 'active' ? 'ok' : s === 'draft' ? 'warn' : ''}">${esc(STATUS().find((x) => x[0] === s)?.[1] || s)}</span>`;
     const img = (x) => x.image ? `<img class="thumb" src="${esc(x.image)}" alt="">` : `<span class="thumb" style="display:inline-grid;place-items:center">${icon(ic, 18)}</span>`;
     const act = (x) => `<button class="btn sm" data-e="${x.id}">${icon('edit', 14)}</button>${x.status !== 'archived' ? ` <button class="btn sm ghost" data-x="${x.id}" title="${L('เก็บ', 'Archive')}">${icon('archive', 14)}</button>` : ''}`;
     $('#list', view).innerHTML =
-      kind === 'news' ? table(['', L('หัวข้อ', 'Title'), L('แต้ม', 'Pts'), L('คนอ่าน', 'Reads'), L('เผยแพร่', 'Published'), L('สถานะ', 'Status'), ''],
-        items.map((x) => [img(x), `${x.pinned ? icon('pin', 14) + ' ' : ''}<b>${esc(x.title)}</b>${x.requires_ack ? ` <button class="tag warn" data-ack="${x.id}" title="${L('ดูคนที่รับทราบแล้ว/ยัง', 'Acknowledgement report')}">${icon('check', 11)} ${L('รับทราบ', 'Ack')}</button>` : ''}`, num(x.points), num(x.reads), date(x.publish_at), tag(x.status), act(x)]))
+      kind === 'post' ? table(['', L('โพส', 'Post'), L('รูปภาพ / Layout', 'Photos / Layout'), L('เผยแพร่', 'Published'), L('สถานะ', 'Status'), ''],
+        items.map((x, idx) => [img(x), `${idx === 0 && x.status === 'active' ? `<span class="tag accent">📌 ${L('กำลังแสดงบนสุด', 'Showing on top')}</span> ` : ''}<b>${esc(x.title)}</b>${x.body ? `<br><small class="muted">${esc(String(x.body).slice(0, 80))}</small>` : ''}`,
+          `${Array.isArray(x.images) ? x.images.length : (x.image_file ? 1 : 0)} ${L('รูป', 'pics')} · <code>${esc(x.layout || 'grid26')}</code>`, date(x.publish_at), tag(x.status), act(x)]))
+      : kind === 'news' ? table(['', L('หัวข้อ', 'Title'), L('แต้ม / เวลาอ่าน', 'Pts / Time'), L('คนอ่าน', 'Reads'), L('เผยแพร่', 'Published'), L('สถานะ', 'Status'), ''],
+        items.map((x) => [img(x), `<b>${esc(x.title)}</b>${x.requires_ack ? ` <button class="tag warn" data-ack="${x.id}" title="${L('ดูคนที่รับทราบแล้ว/ยัง', 'Acknowledgement report')}">${icon('check', 11)} ${L('รับทราบ', 'Ack')}</button>` : ''}`, `${num(x.points)} · ${x.read_sec ?? 20}s`, num(x.reads), date(x.publish_at), tag(x.status), act(x)]))
       : kind === 'mission' ? table(['', L('ภารกิจ', 'Mission'), L('แต้ม', 'Pts'), L('สำเร็จ', 'Done'), L('รอตรวจ', 'Pending'), L('สิ้นสุด', 'Ends'), L('สถานะ', 'Status'), ''],
         items.map((x) => [img(x), `<b>${esc(x.title)}</b>${x.period && x.period !== 'once' ? ` <span class="tag">${esc({ daily: L('รายวัน', 'Daily'), weekly: L('รายสัปดาห์', 'Weekly'), monthly: L('รายเดือน', 'Monthly') }[x.period])}</span>` : ''}${x.dept_id ? ` <span class="tag ok">${L('ทีม', 'Team')}</span>` : ''}`, num(x.points), num(x.approved), x.pending ? `<a href="#/submissions" class="tag warn">${num(x.pending)}</a>` : '0', x.end_at ? date(x.end_at) : '-', tag(x.status), act(x)]))
       : table(['', L('ของรางวัล', 'Reward'), L('แต้ม', 'Cost'), L('คงเหลือ', 'Stock'), L('แลกแล้ว', 'Redeemed'), L('สถานะ', 'Status'), ''],
@@ -84,12 +99,12 @@ export default async function content(view, kind) {
       if (!depts) { const d = await rpc('adm_departments'); depts = d.ok ? d.data.items : []; }
       schema.find((f) => f.k === 'dept_id').opts = [['', L('— ทุกคน —', '— everyone —')]].concat(depts.map((d) => [String(d.id), `${L(d.name_th, d.name_en || d.name_th)} (${d.n})`]));
     }
-    const multiImgs = kind === 'news' && Array.isArray(x?.images) ? [...x.images] : [];
-    let linkPv = (kind === 'news' || kind === 'mission') && x?.link_preview ? { ...x.link_preview } : null;
-    const extraHtml = (kind === 'news' ? `<div class="f"><span>${L('รูปภาพเพิ่มเติม (สูงสุด 12 รูป · แนะนำ Layout 2×6 สำหรับโพสเพจแอดมิน)', 'Additional photos (up to 12 · use 2×6 for Admin Page Post)')}</span>
+    const multiImgs = (kind === 'news' || kind === 'post') && Array.isArray(x?.images) ? [...x.images] : [];
+    let linkPv = (kind === 'news' || kind === 'post' || kind === 'mission') && x?.link_preview ? { ...x.link_preview } : null;
+    const extraHtml = (kind === 'news' || kind === 'post' ? `<div class="f"><span>${L('รูปภาพเพิ่มเติม (สูงสุด 12 รูป · แนะนำ Layout 2×6 สำหรับโพสเพจแอดมิน)', 'Additional photos (up to 12 · use 2×6 for Admin Page Post)')}</span>
         <div class="adm-multi" id="multiList"></div>
         <div class="row" style="gap:8px;margin-top:6px"><button type="button" class="btn sm" id="addMulti">${icon('image', 15)} ${L('เพิ่มรูป', 'Add photos')}</button><small class="muted" id="multiCnt"></small></div></div>` : '')
-      + (kind === 'news' || kind === 'mission' ? `<div class="f"><div class="row" style="gap:8px"><button type="button" class="btn sm" id="fetchOg">🔍 ${L('ดึงตัวอย่างลิงก์ (OG Preview)', 'Fetch link preview')}</button><button type="button" class="btn sm ghost" id="clearOg">${L('ล้างตัวอย่าง', 'Clear')}</button></div>
+      + (kind === 'news' || kind === 'post' || kind === 'mission' ? `<div class="f"><div class="row" style="gap:8px"><button type="button" class="btn sm" id="fetchOg">🔍 ${L('ดึงตัวอย่างลิงก์ (OG Preview)', 'Fetch link preview')}</button><button type="button" class="btn sm ghost" id="clearOg">${L('ล้างตัวอย่าง', 'Clear')}</button></div>
         <div id="ogPrev" style="margin-top:8px"></div></div>` : '');
     await modal({
       title: x ? L('แก้ไข', 'Edit') : L('เพิ่มใหม่', 'Add new'), wide: true,
@@ -143,17 +158,19 @@ export default async function content(view, kind) {
       actions: [{ label: L('ยกเลิก', 'Cancel'), value: false }, { label: L('บันทึก', 'Save'), kind: 'primary', run: async (box) => {
         const data = readFields(box, schema);
         if (x) data.id = x.id;
-        const r = await rpc('adm_content_save', { p_kind: kind, p_data: data });
-        if (kind === 'news' && r.ok) {
+        if (kind === 'post') { data.pinned = true; data.points = 0; }
+        if (kind === 'news') { data.pinned = false; }
+        const r = await rpc('adm_content_save', { p_kind: apiKind, p_data: data });
+        if ((kind === 'news' || kind === 'post') && r.ok) {
           const [ex, ex2] = await Promise.all([
-            rpc('adm_news_extra', { p_id: r.data.id, p_requires_ack: !!data.requires_ack }),
+            rpc('adm_news_extra', { p_id: r.data.id, p_requires_ack: kind === 'news' ? !!data.requires_ack : false }),
             rpc('adm_news_v2_extra', {
               p_id: r.data.id,
               p_images: multiImgs,
-              p_layout: data.layout || 'auto',
+              p_layout: data.layout || (kind === 'post' ? 'grid26' : 'auto'),
               p_link_url: data.link_url || null,
               p_link_preview: data.link_url ? linkPv : null,
-              p_read_sec: Number(data.read_sec ?? 25),
+              p_read_sec: kind === 'post' ? 0 : Number(data.read_sec ?? 20),
             }),
           ]);
           if (!report(ex) || !report(ex2)) return false;
@@ -190,7 +207,7 @@ export default async function content(view, kind) {
     const eb = e.target.closest('[data-e]'); if (eb) return edit(items.find((x) => x.id === Number(eb.dataset.e)));
     const xb = e.target.closest('[data-x]');
     if (xb && await confirmBox(L('เก็บรายการนี้?', 'Archive this item?'), L('ผู้ใช้จะไม่เห็นอีก แต่ประวัติยังอยู่ครบ', 'Users will no longer see it; history is kept'), L('เก็บ', 'Archive'))) {
-      if (report(await rpc('adm_content_archive', { p_kind: kind, p_id: Number(xb.dataset.x) }), L('เก็บแล้ว', 'Archived'))) load();
+      if (report(await rpc('adm_content_archive', { p_kind: apiKind, p_id: Number(xb.dataset.x) }), L('เก็บแล้ว', 'Archived'))) load();
     }
   });
   load();
