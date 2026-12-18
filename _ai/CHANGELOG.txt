@@ -2863,3 +2863,31 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0179 | 2026-12-18 20:05 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612182001 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0180 | 2026-12-18 20:10 | แก้ไข | ปุ่ม ⌘K (Ctrl+K) บนช่องค้นหา Top Nav Bar ===
+โดย     : Antigravity
+ไฟล์    : frontend/css/app.css
+อะไร    : จัดตำแหน่ง .cmdk-trigger ให้อยู่ด้านขวาในช่องค้นหา (.top-search) กึ่งกลางแนวตั้งด้วย position: absolute; right: 7px; top: 50%; transform: translateY(-50%)
+         พร้อมเพิ่ม padding-right: 54px ให้ .top-search input และปรับสี badge ⌘K ให้เข้ากับ Topbar สีเข้ม ไม่ตกบรรทัดลงมาซ้อนใต้ช่องค้นหา
+ทำไม    : แก้บั๊กปุ่ม ⌘K ตกบรรทัดซ้อนใต้กล่องค้นหาขวาบนตามภาพที่ผู้ใช้แจ้ง
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่
+ย้อนกลับ : revert .top-search และ .cmdk-trigger ใน frontend/css/app.css
+
+
+=== #0181 | 2026-12-18 20:13 | เพิ่ม/แก้ไข | อวาตาร์น้อง Mascot ใส่แว่นดำให้ SB Buddy ===
+โดย     : Antigravity
+ไฟล์    : frontend/img/ui/sb-buddy-cool.jpg, frontend/js/app.js, frontend/js/core/buddy.js, frontend/css/app.css
+อะไร    : สร้างภาพอวาตาร์หน้าน้อง Mascot กระต่ายหลัก SB CARE ใส่แว่นตาดำ (256x256, ~11KB) ที่ frontend/img/ui/sb-buddy-cool.jpg
+         และนำมาใส่แทนอีโมจิ 🐰 บนปุ่ม SB Buddy ที่ Top Nav Bar, ปุ่มบนหัวจอมือถือ, หัวกล่องแชท Drawer และหน้าต้อนรับของ SB Buddy
+ทำไม    : ให้ SB Buddy มีเอกลักษณ์ตรงกับ Mascot หลักของแบรนด์และดูเท่ทันสมัยขึ้น
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่
+ย้อนกลับ : ลบ frontend/img/ui/sb-buddy-cool.jpg และ revert app.js, core/buddy.js, app.css

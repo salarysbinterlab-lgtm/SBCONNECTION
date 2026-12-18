@@ -130,8 +130,8 @@ textarea.input { height: auto; min-height: 96px; padding: 10px 14px; resize: ver
 .dd-link small { display: block; color: var(--muted); font-size: .8em; }
 .dd-link .soon { margin-left: auto; font-size: .7em; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
 .top-search { margin-left: auto; position: relative; width: min(320px, 28vw); }
-.top-search input { width: 100%; height: 38px; border-radius: 999px; border: 1px solid transparent; background: var(--top-field); color: var(--top-ink); padding: 0 14px 0 38px; outline: none; }
-.top-search .ic { position: absolute; left: 12px; top: 9px; color: var(--muted); }
+.top-search input { width: 100%; height: 38px; border-radius: 999px; border: 1px solid transparent; background: var(--top-field); color: var(--top-ink); padding: 0 54px 0 38px; outline: none; }
+.top-search .ic { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 .top-search input:focus { border-color: var(--brand); background: var(--card); }
 .search-pop { position: absolute; top: 44px; left: 0; right: 0; background: var(--card); color: var(--ink); border-radius: 14px; box-shadow: 0 16px 40px rgba(0,0,0,.18); padding: 6px; display: none; max-height: 60vh; overflow: auto; }
 .search-pop.show { display: block; }
@@ -2483,9 +2483,12 @@ article.card > .collage img { border-radius: 0; }
 }
 
 /* ── #0173 V3.5 Phase 1: Command Palette (Ctrl+K) + Quiz Share Card & Streak ── */
-.cmdk-trigger { border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 7px; padding: 2px 7px; font-size: .72rem;
-  font-weight: 700; cursor: pointer; flex: none; transition: border-color .15s, color .15s; }
-.cmdk-trigger:hover { border-color: var(--brand); color: var(--brand-text); }
+.cmdk-trigger { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); height: 24px; padding: 0 8px;
+  border-radius: 999px; border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .1);
+  color: rgba(255, 255, 255, .75); font-size: .72rem; font-weight: 700; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s; }
+.cmdk-trigger:hover { background: rgba(255, 255, 255, .2); border-color: var(--brand); color: #fff; }
 .cmdk-bg { position: fixed; inset: 0; z-index: 600; background: rgba(11, 18, 28, .58); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
   display: grid; align-items: start; justify-items: center; padding: 11vh 14px 24px; }
 .cmdk-box { width: min(560px, 100%); background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden;
@@ -2558,20 +2561,25 @@ article.card > .collage img { border-radius: 0; }
 .fr-galaxy { display: inline-block; border-radius: 50%; padding: 3px; background: linear-gradient(135deg, #a855f7, #ec4899, #38bdf8); box-shadow: 0 0 18px rgba(168, 85, 247, .65); }
 
 /* ── #0177 V3.5 Phase 5: น้อง SB Buddy (Top Nav Bar → Drawer ขวา) ── */
-.topbar-buddy { background: linear-gradient(135deg, var(--brand), #0ea5e9); color: #fff; border: 0; gap: 5px; font-weight: 700; }
+.topbar-buddy { background: linear-gradient(135deg, var(--brand), #0ea5e9); color: #fff; border: 0; gap: 7px; padding: 0 12px 0 4px; font-weight: 700; }
 .topbar-buddy:hover { filter: brightness(1.06); }
-@media (max-width: 1080px) { .topbar-buddy span { display: none; } }
+.buddy-ic { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; border: 1.5px solid rgba(255, 255, 255, .7); flex: none; }
+.buddy-m-btn { padding: 0 !important; overflow: hidden; }
+.buddy-ic-m { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+@media (max-width: 1080px) { .topbar-buddy { padding: 0 4px; } .topbar-buddy span { display: none; } }
 .buddy-bg { position: fixed; inset: 0; z-index: 550; background: rgba(11, 18, 28, .48); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
   display: flex; justify-content: flex-end; animation: fade .16s; }
 .buddy-drawer { width: min(410px, 100vw); height: 100%; background: var(--card); border-left: 1px solid var(--line);
   display: flex; flex-direction: column; box-shadow: -16px 0 48px rgba(0, 0, 0, .32); }
 .buddy-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
-.buddy-av { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, var(--brand), #0ea5e9);
-  display: grid; place-items: center; font-size: 1.3rem; flex: none; }
+.buddy-av { width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, var(--brand), #0ea5e9);
+  overflow: hidden; border: 2px solid var(--brand); flex: none; }
+.buddy-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .buddy-head small { display: block; font-size: .74rem; }
 .buddy-msgs { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 .buddy-welcome { text-align: center; padding: 28px 14px; }
-.buddy-welcome span { font-size: 2.4rem; display: block; margin-bottom: 6px; }
+.buddy-welcome-av { width: 78px; height: 78px; border-radius: 50%; object-fit: cover; margin: 0 auto 10px;
+  border: 3px solid var(--brand); box-shadow: 0 8px 24px color-mix(in srgb, var(--brand) 32%, transparent); }
 .bd-row { display: flex; }
 .bd-row.me { justify-content: flex-end; }
 .bd-row.bot { justify-content: flex-start; }

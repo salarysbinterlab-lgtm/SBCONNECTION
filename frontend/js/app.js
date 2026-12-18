@@ -134,7 +134,7 @@ async function mountShell() {
       <div class="dropdown">${m.items.map(menuLink).join('')}</div></div>`).join('')}</nav>
     <div class="top-search"><span>${icon('search', 18)}</span><input id="q" placeholder="${L('ค้นหาเพื่อนร่วมงาน…', 'Search people…')}" autocomplete="off"><button type="button" class="cmdk-trigger" id="cmdkBtn" title="${L('ค้นหาด่วนทั้งแอป (Ctrl+K)', 'Quick command (Ctrl+K)')}">⌘K</button><div class="search-pop" id="qpop"></div></div>
     <div class="top-actions">
-      <button type="button" class="btn sm topbar-buddy" id="buddyBtn" title="${L('คุยกับน้อง SB Buddy (AI ผู้ช่วย)', 'Chat with SB Buddy AI')}">🐰 <span>SB Buddy</span></button>
+      <button type="button" class="btn sm topbar-buddy" id="buddyBtn" title="${L('คุยกับน้อง SB Buddy (AI ผู้ช่วย)', 'Chat with SB Buddy AI')}"><img class="buddy-ic" src="img/ui/sb-buddy-cool.jpg" alt=""><span>SB Buddy</span></button>
       <a class="icon-btn" href="#/chat" title="${L('แชท', 'Chat')}">${icon('chat', 21)}<span class="badge hide" data-badge="chat"></span></a>
       <a class="icon-btn" href="#/inbox" title="${L('แจ้งเตือน', 'Notifications')}">${icon('bell', 21)}<span class="badge hide" data-badge="notifications"></span></a>
       <div class="menu-wrap" id="meMenu"><button class="me-btn" aria-label="account">${avatar(me.avatar, me.name, 36)}</button>
@@ -173,7 +173,7 @@ async function mountShell() {
     <a href="#/settings" class="me-btn">${avatar(me.avatar, me.name, 38)}</a>
     <div class="title"><span class="logo"><img src="img/brand/sb-icon-en.png" alt=""></span>${esc(CONFIG.appName)}</div>
     <button class="round" id="mPlus" aria-label="${L('สร้าง', 'Create')}">${icon('plus', 22)}</button>
-    <button type="button" class="round" id="mBuddy" aria-label="SB Buddy" title="SB Buddy">🐰</button>
+    <button type="button" class="round buddy-m-btn" id="mBuddy" aria-label="SB Buddy" title="SB Buddy"><img class="buddy-ic-m" src="img/ui/sb-buddy-cool.jpg" alt=""></button>
     <button type="button" class="round" id="mSearch" aria-label="${L('ค้นหาด่วน', 'Quick search')}">${icon('search', 20)}</button>
   </header>
   <div class="m-tabs" id="mTabs"><button data-tab="feed" class="on">${L('ฟีด', 'Feed')}</button><button data-tab="spot">${L('สปอตไลต์', 'Spotlight')}</button></div>

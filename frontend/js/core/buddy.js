@@ -17,7 +17,7 @@ export async function toggleBuddy() {
   bg.className = 'buddy-bg';
   bg.innerHTML = `<aside class="buddy-drawer" role="dialog" aria-label="SB Buddy">
     <div class="buddy-head">
-      <span class="buddy-av">🐰</span>
+      <span class="buddy-av"><img src="img/ui/sb-buddy-cool.jpg" alt="SB Buddy"></span>
       <div class="grow"><b>${L('น้อง SB Buddy', 'SB Buddy')}</b><small class="muted">${L('ผู้ช่วย AI · แชทรีเซ็ตทุก 00:00 น.', 'AI Helper · resets daily at 00:00')}</small></div>
       <button type="button" class="icon-btn" id="bdClose" aria-label="${L('ปิด', 'Close')}">✕</button>
     </div>
@@ -36,7 +36,7 @@ export async function toggleBuddy() {
 
   const paint = () => {
     if (!items.length) {
-      msgsEl.innerHTML = `<div class="buddy-welcome"><span>🐰</span><p><b>${L('สวัสดีครับ! น้อง SB Buddy ยินดีช่วย', 'Hi! SB Buddy is here to help')}</b><br>
+      msgsEl.innerHTML = `<div class="buddy-welcome"><img class="buddy-welcome-av" src="img/ui/sb-buddy-cool.jpg" alt="SB Buddy"><p><b>${L('สวัสดีครับ! น้อง SB Buddy ยินดีช่วย', 'Hi! SB Buddy is here to help')}</b><br>
         <small class="muted">${L('ถามเรื่องแต้ม สวัสดิการ บัตรพนักงาน หรือวิธีใช้แอปได้เลยครับ (ประวัติแชทฝั่งคุณจะล้างทุกเที่ยงคืนอัตโนมัติ)', 'Ask about points, benefits, employee card, or app guides (your chat resets daily at 00:00)')}</small></p></div>`;
       return;
     }
