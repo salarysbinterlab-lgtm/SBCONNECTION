@@ -2635,3 +2635,11 @@
 ทำไม    : จัดลำดับหน้าแรกให้ชัดเจน (Notes → โพสเพจแอดมิน 1 โพส 2x6 → บ็อก NEWS → บ็อกภารกิจ → ฟีดชุมชน) และลดความรกสำหรับข่าว/ภารกิจที่ทำเสร็จแล้ว
 กระทบ   : DB=ใช่ (071) · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่ (PUSH.bat รอบเดียวจบ)
 ย้อนกลับ : ลบ 071_home_boxes_post_v1.sql และ revert ไฟล์ข้างต้น
+
+=== #0166 | 2026-12-18 13:23 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612181316 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
