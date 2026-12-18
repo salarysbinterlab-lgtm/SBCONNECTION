@@ -2441,3 +2441,39 @@ article.card > .collage img { border-radius: 0; }
 .cal-emp-opt { text-align: left; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); padding: 8px 10px; cursor: pointer; }
 .cal-emp-opt:hover { background: var(--bg); }
 @media (max-width: 960px) { .cal-layout { grid-template-columns: 1fr; } .cal-pin-side { position: static; order: -1; } }
+
+/* ── #0172 สลับ Grid / List Layout + พับปิด/เปิดการ์ด (Web + Mobile) ── */
+.lay-sw { display: inline-flex; align-items: center; padding: 2px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); gap: 2px; flex: none; }
+.lay-sw button { border: 0; background: transparent; color: var(--muted); cursor: pointer; width: 28px; height: 26px; border-radius: 8px; font-size: .9rem;
+  display: grid; place-items: center; transition: background .15s, color .15s; }
+.lay-sw button.on { background: var(--brand); color: #fff; box-shadow: 0 2px 6px color-mix(in srgb, var(--brand) 35%, transparent); }
+.fold-btn { border: 0; background: var(--bg); color: var(--muted); cursor: pointer; width: 26px; height: 26px; border-radius: 8px; margin-left: 4px;
+  display: inline-grid; place-items: center; font-size: .95rem; transition: transform .2s, background .15s, color .15s; flex: none; }
+.fold-btn:hover { background: var(--line); color: var(--ink); }
+.is-folded .fold-btn { transform: rotate(-90deg); }
+.is-folded > .fold-body { display: none !important; }
+.is-folded > .card-title { margin-bottom: 0 !important; }
+/* Home NEWS & Missions Grid (2 คอลัมน์บน Web) vs List (1 คอลัมน์) */
+.hbox-list.mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hbox-list.mode-grid .hbox-done { grid-column: 1 / -1; }
+.hbox-list.mode-grid .feature { min-height: 164px; }
+@media (max-width: 640px) { .hbox-list.mode-grid { grid-template-columns: 1fr; } }
+/* Missions & Rewards Grid vs List (แถวแนวนอนประหยัดพื้นที่) */
+.grid-cards.mode-list { grid-template-columns: 1fr !important; gap: 10px; }
+.grid-cards.mode-list .tile { flex-direction: row; align-items: stretch; }
+.grid-cards.mode-list .tile .pic { flex: 0 0 132px; height: auto; min-height: 112px; }
+.grid-cards.mode-list .tile .body { flex: 1; min-width: 0; padding: 12px 14px; }
+.grid-cards.mode-list .tile .foot { flex: 0 0 auto; border-top: 0; border-left: 1px solid var(--line); flex-direction: column; justify-content: center; gap: 6px; padding: 10px 14px; }
+@media (max-width: 640px) {
+  .grid-cards.mode-list .tile { flex-direction: column; }
+  .grid-cards.mode-list .tile .pic { flex: none; height: 140px; }
+  .grid-cards.mode-list .tile .foot { border-left: 0; border-top: 1px solid var(--line); flex-direction: row; }
+}
+/* News & Team Grid (2 คอลัมน์บน Web) vs List */
+.news-list.mode-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.news-list.mode-grid .post { margin: 0; }
+.team-cards.mode-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.team-cards.mode-grid .list-item { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; flex-wrap: wrap; }
+@media (max-width: 680px) {
+  .news-list.mode-grid, .team-cards.mode-grid { grid-template-columns: 1fr; }
+}

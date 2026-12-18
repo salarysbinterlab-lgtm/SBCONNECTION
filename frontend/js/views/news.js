@@ -1,7 +1,7 @@
 // js/views/news.js — ข่าวสาร: รายการ (ทั้งหมด/ยังไม่อ่าน/ปักหมุด) + หน้าอ่าน (เปิดอ่านครั้งแรกได้แต้ม)
 import { rpc, requestId } from '../core/api.js';
 import { S, emit } from '../core/state.js';
-import { L, esc, icon, num, date, pick, toast, report, nl2br, empty, modal, $, $$ } from '../core/ui.js';
+import { L, esc, icon, num, date, pick, toast, report, nl2br, empty, modal, layoutToggle, wireLayout, $, $$ } from '../core/ui.js';
 import { go } from '../core/router.js';
 import { postCard, collageHtml, linkPreviewHtml, openNewsPopup } from './home.js';
 import { socialBar, initSocial, openMarked } from '../core/social.js';
@@ -11,11 +11,12 @@ export default async function news(view, id) {
   if (id) return detail(view, Number(id));
   let tab = 'all';
   view.innerHTML = `<div class="page" style="max-width:860px">
-    <div class="page-head"><h2>${icon('news', 26)} ${L('ข่าวสาร', 'News')}</h2><img class="head-art" src="img/ui/st-news.webp" alt="" aria-hidden="true" loading="lazy"><span class="spacer"></span></div>
+    <div class="page-head"><h2>${icon('news', 26)} ${L('ข่าวสาร', 'News')}</h2><img class="head-art" src="img/ui/st-news.webp" alt="" aria-hidden="true" loading="lazy"><span class="spacer"></span>${layoutToggle('news', 'list')}</div>
     <div class="tabs" id="tabs">
       <button data-t="all" class="on">${L('ทั้งหมด', 'All')}</button><button data-t="unread">${L('ยังไม่อ่าน', 'Unread')}</button><button data-t="pinned">${L('ปักหมุด', 'Pinned')}</button><button data-t="saved">${icon('archive', 14)} ${L('บันทึกไว้', 'Saved')}</button>
-    </div><div id="ackBanner"></div><div id="list" class="stack"><div class="skel" style="height:200px"></div></div>
+    </div><div id="ackBanner"></div><div id="list" class="stack news-list"><div class="skel" style="height:200px"></div></div>
     <div id="moreWrap" style="text-align:center;margin-top:16px"></div></div>`;
+  wireLayout(view, 'news', '#list', 'list');
   let items = [], saved = new Set();
   rpc('news_bookmarks').then((b) => { if (b.ok) saved = new Set(b.data.ids); });
   rpc('news_acks_mine').then((a) => {

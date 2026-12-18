@@ -1,7 +1,7 @@
 // js/views/home.js — หน้าแรก: แบนเนอร์ · โปรไฟล์ · App launcher · ทีมของฉัน · ฟีดข่าว · สปอตไลต์
 import { rpc } from '../core/api.js';
 import { S, emit } from '../core/state.js';
-import { L, esc, icon, navIc, avatar, num, ago, date, pick, toast, report, presenceText, empty, stEmoji, stText, STATUSES, $ } from '../core/ui.js';
+import { L, esc, icon, navIc, avatar, num, ago, date, pick, toast, report, presenceText, empty, stEmoji, stText, STATUSES, getLayout, layoutToggle, wireLayout, foldBtn, wireFold, $ } from '../core/ui.js';
 import { go } from '../core/router.js';
 import { artUrl } from '../core/art.js';
 import { socialBar, initSocial } from '../core/social.js';
@@ -105,12 +105,12 @@ export default async function home(view) {
 
   // ทีม
   const members = team.ok ? team.data.members.filter((m) => !m.me) : [];
-  $('#team', view).innerHTML = `<p class="card-title">${L('ทีมของฉัน', 'My team')}${team.ok && team.data.dept_th ? ` · ${esc(pick(team.data, 'dept'))}` : ''}<a href="#/team">${L('ทั้งหมด', 'All')}</a></p>
-    ${members.length ? `<ul class="team-list">${members.slice(0, 8).map((m) => `<li data-person="${esc(m.emp_id)}" title="${L('ดูโปรไฟล์', 'View profile')} ${esc(m.name)}">
+  $('#team', view).innerHTML = `<p class="card-title">${L('ทีมของฉัน', 'My team')}${team.ok && team.data.dept_th ? ` · ${esc(pick(team.data, 'dept'))}` : ''}<span class="grow"></span><a href="#/team">${L('ทั้งหมด', 'All')}</a>${foldBtn('home_team')}</p>
+    <div class="fold-body">${members.length ? `<ul class="team-list">${members.slice(0, 8).map((m) => `<li data-person="${esc(m.emp_id)}" title="${L('ดูโปรไฟล์', 'View profile')} ${esc(m.name)}">
         ${avatar(m.avatar, m.name, 30, '', m.emp_id)}<span class="nm ellipsis">${m.starred ? '<span class="team-star" title="ติดดาวไว้">★</span>' : ''}${esc(m.name)}${m.nick_th ? ` (${esc(m.nick_th)})` : ''} ${stEmoji(m.status)}<small>${esc(pick(m, 'pos') || '')}</small></span>
         <span class="pdot ${m.presence}" title="${presenceText(m.presence)}"></span></li>`).join('')}</ul>
       ${team.ok && team.data.room ? `<button class="btn sm block" style="margin-top:10px" data-room="${esc(team.data.room)}">${icon('chat', 16)} ${L('แชทกลุ่มทีม', 'Team chat')}</button>` : ''}`
-      : `<p class="muted small">${L('ยังไม่มีเพื่อนในแผนกเดียวกัน', 'No teammates yet')}</p>`}`;
+      : `<p class="muted small">${L('ยังไม่มีเพื่อนในแผนกเดียวกัน', 'No teammates yet')}</p>`}</div>`;
 
   // ── 1) โพสแอดมินบนสุด (1 โพสล่าสุดสไตล์เพจ · รูปเรียงได้ 2×6 สูงสุด 12 รูป · กด React ได้ · ไม่ใช่ข่าวอ่าน) ──
   const allNews = nl.ok ? (nl.data.items || []) : [];
@@ -118,21 +118,24 @@ export default async function home(view) {
   const topPost = allNews.find((n) => n.pinned) || null;
   $('#adminPost', view).innerHTML = topPost ? adminPagePostCard(topPost) : '';
 
-  // ── 2) บ็อก NEWS (อยู่เหนือภารกิจ · กดแล้วเปิด Pop-up นับเวลา 20 วิ · อ่านวันนี้ย่อ 1 บรรทัด · สูงสุด 5 รายการ) ──
+  // ── 2) บ็อก NEWS (อยู่เหนือภารกิจ · กดแล้วเปิด Pop-up นับเวลา 20 วิ · พับ/สลับ Grid-List ได้) ──
   const paintNewsBox = () => {
     const boxNews = homeNewsCache.filter((n) => !n.pinned && (!n.read || n.read_today))
       .sort((a, b) => Number(a.read) - Number(b.read));
     const el = $('#homeNews', view);
-    if (el) el.innerHTML = homeNewsBox(boxNews);
+    if (el) { el.innerHTML = homeNewsBox(boxNews); wireFold(el); }
   };
   paintNewsBox();
   view.__paintNewsBox = paintNewsBox;
 
-  // ── 3) บ็อกภารกิจ (แสดงทั้งหมดแบบเดียวกับ NEWS · ผ่านเมื่อแอดมินอนุมัติ · อนุมัติวันนี้ย่อ 1 บรรทัด · วันถัดไปซ่อน · สูงสุด 5 รายการ) ──
+  // ── 3) บ็อกภารกิจ (แสดงทั้งหมดแบบเดียวกับ NEWS · พับ/สลับ Grid-List ได้) ──
   const allMis = mis.ok ? (mis.data.items || []) : [];
   const boxMis = allMis.filter((m) => (m.done < m.max_per_user) || m.approved_today)
     .sort((a, b) => Number(a.done >= a.max_per_user) - Number(b.done >= b.max_per_user));
   $('#homeMissions', view).innerHTML = homeMissionsBox(boxMis);
+  wireLayout(view, 'home_news', '#homeNews .hbox-list', 'list');
+  wireLayout(view, 'home_mis', '#homeMissions .hbox-list', 'list');
+  wireFold(view);
 
   // การ์ดเด่นที่แอดมินตั้งไว้เอง (ถ้ามี)
   const cards = hf.ok ? hf.data.features : [];
@@ -254,9 +257,9 @@ function homeNewsBox(list) {
   const show = list.slice(0, 5);
   const unreadCnt = list.filter((n) => !n.read).length;
   return `<section class="card pad hbox">
-    <p class="card-title">${icon('news', 15)} ${L('ข่าวสาร (NEWS)', 'NEWS')}${unreadCnt ? ` <span class="tag warn">${unreadCnt} ${L('ยังไม่อ่าน', 'unread')}</span>` : ''}
-      <a href="#/news">${L('อ่านข่าวทั้งหมด', 'All news')}</a></p>
-    <div class="hbox-list">${show.map((n) => {
+    <p class="card-title">${icon('news', 15)} ${L('ข่าวสาร (NEWS)', 'NEWS')}${unreadCnt ? ` <span class="tag warn">${unreadCnt} ${L('ยังไม่อ่าน', 'unread')}</span>` : ''}<span class="grow"></span>
+      ${layoutToggle('home_news', 'list')}<a href="#/news">${L('ทั้งหมด', 'All')}</a>${foldBtn('home_news')}</p>
+    <div class="fold-body"><div class="hbox-list mode-${getLayout('home_news', 'list')}">${show.map((n) => {
       if (n.read) {
         return `<button type="button" class="hbox-done" data-news-pop="${n.id}"><span class="hbox-chk">✅</span><span class="grow ellipsis" style="text-align:left">${esc(pick(n, 'title'))}</span><span class="tag ok">${L('อ่านข่าวสำเร็จแล้ว', 'Read')}</span></button>`;
       }
@@ -268,7 +271,7 @@ function homeNewsBox(list) {
             <small class="muted ellipsis" style="display:block">${n.points ? `+${num(n.points)} ${L('แต้ม', 'pts')} · ${n.link_url ? L('กดดูลิงก์รับแต้มทันที', 'Open link for instant pts') : L(`อ่าน ${sec} วิ`, `Read ${sec}s`)}` : L('ประกาศบริษัท', 'Announcement')}</small></div>
           <button type="button" class="btn primary sm">${L('อ่านข่าว', 'Read')}</button></div></div>`;
     }).join('')}</div>
-    ${list.length > 5 ? `<div class="hbox-more"><a class="btn sm ghost block" href="#/news">${L(`อ่านข่าวทั้งหมด (${list.length} รายการ)`, `Read all news (${list.length})`)} →</a></div>` : ''}
+    ${list.length > 5 ? `<div class="hbox-more"><a class="btn sm ghost block" href="#/news">${L(`อ่านข่าวทั้งหมด (${list.length} รายการ)`, `Read all news (${list.length})`)} →</a></div>` : ''}</div>
   </section>`;
 }
 
@@ -345,9 +348,9 @@ function homeMissionsBox(list) {
   const show = list.slice(0, 5);
   const openCnt = list.filter((m) => m.done < m.max_per_user).length;
   return `<section class="card pad hbox">
-    <p class="card-title">${icon('target', 15)} ${L('ภารกิจ', 'Missions')}${openCnt ? ` <span class="tag accent">${openCnt}</span>` : ''}
-      <a href="#/missions">${L('ภารกิจทั้งหมด', 'All missions')}</a></p>
-    <div class="hbox-list">${show.map((m) => {
+    <p class="card-title">${icon('target', 15)} ${L('ภารกิจ', 'Missions')}${openCnt ? ` <span class="tag accent">${openCnt}</span>` : ''}<span class="grow"></span>
+      ${layoutToggle('home_mis', 'list')}<a href="#/missions">${L('ทั้งหมด', 'All')}</a>${foldBtn('home_mis')}</p>
+    <div class="fold-body"><div class="hbox-list mode-${getLayout('home_mis', 'list')}">${show.map((m) => {
       if (m.done >= m.max_per_user) {
         return `<a class="hbox-done" href="#/missions"><span class="hbox-chk">✅</span><span class="grow ellipsis">${esc(pick(m, 'title'))}</span><span class="tag ok">${L('ทำภารกิจสำเร็จแล้ว', 'Completed')} +${num(m.points)}</span></a>`;
       }
@@ -360,7 +363,7 @@ function homeMissionsBox(list) {
             <small class="muted">${L(`ทำแล้ว ${m.done}/${m.max_per_user}`, `Done ${m.done}/${m.max_per_user}`)} · +${num(m.points)} ${L('แต้ม', 'pts')}${m.pending ? ` · ⏳ ${L('รอแอดมินอนุมัติ', 'Pending approval')}` : ''}</small></div>
           <button class="btn ${m.pending ? '' : 'primary'} sm">${m.pending ? L('รอตรวจ', 'Pending') : L('เริ่ม', 'Start')}</button></div></div>`;
     }).join('')}</div>
-    ${list.length > 5 ? `<div class="hbox-more"><a class="btn sm ghost block" href="#/missions">${L(`ดูภารกิจทั้งหมด (${list.length} รายการ)`, `View all missions (${list.length})`)} →</a></div>` : ''}
+    ${list.length > 5 ? `<div class="hbox-more"><a class="btn sm ghost block" href="#/missions">${L(`ดูภารกิจทั้งหมด (${list.length} รายการ)`, `View all missions (${list.length})`)} →</a></div>` : ''}</div>
   </section>`;
 }
 
@@ -398,14 +401,14 @@ function spotlightHtml(spot, x) {
   return `
     <div class="card pad points-card"><p class="card-title">${icon('star', 16)} ${L('แต้มเดือนนี้ของฉัน', 'My points this month')}</p>
       <div class="row"><b style="font-size:2rem;color:var(--brand-text)">+${num(d.my_month)}</b><span class="grow"></span><a class="btn sm" href="#/history">${L('ประวัติ', 'History')}</a></div></div>
-    <div class="card pad"><p class="card-title">${icon('trophy', 16)} ${L('อันดับสูงสุด', 'Top ranking')}<a href="#/ranking">${L('ทั้งหมด', 'All')}</a></p>
-      ${d.top.slice(0, 5).map((p) => `<div class="rank-row ${p.emp_id === S.me.emp_id ? 'me' : ''}"><span class="rank-no top${p.rank}">${p.rank}</span>${avatar(p.avatar, p.name, 32, '', p.emp_id)}
-        <span class="grow ellipsis">${esc(p.nick_th || p.name)}</span><span class="pts">${num(p.balance)}</span></div>`).join('') || `<p class="muted small">${L('ยังไม่มีข้อมูล', 'No data yet')}</p>`}</div>
-    <div class="card pad"><p class="card-title">${icon('heart', 16)} ${L('ความสำเร็จล่าสุด', 'Recent highlights')}</p>
-      ${d.highlights.slice(0, 6).map((h) => `<div class="list-item">${avatar(h.avatar, h.name, 32, '', h.emp_id)}<div class="grow small"><b>${esc(h.nick_th || h.name)}</b> ${esc(pick(h, 'label'))}
-        <span class="pts">+${num(h.points)}</span><br><span class="muted">${ago(h.at)}</span></div></div>`).join('') || `<p class="muted small">${L('สัปดาห์นี้ยังไม่มี มาเป็นคนแรกกัน!', 'Nothing yet this week — be the first!')}</p>`}</div>
-    <div class="card pad"><p class="card-title">${icon('calendar', 16)} ${L('วันสำคัญที่จะถึง', 'Upcoming')}<a href="#/calendar">${L('ปฏิทิน', 'Calendar')}</a></p>
-      ${up.map((c) => `<div class="list-item"><span class="tag ${c.kind === 'holiday' ? 'bad' : 'accent'}">${date(c.day)}</span><span class="grow small">${esc(pick(c, 'label'))}</span></div>`).join('') || `<p class="muted small">${L('ไม่มีรายการ', 'Nothing scheduled')}</p>`}</div>`;
+    <div class="card pad"><p class="card-title">${icon('trophy', 16)} ${L('อันดับสูงสุด', 'Top ranking')}<span class="grow"></span><a href="#/ranking">${L('ทั้งหมด', 'All')}</a>${foldBtn('spot_rank')}</p>
+      <div class="fold-body">${d.top.slice(0, 5).map((p) => `<div class="rank-row ${p.emp_id === S.me.emp_id ? 'me' : ''}"><span class="rank-no top${p.rank}">${p.rank}</span>${avatar(p.avatar, p.name, 32, '', p.emp_id)}
+        <span class="grow ellipsis">${esc(p.nick_th || p.name)}</span><span class="pts">${num(p.balance)}</span></div>`).join('') || `<p class="muted small">${L('ยังไม่มีข้อมูล', 'No data yet')}</p>`}</div></div>
+    <div class="card pad"><p class="card-title">${icon('heart', 16)} ${L('ความสำเร็จล่าสุด', 'Recent highlights')}<span class="grow"></span>${foldBtn('spot_hi')}</p>
+      <div class="fold-body">${d.highlights.slice(0, 6).map((h) => `<div class="list-item">${avatar(h.avatar, h.name, 32, '', h.emp_id)}<div class="grow small"><b>${esc(h.nick_th || h.name)}</b> ${esc(pick(h, 'label'))}
+        <span class="pts">+${num(h.points)}</span><br><span class="muted">${ago(h.at)}</span></div></div>`).join('') || `<p class="muted small">${L('สัปดาห์นี้ยังไม่มี มาเป็นคนแรกกัน!', 'Nothing yet this week — be the first!')}</p>`}</div></div>
+    <div class="card pad"><p class="card-title">${icon('calendar', 16)} ${L('วันสำคัญที่จะถึง', 'Upcoming')}<span class="grow"></span><a href="#/calendar">${L('ปฏิทิน', 'Calendar')}</a>${foldBtn('spot_cal')}</p>
+      <div class="fold-body">${up.map((c) => `<div class="list-item"><span class="tag ${c.kind === 'holiday' ? 'bad' : 'accent'}">${date(c.day)}</span><span class="grow small">${esc(pick(c, 'label'))}</span></div>`).join('') || `<p class="muted small">${L('ไม่มีรายการ', 'Nothing scheduled')}</p>`}</div></div>`;
 }
 
 async function onClick(e) {

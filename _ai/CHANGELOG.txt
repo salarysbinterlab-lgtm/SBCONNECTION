@@ -2741,3 +2741,27 @@
 ทำไม    : แยกบทบาทระหว่าง "โพสเพจกิจกรรม" กับ "ข่าวสารรับแต้ม (แบบภารกิจ)" ให้ใช้งานง่ายทั้งฝั่งแอดมินและพนักงาน
 กระทบ   : DB=ไม่ · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่ (PUSH.bat --skip-db --skip-gas ได้)
 ย้อนกลับ : revert frontend/js/admin.js, frontend/js/admin/content.js, frontend/js/views/home.js, frontend/js/views/news.js
+
+=== #0172 | 2026-12-18 15:28 | เพิ่ม/ปรับปรุง | หน้าบ้านทุกหน้า: ปุ่มสลับ Grid/List Layout + พับปิด/เปิดการ์ดได้ (Web + Mobile · จำค่าใน localStorage) ===
+โดย     : Antigravity (ผู้ใช้สั่งปรับ Grid layout และระบบพับปิด/เปิดทุกหน้าที่เหมาะสม)
+ไฟล์    : frontend/js/core/ui.js, frontend/js/views/home.js, frontend/js/views/missions.js,
+         frontend/js/views/rewards.js, frontend/js/views/news.js, frontend/js/views/team.js,
+         frontend/js/views/calendar.js, frontend/css/app.css
+อะไร    : 1) เพิ่ม helper ใน core/ui.js: getLayout, layoutToggle (⊞ การ์ด / ☰ รายการ), wireLayout, foldBtn (▾ พับ/เปิด), wireFold
+            จำค่าต่อหน้า/ต่อการ์ดใน localStorage อัตโนมัติ
+         2) หน้าแรก (home.js): บ็อก NEWS และ บ็อกภารกิจ สลับ Grid 2 คอลัมน์ / List 1 คอลัมน์ + พับปิด/เปิดได้
+            · การ์ด "ทีมของฉัน" และการ์ด Spotlight ขวา (อันดับสูงสุด, ความสำเร็จล่าสุด, วันสำคัญที่จะถึง) พับปิด/เปิดได้ทุกใบ
+         3) หน้าภารกิจ (missions.js) & ของรางวัล (rewards.js): สลับ Grid การ์ด ↔ List แถวแนวนอนได้
+         4) หน้าข่าวสาร (news.js) & ทีมของฉัน (team.js): สลับ Grid 2 คอลัมน์ ↔ List แนวตั้งได้ + พับรายชื่อคนในแผนกได้
+         5) หน้าปฏิทิน (calendar.js): พับปิด/เปิดแผง "📌 วันสำคัญที่ปักหมุด" ได้สะดวกบนมือถือ
+ทำไม    : ให้ผู้ใช้ปรับมุมมอง Grid/List และพับปิด/เปิดส่วนต่างๆ ได้ตามความถนัดทั้งบนคอมและมือถือ
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่ (PUSH.bat --skip-db --skip-gas ได้)
+ย้อนกลับ : revert ไฟล์ frontend ข้างต้น
+
+=== #0173 | 2026-12-18 15:21 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612181518 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat

@@ -1,13 +1,14 @@
 // js/views/missions.js — ภารกิจ: ดูรายการ ส่งหลักฐาน (รูป) รอแอดมินอนุมัติ/อนุมัติอัตโนมัติ
 import { rpc, uploadImage, requestId } from '../core/api.js';
 import { S, emit } from '../core/state.js';
-import { L, esc, icon, num, date, pick, report, empty, modal, shrinkImage, nl2br, $ } from '../core/ui.js';
+import { L, esc, icon, num, date, pick, report, empty, modal, shrinkImage, nl2br, layoutToggle, wireLayout, $ } from '../core/ui.js';
 import { linkPreviewHtml } from './home.js';
 
 export default async function missions(view) {
   view.innerHTML = `<div class="page">
-    <div class="page-head"><h2>${icon('target', 26)} ${L('ภารกิจ', 'Missions')}</h2><img class="head-art" src="img/ui/card-mission.webp" alt="" aria-hidden="true" loading="lazy"><span class="spacer"></span></div>
+    <div class="page-head"><h2>${icon('target', 26)} ${L('ภารกิจ', 'Missions')}</h2><img class="head-art" src="img/ui/card-mission.webp" alt="" aria-hidden="true" loading="lazy"><span class="spacer"></span>${layoutToggle('missions', 'grid')}</div>
     <div id="grid" class="grid-cards"><div class="skel" style="height:260px"></div><div class="skel" style="height:260px"></div></div></div>`;
+  wireLayout(view, 'missions', '#grid', 'grid');
   let items = [];
   const load = async () => {
     const r = await rpc('mission_list');

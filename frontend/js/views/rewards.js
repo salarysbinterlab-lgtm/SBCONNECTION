@@ -1,7 +1,7 @@
 // js/views/rewards.js — ของรางวัล: แต้มคงเหลือ · แลก (ยืนยัน + กันกดซ้ำ) · ประวัติการแลกของฉัน
 import { rpc, requestId } from '../core/api.js';
 import { S, emit } from '../core/state.js';
-import { L, esc, icon, num, date, pick, report, empty, confirmBox, $, $$ } from '../core/ui.js';
+import { L, esc, icon, num, date, pick, report, empty, confirmBox, getLayout, layoutToggle, wireLayout, $, $$ } from '../core/ui.js';
 
 const STATUS = () => ({ pending: [L('รอดำเนินการ', 'Pending'), 'warn'], approved: [L('อนุมัติแล้ว', 'Approved'), 'accent'],
   delivered: [L('ได้รับแล้ว', 'Delivered'), 'ok'], rejected: [L('ไม่อนุมัติ (คืนแต้ม)', 'Rejected (refunded)'), 'bad'], cancelled: [L('ยกเลิก (คืนแต้ม)', 'Cancelled (refunded)'), 'bad'] });
@@ -10,9 +10,11 @@ export default async function rewards(view, sub) {
   let tab = ['mine', 'wish'].includes(sub) ? sub : 'shop';
   view.innerHTML = `<div class="page">
     <div class="page-head"><h2>${icon('gift', 26)} ${L('ของรางวัล', 'Rewards')}</h2><img class="head-art" src="img/ui/card-gift.webp" alt="" aria-hidden="true" loading="lazy"><span class="spacer"></span>
+      ${layoutToggle('rewards', 'grid')}
       <span class="balance-pill" id="bal">${icon('coin', 18)} …</span></div>
     <div class="tabs" id="tabs"><button data-t="shop">${L('แลกของรางวัล', 'Reward shop')}</button><button data-t="wish">${icon('heart', 15)} ${L('อยากได้', 'Wishlist')}</button><button data-t="mine">${L('การแลกของฉัน', 'My redemptions')}</button></div>
     <div id="body"></div></div>`;
+  wireLayout(view, 'rewards', '.grid-cards', 'grid');
   let items = [], bal = 0;
   const paintTabs = () => $$('#tabs button', view).forEach((b) => b.classList.toggle('on', b.dataset.t === tab));
   const shop = async () => {
@@ -23,7 +25,7 @@ export default async function rewards(view, sub) {
     $('#bal', view).innerHTML = `${icon('coin', 18)} ${num(bal)} ${L('แต้ม', 'pts')}`;
     const list = tab === 'wish' ? items.filter((w) => w.wished) : items;
     $('#body', view).innerHTML = (tab === 'wish' ? `<p class="muted small" style="margin:0 2px 12px">${L('กด ♥ ที่ของรางวัลเพื่อเก็บไว้ที่นี่ — เมื่อแต้มพอ ระบบจะแจ้งเตือนให้', 'Tap ♥ on a reward to keep it here — we\'ll notify you when you have enough points')}</p>` : '')
-      + (list.length ? `<div class="grid-cards">${list.map((w) => {
+      + (list.length ? `<div class="grid-cards mode-${getLayout('rewards', 'grid')}">${list.map((w) => {
       const short = w.cost > bal, out = w.stock <= 0;
       const badges = [out && [L('หมด', 'Out'), 'out'], !out && w.low && [L(`เหลือ ${w.stock}`, `${w.stock} left`), 'low'], w.popular && [L('ยอดนิยม', 'Popular'), 'hot'], w.is_new && [L('ใหม่', 'New'), '']].filter(Boolean);
       return `<div class="card tile"><div class="pic">${w.image ? `<img src="${esc(w.image)}" alt="" loading="lazy">` : icon('gift', 48)}

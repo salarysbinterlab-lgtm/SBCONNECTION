@@ -1,6 +1,6 @@
 // js/views/team.js — ทีมของฉัน (คนในแผนก + สถานะออนไลน์) และค้นหาเพื่อนร่วมงานทั้งบริษัท
 import { rpc } from '../core/api.js';
-import { L, esc, icon, avatar, num, pick, presenceText, report, toast, empty, stEmoji, stText, $ } from '../core/ui.js';
+import { L, esc, icon, avatar, num, pick, presenceText, report, toast, empty, stEmoji, stText, layoutToggle, wireLayout, foldBtn, wireFold, $ } from '../core/ui.js';
 import { go } from '../core/router.js';
 import { kudosDialog } from '../core/medal.js';
 
@@ -31,14 +31,16 @@ function statsHtml(s) {
 }
 
 export default async function team(view, mode) {
-  view.innerHTML = `<div class="page" style="max-width:900px">
-    <div class="page-head"><h2>${icon('users', 26)} ${L('ทีมของฉัน', 'My team')}</h2><span class="spacer"></span><span id="room"></span></div>
+  view.innerHTML = `<div class="page" style="max-width:960px">
+    <div class="page-head"><h2>${icon('users', 26)} ${L('ทีมของฉัน', 'My team')}</h2><span class="spacer"></span>${layoutToggle('team', 'list')}<span id="room"></span></div>
     <div class="card pad" style="margin-bottom:var(--gap)">
       <label class="f" style="margin:0"><span>${L('ค้นหาเพื่อนร่วมงานทั้งบริษัท', 'Search everyone in the company')}</span>
       <input class="input" id="q" placeholder="${L('ชื่อ ชื่อเล่น รหัส หรือแผนก', 'Name, nickname, ID or department')}" autocomplete="off" ${mode === 'search' ? 'autofocus' : ''}></label>
       <div id="res"></div></div>
     <div id="stats"></div>
-    <div class="card pad"><p class="card-title" id="dept">${L('คนในแผนก', 'Department')}</p><div id="list"><div class="skel"></div></div></div></div>`;
+    <div class="card pad"><p class="card-title"><span id="dept">${L('คนในแผนก', 'Department')}</span><span class="grow"></span>${foldBtn('team_dept')}</p><div id="list" class="fold-body team-cards"><div class="skel"></div></div></div></div>`;
+  wireLayout(view, 'team', '#list', 'list');
+  wireFold(view);
   if (mode === 'search') setTimeout(() => $('#q', view)?.focus(), 50);
   let tm;
   $('#q', view).addEventListener('input', (e) => {

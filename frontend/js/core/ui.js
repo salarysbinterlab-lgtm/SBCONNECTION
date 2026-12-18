@@ -227,3 +227,56 @@ export function pickFile(accept = 'image/*') {
     i.click();
   });
 }
+
+// ── สลับ Grid / List Layout + พับปิด/เปิดการ์ด (จำค่าต่อหน้าใน localStorage) ──
+export function getLayout(key, def = 'grid') {
+  try { const v = localStorage.getItem('sbc_lay_' + key); return v === 'grid' || v === 'list' ? v : def; } catch { return def; }
+}
+export function layoutToggle(key, def = 'grid') {
+  const cur = getLayout(key, def);
+  return `<span class="lay-sw" data-lay="${esc(key)}" role="group" aria-label="${L('สลับมุมมอง', 'Switch layout')}">
+    <button type="button" data-m="grid" class="${cur === 'grid' ? 'on' : ''}" title="${L('มุมมองการ์ด (Grid)', 'Grid view')}">⊞</button>
+    <button type="button" data-m="list" class="${cur === 'list' ? 'on' : ''}" title="${L('มุมมองรายการ (List)', 'List view')}">☰</button></span>`;
+}
+export function wireLayout(root, key, targetSel, def = 'grid') {
+  const apply = (mode) => {
+    root.querySelectorAll(targetSel).forEach((el) => {
+      el.classList.toggle('mode-grid', mode === 'grid');
+      el.classList.toggle('mode-list', mode === 'list');
+    });
+    root.querySelectorAll(`[data-lay="${key}"] button`).forEach((b) => b.classList.toggle('on', b.dataset.m === mode));
+  };
+  apply(getLayout(key, def));
+  root.addEventListener('click', (e) => {
+    const b = e.target.closest(`[data-lay="${key}"] button[data-m]`); if (!b) return;
+    e.stopPropagation();
+    const m = b.dataset.m;
+    try { localStorage.setItem('sbc_lay_' + key, m); } catch {}
+    apply(m);
+  });
+  return apply;
+}
+export function isFolded(key) {
+  try { return localStorage.getItem('sbc_fold_' + key) === '1'; } catch { return false; }
+}
+export function foldBtn(key) {
+  return `<button type="button" class="fold-btn" data-fold="${esc(key)}" title="${L('พับ / เปิด', 'Collapse / Expand')}" aria-label="${L('พับ / เปิด', 'Collapse / Expand')}">▾</button>`;
+}
+export function wireFold(root) {
+  const sync = () => root.querySelectorAll('[data-fold]').forEach((b) => {
+    const box = b.closest('.card, section, .fold-wrap');
+    if (box) box.classList.toggle('is-folded', isFolded(b.dataset.fold));
+  });
+  sync();
+  if (root.__foldWired) return sync;
+  root.__foldWired = true;
+  root.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-fold]'); if (!b) return;
+    e.stopPropagation();
+    const k = b.dataset.fold, next = !isFolded(k);
+    try { localStorage.setItem('sbc_fold_' + k, next ? '1' : '0'); } catch {}
+    const box = b.closest('.card, section, .fold-wrap');
+    if (box) box.classList.toggle('is-folded', next);
+  });
+  return sync;
+}

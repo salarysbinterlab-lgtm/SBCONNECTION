@@ -1,6 +1,6 @@
 // js/views/calendar.js — ปฏิทินวันหยุด/กิจกรรมบริษัท: เดือน · สีตามประเภท · นับถอยหลังนัดถัดไป · ส่งออก .ics (เพิ่มลงปฏิทินมือถือ/Outlook)
 import { rpc } from '../core/api.js';
-import { L, esc, icon, pick, report, toast, lang, $ } from '../core/ui.js';
+import { L, esc, icon, pick, report, toast, lang, foldBtn, wireFold, $ } from '../core/ui.js';
 import { bunnySvg } from '../core/bunny.js';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -72,7 +72,8 @@ export default async function calendar(view) {
     if (!r.ok || !box || !view.isConnected) return;
     pinItems = r.data.items || [];
     box.innerHTML = `<div class="card pad cal-pin-box">
-      <p class="card-title" style="margin-bottom:10px">📌 ${L('วันสำคัญที่ปักหมุด', 'Pinned important dates')}${pinItems.length ? ` <span class="tag accent">${pinItems.length}</span>` : ''}</p>
+      <p class="card-title" style="margin-bottom:10px">📌 ${L('วันสำคัญที่ปักหมุด', 'Pinned important dates')}${pinItems.length ? ` <span class="tag accent">${pinItems.length}</span>` : ''}<span class="grow"></span>${foldBtn('cal_pin')}</p>
+      <div class="fold-body">
       ${pinItems.length ? `<div class="stack" style="gap:10px">${pinItems.map((c) => {
         const n = daysUntil(c.day), cc = safeHex(c.cell_color), nc = safeHex(c.note_color);
         return `<div class="cal-pin-card" style="--k:${kindColor(c)}${cc ? `;--cell:${cc}` : ''}">
@@ -89,7 +90,8 @@ export default async function calendar(view) {
       }).join('')}</div>`
       : `<p class="muted small" style="margin:8px 0">${L('ยังไม่มีวันสำคัญที่ปักหมุด', 'No pinned important dates yet')}</p>`}
       <small class="muted" style="display:block;margin-top:10px;font-size:.74rem">${L('หมุดจากแอดมินจะแสดงค้างไว้จนกว่าจะเลยวันหรือมีการแก้ไข', 'Pinned by Admin — stays until the date passes or is edited')}</small>
-    </div>`;
+      </div></div>`;
+    wireFold(box);
   };
 
   // นัดที่กำลังจะมาถึง (60 วัน) — นับถอยหลัง
