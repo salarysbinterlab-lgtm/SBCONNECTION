@@ -47,7 +47,7 @@
 
 
 ### AUTO START (scripts/build-map.mjs — อย่าแก้ส่วนนี้ด้วยมือ)
-อัปเดต: 2026-12-19 08:57
+อัปเดต: 2026-12-19 09:12
 
 [ID ที่ระบบใช้ — ค่าจริงอยู่ใน config/ids.json เท่านั้น]
   app.name
@@ -79,10 +79,10 @@
   github.work_branch
   github.live_branch
 
-[ตารางฐานข้อมูล sbc — 107 ตาราง]
-  migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes, features, reactions, comments, medal_kinds, medals, medal_awards, kudos, visits, wishlist, notify_batches, notify_templates, monthly_stars, news_bookmarks, polls, poll_votes, news_acks, documents, document_opens, suggestions, suggestion_limits, hr_policies, trainings, certificates, onboarding_steps, onboarding_done, festivals, festival_dates, moods, dept_champs, wheel_slots, wheel_bank, wheel_spins, quiz_questions, quiz_answers, fire_tiers, chat_fires, chat_fire_days, fire_points, chat_shares, bunnies, pair_pets, fire_restores, perm_patches, feed_seen, rank_top, rank_events, job_state, feed_broadcasts, email_codes, cg_lobby, cg_invites, cg_games, cg_stats, cg_qwins, cg_seasons, chat_typing, chat_themes, mg_courses, mg_games, mg_players, mg_scores, mg_shots, mg_stats, mg_best, stars, news_opens, qr_events, qr_claims, seasons, season_items, season_claims, emp_cosmetics, buddy_qa_log, buddy_kb
+[ตารางฐานข้อมูล sbc — 110 ตาราง]
+  migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes, features, reactions, comments, medal_kinds, medals, medal_awards, kudos, visits, wishlist, notify_batches, notify_templates, monthly_stars, news_bookmarks, polls, poll_votes, news_acks, documents, document_opens, suggestions, suggestion_limits, hr_policies, trainings, certificates, onboarding_steps, onboarding_done, festivals, festival_dates, moods, dept_champs, wheel_slots, wheel_bank, wheel_spins, quiz_questions, quiz_answers, fire_tiers, chat_fires, chat_fire_days, fire_points, chat_shares, bunnies, pair_pets, fire_restores, perm_patches, feed_seen, rank_top, rank_events, job_state, feed_broadcasts, email_codes, cg_lobby, cg_invites, cg_games, cg_stats, cg_qwins, cg_seasons, chat_typing, chat_themes, mg_courses, mg_games, mg_players, mg_scores, mg_shots, mg_stats, mg_best, stars, news_opens, qr_events, qr_claims, seasons, season_items, season_claims, emp_cosmetics, buddy_qa_log, buddy_kb, social_metrics_daily, social_posts, social_sync_log
 
-[ฟังก์ชันที่เรียกได้ api.* — 398 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
+[ฟังก์ชันที่เรียกได้ api.* — 403 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
   api.app_info()  [003]
   api.auth_login(p_emp_id , p_password , p_user_agent ?)  [003]
   api.auth_logout(p_token)  [003]
@@ -481,6 +481,11 @@
   api.adm_buddy_logs(p_token , p_limit ?)  [079]
   api.adm_buddy_kb_save(p_token , p_data)  [079]
   api.adm_buddy_kb_delete(p_token , p_id)  [079]
+  api.adm_social_dashboard(p_token , p_days ?, p_platform ?)  [081]
+  api.adm_social_save_day(p_token , p_day , p_platform , p_followers ?, p_new_followers ?, p_reach ?, p_engagements ?, p_likes ?, p_comments ?, p_shares ?, p_views ?, p_note ?)  [081]
+  api.adm_social_import_bulk(p_token , p_rows)  [081]
+  api.adm_social_demo(p_token , p_clear ?)  [081]
+  api.sys_social_upsert(p_platform , p_metrics ?, p_posts ?, p_status ?, p_message ?)  [081]
 
 [Apps Script]
   00_Config.gs: 
@@ -489,6 +494,7 @@
   30_Drive.gs: folder_, ensureFolders_, handleUpload_, replaceRoomFiles_, replacePersonFiles_, saveBackup_, handleAiImage_, handleLinkPreview_, decodeHtml_, handleAiBuddy_, handleAiDraft_
   40_Mail.gs: handleForgot_, handleEmailCode_, handleGoogleAuth_
   50_Sheet.gs: ensureTab_, addMissingCols_, setupTabs_, protectWarn_, dropdownFrom_, lastDataRow_, exportMaster_, cellText_, rowHash_, syncInTab_, syncOutMaster_, syncOutLogs_, ensureLogTab_, syncOutChat_, syncOutPoints_, appendRows_, syncAll_, housekeepingHourly_, appendChangelog_, appendDeploy_
+  55_Social.gs: socialConfigStatus_, metaGet_, isoDayTh_, syncFacebookPage_, syncInstagram_, handleSocialSync_, SB_SYNC_SOCIAL
   90_Setup.gs: SB_SETUP, SB_SYNC_NOW, SB_SHOW_CONFIG, setupAll_, ensureTriggers_, sbTimer_, onOpen, menuSync_, menuSetup_
 
 [แท็บ Google Sheet]
@@ -546,6 +552,7 @@
       30_Drive.gs
       40_Mail.gs
       50_Sheet.gs
+      55_Social.gs
       90_Setup.gs
       appsscript.json
     supabase/
@@ -632,6 +639,7 @@
         078_season_pass_wrapped.sql
         079_sb_buddy_ai.sql
         080_season_start_fresh.sql
+        081_social_analytics.sql
       verify/
         v3_verify.sql
     tests/
@@ -694,6 +702,7 @@
         review.js
         season.js
         settings.js
+        social.js
         suggestions.js
         trainings.js
         userdetail.js

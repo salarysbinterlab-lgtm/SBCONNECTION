@@ -25,7 +25,7 @@ function doGet() {
     service: CFG.APP_NAME + ' v3 Apps Script',
     version: CFG.VERSION,
     ids_fingerprint: idsFingerprint_(),
-    configured: { supabase_key: !!prop_('SUPABASE_SECRET_KEY'), sys_key: !!prop_('SYS_KEY'), gemini: !!prop_('GEMINI_API_KEY') },
+    configured: { supabase_key: !!prop_('SUPABASE_SECRET_KEY'), sys_key: !!prop_('SYS_KEY'), gemini: !!prop_('GEMINI_API_KEY'), facebook: !!(prop_('FB_PAGE_ID') && prop_('FB_PAGE_TOKEN')), instagram: !!(prop_('IG_USER_ID') && prop_('FB_PAGE_TOKEN')) },
     time: nowText_()
   }));
 }
@@ -46,6 +46,7 @@ function doPost(e) {
     if (action === 'ai_image') return json_(handleAiImage_(body));
     if (action === 'ai_buddy') return json_(handleAiBuddy_(body));
     if (action === 'ai_draft') return json_(handleAiDraft_(body));
+    if (action === 'social_sync') return json_(handleSocialSync_(body));
     if (action === 'link_preview') return json_(handleLinkPreview_(body));
 
     if (action.indexOf('sys_') === 0) {

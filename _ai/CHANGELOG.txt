@@ -2959,3 +2959,29 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0186 | 2026-12-19 09:01 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612190858 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0185 | 2026-12-19 09:15 | เพิ่ม | Social Engagement Dashboard & Executive Report (Facebook + IG + TikTok) ครบทั้ง 2 เฟส ===
+โดย     : Antigravity
+ไฟล์    : backend/supabase/migrations/081_social_analytics.sql, backend/apps_script/55_Social.gs, backend/apps_script/20_Router.gs, frontend/js/admin/social.js, frontend/js/admin/charts.js, frontend/js/admin.js, frontend/css/app.css, backend/supabase/verify/v3_verify.sql
+อะไร    : 1) DB (081_social_analytics.sql): ตาราง sbc.social_metrics_daily, sbc.social_posts, sbc.social_sync_log
+            + RPC adm_social_dashboard (KPI + % เทียบช่วงก่อน + ซีรีส์รายวันซ้อนกับกิจกรรม SB CARE + Top Posts + แยกแพลตฟอร์ม),
+            adm_social_save_day, adm_social_import_bulk (CSV), adm_social_demo (ข้อมูลตัวอย่าง 28 วัน), sys_social_upsert
+         2) Apps Script (55_Social.gs, 20_Router.gs): เชื่อม Meta Graph API v21.0 (Facebook Page + Instagram Business) อ่าน FB_PAGE_ID/FB_PAGE_TOKEN/IG_USER_ID
+            จาก Script Properties เท่านั้น (ไม่หลุดขึ้นเว็บ/GitHub) + action social_sync + ฟังก์ชัน SB_SYNC_SOCIAL สำหรับ Trigger รายวัน
+         3) Admin UI (admin/social.js, charts.js, admin.js, app.css): เมนู "Social Engagement & Report" (#/social)
+            · KPI 4 ช่องพร้อม % Growth · Before/After Executive Insight (วัดความสัมพันธ์กับกิจกรรมใน SB CARE)
+            · กราฟเส้นคู่ dualTrendChart · ตาราง Top Posts · ปุ่มซิงก์สด · บันทึกยอดรายวัน · นำเข้า CSV · ปุ่มพรีวิวข้อมูลตัวอย่าง
+            · Export CSV (UTF-8 BOM) · พิมพ์รายงานผู้บริหาร (@media print) · คู่มือขอ API Token ในแอป
+         4) เพิ่มด่านตรวจ social_analytics_081 ใน v3_verify.sql (รวม 89 ด่าน)
+ทำไม    : วัดผล Engagement จริงของ Facebook / IG / TikTok เทียบกับกิจกรรมใน SB CARE เพื่อพิสูจน์ผลลัพธ์และทำรายงานผู้บริหาร
+กระทบ   : DB=ใช่ (081) · Apps Script=ใช่ (55_Social.gs, 20_Router.gs) · Frontend=ใช่ · ต้อง deploy=ใช่
+ย้อนกลับ : ลบ 081_social_analytics.sql, 55_Social.gs, admin/social.js และ revert 20_Router.gs, charts.js, admin.js, app.css, v3_verify.sql

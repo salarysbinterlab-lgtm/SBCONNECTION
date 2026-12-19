@@ -91,6 +91,30 @@ export function hbarList(rows, fmt = (v) => money(v), color = 'var(--brand)') {
     <b class="hbar-val">${esc(fmt(r.n))}</b></div>`).join('')}</div>`;
 }
 
+/** กราฟ 7 — เส้นคู่เปรียบเทียบ 2 ค่า (normalized scale · hover เห็นค่าจริงทั้งคู่) · pts = [{t, a, b}] */
+export function dualTrendChart(pts, labels = ['Social Engagement', 'กิจกรรม SB CARE']) {
+  if (!pts.length || !pts.some((p) => p.a || p.b)) return empty();
+  const W = 540, H = 190, pad = 28, n = pts.length;
+  const maxA = Math.max(1, ...pts.map((p) => p.a || 0));
+  const maxB = Math.max(1, ...pts.map((p) => p.b || 0));
+  const x = (i) => pad + (n === 1 ? (W - pad * 2) / 2 : (i * (W - pad * 2)) / (n - 1));
+  const yA = (v) => H - pad - ((v || 0) / maxA) * (H - pad * 2);
+  const yB = (v) => H - pad - ((v || 0) / maxB) * (H - pad * 2);
+  const lineA = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${yA(p.a).toFixed(1)}`).join('');
+  const lineB = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${yB(p.b).toFixed(1)}`).join('');
+  const step = Math.max(1, Math.ceil(n / 8));
+  const dotsA = pts.map((p, i) => `<circle cx="${x(i)}" cy="${yA(p.a)}" r="${n > 40 ? 2.2 : 3.4}" fill="#00c3b3" ${tip(`${p.t} · ${labels[0]}: ${money(p.a)} · ${labels[1]}: ${money(p.b)}`)}/>`).join('');
+  const dotsB = pts.map((p, i) => `<circle cx="${x(i)}" cy="${yB(p.b)}" r="${n > 40 ? 2 : 3}" fill="#f59e0b" ${tip(`${p.t} · ${labels[1]}: ${money(p.b)} · ${labels[0]}: ${money(p.a)}`)}/>`).join('');
+  const axis = pts.map((p, i) => i % step === 0 ? `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" class="ch-ax">${esc(p.t)}</text>` : '').join('');
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" preserveAspectRatio="xMidYMid meet">
+    <line x1="${pad}" y1="${H - pad}" x2="${W - pad}" y2="${H - pad}" class="ch-base"/>
+    <path d="${lineA}L${x(n - 1)} ${H - pad}L${x(0)} ${H - pad}Z" fill="rgba(0,195,179,.13)"/>
+    <path d="${lineA}" fill="none" stroke="#00c3b3" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="${lineB}" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="5 3" stroke-linejoin="round"/>
+    ${dotsA}${dotsB}${axis}</svg>
+    ${legend([[`${labels[0]} (สูงสุด ${money(maxA)})`, '#00c3b3'], [`${labels[1]} (สูงสุด ${money(maxB)})`, '#f59e0b']])}`;
+}
+
 function legend(items) {
   return `<div class="ch-legend">${items.map(([t, c]) =>
     `<span class="ch-leg"><i style="background:${c}"></i>${esc(t)}</span>`).join('')}</div>`;

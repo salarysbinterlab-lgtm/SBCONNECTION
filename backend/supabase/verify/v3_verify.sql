@@ -523,6 +523,17 @@ with checks(name, ok) as (values
       and to_regprocedure('api.buddy_feedback(text,bigint,boolean)') is not null
       and to_regprocedure('api.sys_buddy_context(text)') is not null
       and to_regprocedure('api.sys_buddy_log(text,text,text,text,bigint)') is not null
-      and not has_table_privilege('anon', 'sbc.buddy_qa_log', 'select'))
+      and not has_table_privilege('anon', 'sbc.buddy_qa_log', 'select')),
+  -- #0185 · 081_social_analytics: Social Engagement Dashboard & Executive Report (FB/IG/TikTok)
+  ('social_analytics_081',
+      to_regclass('sbc.social_metrics_daily') is not null
+      and to_regclass('sbc.social_posts') is not null
+      and to_regclass('sbc.social_sync_log') is not null
+      and to_regprocedure('api.adm_social_dashboard(text,integer,text)') is not null
+      and to_regprocedure('api.adm_social_save_day(text,date,text,integer,integer,integer,integer,integer,integer,integer,integer,text)') is not null
+      and to_regprocedure('api.adm_social_import_bulk(text,jsonb)') is not null
+      and to_regprocedure('api.adm_social_demo(text,boolean)') is not null
+      and to_regprocedure('api.sys_social_upsert(text,jsonb,jsonb,text,text)') is not null
+      and not has_table_privilege('anon', 'sbc.social_metrics_daily', 'select'))
 )
 select name, case when ok then 'ok' else '_FAIL' end as result from checks order by ok, name;

@@ -13,6 +13,7 @@ setLang(S.prefs.lang || lang());
 export const SECTIONS = () => [
   { h: L('ภาพรวม', 'Overview') },
   { to: 'dashboard', ic: 'grid', t: L('แดชบอร์ด', 'Dashboard'), perm: 'admin.view' },
+  { to: 'social', ic: 'sparkle', t: L('Social Engagement & Report', 'Social Engagement & Report'), perm: 'admin.view' },
   { h: L('คน', 'People') },
   { to: 'users', ic: 'users', t: L('พนักงานและบัญชี', 'Employees & accounts'), perm: 'users.view' },
   { to: 'suggestions', ic: 'sparkle', t: L('กล่องข้อเสนอแนะ', 'Suggestion box'), perm: 'suggestions.manage' },
@@ -46,6 +47,7 @@ export const SECTIONS = () => [
 ];
 
 route('dashboard', () => import('./admin/dashboard.js'));
+route('social', () => import('./admin/social.js'));
 route('home', () => import('./admin/dashboard.js'));
 route('users', () => import('./admin/users.js'));
 route('user', () => import('./admin/userdetail.js'));
