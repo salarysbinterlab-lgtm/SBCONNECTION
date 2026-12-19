@@ -3172,3 +3172,11 @@
 ทำไม    : ให้ทั้งแอปเป็น 3D Glass ตัดสีสวยชัดเจนทุกหน้าและให้พนักงานปรับเฉดสีเองได้อิสระ
 กระทบ   : DB=ไม่ · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่
 ย้อนกลับ : revert core/theme.js, views/settings.js และส่วน #0194 ใน app.css
+
+=== #0198 | 2026-12-19 14:54 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612191451 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
