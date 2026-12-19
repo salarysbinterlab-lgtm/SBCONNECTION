@@ -3439,3 +3439,11 @@
 ทดสอบ   : node --check ผ่าน 0 error + ตรวจทางเดินเชื่อมครบ 11 ห้องไม่ตัน
 กระทบ   : DB=ไม่ · ต้อง deploy=ใช่
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0210 | 2026-12-19 21:59 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612192156 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
