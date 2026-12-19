@@ -3510,3 +3510,11 @@
 ทดสอบ   : node scripts/check.mjs (ผ่านทุกข้อ)
 กระทบ   : DB=ใช่ (087_lab_mystery_room_stability.sql) · verify=92 ข้อ · ต้อง deploy=ใช่
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0214 | 2026-12-19 23:08 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612192302 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
