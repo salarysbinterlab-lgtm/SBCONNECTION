@@ -2985,3 +2985,59 @@
 ทำไม    : วัดผล Engagement จริงของ Facebook / IG / TikTok เทียบกับกิจกรรมใน SB CARE เพื่อพิสูจน์ผลลัพธ์และทำรายงานผู้บริหาร
 กระทบ   : DB=ใช่ (081) · Apps Script=ใช่ (55_Social.gs, 20_Router.gs) · Frontend=ใช่ · ต้อง deploy=ใช่
 ย้อนกลับ : ลบ 081_social_analytics.sql, 55_Social.gs, admin/social.js และ revert 20_Router.gs, charts.js, admin.js, app.css, v3_verify.sql
+
+=== #0187 | 2026-12-19 09:18 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612190913 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0186 | 2026-12-19 09:35 | เพิ่ม | V4.0 Phase 1: Co-op Team Quest + ฐานข้อมูล Mood Weather & Kudos Drop 16:30 ===
+โดย     : Antigravity
+ไฟล์    : backend/supabase/migrations/082_coop_quest_mood_kudos.sql, frontend/js/admin/coop.js, frontend/js/admin.js, _ai/V40_BENTO_PLAN.md
+อะไร    : 1) DB (082_coop_quest_mood_kudos.sql):
+            · Co-op Team Quest (sbc.coop_quests, sbc.coop_entries, sbc.coop_try_reward, api.coop_active/join, api.adm_coop_list/save/review)
+              รองรับเปิด/ปิด ตั้งเป้าจำนวนคน โบนัสแต้ม แจกทั้งบริษัทหรือเฉพาะคนร่วมทำ และอนุมัติหลักฐาน (ครบเป้าแจกอัตโนมัติ)
+            · Office Mood Weather (setting mood.weather.enabled + api.mood_weather + api.adm_mood_weather_set — ปิดอัตโนมัติเมื่อเปิดเทศกาล)
+            · Kudos Drop 16:30 น. (sbc.kudos.drop_at/opened_at + api.kudos_send_drop, api.kudos_drop_status, api.kudos_drop_open)
+         2) Admin UI (admin/coop.js, admin.js): เมนู "ภารกิจทีม (Co-op Quest)" (#/coop) สร้าง/แก้ไข/เปิด-ปิดเควสต์ และอนุมัติหลักฐาน
+ทำไม    : V4.0 Phase 1 — วางระบบเควสต์ทีมรวมทั้งบริษัทเพื่อช่วยกันแชร์/คอมเมนต์จริงและฐานข้อมูลสำหรับ Phase 2-3
+กระทบ   : DB=ใช่ (082) · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่ (hold รอจบ V4.0 Phase 4 ค่อย PUSH รอบเดียว)
+ย้อนกลับ : ลบ 082_coop_quest_mood_kudos.sql, admin/coop.js และ revert admin.js
+
+
+=== #0187 | 2026-12-19 09:38 | เพิ่ม | V4.0 Phase 2: ปุ่มสลับ Mood Weather ในหน้าธีมเทศกาล + ระบบส่ง/แกะกล่อง Kudos Drop 16:30 น. ===
+โดย     : Antigravity
+ไฟล์    : frontend/js/admin/festivals.js, frontend/js/core/medal.js, _ai/V40_BENTO_PLAN.md
+อะไร    : 1) หน้าธีมเทศกาลแอดมิน (admin/festivals.js): เพิ่มการ์ดเปิด/ปิด "Office Mood Weather" ในโหมดเดียวกับวันเทศกาล พร้อมแจ้งเตือนอัตโนมัติว่าถ้าเปิดเทศกาลอยู่ สภาพอากาศจะปิดให้อัตโนมัติ
+         2) กล่องชื่นชมเพื่อน (core/medal.js): เพิ่มตัวเลือก "🎁 ห่อเป็น Kudos Drop (เปิดพร้อมกันตอน 16:30 น.)" ใน kudosDialog (เรียก kudos_send_drop)
+            และเพิ่มฟังก์ชัน openKudosDropModal() สำหรับกดแกะกล่องพร้อมคอนเฟตติ
+ทำไม    : V4.0 Phase 2 — ครบทั้งระบบสลับเทศกาล↔สภาพอากาศ (ข้อ 1.2) และ Kudos Drop 16:30 น. (ข้อ 4)
+กระทบ   : DB=ใช้ 082 · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่ (hold รอจบ V4.0 Phase 3-4)
+ย้อนกลับ : revert admin/festivals.js และ core/medal.js
+
+
+=== #0188 | 2026-12-19 09:50 | ออกแบบ/อัปเกรด | V4.0 Phase 3: Bento Grid Home (3 แถวบน) + Split-Focus 2 คอลัมน์ (Responsive ทุกหน้าจอ) ===
+โดย     : Antigravity
+ไฟล์    : frontend/js/views/home.js, frontend/css/app.css, _ai/V40_BENTO_PLAN.md
+อะไร    : 1) หน้าแรก (views/home.js): ยกเครื่องโครงหน้าเป็น Bento Grid 3 แถวบนตามภาพต้นแบบ:
+            · แถว 1 (2:1): Hero Banner + Office Mood Weather Strip (พร้อม Scrim อ่านชัดทุกธีม · ปิดอัตโนมัติเมื่อเปิดเทศกาล) | โปรไฟล์ + เช็กอิน Streak
+            · แถว 2 (1:1:1): 🚀 Co-op Team Quest (หลอดรวม + อวาตาร์ + Modal ส่งหลักฐาน) | 📝 โน้ต & คนออนไลน์ | 💗 วันนี้รู้สึกยังไง + SVG Gauge Meter
+            · แถว 3 (1:1:1): 🐰 น้องกระต่ายประจำคู่ & เกมวันนี้ | 🎛️ แอปลัด 2×4 (เพิ่มเกม 3D & Season Pass) | 🎁 Kudos Drop 16:30 น. & วันนี้มีอะไร
+         2) โซนล่าง Split-Focus 2 คอลัมน์ (1.9fr : 320px Sticky Sidebar): โพสแอดมิน 2×6, NEWS 20 วิ, ภารกิจ และฟีดชุมชนอยู่ครบ 100%
+         3) Responsive (app.css): รองรับ Desktop (>1120px), Tablet (721-1120px), Mobile (≤720px) + แท็บมือถือ ฟีด/สปอตไลต์ ไม่ชน Bottom Nav
+ทำไม    : V4.0 Phase 3 — สลัดภาพโซเชียล 3 คอลัมน์เดิมสู่ Bento Grid OS ที่ทันสมัยและรองรับทุกหน้าจอ
+กระทบ   : DB=ใช้ 082 · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่ (รอจบ V4.0 Phase 4 verify)
+ย้อนกลับ : revert views/home.js และส่วน #0188 ใน app.css
+
+
+=== #0189 | 2026-12-19 09:57 | แก้ไข | ผ่านด่าน security_public_api ใน api.kudos_send_drop ===
+โดย     : Antigravity
+ไฟล์    : backend/supabase/migrations/082_coop_quest_mood_kudos.sql
+อะไร    : เพิ่มการตรวจ sbc.session_emp(p_token) ตรงต้นฟังก์ชัน api.kudos_send_drop เพื่อให้ผ่านด่านตรวจ security_public_api ใน v3_verify.sql
+ทำไม    : แก้ STOP v3_verify failed: security_public_api ตอนรัน PUSH.bat
+กระทบ   : DB=ใช่ (082) · Apps Script=ไม่ · Frontend=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : revert บรรทัด session_emp ใน api.kudos_send_drop

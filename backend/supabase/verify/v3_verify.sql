@@ -534,6 +534,20 @@ with checks(name, ok) as (values
       and to_regprocedure('api.adm_social_import_bulk(text,jsonb)') is not null
       and to_regprocedure('api.adm_social_demo(text,boolean)') is not null
       and to_regprocedure('api.sys_social_upsert(text,jsonb,jsonb,text,text)') is not null
-      and not has_table_privilege('anon', 'sbc.social_metrics_daily', 'select'))
+      and not has_table_privilege('anon', 'sbc.social_metrics_daily', 'select')),
+  -- #0186-#0188 · 082_coop_quest_mood_kudos: V4.0 Co-op Quest + Mood Weather + Kudos Drop 16:30
+  ('v40_coop_mood_kudos_082',
+      to_regclass('sbc.coop_quests') is not null
+      and to_regclass('sbc.coop_entries') is not null
+      and to_regprocedure('api.coop_active(text)') is not null
+      and to_regprocedure('api.coop_join(text,bigint,text,text)') is not null
+      and to_regprocedure('api.adm_coop_save(text,jsonb)') is not null
+      and to_regprocedure('api.adm_coop_review(text,bigint,text,boolean)') is not null
+      and to_regprocedure('api.mood_weather(text)') is not null
+      and to_regprocedure('api.adm_mood_weather_set(text,boolean)') is not null
+      and to_regprocedure('api.kudos_send_drop(text,text,text,boolean)') is not null
+      and to_regprocedure('api.kudos_drop_status(text)') is not null
+      and to_regprocedure('api.kudos_drop_open(text)') is not null
+      and not has_table_privilege('anon', 'sbc.coop_quests', 'select'))
 )
 select name, case when ok then 'ok' else '_FAIL' end as result from checks order by ok, name;

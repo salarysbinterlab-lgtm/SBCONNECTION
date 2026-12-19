@@ -30,6 +30,7 @@ export const SECTIONS = () => [
   { to: 'polls', ic: 'grid', t: L('โพลและแบบสำรวจ', 'Polls & surveys'), perm: 'news.manage' },
   { to: 'documents', ic: 'archive', t: L('เอกสารบริษัท', 'Company documents'), perm: 'news.manage' },
   { to: 'missions', ic: 'target', t: L('ภารกิจ', 'Missions'), perm: 'missions.manage' },
+  { to: 'coop', ic: 'sparkle', t: L('ภารกิจทีม (Co-op Quest)', 'Co-op Team Quests'), perm: 'missions.manage' },
   { to: 'qrevents', ic: 'target', t: L('QR เช็คอินงาน/อบรม', 'QR Event Check-in'), perm: 'missions.manage' },
   { to: 'submissions', ic: 'check', t: L('ตรวจภารกิจ', 'Review submissions'), perm: 'missions.review' },
   { to: 'rewards', ic: 'gift', t: L('ของรางวัล', 'Rewards'), perm: 'rewards.manage' },
@@ -62,6 +63,7 @@ route('calendar', () => import('./admin/calendar.js'));
 route('posts', () => import('./admin/content.js').then((m) => ({ default: (v, ...a) => m.default(v, 'post', ...a) })));
 route('news', () => import('./admin/content.js').then((m) => ({ default: (v, ...a) => m.default(v, 'news', ...a) })));
 route('missions', () => import('./admin/content.js').then((m) => ({ default: (v, ...a) => m.default(v, 'mission', ...a) })));
+route('coop', () => import('./admin/coop.js'));
 route('qrevents', () => import('./admin/qrevents.js'));
 route('rewards', () => import('./admin/content.js').then((m) => ({ default: (v, ...a) => m.default(v, 'reward', ...a) })));
 route('season', () => import('./admin/season.js'));

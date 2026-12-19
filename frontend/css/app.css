@@ -2910,3 +2910,73 @@ article.card > .collage img { border-radius: 0; }
   .soc-print-head p { margin: 0; font-size: .9rem; color: #475569; }
   .card { box-shadow: none !important; break-inside: avoid; }
 }
+
+
+/* ── #0188 V4.0 Phase 3: Bento Grid Home (3 แถวบน) + Split-Focus 2 คอลัมน์ (Responsive 100%) ── */
+.bento-wrap { max-width: 1400px; margin: 0 auto; padding: 18px 28px 0; display: grid; gap: 16px; min-width: 0; }
+.bento-r1 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.bento-r2, .bento-r3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.bento-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; height: 100%; }
+.bento-stack { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.bento-hero { height: auto !important; min-height: 226px; border-radius: 22px; overflow: hidden; padding: 24px 28px !important;
+  display: flex !important; align-items: center !important; justify-content: flex-end !important; position: relative;
+  border: 1px solid color-mix(in srgb, var(--brand) 36%, transparent); box-shadow: var(--shadow); }
+.bento-hero .hero-scrim { position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(95deg, rgba(8, 19, 32, .12) 0%, rgba(8, 19, 32, .52) 52%, rgba(8, 19, 32, .72) 100%); }
+.bento-hero .hero-in { position: relative; z-index: 2; padding-top: 0 !important; max-width: min(560px, 78%); text-align: right; color: #fff; }
+.bento-hero .hero-in h1 { color: #fff; font-size: clamp(1.55rem, 3vw, 2.45rem); text-shadow: 0 2px 14px rgba(0, 0, 0, .35); }
+.bento-hero .hero-in p { color: rgba(248, 250, 252, .92); text-shadow: 0 1px 8px rgba(0, 0, 0, .3); }
+.bento-hero.mw-rainy .hero-scrim { background: linear-gradient(95deg, rgba(15, 23, 42, .35), rgba(30, 41, 59, .78)); }
+.bento-hero.mw-cloudy .hero-scrim { background: linear-gradient(95deg, rgba(15, 23, 42, .25), rgba(30, 41, 59, .68)); }
+.bento-weather-pill { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; padding: 7px 13px; border-radius: 999px;
+  background: rgba(11, 22, 35, .58); border: 1px solid rgba(255, 255, 255, .24); backdrop-filter: blur(8px);
+  color: #f8fafc; font-size: .8rem; text-align: left; }
+.bento-w-ic { font-size: 1.15rem; flex: none; }
+.bento-profile { display: flex; flex-direction: column; justify-content: space-between; height: 100%; }
+.bento-profile .cover { height: 58px !important; }
+.bento-cq-title { display: block; font-size: .96rem; line-height: 1.4; }
+.bento-cq-bar { height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; margin: 6px 0 8px; }
+.bento-cq-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #8b5cf6, #00c3b3); transition: width .4s ease; }
+.bento-cq-bonus { font-size: .78rem; font-weight: 700; padding: 5px 10px; border-radius: 10px;
+  background: color-mix(in srgb, var(--brand) 12%, var(--bg)); color: var(--brand-text); border: 1px solid color-mix(in srgb, var(--brand) 28%, transparent); }
+.bento-avs { display: flex; align-items: center; }
+.bento-avs > * + * { margin-left: -7px; }
+.bento-av-more { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-size: .68rem; font-weight: 800;
+  background: var(--bg); border: 1px solid var(--line); color: var(--muted); }
+.bento-notes-box .notes { box-shadow: none; border: 0; background: transparent; padding-bottom: 6px; }
+.bento-online .card { box-shadow: none !important; border: 0 !important; border-top: 1px solid var(--line) !important; border-radius: 0 !important; background: transparent !important; padding: 8px 14px !important; }
+.bento-mood-box > #mood > .card { box-shadow: none !important; border: 0 !important; padding: 0 !important; background: transparent !important; }
+.bento-gauge { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); }
+.bento-gauge b { display: block; font-size: .86rem; color: var(--brand-text); }
+.bento-launcher { margin: 0 !important; background: var(--card) !important; }
+.bento-launcher .apps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
+.bento-launcher .app { padding: 8px 4px; }
+.bento-kdrop { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px;
+  background: color-mix(in srgb, #8b5cf6 10%, var(--bg)); border: 1px solid color-mix(in srgb, #8b5cf6 30%, var(--line)); margin-bottom: 10px; }
+.bento-kdrop.ready { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 14%, var(--bg)); animation: sp-node-pulse 2.2s ease-in-out infinite; }
+.bento-kdrop-ic { font-size: 1.5rem; flex: none; }
+.bento-kudos-box > #celeb > .card { box-shadow: none !important; border: 0 !important; padding: 0 !important; background: transparent !important; }
+
+/* Split-Focus 2 คอลัมน์ด้านล่าง Bento */
+.home-grid.bento-split { margin-top: 16px !important; grid-template-columns: minmax(0, 1.9fr) 320px !important; padding: 0 28px; }
+.home-grid.bento-split .bento-side { position: sticky; top: calc(var(--top-h) + 14px); align-self: start; }
+
+@media (max-width: 1120px) {
+  .bento-r1 { grid-template-columns: 1fr; }
+  .bento-r2, .bento-r3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-grid.bento-split { grid-template-columns: 1fr !important; }
+  .home-grid.bento-split .bento-side { position: static; }
+}
+@media (max-width: 900px) {
+  .home-grid.bento-split:not(.spot) .col.right { display: none; }
+  .home-grid.bento-split.spot .col.center { display: none; }
+  .home-grid.bento-split.spot .col.right { display: flex; }
+}
+@media (max-width: 720px) {
+  .bento-wrap { padding: 12px 12px 0; gap: 12px; }
+  .bento-r2, .bento-r3 { grid-template-columns: 1fr; gap: 12px; }
+  .bento-hero { min-height: 168px; padding: 16px !important; border-radius: 18px; }
+  .bento-hero .hero-in { max-width: 100%; }
+  .bento-weather-pill { font-size: .74rem; padding: 6px 10px; }
+  .home-grid.bento-split { padding: 0 12px; margin-top: 12px !important; }
+}

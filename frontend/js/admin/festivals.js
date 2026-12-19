@@ -17,12 +17,27 @@ export default async function festivalsAdmin(view) {
   view.innerHTML = head('star', L('ธีมเทศกาล', 'Festival themes'))
     + `<p class="muted small" style="margin:-6px 2px 12px">${L('ช่วงก่อนถึงวัน แอปจะเปลี่ยนพื้นเป็นสีอ่อนของเทศกาล มีของลอยบางๆ และมาสคอตทักทาย พอหมดเทศกาลกลับปกติเอง · วันสำคัญทางศาสนา/ราชพิธีไม่มีของลอย · ช่วงทับกัน ลำดับน้อยกว่าชนะ',
       'Before each festival the app gets a soft tint, light effects and a greeting, then returns to normal · religious/royal days have no effects · when periods overlap, lower order wins')}</p>
-    <div id="now"></div><div class="card pad" id="list"><div class="skel"></div></div>`;
+    <div id="mwCard"></div><div id="now"></div><div class="card pad" id="list"><div class="skel"></div></div>`;
 
   const span = (x) => x ? (x.start === x.end ? date(x.start) : `${date(x.start)} – ${date(x.end)}`) : `<span class="tag warn">${L('ยังไม่มีวัน', 'No date')}</span>`;
   const load = async () => {
-    const r = await rpc('adm_festivals'); if (!report(r) || !view.isConnected) return;
+    const [r, mw] = await Promise.all([rpc('adm_festivals'), rpc('mood_weather')]);
+    if (!report(r) || !view.isConnected) return;
     D = r.data;
+    const w = mw.ok ? mw.data : { setting_on: true, enabled: false };
+    const wOn = w.setting_on !== false;
+    $('#mwCard', view).innerHTML = `<div class="card pad" style="margin-bottom:12px;border-left:4px solid var(--brand)">
+      <div class="row wrap between" style="gap:10px">
+        <div class="grow">
+          <b>🌤️ ${L('ระบบสภาพอากาศรวมของบริษัท (Office Mood Weather)', 'Office Mood Weather Banner')}</b>
+          <div class="small muted" style="margin-top:2px">${D.now
+            ? `🎉 ${L('ขณะนี้มีธีมเทศกาลทำงานอยู่ — ระบบสภาพอากาศจะปิดอัตโนมัติและสลับกลับมาเมื่อหมดเทศกาล', 'Festival theme is active — Mood Weather auto-pauses until the festival ends')}`
+            : wOn ? `${esc(w.icon || '🌤️')} ${esc(L(w.label_th || '', w.label_en || ''))} · ${L('พลังงานบวก', 'Positive')} <b>${w.positive_pct ?? 85}%</b>`
+            : L('ปิดใช้งานอยู่ (แบนเนอร์จะแสดงแบบปกติ)', 'Disabled (normal banner)')}</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="mwToggle" ${wOn ? 'checked' : ''} aria-label="Mood Weather"><span></span></label>
+      </div>
+    </div>`;
     $('#now', view).innerHTML = D.now ? `<div class="card pad fest-now" style="--fest:${esc(D.now.tint)}"><b>${esc(D.now.mascot || '')}</b> ${L('ตอนนี้แอปอยู่ในธีม', 'Now showing')}: <b>${esc(L(D.now.name_th, D.now.name_en || D.now.name_th))}</b>
         <span class="muted small">· ${esc(L(D.now.text_th, D.now.text_en || D.now.text_th))}</span></div>` : `<div class="card pad muted small">${L('ตอนนี้ไม่มีเทศกาล — แอปแสดงแบบปกติ', 'No festival right now — normal look')}</div>`;
     $('#list', view).innerHTML = `<div class="table-wrap"><table class="t"><thead><tr><th>${L('เทศกาล', 'Festival')}</th><th>${L('ปีนี้', 'This year')}</th><th>${L('ปีหน้า', 'Next year')}</th>
@@ -93,6 +108,12 @@ export default async function festivalsAdmin(view) {
     } }] });
 
   view.addEventListener('change', async (e) => {
+    if (e.target.id === 'mwToggle') {
+      const ok = e.target.checked;
+      if (!report(await rpc('adm_mood_weather_set', { p_enabled: ok }), ok ? L('เปิดระบบสภาพอากาศแล้ว (ปิดอัตโนมัติในวันเทศกาล)', 'Mood Weather enabled') : L('ปิดระบบสภาพอากาศแล้ว', 'Mood Weather disabled'))) e.target.checked = !ok;
+      else load();
+      return;
+    }
     const on = e.target.closest('[data-on]'); if (!on) return;
     const f = D.items.find((x) => x.id === Number(on.dataset.on));
     if (!report(await save(f, { active: on.checked }), on.checked ? L('เปิดแล้ว', 'Enabled') : L('ปิดแล้ว', 'Disabled'))) on.checked = !on.checked;

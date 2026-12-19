@@ -43,30 +43,57 @@ export default async function home(view) {
   const me = S.me;
   const nick = me.nick_th || me.first_th || me.name;
   view.innerHTML = `
-    <section class="hero t-brand" id="hero" style="background-image:${artUrl('bunny')}">
-      <div class="hero-in"><h1>${esc(L(`สวัสดี ${nick}!`, `Hey ${me.first_en || nick}!`))}</h1><p>${esc(greeting())}</p></div>
-    </section>
-    <div class="home-grid">
-      <div class="col left">
-        <div class="card profile-card" id="profile"><div class="cover"></div><div class="skel" style="margin:16px"></div></div>
-        <div class="launcher">
-          <h3>${L('แอปลัด', 'App<br>Launcher')}</h3>
-          <div class="apps">
-            ${[['checkin', 'check', 'เช็คอิน', 'Check-in'], ['missions', 'target', 'ภารกิจ', 'Missions'], ['rewards', 'gift', 'รางวัล', 'Rewards'],
-               ['ranking', 'trophy', 'อันดับ', 'Ranking'], ['calendar', 'calendar', 'ปฏิทิน', 'Calendar'], ['chat', 'chat', 'แชท', 'Chat'],
-               ['it', 'shield', 'แจ้ง IT', 'IT desk'], ['medals', 'trophy', 'เหรียญ', 'Medals']]
-              .map(([k, ic, th, en]) => `<button class="app" data-app="${k}">${navIc(k, ic, 22, 30)}<span>${L(th, en)}</span></button>`).join('')}
+    <div class="bento-wrap">
+      <div class="bento-r1">
+        <section class="hero t-brand bento-hero" id="hero" style="background-image:${artUrl('bunny')}">
+          <div class="hero-scrim" aria-hidden="true"></div>
+          <div class="hero-in">
+            <h1>${esc(L(`สวัสดี ${nick}!`, `Hey ${me.first_en || nick}!`))}</h1>
+            <p>${esc(greeting())}</p>
+            <div id="moodWeatherStrip"></div>
           </div>
-        </div>
-        <div class="card pad" id="team"><p class="card-title">${L('ทีมของฉัน', 'My team')}<a href="#/team">${L('ทั้งหมด', 'All')}</a></p><div class="skel"></div></div>
+        </section>
+        <div class="card profile-card bento-profile" id="profile"><div class="cover"></div><div class="skel" style="margin:16px"></div></div>
       </div>
 
+      <div class="bento-r2">
+        <div class="card pad bento-card" id="coopQuest"><div class="skel" style="height:120px"></div></div>
+        <div class="card bento-card bento-notes-box">
+          <div class="notes" id="notes"><div class="skel" style="height:96px"></div></div>
+          <div id="online" class="bento-online"></div>
+        </div>
+        <div class="card pad bento-card bento-mood-box">
+          <div id="mood"></div>
+          <div id="moodGauge"></div>
+        </div>
+      </div>
+
+      <div class="bento-r3">
+        <div class="bento-stack">
+          <div id="bunnyCta"></div>
+          <div id="gamesCta"></div>
+        </div>
+        <div class="card pad bento-card launcher bento-launcher">
+          <p class="card-title">🎛️ ${L('แอปลัด (Quick Apps)', 'Quick Apps')}</p>
+          <div class="apps">
+            ${[['checkin', 'check', 'เช็คอิน', 'Check-in'], ['missions', 'target', 'ภารกิจ', 'Missions'], ['games', 'star', 'เกม 3D', '3D Games'],
+               ['season', 'trophy', 'Season Pass', 'Season Pass'], ['rewards', 'gift', 'รางวัล', 'Rewards'], ['calendar', 'calendar', 'ปฏิทิน', 'Calendar'],
+               ['chat', 'chat', 'แชท', 'Chat'], ['it', 'shield', 'แจ้ง IT', 'IT desk']]
+              .map(([k, ic, th, en]) => `<button class="app" data-app="${k}">${navIc(k, ic, 22, 28)}<span>${L(th, en)}</span></button>`).join('')}
+          </div>
+        </div>
+        <div class="card pad bento-card bento-kudos-box">
+          <div id="kudosDrop"></div>
+          <div id="celeb"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="home-grid bento-split">
       <div class="col center">
         <div id="gifts"></div>
         <div id="moment"></div>
-        <div id="online"></div>
         <div id="todo"></div>
-        <div class="card notes" id="notes"><div class="skel" style="height:96px"></div></div>
         <div id="mFun"></div>
         <div id="adminPost"></div>
         <div id="homeNews"></div>
@@ -75,7 +102,10 @@ export default async function home(view) {
         <section id="community" class="community"><div class="skel" style="height:220px"></div></section>
       </div>
 
-      <div class="col right" id="spot"><div class="card pad"><div class="skel"></div></div></div>
+      <div class="col right bento-side">
+        <div class="card pad" id="team"><p class="card-title">${L('ทีมของฉัน', 'My team')}<a href="#/team">${L('ทั้งหมด', 'All')}</a></p><div class="skel"></div></div>
+        <div id="spot"><div class="card pad"><div class="skel"></div></div></div>
+      </div>
     </div>`;
 
   view.addEventListener('click', onClick);
@@ -148,17 +178,147 @@ export default async function home(view) {
   // ฟีดรวม (ข่าว + ความเคลื่อนไหว) — ข่าวปักหมุดอยู่บนสุด
   import('../core/community.js').then((m) => { const c = $('#community', view); if (c) m.mountCommunity(c); });
 
-  // สปอตไลต์ (อารมณ์วันนี้อยู่บนสุด) · มือถือ: ย้าย "เกมวันนี้" + "อารมณ์วันนี้" มาไว้ในแท็บฟีดใต้โน้ต (แท็บสปอตไลต์คนไม่ค่อยกด)
-  const mob = matchMedia('(max-width: 900px)').matches, fun = `<div id="gamesCta"></div><div id="mood"></div><div id="bunnyCta"></div>`;
-  $('#spot', view).innerHTML = (mob ? '' : fun) + `<div id="celeb"></div>` + spotlightHtml(spot, x);
-  if (mob) $('#mFun', view).innerHTML = fun;
+  // สปอตไลต์ (แต้มเดือนนี้ + อันดับสูงสุด ใน Sticky Sidebar ด้านขวา)
+  $('#spot', view).innerHTML = spotlightHtml(spot, x);
   import('../core/gift.js').then((m) => { const g = $('#gifts', view); if (g) m.mountGifts(g); }).catch(() => {});
   import('../core/pulse.js').then((m) => {
     if (!view.isConnected) return;
     const mo = $('#mood', view), on = $('#online', view), mt = $('#moment', view), gm = $('#gamesCta', view), bn = $('#bunnyCta', view);
     if (mo) m.mountMood(mo); if (on) m.mountOnline(on); if (mt) m.mountMoments(mt); if (gm) m.mountGames(gm); if (bn) m.mountBunny(bn);
   }).catch(() => {});
+  paintBentoV4(view);
   paintExtras(view, me);
+}
+
+// ── V4.0 Bento Widgets: Co-op Quest + Mood Weather Gauge + Kudos Drop 16:30 น. ──────────
+async function paintBentoV4(view) {
+  const [cq, mw, kd] = await Promise.all([rpc('coop_active'), rpc('mood_weather'), rpc('kudos_drop_status')]);
+  if (!view.isConnected) return;
+
+  // 1) Co-op Team Quest Card
+  const cqBox = $('#coopQuest', view);
+  if (cqBox) {
+    const q = cq.ok ? cq.data.quest : null;
+    if (q) {
+      const pct = Math.min(100, Math.round((100 * q.approved) / Math.max(1, q.target_count)));
+      const avs = (q.avatars || []).slice(0, 5);
+      const mine = q.mine;
+      const btnHtml = q.rewarded_at
+        ? `<span class="tag ok">🎉 ${L('ครบเป้าแล้ว! แจกโบนัสแล้ว', 'Completed! Bonus awarded')}</span>`
+        : mine?.status === 'approved'
+          ? `<span class="tag ok">✓ ${L('คุณร่วมทำแล้ว', 'Joined')}</span>`
+          : mine?.status === 'pending'
+            ? `<span class="tag warn">⏳ ${L('รอแอดมินอนุมัติ', 'Pending review')}</span>`
+            : `<button type="button" class="btn sm primary" id="coopJoinBtn">${esc(q.action_label || L('ร่วมทำเควสต์', 'Join Quest'))}</button>`;
+      cqBox.innerHTML = `<p class="card-title">🚀 ${L('ภารกิจทีม (Co-op Quest)', 'Co-op Team Quest')}<span class="grow"></span><span class="tag accent">+${num(q.bonus_points)} ${L('แต้ม', 'pts')}</span></p>
+        <b class="bento-cq-title">${esc(L(q.title_th, q.title_en || q.title_th))}</b>
+        ${q.detail_th ? `<small class="muted" style="display:block;margin:3px 0 8px">${esc(q.detail_th)}</small>` : ''}
+        <div class="row between small" style="margin-top:6px"><span class="muted">${L('ความคืบหน้ารวม', 'Team progress')}</span><b>${num(q.approved)} / ${num(q.target_count)}</b></div>
+        <div class="bento-cq-bar"><i style="width:${pct}%"></i></div>
+        <div class="bento-cq-bonus">🎁 ${q.reward_scope === 'all' ? L(`ครบเป้าแจกโบนัส +${num(q.bonus_points)} แต้มให้ทุกคน!`, `Hit goal: +${num(q.bonus_points)} pts for everyone!`) : L(`ครบเป้าแจก +${num(q.bonus_points)} แต้มให้ผู้ร่วมทำ`, `+${num(q.bonus_points)} pts for participants`)}</div>
+        <div class="row between wrap" style="margin-top:auto;padding-top:10px;gap:8px">
+          <div class="bento-avs">${avs.map((a) => avatar(a.avatar, a.name, 26)).join('')}${q.approved > avs.length ? `<span class="bento-av-more">+${q.approved - avs.length}</span>` : ''}</div>
+          ${btnHtml}
+        </div>`;
+      const jb = $('#coopJoinBtn', cqBox);
+      if (jb) jb.onclick = () => openCoopJoinModal(q, () => paintBentoV4(view));
+    } else {
+      cqBox.innerHTML = `<p class="card-title">🚀 ${L('ภารกิจทีม & ซีซันพาส', 'Co-op & Season Pass')}</p>
+        <b style="display:block;margin-bottom:4px">🎁 ${L('SB Season Pass ซีซัน 1 เปิดแล้ว!', 'SB Season Pass Season 1 is Live!')}</b>
+        <small class="muted">${L('สะสมกิจกรรมประจำวัน (เช็กอิน / อ่านข่าว / ภารกิจ / ชื่นชม) อัปเลเวล 1–100 ปลดล็อกแต้มและของแต่งลิมิเต็ด', 'Complete daily activities to level up Lv.1–100 and unlock limited cosmetics!')}</small>
+        <div class="row wrap" style="margin-top:auto;padding-top:12px;gap:8px">
+          <a class="btn sm primary" href="#/season">🎁 ${L('ดู Season Pass', 'Season Pass')}</a>
+          <a class="btn sm ghost" href="#/games">🎮 ${L('เข้า Game Center 3D', '3D Games')}</a>
+        </div>`;
+    }
+  }
+
+  // 2) Office Mood Weather Strip (บน Hero) + Gauge Meter (ในการ์ดอารมณ์)
+  const w = mw.ok ? mw.data : null;
+  const strip = $('#moodWeatherStrip', view);
+  if (strip) {
+    if (w && w.enabled) {
+      strip.innerHTML = `<div class="bento-weather-pill">
+        <span class="bento-w-ic">${esc(w.icon || '🌤️')}</span>
+        <span><b>${L('สภาพอากาศ SB Interlab วันนี้:', 'SB Interlab Mood Today:')}</b> ${esc(L(w.label_th, w.label_en))} · <b>${L('พลังงานบวก', 'Positive')} ${w.positive_pct}%</b></span>
+      </div>`;
+      $('#hero', view)?.classList.add('mw-' + (w.sky || 'sunny'));
+    } else {
+      strip.innerHTML = '';
+    }
+  }
+  const gauge = $('#moodGauge', view);
+  if (gauge && w && w.enabled) {
+    const p = Math.max(0, Math.min(100, Number(w.positive_pct || 80)));
+    const ang = -90 + (p / 100) * 180;
+    gauge.innerHTML = `<div class="bento-gauge">
+      <div class="grow"><small class="muted">${L('อารมณ์รวมของออฟฟิศวันนี้', 'Office mood today')}</small><b>${esc(L(w.label_th, w.label_en))}</b></div>
+      <svg viewBox="0 0 84 48" width="76" height="44" aria-hidden="true">
+        <path d="M10 42 A32 32 0 0 1 74 42" fill="none" stroke="rgba(148,163,184,.25)" stroke-width="8" stroke-linecap="round"/>
+        <path d="M10 42 A32 32 0 0 1 74 42" fill="none" stroke="url(#mgGrad)" stroke-width="8" stroke-linecap="round" stroke-dasharray="101" stroke-dashoffset="${Math.round(101 - (101 * p) / 100)}"/>
+        <defs><linearGradient id="mgGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#ef4444"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#00c3b3"/></linearGradient></defs>
+        <g transform="translate(42 42) rotate(${ang})"><line x1="0" y1="0" x2="0" y2="-24" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/><circle r="3.5" fill="var(--brand)"/></g>
+      </svg>
+    </div>`;
+  }
+
+  // 3) Kudos Drop 16:30 น. Box
+  const kdBox = $('#kudosDrop', view);
+  if (kdBox && kd.ok) {
+    const d = kd.data;
+    kdBox.innerHTML = `<div class="bento-kdrop ${d.ready ? 'ready' : ''}">
+      <span class="bento-kdrop-ic">🎁</span>
+      <div class="grow">
+        <b>Kudos Drop · 16:30 น.</b>
+        <small class="muted" style="display:block">${d.ready
+          ? L(`มี ${d.ready} กล่องพร้อมเปิดแล้ว!`, `${d.ready} box(es) ready to open!`)
+          : d.waiting
+            ? L(`มี ${d.waiting} กล่องรอเปิดพร้อมกันตอน 16:30 น.`, `${d.waiting} box(es) waiting for 16:30`)
+            : L('ส่งคำชื่นชมแบบห่อของขวัญให้เพื่อนเปิดพร้อมกัน 16:30 น.', 'Wrap kudos to open together at 16:30')}</small>
+      </div>
+      ${d.ready ? `<button type="button" class="btn sm primary" id="openKudosDrop">✨ ${L('เปิดกล่อง!', 'Open!')}</button>` : ''}
+    </div>`;
+    const ob = $('#openKudosDrop', kdBox);
+    if (ob) ob.onclick = async () => { const { openKudosDropModal } = await import('../core/medal.js'); openKudosDropModal(() => paintBentoV4(view)); };
+  }
+}
+
+async function openCoopJoinModal(q, onDone) {
+  const { modal } = await import('../core/ui.js');
+  const { uploadImage } = await import('../core/api.js');
+  let proofUrl = '';
+  modal({
+    title: '🚀 ' + esc(L(q.title_th, q.title_en || q.title_th)),
+    body: `<div class="stack">
+      ${q.detail_th ? `<p class="small">${esc(q.detail_th)}</p>` : ''}
+      ${q.action_url ? `<a class="btn primary block" href="${esc(q.action_url)}" target="_blank" rel="noopener">🔗 ${L('เปิดโพสต์เพื่อแชร์ / คอมเมนต์', 'Open target post')}</a>` : ''}
+      <label class="f"><span>${L('แนบรูปแคปหน้าจอหลักฐาน (ถ้ามี)', 'Upload screenshot proof (optional)')}</span>
+        <input class="input" type="file" id="cqFile" accept="image/*">
+        <small class="muted" id="cqFileSt"></small></label>
+      <label class="f"><span>${L('หมายเหตุ / ลิงก์เพิ่มเติม', 'Note / link')}</span>
+        <input class="input" id="cqNote" maxlength="250" placeholder="${L('เช่น แชร์และคอมเมนต์เรียบร้อยครับ', 'e.g. Shared & commented!')}"></label>
+    </div>`,
+    onOpen: (m) => {
+      const fi = m.querySelector('#cqFile'), st = m.querySelector('#cqFileSt');
+      fi.onchange = async () => {
+        const f = fi.files?.[0]; if (!f) return;
+        st.textContent = L('กำลังอัปโหลดรูป…', 'Uploading…');
+        const ur = await uploadImage(f, 'evidence');
+        if (ur.ok && ur.data?.url) { proofUrl = ur.data.url; st.textContent = '✅ ' + L('อัปโหลดหลักฐานแล้ว', 'Uploaded!'); }
+        else st.textContent = L('อัปโหลดไม่สำเร็จ ลองใหม่', 'Upload failed');
+      };
+    },
+    actions: [
+      { label: L('ส่งเข้าร่วมภารกิจทีม', 'Submit Entry'), kind: 'primary', run: async (m) => {
+        const r = await rpc('coop_join', { p_quest_id: q.id, p_proof_url: proofUrl || null, p_note: m.querySelector('#cqNote').value.trim() || null });
+        if (!report(r, r.data?.rewarded ? L('ครบเป้าหมายแล้ว! รับโบนัสทั้งบริษัท 🎉', 'Goal reached! Bonus awarded 🎉')
+          : r.data?.status === 'approved' ? L('เข้าร่วมสำเร็จ!', 'Joined!') : L('ส่งหลักฐานแล้ว รอแอดมินอนุมัติ ⏳', 'Submitted for admin approval ⏳'))) return false;
+        onDone?.();
+        return true;
+      } },
+      { label: L('ปิด', 'Close'), kind: 'ghost' },
+    ],
+  });
 }
 
 // ── เหรียญล่าสุดในการ์ดโปรไฟล์ + "วันนี้มีอะไร" (วันเกิด / ครบรอบงาน / คนใหม่) ──────────────

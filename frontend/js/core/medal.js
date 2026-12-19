@@ -134,7 +134,7 @@ const QUICK = [
   ['สุขสันต์วันเกิดนะ 🎂', 'Happy birthday 🎂'], ['ยินดีด้วยครบรอบงาน 🎉', 'Happy work anniversary 🎉'], ['ยินดีต้อนรับสู่ทีม 👋', 'Welcome to the team 👋'],
 ];
 
-/** กล่องชื่นชมเพื่อน · คืน true ถ้าส่งสำเร็จ */
+/** กล่องชื่นชมเพื่อน · รองรับ Kudos Drop 16:30 น. · คืน true ถ้าส่งสำเร็จ */
 export function kudosDialog(person, preset = '') {
   return modal({
     title: L(`ชื่นชม ${person.name}`, `Kudos to ${person.name}`),
@@ -142,12 +142,17 @@ export function kudosDialog(person, preset = '') {
       <div class="kudos-head"><img src="img/ui/st-hello.webp" width="72" height="72" alt=""><p class="muted small">${L('คำชมสั้นๆ ทำให้วันของเพื่อนดีขึ้นได้', 'A few kind words can make their day')}</p></div>
       <div class="chips-row">${QUICK.map(([th, en]) => `<button type="button" class="chip" data-q="${esc(L(th, en))}">${esc(L(th, en))}</button>`).join('')}</div>
       <textarea class="input" id="kdMsg" rows="3" maxlength="200" placeholder="${L('เขียนคำชื่นชม…', 'Write something nice…')}">${esc(preset)}</textarea>
+      <label class="check" style="padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg)">
+        <input type="checkbox" id="kdDrop">
+        <span class="small">🎁 <b>${L('ห่อเป็น Kudos Drop (เปิดพร้อมกันตอน 16:30 น.)', 'Wrap as Kudos Drop (opens together at 16:30)')}</b></span>
+      </label>
       <p class="muted small"><span id="kdN">${[...preset].length}</span>/200 · ${L('ชื่นชมเพื่อนได้วันละ 2 ครั้ง · ขึ้นในหน้าโปรไฟล์ของเพื่อน (ไม่ขึ้นฟีด)', 'Up to 2 kudos per day · shown on their profile (not in the feed)')}</p></div>`,
     actions: [{ label: L('ยกเลิก', 'Cancel'), kind: 'ghost', value: false }, { label: L('ส่งคำชื่นชม', 'Send kudos'), kind: 'primary', run: async (m) => {
       const msg = m.querySelector('#kdMsg').value.trim();
+      const drop = !!m.querySelector('#kdDrop')?.checked;
       if (!msg) { toast(L('เขียนข้อความก่อน', 'Write a message first'), 'bad'); return false; }
-      const r = await rpc('kudos_send', { p_to: person.emp_id, p_message: msg });
-      if (!report(r, L('ส่งคำชื่นชมแล้ว 👏', 'Kudos sent 👏'))) return false;
+      const r = await rpc('kudos_send_drop', { p_to: person.emp_id, p_message: msg, p_drop: drop });
+      if (!report(r, drop ? L('ห่อกล่อง Kudos Drop แล้ว! จะเปิดพร้อมกันตอน 16:30 น. 🎁', 'Wrapped as Kudos Drop for 16:30! 🎁') : L('ส่งคำชื่นชมแล้ว 👏', 'Kudos sent 👏'))) return false;
       import('./fx.js').then((f) => f.hearts(m.querySelector('.modal-foot .btn.primary')));
       setTimeout(() => celebrateMedals(r.data.new_medals), 400);
       return true;
@@ -158,6 +163,24 @@ export function kudosDialog(person, preset = '') {
       m.querySelector('.chips-row').onclick = (e) => { const c = e.target.closest('[data-q]'); if (c) { t.value = c.dataset.q; t.dispatchEvent(new Event('input')); t.focus(); } };
     },
   });
+}
+
+/** แกะกล่อง Kudos Drop ที่ถึงเวลา 16:30 น. แล้ว */
+export async function openKudosDropModal(onDone) {
+  const r = await rpc('kudos_drop_open');
+  if (!report(r)) return;
+  const items = r.data.items || [];
+  if (!items.length) return toast(L('ยังไม่มีกล่อง Kudos Drop ที่ถึงเวลาเปิด (เปิดพร้อมกันทุกวัน 16:30 น.)', 'No Kudos Drop ready yet (opens daily at 16:30)'), 'info');
+  import('./fx.js').then((f) => f.confetti({ count: 75 })).catch(() => {});
+  await modal({
+    title: '🎁 ' + L(`เปิดกล่อง Kudos Drop (${items.length} ข้อความ!)`, `Kudos Drop Opened (${items.length})`),
+    body: `<div class="stack">${items.map((k) => `<div class="card pad" style="background:var(--bg);box-shadow:none">
+      <b>👏 ${esc(k.from_name)}</b>
+      <p style="margin:6px 0 0;font-size:1rem">"${esc(k.message)}"</p>
+    </div>`).join('')}</div>`,
+    actions: [{ label: '💖 ' + L('ขอบคุณเพื่อนๆ!', 'Thank you!'), kind: 'primary' }],
+  });
+  onDone?.();
 }
 
 /** เรียกครั้งเดียวต่อวันต่อเครื่อง: นับวันเข้าแอป + ตรวจเหรียญ */
