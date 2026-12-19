@@ -3406,3 +3406,36 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0209 | 2026-12-19 21:35 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612192132 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0205 | 2026-12-19 21:48 | อัปเกรด | 🐰 ตัวละครในเกม Lab Mystery ใช้ Pixar 3D Nano Banana Mascot Sprite จริงทุกบทบาท + ย้อมสีผ้าพันคอ 10 สี ===
+โดย     : Antigravity
+ไฟล์    : frontend/img/lm/sprite-bunny-{crew,imp,ghost}.png (ใหม่ 3 ไฟล์ PNG พื้นหลังโปร่งใส),
+         frontend/js/views/lab_engine.js, frontend/js/views/labmystery.js
+อะไร    : 1. เจนสไปรต์กระต่าย SB Interlab Mascot 3D ระดับ Pixar เต็มตัวด้วย Nano Banana ทั้ง 3 ร่าง (นักวิจัย / สายลับแว่นดำ / วิญญาณมีวงแหวน)
+            แล้วไดคัตพื้นหลังโปร่งใส (despill ไร้ขอบสี) เป็น PNG คมกริบ (56–64 KB)
+         2. เขียนระบบย้อมสีผ้าพันคอและขอบเสื้อแล็บ (getColoredCrewSprite) 10 สีอัตโนมัติบน Offscreen Canvas โดยคงขนขาวฟูและแสงเงา 3D เดิม 100%
+            พร้อมวงแหวนสีใต้เท้า + แอนิเมชันเด้ง/โยกตัว/หายใจ 60fps + จุดสีและป้ายชื่อบนหัว ทั้งในสนามจริง ห้องรอ Dropship ฉาก Role Reveal และ Freeze Splash
+ทดสอบ   : node --check ผ่าน 0 error
+กระทบ   : DB=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0206 | 2026-12-19 21:54 | อัปเกรด | 🗺️ Lab Mystery Mega Map 4600×3000 (11 ห้องแล็บ · 16 ทางเดินยาว · 9 ท่อ Vent มุดข้ามฟาก!) ===
+โดย     : Antigravity
+ไฟล์    : frontend/js/views/lab_map.js, frontend/js/views/lab_engine.js, frontend/js/views/labmystery.js
+อะไร    : 1. ขยายแผนที่ใหญ่ขึ้นกว่าเดิม >5 เท่า เป็น 4600×3000 ครบ 11 ห้องแล็บ (เพิ่ม ห้องปฏิกรณ์, ห้องเพาะเชื้อชีวภาพ, ห้องควบคุมส่วนกลาง, ห้องพยาบาล MedBay)
+            เชื่อมด้วย 16 ทางเดินยาวสุดลูกหูลูกตา (ทางด่วนซ้าย/ขวา/ใต้ ยาวสูงสุด 1,300px) + 8 จุดภารกิจทั่วแผนที่ + กล้อง CCTV 6 จุด
+         2. 9 ท่อแอร์ Vent ระยะไกลพิเศษ + หน้าต่างเลือกปลายทางท่อแอร์ (Long-Range Vent Picker) มุดทะลุข้ามฟากแผนที่ 3,000–4,200px ได้อิสระ
+            พร้อมเส้นประเครือข่ายท่อแอร์สีม่วงบนแผนที่ (M) เฉพาะสายลับ + ปรับความเร็ววิ่งเป็น 305 px/s ให้เดินไกลสนุกไม่ช้า
+ทดสอบ   : node --check ผ่าน 0 error + ตรวจทางเดินเชื่อมครบ 11 ห้องไม่ตัน
+กระทบ   : DB=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat

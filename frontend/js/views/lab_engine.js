@@ -7,8 +7,8 @@ import { MAP_W, MAP_H, ROOMS, CORRIDORS, VENTS, TASK_SPOTS, EMERGENCY_BTN, CCTV_
 import { openLabTask, openMeetingCards } from './lab_tasks.js';
 import { createLabVoice } from './lab_voice.js';
 
-const SPEED = 250;
-const BOT_SPEED = 152;
+const SPEED = 305;
+const BOT_SPEED = 188;
 const dist = (a, b) => Math.hypot((a.x || 0) - (b.x || 0), (a.y || 0) - (b.y || 0));
 
 function loadTex(src) {
@@ -17,6 +17,45 @@ function loadTex(src) {
   img.onload = () => { obj.ok = true; };
   img.src = src;
   return obj;
+}
+
+// ย้อมสีผ้าพันคอ & ขอบเสื้อแล็บของ Sprite กระต่าย Pixar 3D ตามสีผู้เล่น 10 สี (รักษาแสงเงาผ้าและขนขาว 100%!)
+const tintCache = new Map();
+function hexToRgb(hex) {
+  const h = String(hex || '#00c3b3').replace('#', '');
+  return [parseInt(h.slice(0, 2), 16) || 0, parseInt(h.slice(2, 4), 16) || 195, parseInt(h.slice(4, 6), 16) || 179];
+}
+function getColoredCrewSprite(baseImg, hex) {
+  const key = hex || '#00c3b3';
+  if (key.toLowerCase() === '#00c3b3') return baseImg;
+  if (tintCache.has(key)) return tintCache.get(key);
+  try {
+    const w = baseImg.naturalWidth || 256, h = baseImg.naturalHeight || 256;
+    const oc = document.createElement('canvas'); oc.width = w; oc.height = h;
+    const octx = oc.getContext('2d');
+    octx.drawImage(baseImg, 0, 0, w, h);
+    const id = octx.getImageData(0, 0, w, h);
+    const d = id.data;
+    const [tr, tg, tb] = hexToRgb(key);
+    const yStart = Math.floor(h * 0.50); // ย้อมเฉพาะโซนผ้าพันคอ + เสื้อแล็บ (ขนหน้า ตา หู จุกผมคงความน่ารักเดิม 100%)
+    for (let y = yStart; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        if (d[i + 3] < 20) continue;
+        const r = d[i], g = d[i + 1], b = d[i + 2];
+        // จับพิกเซลโทนเขียวมิ้นต์ของผ้าพันคอและขอบเสื้อแล็บ แล้วเปลี่ยนเป็นสีประจำตัวพร้อมรักษาแสงเงา 3D
+        if (g > r + 16 && b > r + 6) {
+          const lum = (0.30 * r + 0.59 * g + 0.11 * b) / 185;
+          d[i]     = Math.min(255, Math.round(tr * lum));
+          d[i + 1] = Math.min(255, Math.round(tg * lum));
+          d[i + 2] = Math.min(255, Math.round(tb * lum));
+        }
+      }
+    }
+    octx.putImageData(id, 0, 0);
+    tintCache.set(key, oc);
+    return oc;
+  } catch { return baseImg; }
 }
 
 /** เปิดสนามเล่นจริง 3.5D 60fps ของ Lab Mystery · onExit() เรียกเมื่อออกจากเกม */
@@ -43,14 +82,17 @@ export function startLabMatch(host, state, onExit) {
   const isImp = me.role === 'imp';
   const hasOtherHumans = players.some((p) => !p.me && !p.is_bot);
 
-  // โหลดพื้นผิวห้อง 3.5D ที่เจนจาก Nano Banana ครบชุด
+  // โหลดพื้นผิวห้อง 3.5D + ตัวละคร Pixar 3D Mascot จริงจาก Nano Banana ครบชุด
   const tex = {
     world: loadTex('img/lm/map-lab-floor-3d.jpg'),
     hall: loadTex('img/lm/room-tex-hall.jpg'),
     rnd: loadTex('img/lm/room-tex-rnd.jpg'),
     tech: loadTex('img/lm/room-tex-tech.jpg'),
+    crew: loadTex('img/lm/sprite-bunny-crew.png'),
+    imp: loadTex('img/lm/sprite-bunny-imp.png'),
+    ghost: loadTex('img/lm/sprite-bunny-ghost.png'),
   };
-  const roomTex = (id) => (id === 'lobby' ? tex.hall : (id === 'rnd' || id === 'qc' || id === 'warehouse') ? tex.rnd : tex.tech);
+  const roomTex = (id) => (id === 'lobby' || id === 'admin' ? tex.hall : (id === 'rnd' || id === 'bio' || id === 'qc' || id === 'medbay' || id === 'warehouse') ? tex.rnd : tex.tech);
 
   // ระบบเสียงสด WebRTC P2P ฟรี 100% (แยกคนเป็น vs วิญญาณอัตโนมัติ)
   const syncVoiceUi = (st) => {
@@ -85,21 +127,10 @@ export function startLabMatch(host, state, onExit) {
 
   const impCount = players.filter((p) => p.role === 'imp').length;
   const lineup = isImp ? players.filter((p) => p.role === 'imp') : players;
-  const mascotSvg = (col, size = 54) => `<svg width="${size}" height="${Math.round(size * 1.15)}" viewBox="0 0 64 74" aria-hidden="true">
-    <ellipse cx="32" cy="68" rx="18" ry="5" fill="rgba(0,0,0,.45)"/>
-    <rect x="8" y="34" width="11" height="22" rx="5" fill="${esc(col)}" stroke="#09111f" stroke-width="3"/>
-    <rect x="20" y="52" width="10" height="14" rx="4" fill="${esc(col)}" stroke="#09111f" stroke-width="3"/>
-    <rect x="34" y="52" width="10" height="14" rx="4" fill="${esc(col)}" stroke="#09111f" stroke-width="3"/>
-    <rect x="16" y="31" width="32" height="26" rx="12" fill="${esc(col)}" stroke="#09111f" stroke-width="3"/>
-    <rect x="19" y="32" width="26" height="6" rx="3" fill="#00c3b3"/>
-    <ellipse cx="23" cy="12" rx="6" ry="13" transform="rotate(-10 23 12)" fill="#f8fafc" stroke="#09111f" stroke-width="2.6"/>
-    <ellipse cx="23" cy="12" rx="3" ry="8" transform="rotate(-10 23 12)" fill="${esc(col)}" opacity=".65"/>
-    <ellipse cx="41" cy="12" rx="6" ry="13" transform="rotate(10 41 12)" fill="#f8fafc" stroke="#09111f" stroke-width="2.6"/>
-    <ellipse cx="41" cy="12" rx="3" ry="8" transform="rotate(10 41 12)" fill="${esc(col)}" opacity=".65"/>
-    <circle cx="32" cy="24" r="15" fill="#f8fafc" stroke="#09111f" stroke-width="3"/>
-    <circle cx="26" cy="23" r="2.6" fill="#0f172a"/><circle cx="38" cy="23" r="2.6" fill="#0f172a"/>
-    <ellipse cx="22" cy="27" rx="3" ry="1.8" fill="#f472b6" opacity=".5"/><ellipse cx="42" cy="27" rx="3" ry="1.8" fill="#f472b6" opacity=".5"/>
-  </svg>`;
+  const mascotCard = (p, size = 76) => `<div style="position:relative;width:${size}px;height:${size}px;display:grid;place-items:center">
+    <span style="position:absolute;bottom:2px;width:${Math.round(size * 0.72)}px;height:${Math.round(size * 0.22)}px;border-radius:50%;background:${esc(p.color || '#00c3b3')};opacity:.55;filter:blur(5px)"></span>
+    <img src="${isImp ? 'img/lm/sprite-bunny-imp.png' : 'img/lm/sprite-bunny-crew.png'}" alt="" style="position:relative;width:${size}px;height:${size}px;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.55))">
+  </div>`;
 
   host.innerHTML = `<div class="lm-play-shell" id="lmShell">
     <canvas id="lmCv"></canvas>
@@ -144,8 +175,8 @@ export function startLabMatch(host, state, onExit) {
           : L(`มี <b style="color:#ef4444">${impCount} สายลับ</b> แฝงตัวอยู่ในห้องแล็บ SB ของเรา!`, `There are <b style="color:#ef4444">${impCount} Saboteur(s)</b> among us!`)}</p>
         <div style="padding:18px 10px;border-radius:18px;margin-bottom:16px;background:linear-gradient(180deg,rgba(0,0,0,0),${isImp ? 'rgba(239,68,68,.32)' : 'rgba(56,189,248,.28)'},rgba(0,0,0,0));display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:8px">
           ${lineup.map((p) => `<div style="display:grid;justify-items:center;gap:2px;transform:scale(${p.me ? 1.15 : 0.92})">
-            ${mascotSvg(p.color || '#00c3b3', p.me ? 60 : 48)}
-            <small style="color:${p.me ? '#5eead4' : '#cbd5e1'};font-weight:${p.me ? 800 : 600};font-size:11px">${esc(p.name)}</small>
+            ${mascotCard(p, p.me ? 82 : 64)}
+            <small style="color:${p.me ? '#5eead4' : '#cbd5e1'};font-weight:${p.me ? 800 : 600};font-size:11px"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${esc(p.color || '#00c3b3')};margin-right:4px"></i>${esc(p.name)}</small>
           </div>`).join('')}
         </div>
         <button type="button" class="btn3d ${isImp ? 'purple' : 'primary'}" id="lmGoNow">🚀 ${L('เริ่มลงสนาม 3.5D!', 'ENTER 3.5D LAB')}</button>
@@ -379,7 +410,7 @@ export function startLabMatch(host, state, onExit) {
   const openCctv = () => {
     if (inTask || inMeet) return;
     paused = true; clickTarget = null;
-    const cams = ['rnd', 'qc', 'server', 'warehouse'];
+    const cams = ['rnd', 'bio', 'qc', 'reactor', 'server', 'warehouse'];
     const lines = cams.map((rid) => {
       const rm = ROOMS.find((r) => r.id === rid);
       const here = players.filter((p) => p.alive && roomAt(p.x, p.y)?.id === rid);
@@ -404,7 +435,7 @@ export function startLabMatch(host, state, onExit) {
   const doTask = async () => {
     const tk = nearestTask(); if (!tk || inTask || inMeet) return;
     inTask = true; paused = true; clickTarget = null; keys.clear();
-    const ok = await openLabTask(tk.id);
+    const ok = await openLabTask(tk.task || tk.id);
     inTask = false; paused = false;
     if (ok) { me.doneTasks.add(tk.id); myTasks++; paintQuests(); checkWin(); }
   };
@@ -422,10 +453,35 @@ export function startLabMatch(host, state, onExit) {
     checkWin();
   };
   const doVent = () => {
-    const v = nearestVent(); if (!v) return;
-    const nextId = v.to[Math.floor(Math.random() * v.to.length)];
-    const dst = VENTS.find((x) => x.id === nextId);
-    if (dst) { me.x = dst.x; me.y = dst.y; clickTarget = null; spawnIceBurst(dst.x, dst.y); toast('🌀 ' + L('มุดท่อแอร์ข้ามห้องแล้ว!', 'Vented to another room!')); }
+    const v = nearestVent(); if (!v || inTask || inMeet) return;
+    paused = true; clickTarget = null; keys.clear();
+    const dests = v.to.map((id) => VENTS.find((x) => x.id === id)).filter(Boolean);
+    modal({
+      title: '🌀 ' + L('เลือกปลายทางท่อแอร์ระยะไกล (Long-Range Vent)', 'Select Long-Range Vent Destination'),
+      body: `<p class="small muted" style="margin:0 0 10px">${L('เลือกห้องปลายทางที่จะมุดท่อแอร์ทะลุข้ามฟาก Mega Lab:', 'Choose which distant room to warp through the vent:')}</p>
+        <div class="stack" style="gap:8px">${dests.map((d) => {
+          const rm = ROOMS.find((r) => r.id === d.room);
+          const meters = Math.round(dist(v, d));
+          return `<button type="button" class="btn3d purple" data-vent-go="${d.id}" style="justify-content:space-between;width:100%">
+            <span>${rm ? `${rm.ic} ${esc(L(rm.th, rm.en))}` : d.id}</span>
+            <small style="opacity:.85">📏 ${meters} px →</small>
+          </button>`;
+        }).join('')}</div>`,
+      actions: [{ label: L('ยกเลิก', 'Cancel'), kind: 'ghost' }],
+      onOpen: (m) => {
+        m.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-vent-go]'); if (!b) return;
+          const dst = VENTS.find((x) => x.id === b.dataset.ventGo);
+          if (dst) {
+            const rm = ROOMS.find((r) => r.id === dst.room);
+            me.x = dst.x; me.y = dst.y;
+            spawnIceBurst(dst.x, dst.y);
+            toast(`🌀 ${L(`มุดท่อแอร์ทะลุมาที่ ${rm ? L(rm.th, rm.en) : dst.room} แล้ว!`, `Vented across the lab to ${rm ? rm.en : dst.room}!`)}`);
+          }
+          m.closest('.modal-bg')?.remove();
+        });
+      },
+    }).then(() => { paused = false; });
   };
   const doSabotage = () => {
     if (sabCd > 0 || lightsOff) return;
@@ -509,162 +565,79 @@ export function startLabMatch(host, state, onExit) {
     });
   };
 
-  // ✨ Pixar-Grade 3.5D Articulated SB Mascot Bunny Renderer (Squash/Stretch + Ear Spring + Scarf + Rim Light + Voice Wave)
+  // ✨ Pixar 3D Nano Banana Mascot Sprite Renderer (ตัวละคร Mascot จริง + ย้อมสีผ้าพันคอ 10 สี + แอนิเมชันเด้ง/โยก/หายใจ + คลื่นเสียงไมค์)
   const drawMascot35D = (p, now, dt) => {
     const speed = Math.hypot(p.vx || 0, p.vy || 0);
     const moving = speed > 12;
-    const stride = moving ? Math.sin(p.walkPhase || now / 85) : 0;
-    const breathe = Math.sin(now / 360 + p.slot * 1.1);
-    const targetLean = moving ? Math.max(-0.14, Math.min(0.14, (p.vx || 0) / SPEED * 0.13)) : 0;
-    p.lean = (p.lean || 0) + (targetLean - (p.lean || 0)) * Math.min(1, dt * 10);
-    const targetEar = moving ? -p.face * 0.22 + stride * 0.14 : breathe * 0.05;
-    p.earLag = (p.earLag || 0) + (targetEar - (p.earLag || 0)) * Math.min(1, dt * 9);
+    const stride = moving ? Math.sin(p.walkPhase || now / 80) : 0;
+    const breathe = Math.sin(now / 340 + p.slot * 1.1);
+    const targetLean = moving ? Math.max(-0.15, Math.min(0.15, (p.vx || 0) / SPEED * 0.11 + stride * 0.06)) : breathe * 0.02;
+    p.lean = (p.lean || 0) + (targetLean - (p.lean || 0)) * Math.min(1, dt * 11);
 
     const suit = p.color || '#00c3b3';
     const talking = p.emp_id && voice.isSpeaking(p.emp_id);
-    const sx = moving ? 1 + Math.abs(stride) * 0.055 : 1 + breathe * 0.022;
-    const sy = moving ? 1 - Math.abs(stride) * 0.045 : 1 - breathe * 0.018;
+    const sx = moving ? 1 + Math.abs(stride) * 0.065 : 1 + breathe * 0.024;
+    const sy = moving ? 1 - Math.abs(stride) * 0.055 : 1 - breathe * 0.02;
+    const hopY = p.alive ? (moving ? -Math.abs(stride) * 6.5 : 0) : Math.sin(now / 210 + p.slot) * 6.5;
 
     ctx.save();
     ctx.translate(p.x, p.y);
 
     // 0. วงแหวนคลื่นเสียงสด (Live Voice Speaking Ring)
     if (talking) {
-      const wr = 24 + ((now / 14) % 18);
-      ctx.strokeStyle = p.alive ? `rgba(16, 185, 129, ${(1 - (wr - 24) / 18).toFixed(2)})` : `rgba(168, 85, 247, ${(1 - (wr - 24) / 18).toFixed(2)})`;
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.ellipse(0, 20, wr, wr * 0.42, 0, 0, Math.PI * 2); ctx.stroke();
+      const wr = 26 + ((now / 14) % 20);
+      ctx.strokeStyle = p.alive ? `rgba(16, 185, 129, ${(1 - (wr - 26) / 20).toFixed(2)})` : `rgba(168, 85, 247, ${(1 - (wr - 26) / 20).toFixed(2)})`;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.ellipse(0, 22, wr, wr * 0.42, 0, 0, Math.PI * 2); ctx.stroke();
     }
 
-    // 1. เงา 3.5D Contact Shadow + Soft Ambient Shadow แนบพื้นจริง
+    // 1. วงแหวนสีประจำตัว 3D ใต้เท้า + เงา Contact Shadow แนบพื้น
     ctx.fillStyle = 'rgba(0,0,0,.58)';
-    ctx.beginPath(); ctx.ellipse(0, 22, 18, 6.8, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(0,0,0,.22)';
-    ctx.beginPath(); ctx.ellipse(0, 22, 24, 9.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 23, 21, 7.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = suit; ctx.lineWidth = p.me ? 3 : 2.2;
+    ctx.globalAlpha = p.alive ? 0.85 : 0.45;
+    ctx.beginPath(); ctx.ellipse(0, 23, 24, 9, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // 2. วาดตัวละคร Pixar 3D Nano Banana Mascot Sprite จริง!
+    const showImpArt = p.role === 'imp' && (isImp || ended) && tex.imp.ok;
+    const spr = !p.alive && tex.ghost.ok
+      ? tex.ghost.img
+      : showImpArt
+        ? tex.imp.img
+        : tex.crew.ok
+          ? getColoredCrewSprite(tex.crew.img, suit)
+          : null;
 
     ctx.save();
-    ctx.translate(0, p.alive ? (moving ? -Math.abs(stride) * 3.8 : 0) : Math.sin(now / 210 + p.slot) * 5.5);
+    ctx.translate(0, 22 + hopY);
     ctx.rotate(p.lean);
-    ctx.scale(sx * (p.face || 1), sy);
-    if (!p.alive) ctx.globalAlpha = 0.56;
+    // หันซ้าย-ขวาตามทิศเดิน (sprite-crew หันขวาเป็นหลัก · sprite-imp หันซ้ายเป็นหลัก)
+    const dirFlip = showImpArt ? -(p.face || 1) : (p.face || 1);
+    ctx.scale(sx * dirFlip, sy);
+    if (!p.alive) ctx.globalAlpha = 0.72;
 
-    // 2. ชายผ้าพันคอ SB Interlab ปลิวไสวด้านหลัง
-    const scarfWave = Math.sin(now / 110 + p.slot) * (moving ? 5 : 1.5);
-    ctx.fillStyle = '#00c3b3'; ctx.strokeStyle = '#08101c'; ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(-10, -3);
-    ctx.quadraticCurveTo(-24, -1 + scarfWave, -28, 7 + scarfWave);
-    ctx.quadraticCurveTo(-20, 10 + scarfWave * 0.6, -10, 4);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-
-    // 3. เป้ถังออกซิเจน 3D มีแสงไฮไลต์
-    const packG = ctx.createLinearGradient(-22, -4, -10, 16);
-    packG.addColorStop(0, '#ffffff'); packG.addColorStop(0.28, suit); packG.addColorStop(1, '#09111f');
-    ctx.fillStyle = packG; ctx.strokeStyle = '#08101c'; ctx.lineWidth = 2.6;
-    ctx.beginPath(); ctx.roundRect(-21, -4, 10, 20, 5); ctx.fill(); ctx.stroke();
-
-    // 4. ขาและรองเท้าบูทแล็บ 3D (ขยับสลับซ้ายขวา)
-    if (p.alive) {
-      ctx.fillStyle = suit;
-      ctx.beginPath(); ctx.roundRect(-11, 12 + stride * 4.2, 9.5, 11, 4.5); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.roundRect(2, 12 - stride * 4.2, 9.5, 11, 4.5); ctx.fill(); ctx.stroke();
-      // พื้นรองเท้าสีเข้ม
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(-10, 19 + stride * 4.2, 7.5, 3); ctx.fillRect(3, 19 - stride * 4.2, 7.5, 3);
-    }
-
-    // 5. ลำตัวชุดแล็บ 3.5D (Studio Top-Left Key Light + Rim Highlight)
-    const bodyG = ctx.createRadialGradient(-5, -2, 2, 0, 6, 22);
-    bodyG.addColorStop(0, '#ffffff');
-    bodyG.addColorStop(0.26, suit);
-    bodyG.addColorStop(0.84, suit);
-    bodyG.addColorStop(1, '#0b1628');
-    ctx.fillStyle = bodyG; ctx.strokeStyle = '#08101c'; ctx.lineWidth = 2.8;
-    ctx.beginPath(); ctx.roundRect(-15, -6, 30, 24, 12); ctx.fill(); ctx.stroke();
-
-    // ผ้าพันคอ SB + ตราขวดทดลองเรืองแสง
-    ctx.fillStyle = '#00d2c0';
-    ctx.beginPath(); ctx.roundRect(-13, -6, 26, 6.5, 3.2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#e0f2fe';
-    ctx.beginPath(); ctx.arc(3, 6, 3.6, 0, Math.PI * 2); ctx.fill();
-
-    // แขนแกว่งด้านหน้า 3D
-    ctx.save(); ctx.translate(9, 2); ctx.rotate(-stride * 0.45);
-    ctx.fillStyle = suit; ctx.beginPath(); ctx.roundRect(-3.5, 0, 7, 12, 3.5); ctx.fill(); ctx.stroke();
-    ctx.restore();
-
-    // 6. หูกระต่าย Mascot 3.5D ขยับตามแรงเฉื่อย (Spring Ear Physics)
-    const drawEar35 = (ex, baseAng) => {
-      ctx.save(); ctx.translate(ex, -23); ctx.rotate(baseAng + p.earLag);
-      const eg = ctx.createLinearGradient(-5, -22, 5, 0);
-      eg.addColorStop(0, '#ffffff'); eg.addColorStop(0.75, '#e2e8f0'); eg.addColorStop(1, '#cbd5e1');
-      ctx.fillStyle = eg; ctx.strokeStyle = '#08101c'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.ellipse(0, -11, 5.8, 13.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = suit; ctx.globalAlpha *= 0.65;
-      ctx.beginPath(); ctx.ellipse(0, -10, 2.9, 8.2, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-    };
-    drawEar35(-7, -0.16);
-    drawEar35(7, 0.14);
-
-    // 7. หัวกลม Pixar 3.5D (Radial Gloss + Specular Rim Light)
-    const headG = ctx.createRadialGradient(-5, -20, 2, 0, -14, 18);
-    headG.addColorStop(0, '#ffffff');
-    headG.addColorStop(0.68, '#f1f5f9');
-    headG.addColorStop(1, '#94a3b8');
-    ctx.fillStyle = headG; ctx.strokeStyle = '#08101c'; ctx.lineWidth = 2.8;
-    ctx.beginPath(); ctx.arc(0, -15, 15.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-    // หมวก/แถบสีชุดประจำตัวบนหัว + ไฮไลต์เงาวับ
-    ctx.fillStyle = suit;
-    ctx.beginPath(); ctx.arc(0, -25, 8.5, Math.PI, 0); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.45)';
-    ctx.beginPath(); ctx.ellipse(-6, -22, 4, 2, -0.5, 0, Math.PI * 2); ctx.fill();
-
-    // แก้มชมพู + จมูกกระต่ายจิ๋ว
-    ctx.fillStyle = 'rgba(244, 114, 182, .48)';
-    ctx.beginPath(); ctx.ellipse(-7, -11, 3.4, 2.1, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(9.5, -11, 3.4, 2.1, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#fb7185';
-    ctx.beginPath(); ctx.arc(1.5, -11.5, 1.5, 0, Math.PI * 2); ctx.fill();
-
-    // ตาหันมองตามทิศเดิน + กะพริบตา / แว่นดำสายลับ
-    const exOff = Math.max(-1.6, Math.min(1.6, (p.lookX || 0) * (p.face || 1) * 1.4));
-    const eyOff = Math.max(-1.2, Math.min(1.2, (p.lookY || 0) * 1.2));
-    if (p.role === 'imp' && (isImp || ended)) {
-      ctx.fillStyle = '#09111f';
-      ctx.beginPath(); ctx.roundRect(-7, -19.5, 19, 7.5, 3.5); ctx.fill();
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(-4, -17.5, 5.5, 2.2); ctx.fillRect(4.5, -17.5, 5.5, 2.2);
+    if (spr) {
+      const sz = 78;
+      ctx.drawImage(spr, -sz / 2, -sz + 4, sz, sz);
     } else {
-      const blink = Math.sin(now / 1450 + p.slot * 2.1) > 0.975;
-      ctx.fillStyle = '#0f172a';
-      if (blink) {
-        ctx.fillRect(-6, -16, 4.5, 1.6); ctx.fillRect(4, -16, 4.5, 1.6);
-      } else {
-        ctx.beginPath(); ctx.arc(-4 + exOff, -16 + eyOff, 2.8, 0, Math.PI * 2); ctx.arc(6 + exOff, -16 + eyOff, 2.8, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(-3.1 + exOff, -17 + eyOff, 1.1, 0, Math.PI * 2); ctx.arc(6.9 + exOff, -17 + eyOff, 1.1, 0, Math.PI * 2); ctx.fill();
-      }
-    }
-
-    // วงแหวนวิญญาณ 3.5D เรืองแสง
-    if (!p.alive) {
-      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.6;
-      ctx.beginPath(); ctx.ellipse(0, -47, 12, 4, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = suit; ctx.beginPath(); ctx.arc(0, -24, 18, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
 
-    // 8. ป้ายชื่อ 3.5D Glass Pill บนหัว (+ ไอคอนไมค์ถ้ากำลังพูด!)
+    // 3. ป้ายชื่อ 3.5D Glass Pill + จุดสีประจำตัวบนหัว (สูงพ้นปลายหูกระต่ายพอดี)
     ctx.font = '700 12px Prompt, sans-serif'; ctx.textAlign = 'center';
     const label = (talking ? '🎙️ ' : '') + p.name;
-    const tw = ctx.measureText(label).width + 16;
-    ctx.fillStyle = talking ? 'rgba(6, 78, 59, .86)' : 'rgba(7, 15, 28, .78)';
-    ctx.beginPath(); ctx.roundRect(-tw / 2, -65, tw, 20, 10); ctx.fill();
-    ctx.strokeStyle = talking ? '#34d399' : (p.role === 'imp' && isImp ? 'rgba(244, 63, 94, .8)' : 'rgba(255, 255, 255, .24)');
-    ctx.lineWidth = 1.4; ctx.stroke();
+    const tw = ctx.measureText(label).width + 26;
+    ctx.fillStyle = talking ? 'rgba(6, 78, 59, .88)' : 'rgba(7, 15, 28, .82)';
+    ctx.beginPath(); ctx.roundRect(-tw / 2, -74, tw, 21, 10.5); ctx.fill();
+    ctx.strokeStyle = talking ? '#34d399' : (p.role === 'imp' && isImp ? 'rgba(244, 63, 94, .85)' : suit);
+    ctx.lineWidth = 1.6; ctx.stroke();
+    // จุดสีประจำตัวหน้าชื่อ
+    ctx.fillStyle = suit;
+    ctx.beginPath(); ctx.arc(-tw / 2 + 10, -63.5, 4.5, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = p.role === 'imp' && isImp ? '#fb7185' : '#f8fafc';
-    ctx.fillText(label, 0, -51);
+    ctx.fillText(label, 5, -59.5);
     ctx.restore();
   };
 
@@ -954,15 +927,17 @@ export function startLabMatch(host, state, onExit) {
     grd.addColorStop(1, lightsOff && !isImp ? 'rgba(3, 8, 18, .92)' : 'rgba(3, 8, 18, .62)');
     ctx.fillStyle = grd; ctx.fillRect(0, 0, W, H);
 
-    // ฉากเอฟเฟกต์ Freeze Splash สไตล์อนิเมะ / Among Us
+    // ฉากเอฟเฟกต์ Freeze Splash สไตล์อนิเมะ / Among Us (โชว์ตัวละคร Pixar 3D Mascot ทั้ง 2 ตัว!)
     if (splash && now < splash.until) {
       ctx.save();
-      ctx.fillStyle = 'rgba(220, 38, 38, .85)';
-      ctx.fillRect(0, H / 2 - 78, W, 156);
+      ctx.fillStyle = 'rgba(220, 38, 38, .86)';
+      ctx.fillRect(0, H / 2 - 92, W, 184);
       ctx.fillStyle = 'rgba(254, 226, 226, .92)';
-      ctx.fillRect(0, H / 2 - 24, W, 48);
-      ctx.fillStyle = '#0f172a'; ctx.font = '900 28px Prompt, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(`🧊 ${splash.killer.name}  ⚡  ${splash.victim.name}`, W / 2, H / 2 + 10);
+      ctx.fillRect(0, H / 2 - 28, W, 56);
+      if (tex.imp.ok) ctx.drawImage(tex.imp.img, W / 2 - 190, H / 2 - 74, 136, 136);
+      if (tex.crew.ok) ctx.drawImage(getColoredCrewSprite(tex.crew.img, splash.victim.color), W / 2 + 54, H / 2 - 74, 136, 136);
+      ctx.fillStyle = '#0f172a'; ctx.font = '900 24px Prompt, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(`🧊 ${splash.killer.name}  ⚡  ${splash.victim.name}`, W / 2, H / 2 + 80);
       ctx.restore();
     } else { splash = null; }
 
@@ -983,8 +958,18 @@ export function startLabMatch(host, state, onExit) {
         ctx.fillText(L(r.th, r.en).split(' ')[0], mx + (r.x + r.w / 2) * msx, my + (r.y + r.h / 2) * msy + 4);
       });
       if (!isImp) TASK_SPOTS.filter((t) => !me.doneTasks.has(t.id)).forEach((t) => {
-        ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(mx + t.x * msx, my + t.y * msy, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(mx + t.x * msx, my + t.y * msy, 5.5, 0, Math.PI * 2); ctx.fill();
       });
+      // สายลับเห็นเส้นทางท่อแอร์ระยะไกลข้ามฟากบนแผนที่!
+      if (isImp) {
+        ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(192, 132, 252, .55)'; ctx.lineWidth = 1.5;
+        VENTS.forEach((v) => v.to.forEach((tid) => {
+          const d = VENTS.find((x) => x.id === tid); if (!d) return;
+          ctx.beginPath(); ctx.moveTo(mx + v.x * msx, my + v.y * msy); ctx.lineTo(mx + d.x * msx, my + d.y * msy); ctx.stroke();
+        }));
+        ctx.restore();
+        VENTS.forEach((v) => { ctx.fillStyle = '#a855f7'; ctx.beginPath(); ctx.arc(mx + v.x * msx, my + v.y * msy, 4.5, 0, Math.PI * 2); ctx.fill(); });
+      }
       ctx.fillStyle = '#00f5d4'; ctx.beginPath(); ctx.arc(mx + me.x * msx, my + me.y * msy, 7, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
       ctx.fillStyle = '#94a3b8'; ctx.font = '600 12px Prompt, sans-serif'; ctx.textAlign = 'center';

@@ -267,9 +267,35 @@ export default async function labmystery(view, gameParam) {
         </section>
       </div>`;
 
-      // ผูกคอนโทรลเดินในห้องรอ 60fps + พื้นผิว 3.5D Nano Banana
+      // ผูกคอนโทรลเดินในห้องรอ 60fps + พื้นผิว 3.5D และตัวละคร Pixar 3D Mascot จริงจาก Nano Banana!
       const wcv = $('#lmWaitCv', view), wctx = wcv.getContext('2d');
       const hallImg = new Image(); let hallOk = false; hallImg.onload = () => { hallOk = true; }; hallImg.src = 'img/lm/room-tex-hall.jpg';
+      const sprImg = new Image(); let sprOk = false; sprImg.onload = () => { sprOk = true; }; sprImg.src = 'img/lm/sprite-bunny-crew.png';
+      const wTint = new Map();
+      const getWaitSprite = (hex) => {
+        const k = String(hex || '#00c3b3').toLowerCase();
+        if (k === '#00c3b3') return sprImg;
+        if (wTint.has(k)) return wTint.get(k);
+        try {
+          const w = sprImg.naturalWidth || 256, h = sprImg.naturalHeight || 256;
+          const oc = document.createElement('canvas'); oc.width = w; oc.height = h;
+          const octx = oc.getContext('2d'); octx.drawImage(sprImg, 0, 0, w, h);
+          const id = octx.getImageData(0, 0, w, h), d = id.data;
+          const hh = k.replace('#', '');
+          const tr = parseInt(hh.slice(0, 2), 16) || 0, tg = parseInt(hh.slice(2, 4), 16) || 195, tb = parseInt(hh.slice(4, 6), 16) || 179;
+          for (let y = Math.floor(h * 0.50); y < h; y++) {
+            for (let x = 0; x < w; x++) {
+              const i = (y * w + x) * 4; if (d[i + 3] < 20) continue;
+              const r = d[i], g = d[i + 1], b = d[i + 2];
+              if (g > r + 16 && b > r + 6) {
+                const lum = (0.30 * r + 0.59 * g + 0.11 * b) / 185;
+                d[i] = Math.min(255, Math.round(tr * lum)); d[i + 1] = Math.min(255, Math.round(tg * lum)); d[i + 2] = Math.min(255, Math.round(tb * lum));
+              }
+            }
+          }
+          octx.putImageData(id, 0, 0); wTint.set(k, oc); return oc;
+        } catch { return sprImg; }
+      };
       const wkeys = new Set();
       const kd = (e) => { if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) { e.preventDefault(); wkeys.add(e.code); waitPos.tx = null; } };
       const ku = (e) => wkeys.delete(e.code);
@@ -284,26 +310,25 @@ export default async function labmystery(view, gameParam) {
 
       const drawWaitBunny = (x, y, col, name, face, stride, isHostP) => {
         wctx.save(); wctx.translate(x, y);
-        wctx.fillStyle = 'rgba(0,0,0,.5)'; wctx.beginPath(); wctx.ellipse(0, 20, 16, 6, 0, 0, Math.PI * 2); wctx.fill();
-        wctx.save(); wctx.translate(0, Math.abs(stride) * -2.2); wctx.scale(face, 1);
-        wctx.fillStyle = col; wctx.strokeStyle = '#09111f'; wctx.lineWidth = 2.4;
-        wctx.beginPath(); wctx.roundRect(-18, -3, 8, 18, 4); wctx.fill(); wctx.stroke();
-        wctx.beginPath(); wctx.roundRect(-10, 11 + stride * 3, 8, 9, 3); wctx.fill(); wctx.stroke();
-        wctx.beginPath(); wctx.roundRect(2, 11 - stride * 3, 8, 9, 3); wctx.fill(); wctx.stroke();
-        wctx.beginPath(); wctx.roundRect(-13, -5, 26, 21, 10); wctx.fill(); wctx.stroke();
-        wctx.fillStyle = '#00c3b3'; wctx.beginPath(); wctx.roundRect(-11, -4, 22, 5, 2.5); wctx.fill();
-        wctx.fillStyle = '#f8fafc';
-        wctx.beginPath(); wctx.ellipse(-6, -27, 5, 11, -0.15, 0, Math.PI * 2); wctx.fill(); wctx.stroke();
-        wctx.beginPath(); wctx.ellipse(6, -27, 5, 11, 0.15, 0, Math.PI * 2); wctx.fill(); wctx.stroke();
-        wctx.beginPath(); wctx.arc(0, -13, 13.5, 0, Math.PI * 2); wctx.fill(); wctx.stroke();
-        wctx.fillStyle = '#0f172a';
-        wctx.beginPath(); wctx.arc(-4, -14, 2.3, 0, Math.PI * 2); wctx.arc(5, -14, 2.3, 0, Math.PI * 2); wctx.fill();
+        wctx.fillStyle = 'rgba(0,0,0,.55)'; wctx.beginPath(); wctx.ellipse(0, 22, 19, 7, 0, 0, Math.PI * 2); wctx.fill();
+        wctx.strokeStyle = col; wctx.lineWidth = 2.4; wctx.beginPath(); wctx.ellipse(0, 22, 22, 8.5, 0, 0, Math.PI * 2); wctx.stroke();
+        wctx.save();
+        wctx.translate(0, 20 - Math.abs(stride) * 5.5);
+        wctx.rotate(stride * 0.08);
+        wctx.scale((1 + Math.abs(stride) * 0.05) * face, 1 - Math.abs(stride) * 0.04);
+        if (sprOk) {
+          wctx.drawImage(getWaitSprite(col), -36, -68, 72, 72);
+        } else {
+          wctx.fillStyle = col; wctx.beginPath(); wctx.arc(0, -24, 16, 0, Math.PI * 2); wctx.fill();
+        }
         wctx.restore();
         wctx.font = '700 12px Prompt, sans-serif'; wctx.textAlign = 'center';
         const nm = (isHostP ? '👑 ' : '') + name;
-        const tw = wctx.measureText(nm).width + 12;
-        wctx.fillStyle = 'rgba(7,15,28,.76)'; wctx.beginPath(); wctx.roundRect(-tw / 2, -55, tw, 18, 9); wctx.fill();
-        wctx.fillStyle = '#f8fafc'; wctx.fillText(nm, 0, -42);
+        const tw = wctx.measureText(nm).width + 22;
+        wctx.fillStyle = 'rgba(7,15,28,.82)'; wctx.beginPath(); wctx.roundRect(-tw / 2, -68, tw, 20, 10); wctx.fill();
+        wctx.strokeStyle = col; wctx.lineWidth = 1.5; wctx.stroke();
+        wctx.fillStyle = col; wctx.beginPath(); wctx.arc(-tw / 2 + 9, -58, 4, 0, Math.PI * 2); wctx.fill();
+        wctx.fillStyle = '#f8fafc'; wctx.fillText(nm, 4, -54);
         wctx.restore();
       };
 
@@ -362,7 +387,7 @@ export default async function labmystery(view, gameParam) {
 
     // อัปเดตข้อมูลสดในห้องรอโดยไม่รีเซ็ต Canvas
     const ws = $('#lmWaitSet', view);
-    if (ws) ws.innerHTML = `<b>⚙️ ${L('ตั้งค่าห้อง SB Lab', 'Room Settings')}</b><br>Map: SB Interlab (7 Rooms)<br>Saboteurs: ${g.imp}<br>Max Players: ${g.maxp}<br>Smart Bots: ${g.bots ? 'ON' : 'OFF'}<br>Points: 0 (For Fun)`;
+    if (ws) ws.innerHTML = `<b>⚙️ ${L('ตั้งค่าห้อง SB Mega Lab', 'Room Settings')}</b><br>Map: Mega Lab 4600×3000 (11 Rooms)<br>Vents: 9 Long-Range Cross-Map<br>Saboteurs: ${g.imp} · Max: ${g.maxp}<br>Smart Bots: ${g.bots ? 'ON' : 'OFF'} · 0 pts`;
     const wc = $('#lmWaitCnt', view);
     if (wc) wc.textContent = `👥 ${plist.length}/${g.maxp}`;
     const cr = $('#lmColRow', view);
