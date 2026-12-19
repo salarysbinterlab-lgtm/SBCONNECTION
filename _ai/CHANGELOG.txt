@@ -3114,3 +3114,11 @@
 ทำไม    : V4.6 3D Visual Complete — ให้ทั้งแอปพนักงานเป็นธีม 3D Nano Banana + ปุ่ม/การ์ด 3D สวยเสมอกันทุกหน้า 100%
 กระทบ   : DB=ไม่ · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่
 ย้อนกลับ : ลบ 3 ภาพใหม่ใน img/ui/ และ revert ไฟล์ข้างต้น
+
+=== #0194 | 2026-12-19 14:00 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612191357 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
