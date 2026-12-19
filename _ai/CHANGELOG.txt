@@ -3150,3 +3150,25 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0197 | 2026-12-19 14:34 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612191431 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0194 | 2026-12-19 14:52 | เพิ่ม/อัปเกรด | ระบบ 3D Glass ทั้งแอป + ตั้งเฉดสี 2 สี (Dual-Tone Custom Shades) เองได้ทุกหน้า ===
+โดย     : Antigravity
+ไฟล์    : frontend/js/core/theme.js, frontend/js/views/settings.js, frontend/css/app.css
+อะไร    : 1) theme.js: เพิ่มรองรับเฉดสี 2 สี (--brand + --brand2) และโหมดพื้นผิว 3D Glass / Clean (prefs.surface, prefs.accent2)
+            บันทึกและซิงก์ผ่าน savePrefs เดิมอัตโนมัติ (ไม่แตะ DB)
+         2) settings.js: อัปเกรดหน้า "ธีมและการแสดงผล" ให้เลือกสไตล์พื้นผิว (✨ 3D Glass / เรียบใส), ชุดเฉดสีไล่ระดับ 7 ชุด,
+            และ Dual-Tone Custom Color Picker (สีหลัก + สีรองไล่เฉด) พรีวิวเปลี่ยนสีสดทันทีขณะลาก
+         3) app.css: ขยายพื้นผิว 3D Frosted Glass + Ambient Gradient Background ไปทุกการ์ดทุกหน้าทั้งแอป
+            และเชื่อมปุ่ม 3D (.btn3d), แอปลัด (.bento-launcher), SB Buddy, Season Pass, Co-op Quest, ตาราง 3D Grid ให้เปลี่ยนเฉดสีตามผู้ใช้ทันที
+ทำไม    : ให้ทั้งแอปเป็น 3D Glass ตัดสีสวยชัดเจนทุกหน้าและให้พนักงานปรับเฉดสีเองได้อิสระ
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่
+ย้อนกลับ : revert core/theme.js, views/settings.js และส่วน #0194 ใน app.css

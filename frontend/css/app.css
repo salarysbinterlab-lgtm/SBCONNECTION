@@ -3053,3 +3053,51 @@ article.card > .collage img { border-radius: 0; }
 .bento-launcher .app:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(4, 12, 22, .45) !important; }
 .cm-ic { box-shadow: 0 6px 16px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .35) !important; border: 1.5px solid rgba(255, 255, 255, .28); }
 .cm-ic svg { width: 26px; height: 26px; }
+
+
+/* ── #0194 ระบบ 3D Glass ทั้งแอป + เฉดสี 2 สี (Dual-Tone --brand & --brand2) ปรับตามใจผู้ใช้ทุกหน้า ── */
+:root { --brand2: #0ea5e9; }
+[data-surface="glass"] body {
+  background:
+    radial-gradient(900px 460px at 8% -6%, color-mix(in srgb, var(--brand) 13%, transparent), transparent 60%),
+    radial-gradient(820px 420px at 94% 12%, color-mix(in srgb, var(--brand2) 12%, transparent), transparent 58%),
+    var(--bg);
+  background-attachment: fixed;
+}
+[data-surface="glass"] .card {
+  background: color-mix(in srgb, var(--card) 86%, transparent);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border: 1px solid color-mix(in srgb, var(--brand) 18%, var(--line));
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--line) 72%, transparent), 0 12px 28px rgba(8, 22, 38, .08);
+}
+[data-theme="dark"][data-surface="glass"] .card {
+  background: color-mix(in srgb, var(--card) 80%, transparent);
+  border-color: color-mix(in srgb, var(--brand) 26%, var(--line));
+  box-shadow: 0 5px 0 rgba(3, 8, 16, .55), 0 14px 32px rgba(0, 0, 0, .28);
+}
+/* ปุ่ม 3D, แอปลัด, แถบ SB Buddy, Co-op Bar, Season Pass เปลี่ยนเฉดสีตาม --brand & --brand2 อัตโนมัติ */
+.btn3d, .btn3d.primary {
+  background: linear-gradient(180deg, var(--brand), color-mix(in srgb, var(--brand) 68%, var(--brand2)));
+  color: var(--on-brand);
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--brand) 52%, #000), 0 10px 22px color-mix(in srgb, var(--brand) 34%, transparent), inset 0 1px 0 rgba(255, 255, 255, .42);
+}
+.btn3d:hover:not(:disabled), .btn3d.primary:hover:not(:disabled) {
+  box-shadow: 0 7px 0 color-mix(in srgb, var(--brand) 52%, #000), 0 14px 28px color-mix(in srgb, var(--brand) 44%, transparent), inset 0 1px 0 rgba(255, 255, 255, .52);
+}
+.btn3d:active:not(:disabled), .btn3d.primary:active:not(:disabled) {
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--brand) 52%, #000), 0 3px 8px color-mix(in srgb, var(--brand) 28%, transparent);
+}
+.bento-launcher {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--brand) 26%, #091524) 0%, color-mix(in srgb, var(--brand2) 32%, #0b1c2e) 100%) !important;
+  border-color: color-mix(in srgb, var(--brand) 48%, rgba(255, 255, 255, .2)) !important;
+}
+.bento-launcher .card-title { color: color-mix(in srgb, var(--brand) 55%, #fff) !important; }
+.topbar-buddy { background: linear-gradient(135deg, var(--brand), var(--brand2)) !important; color: var(--on-brand) !important; }
+.sp-lvl-badge { background: linear-gradient(145deg, var(--brand), var(--brand2) 65%, #f59e0b) !important; }
+.bento-cq-bar i { background: linear-gradient(90deg, var(--brand2), var(--brand)) !important; }
+.sp-live-pill { background: color-mix(in srgb, var(--brand) 22%, rgba(8, 19, 32, .6)); border-color: color-mix(in srgb, var(--brand) 55%, #fff); color: color-mix(in srgb, var(--brand) 45%, #fff); }
+.sp-live-dot { background: var(--brand); }
+.gc3d-grid-floor {
+  background-image: linear-gradient(color-mix(in srgb, var(--brand) 48%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--brand2) 48%, transparent) 1px, transparent 1px);
+}

@@ -3,7 +3,7 @@ import { CONFIG } from '../core/config.js';
 import { rpc, gas, uploadImage, errText } from '../core/api.js';
 import { cropImage } from '../core/cropper.js';
 import { S, savePrefs, isAdmin } from '../core/state.js';
-import { ACCENTS } from '../core/theme.js';
+import { ACCENTS, resolvedColors, applyTheme } from '../core/theme.js';
 import { L, esc, icon, avatar, pick, report, toast, modal, shrinkImage, lang, $, $$ } from '../core/ui.js';
 import { go } from '../core/router.js';
 
@@ -166,15 +166,35 @@ async function emailLink(box) {
 
 function appearance(box) {
   const p = S.prefs;
+  const [c1, c2] = resolvedColors(p);
   const cur = (key, def) => key === 'festive' ? (p.festive === false ? 'off' : 'on') : (p[key] || def);
   const seg = (key, opts) => `<div class="seg" data-key="${key}">${opts.map(([v, t]) => `<button data-v="${v}" class="${cur(key, opts[0][0]) === v ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>`;
-  box.innerHTML = `<h3>${L('ธีมและการแสดงผล', 'Theme & display')}</h3>
+  box.innerHTML = `<h3>${L('ธีม เฉดสี & 3D Glass', 'Theme, Custom Shades & 3D Glass')}</h3>
     <div class="set-row"><div class="grow"><h4>${L('โหมด', 'Mode')}</h4><p>${L('สว่าง มืด หรือตามเครื่อง', 'Light, dark or follow device')}</p></div>
       ${seg('theme', [['light', L('สว่าง', 'Light')], ['dark', L('มืด', 'Dark')], ['auto', L('ตามเครื่อง', 'Auto')]])}</div>
-    <div class="set-row"><div class="grow"><h4>${L('สีหลัก', 'Accent color')}</h4><p>${L('สีของแถบ ปุ่ม และไฮไลต์', 'Header, buttons and highlights')}</p></div>
-      <div class="swatches">${ACCENTS.map((a) => `<button class="swatch ${p.accent === a.id ? 'on' : ''}" data-accent="${a.id}" title="${esc(L(a.th, a.en))}" style="background:${a.color}"></button>`).join('')}
-        <label class="swatch" title="${L('กำหนดเอง', 'Custom')}" style="background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);display:grid;place-items:center">
-          <input type="color" id="custom" value="${/^#/.test(p.accent) ? p.accent : '#6d3df5'}" style="opacity:0;width:100%;height:100%;cursor:pointer"></label></div></div>
+    <div class="set-row"><div class="grow"><h4>${L('สไตล์พื้นผิวทั้งแอป', 'App Surface Style')}</h4><p>${L('3D Glass โปร่งแสงตัดสีชัดเจน หรือ เรียบใส', '3D Frosted Glass with depth or clean flat')}</p></div>
+      ${seg('surface', [['glass', '✨ 3D Glass'], ['clean', L('เรียบใส', 'Clean')]])}</div>
+    <div class="set-row" style="align-items:flex-start"><div class="grow">
+      <h4>${L('ชุดเฉดสีสำเร็จรูป', 'Gradient Shade Presets')}</h4>
+      <p>${L('เปลี่ยนเฉดสีปุ่ม 3D แอปลัด การ์ด Glass และไฮไลต์ทั้งแอปพร้อมกัน', 'Updates 3D buttons, quick apps, glass cards & highlights across every page')}</p>
+      <div class="swatches" style="margin-top:8px">${ACCENTS.map((a) => `<button class="swatch ${p.accent === a.id && !p.accent2 ? 'on' : ''}" data-accent="${a.id}" title="${esc(L(a.th, a.en))}" style="background:linear-gradient(135deg,${a.color},${a.color2})"></button>`).join('')}</div>
+    </div></div>
+    <div class="set-row" style="align-items:flex-start"><div class="grow">
+      <h4>🎨 ${L('ตั้งเฉดสีเอง (Dual-Tone Custom)', 'Custom Dual-Tone Shades')}</h4>
+      <p>${L('เลือกสีหลัก + สีรองไล่เฉดได้อิสระตามใจชอบ ระบบจำค่าไว้ให้ทุกเครื่อง', 'Pick any primary + secondary gradient color — synced to your account')}</p>
+      <div class="row wrap" style="gap:10px;margin-top:10px;align-items:center">
+        <label class="row" style="gap:6px;padding:6px 10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer">
+          <input type="color" id="custom1" value="${esc(c1)}" style="width:28px;height:28px;border:0;background:none;cursor:pointer">
+          <span class="small"><b>${L('สีหลัก', 'Primary')}</b> <code id="c1Hex">${esc(c1)}</code></span>
+        </label>
+        <label class="row" style="gap:6px;padding:6px 10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer">
+          <input type="color" id="custom2" value="${esc(c2)}" style="width:28px;height:28px;border:0;background:none;cursor:pointer">
+          <span class="small"><b>${L('สีรองไล่เฉด', 'Gradient 2')}</b> <code id="c2Hex">${esc(c2)}</code></span>
+        </label>
+        <button type="button" class="btn3d sm primary" id="saveShade">✨ ${L('ใช้เฉดสีนี้ทั้งแอป', 'Apply Shade')}</button>
+        <button type="button" class="btn sm ghost" id="resetShade">${L('ค่าเริ่มต้น SB', 'Reset SB')}</button>
+      </div>
+    </div></div>
     <div class="set-row"><div class="grow"><h4>${L('ความหนาแน่น', 'Density')}</h4><p>${L('ระยะห่างระหว่างการ์ด', 'Spacing between cards')}</p></div>
       ${seg('density', [['comfortable', L('สบายตา', 'Comfortable')], ['compact', L('กระชับ', 'Compact')]])}</div>
     <div class="set-row"><div class="grow"><h4>${L('ขนาดตัวอักษร', 'Text size')}</h4></div>
@@ -183,6 +203,14 @@ function appearance(box) {
       ${seg('festive', [['on', L('เปิด', 'On')], ['off', L('ปิด', 'Off')]])}</div>
     <div class="set-row"><div class="grow"><h4>${L('ลดการเคลื่อนไหว', 'Reduce motion')}</h4><p>${L('ปิดแอนิเมชัน พลุ และการเลื่อนหน้าแบบนุ่ม — สบายตา และเร็วขึ้นบนเครื่องรุ่นเก่า', 'Turn off animations, confetti and smooth transitions — easier on the eyes and faster on older phones')}</p></div>
       ${seg('motion', [['full', L('ปกติ', 'Normal')], ['reduce', L('ลด', 'Reduce')]])}</div>`;
+  const i1 = $('#custom1', box), i2 = $('#custom2', box);
+  const livePrev = () => {
+    $('#c1Hex', box).textContent = i1.value;
+    $('#c2Hex', box).textContent = i2.value;
+    applyTheme({ ...S.prefs, accent: i1.value, accent2: i2.value });
+  };
+  i1.addEventListener('input', livePrev);
+  i2.addEventListener('input', livePrev);
   box.onclick = async (e) => {
     const b = e.target.closest('.seg button');
     if (b) {
@@ -197,9 +225,18 @@ function appearance(box) {
       return appearance(box);
     }
     const a = e.target.closest('[data-accent]');
-    if (a) { await savePrefs({ accent: a.dataset.accent }); return appearance(box); }
+    if (a) { await savePrefs({ accent: a.dataset.accent, accent2: '' }); return appearance(box); }
+    if (e.target.closest('#saveShade')) {
+      await savePrefs({ accent: i1.value, accent2: i2.value });
+      toast(L('บันทึกเฉดสีของคุณทั้งแอปแล้ว! ✨', 'Custom shades saved across the app! ✨'));
+      return appearance(box);
+    }
+    if (e.target.closest('#resetShade')) {
+      await savePrefs({ accent: 'sb', accent2: '' });
+      toast(L('กลับเป็นเฉดสี SB Interlab แล้ว', 'Reset to SB Interlab shades'));
+      return appearance(box);
+    }
   };
-  $('#custom', box).addEventListener('change', async (e) => { await savePrefs({ accent: e.target.value }); appearance(box); });
 }
 
 function language(box) {
