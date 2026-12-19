@@ -183,9 +183,31 @@ async function h2h(opp, me) {
 async function lobby(view) {
   let tab = 'players', filter = 'all', data = null, timer = null, waitT = null, rw = null, boardBy = 'score', board = {}, hist = null;
   let invSize = pracCfg().size;   // สนามที่จะใช้ตอนท้าคนอื่น (#0125)
-  view.innerHTML = `<div class="page cg-page" style="max-width:980px">
-    <div class="page-head"><h2>🥕 ${L('กระต่ายปาแครอท', 'Bunny carrot toss')}</h2><span class="spacer"></span><a class="btn sm ghost" href="#/carrot/train">🤖 ${L('ซ้อมกับบอท', 'Practice')}</a><button class="btn sm ghost" id="gpAll">🎮 ${L('เกมทั้งหมด', 'All games')}</button><a class="btn sm ghost" href="#/games">${icon('left', 16)} ${L('เกม', 'Games')}</a></div>
-    <div id="cgBody"><div class="card pad"><div class="skel" style="height:200px"></div></div></div></div>`;
+  view.innerHTML = `<div class="page cg-page gc3d-page" style="max-width:1040px">
+    <section class="gc3d-hero g3d-hero-carrot">
+      <div class="gc3d-grid-floor" aria-hidden="true"></div>
+      <div class="sp-aurora" aria-hidden="true"></div>
+      <div class="sp-sheen" aria-hidden="true"></div>
+      <div class="gc3d-hero-in" style="max-width:100%">
+        <div class="gc3d-hero-top">
+          <span class="sp-live-pill"><i class="sp-live-dot"></i> 🥕 BUNNY CARROT TOSS · 3D ARENA</span>
+          <div class="row wrap" style="gap:8px">
+            <a class="btn3d sm orange" href="#/carrot/train">🤖 ${L('ซ้อมกับบอท', 'Practice')}</a>
+            <button class="btn3d sm glass" id="gpAll">🎮 ${L('เกมทั้งหมด', 'All games')}</button>
+            <a class="btn3d sm glass" href="#/games">← ${L('Game Center', 'Game Center')}</a>
+          </div>
+        </div>
+        <div class="row wrap between" style="gap:16px;align-items:center">
+          <div class="grow" style="min-width:240px">
+            <h2 class="gc3d-title">🥕 ${L('กระต่ายปาแครอท', 'Bunny Carrot Toss')}</h2>
+            <p class="gc3d-sub" style="margin-bottom:0">${L('วัดลม วัดแรง ปาแครอทสู้เพื่อนสด 1v1 · 3 ขนาดสนาม · 10 ฉากสุ่ม · 5 ไอเทมสุดป่วน',
+              'Read the wind, duel live 1v1 · 3 field sizes · 10 random scenes · 5 tactical items')}</p>
+          </div>
+          <div class="g3d-hero-ic" aria-hidden="true">🥕🐰</div>
+        </div>
+      </div>
+    </section>
+    <div id="cgBody"><div class="card pad gc3d-cab"><div class="skel" style="height:200px"></div></div></div></div>`;
   const body = $('#cgBody', view);
   const stop = () => { clearInterval(timer); clearInterval(waitT); };
   const unlim = (n) => Number(n) < 0;
@@ -197,7 +219,7 @@ async function lobby(view) {
     : '';
   const rowState = (p, d) => p.busy ? `<span class="tag">${L('กำลังเล่น', 'In a game')}</span>`
     : p.invited ? `<span class="tag warn">${L('รอตอบคำท้า', 'Challenge pending')}</span>`
-    : `${p.lobby ? `<span class="tag accent">${L('อยู่หน้าเกม', 'In lobby')}</span>` : ''}<button class="btn sm primary" data-inv="${esc(p.emp_id)}" ${d.outgoing ? 'disabled' : ''}>🥕 ${L('ท้า', 'Challenge')}</button>`;
+    : `${p.lobby ? `<span class="tag accent">${L('อยู่หน้าเกม', 'In lobby')}</span>` : ''}<button class="btn3d sm orange" data-inv="${esc(p.emp_id)}" ${d.outgoing ? 'disabled' : ''}>🥕 ${L('ท้าเลย', 'Challenge')}</button>`;
 
   const playersHtml = (d) => {
     const list = d.players.filter((p) => filter === 'all' || p.dept_id === d.me.dept_id);
@@ -237,40 +259,56 @@ async function lobby(view) {
     if (d.game) { stop(); cgFrom('#/home'); go('carrot/' + d.game); return; }
     const me = d.me;
     body.innerHTML = `
-      <div class="card pad cg-me"><button class="cg-mybun" data-ward title="${L('ชุดลงสนาม', 'Game outfit')}">${bunnyOf(me, 52)}<span>👗</span></button>
+      <div class="card pad cg-me gc3d-cab"><button class="cg-mybun" data-ward title="${L('ชุดลงสนาม', 'Game outfit')}">${bunnyOf(me, 56)}<span>👗</span></button>
         <div class="grow"><b>${esc(me.name)}</b><small class="muted">${esc(L(me.dept_th || '', me.dept_en || me.dept_th || ''))}</small>
-          <button class="btn sm ghost cg-wbtn" data-ward>👗 ${L('ชุดลงสนาม', 'Game outfit')}</button></div>
-        <div class="cg-stat"><b>${num(me.wins || 0)}</b><small>${L('ชนะ', 'Wins')}</small></div><div class="cg-stat"><b>${num(me.losses || 0)}</b><small>${L('แพ้', 'Losses')}</small></div>
-        <div class="cg-stat"><b>${num(me.score || 0)}</b><small>${L('คะแนน', 'Score')}</small></div></div>
-      <div class="cg-menu">
-        <button class="cg-mtile" data-ward><span class="cg-mic">👗</span><b>${L('แต่งตัวละคร', 'Dress up')}</b><small>${L('ชุดลงสนาม ผ้าพันคอสีแผนก', 'Outfit & dept scarf')}</small></button>
-        <button class="cg-mtile" data-go="pick"><span class="cg-mic">🏟</span><b>${L('เลือกด่าน', 'Pick a field')}</b><small>${FIELD_NAMES()[invSize]}</small></button>
-        <button class="cg-mtile" data-go="players"><span class="cg-mic">🥕</span><b>${L('ท้าเพื่อน', 'Challenge a friend')}</b><small>${L(`ออนไลน์ ${d.players.length} คน`, `${d.players.length} online`)}</small></button>
-        <a class="cg-mtile" href="#/carrot/train"><span class="cg-mic">🤖</span><b>${L('ซ้อมกับบอท', 'Practice')}</b><small>${L('ไม่นับสถิติ เล่นคนเดียวได้', 'Solo · not recorded')}</small></a>
+          <button class="btn3d sm glass cg-wbtn" data-ward style="margin-top:6px">👗 ${L('ชุดลงสนาม', 'Game outfit')}</button></div>
+        <div class="cg-stat g3d-stat"><b>${num(me.wins || 0)}</b><small>${L('ชนะ', 'Wins')}</small></div>
+        <div class="cg-stat g3d-stat"><b>${num(me.losses || 0)}</b><small>${L('แพ้', 'Losses')}</small></div>
+        <div class="cg-stat g3d-stat"><b>${num(me.score || 0)}</b><small>${L('คะแนน', 'Score')}</small></div></div>
+      <div class="cg-menu cg3d-menu">
+        <button class="cg-mtile cg3d-tile" data-ward><span class="cg-mic">👗</span><b>${L('แต่งตัวละคร', 'Dress up')}</b><small>${L('ชุดลงสนาม ผ้าพันคอสีแผนก', 'Outfit & dept scarf')}</small></button>
+        <button class="cg-mtile cg3d-tile" data-go="pick"><span class="cg-mic">🏟</span><b>${L('เลือกด่าน', 'Pick a field')}</b><small>${FIELD_NAMES()[invSize]}</small></button>
+        <button class="cg-mtile cg3d-tile" data-go="players"><span class="cg-mic">🥕</span><b>${L('ท้าเพื่อน', 'Challenge a friend')}</b><small>${L(`ออนไลน์ ${d.players.length} คน`, `${d.players.length} online`)}</small></button>
+        <a class="cg-mtile cg3d-tile" href="#/carrot/train"><span class="cg-mic">🤖</span><b>${L('ซ้อมกับบอท', 'Practice')}</b><small>${L('ไม่นับสถิติ เล่นคนเดียวได้', 'Solo · not recorded')}</small></a>
       </div>
-      ${d.incoming.length ? `<div class="card pad cg-inc">${d.incoming.map((i) => `<div class="cg-inv">${avatar(i.from.avatar, i.from.name, 40)}
+      ${d.incoming.length ? `<div class="card pad cg-inc gc3d-cab">${d.incoming.map((i) => `<div class="cg-inv">${avatar(i.from.avatar, i.from.name, 40)}
           <div class="grow"><b>${esc(i.from.name)}</b> ${L('ท้าคุณปาแครอท!', 'challenges you!')}<small class="muted">${FIELD_NAMES()[i.size || 0]} · ${L(`หมดเวลาใน ${i.left} วิ`, `${i.left}s left`)}</small></div>
-          <button class="btn sm" data-dec="${i.id}">${L('ไม่รับ', 'Decline')}</button><button class="btn sm primary" data-acc="${i.id}">${L('รับคำท้า', 'Accept')}</button></div>`).join('')}</div>` : ''}
-      <div class="card pad cg-pick"><b>${L('เลือกด่าน (สนามที่จะใช้ตอนท้า)', 'Pick a field for your challenges')}</b>
+          <button class="btn3d sm glass" data-dec="${i.id}">${L('ไม่รับ', 'Decline')}</button><button class="btn3d sm orange" data-acc="${i.id}">⚡ ${L('รับคำท้า', 'Accept')}</button></div>`).join('')}</div>` : ''}
+      <div class="card pad cg-pick gc3d-cab"><b>🏟 ${L('เลือกด่าน (สนามที่จะใช้ตอนท้า)', 'Pick a field for your challenges')}</b>
         <div class="chips-row">${[0, 1, 2].map((i) => `<button class="chip ${invSize === i ? 'on' : ''}" data-fs="${i}">${FIELD_NAMES()[i]}</button>`).join('')}</div>
         <small class="muted">${L('สนามกลาง/ใหญ่: ปาไกลขึ้น ลมแรงขึ้น และมีไอเทม 🔥 ลูกไฟ · คนที่ถูกท้าจะเห็นสนามก่อนกดรับ', 'Medium/Big: longer throws, stronger wind, plus the 🔥 fireball item · the other player sees the field before accepting')}</small></div>
-      <div class="card pad cg-how"><b>${L('วิธีเล่น', 'How to play')}</b> · ${L('กดค้างที่ปุ่มปาหรือที่ตัวกระต่าย แล้วปล่อยตอนเข็มได้แรงที่ต้องการ (จะลากขึ้น-ลงปรับเองก็ได้) · ดูลูกศรลมด้านบน · โดนหัวแรงกว่าโดนตัว · ไอเทมใช้ได้อย่างละครั้ง: 🥕🥕 ดับเบิ้ล 2 ลูก · 🔷 โลโก้ยักษ์ · 🧪 ขวดแล็บ · 💚 เติมพลัง · ฉากสุ่มทุกเกม',
+      <div class="card pad cg-how gc3d-cab"><b>${L('วิธีเล่น', 'How to play')}</b> · ${L('กดค้างที่ปุ่มปาหรือที่ตัวกระต่าย แล้วปล่อยตอนเข็มได้แรงที่ต้องการ (จะลากขึ้น-ลงปรับเองก็ได้) · ดูลูกศรลมด้านบน · โดนหัวแรงกว่าโดนตัว · ไอเทมใช้ได้อย่างละครั้ง: 🥕🥕 ดับเบิ้ล 2 ลูก · 🔷 โลโก้ยักษ์ · 🧪 ขวดแล็บ · 💚 เติมพลัง · ฉากสุ่มทุกเกม',
         'Hold the throw button or your bunny and release at the power you want (or drag up/down to set it) · watch the wind arrow · head hits hurt more · items once each: 🥕🥕 double · 🔷 giant logo · 🧪 lab bottle · 💚 heal · random scene every game')}</div>
       <div class="tabs" id="cgTabs"><button data-t="players" class="${tab === 'players' ? 'on' : ''}">${L('ผู้เล่นออนไลน์', 'Online players')} (${d.players.length})</button>
         <button data-t="board" class="${tab === 'board' ? 'on' : ''}">${L('อันดับ', 'Leaderboard')}</button>
         <button data-t="hist" class="${tab === 'hist' ? 'on' : ''}">${L('ประวัติแพ้/ชนะ', 'Win/loss history')}</button></div>
       ${tab === 'players' ? playersHtml(d) : tab === 'board' ? boardHtml() : histHtml()}
       ${rewardNote()}`;
-    // รอผู้เล่น
+    // รอผู้เล่น 3D VS Stage
     const ov = $('#cgWait', document);
     if (d.outgoing) {
       const o = d.outgoing;
-      const html = `<div class="cg-wait-box">${bunnyOf(o.to, 70)}<div class="cg-spin">🥕</div>
-        <b>${L('รอผู้เล่น…', 'Waiting for player…')}</b><p>${esc(o.to.name)}</p><p class="muted" id="cgWl">${o.left}</p>
-        <button class="btn" data-cancel="${o.id}">${L('ยกเลิกคำท้า', 'Cancel')}</button></div>`;
+      const html = `<div class="cg-wait-box w3d-card w3d-vs-box">
+        <div class="w3d-bg-grid" aria-hidden="true"></div>
+        <span class="sp-live-pill" style="margin:0 auto"><i class="sp-live-dot"></i> 🥕 ${FIELD_NAMES()[o.size || invSize || 0]}</span>
+        <h3 style="margin:8px 0 4px">${L('Waiting player join with me…', 'Waiting player join with me…')}</h3>
+        <div class="w3d-vs">
+          <div class="w3d-slot joined" style="--sc:#00c3b3">
+            ${bunnyOf(me, 62)}
+            <b class="ellipsis">${esc(me.name)}</b>
+            <span class="w3d-st">✅ READY</span>
+          </div>
+          <div class="w3d-vs-mid"><span>VS</span><small id="cgWl">${o.left}s</small></div>
+          <div class="w3d-slot empty">
+            <div class="w3d-wait-bun">${bunnyOf(o.to, 62)}<span class="w3d-spin-ring"></span></div>
+            <b class="ellipsis">${esc(o.to.name)}</b>
+            <span class="w3d-st">⏳ ${L('รอตอบรับ…', 'Waiting…')}</span>
+          </div>
+        </div>
+        <button class="btn3d glass" data-cancel="${o.id}" style="margin-top:6px">✕ ${L('ยกเลิกคำท้า', 'Cancel Challenge')}</button></div>`;
       if (!ov) { const x = document.createElement('div'); x.id = 'cgWait'; x.className = 'cg-wait'; x.innerHTML = html; view.appendChild(x); }
       else ov.innerHTML = html;
-      clearInterval(waitT); let left = o.left; waitT = setInterval(() => { left = Math.max(0, left - 1); const e = $('#cgWl', document); if (e) e.textContent = left; }, 1000);
+      clearInterval(waitT); let left = o.left; waitT = setInterval(() => { left = Math.max(0, left - 1); const e = $('#cgWl', document); if (e) e.textContent = left + 's'; }, 1000);
     } else { ov?.remove(); clearInterval(waitT); }
     if (d.declined) toast(L(`${d.declined.name} ไม่รับคำท้า`, `${d.declined.name} declined`), 'info');
   };

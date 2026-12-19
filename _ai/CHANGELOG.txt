@@ -2918,3 +2918,36 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0184 | 2026-12-18 20:33 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612182030 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0183 | 2026-12-19 08:45 | ออกแบบ/อัปเกรด | SB Game Center 3D เฟส 1 (3D Stage, Tilt Cards, Arcade Buttons, Live Rooms Radar) + Hold Lab Mystery ===
+โดย     : Antigravity
+ไฟล์    : frontend/img/ui/gc-3d-bg.jpg, frontend/js/views/games.js, frontend/js/core/gamepick.js, frontend/css/app.css, _ai/LAB_MYSTERY_PLAN.md, _ai/TODO.txt
+อะไร    : 1) บันทึกพิมพ์เขียว Lab Mystery (Among Us × Meeting Cards) ไว้ที่ _ai/LAB_MYSTERY_PLAN.md (สถานะ HOLD ตามผู้ใช้สั่ง)
+         2) สร้างภาพพื้นหลัง 3D Game Center (gc-3d-bg.jpg) โทน Deep Cosmic Navy + SB Mint-Cyan + Neon Arcade
+         3) ยกเครื่องหน้าเกม (views/games.js) เป็น SB Game Center 3D: 3D Perspective Moving Grid Hero + เหรียญแต้ม 3D + Live Rooms Radar (โชว์ห้องกอล์ฟ/คำท้าปาแครอทสดพร้อมปุ่มเข้าร่วมทันที) + การ์ดเกม 3 มิติเอียงตามเมาส์ (3D Tilt) + ปุ่ม 3D กดยุบได้จริง (.btn3d) + กรอบตู้ Arcade 3D สำหรับวงล้อ/ควิซ
+         4) อัปเกรดหน้าต่างเลือกเกมในแชท (core/gamepick.js) เป็นการ์ด 3D Arcade เข้าชุดกัน
+ทำไม    : ยกระดับ Game Hub / Game Center และเมนูแรกของเกมให้เป็น 3D เต็มรูปแบบ (เฟส 2 จะต่อไปยกเครื่องหน้า Waiting Room & Lobby 3D ของ Carrot + Mini-Golf)
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่
+ย้อนกลับ : ลบ gc-3d-bg.jpg, _ai/LAB_MYSTERY_PLAN.md และ revert games.js, gamepick.js, app.css
+
+
+=== #0184 | 2026-12-19 08:53 | ออกแบบ/อัปเกรด | Game Center 3D เฟส 2 (3D Lobby & 3D Podium Waiting Room ของ Mini-Golf + Carrot) ===
+โดย     : Antigravity
+ไฟล์    : frontend/js/views/golf.js, frontend/js/views/carrot.js, frontend/css/app.css
+อะไร    : 1) Mini-Golf (golf.js): ยกเครื่อง Lobby เป็น 3D Clubhouse (Hero 3D + ตารางพื้น Perspective + โหมด Solo/Multiplayer ในกรอบ 3D + ปุ่ม .btn3d)
+            และยกเครื่องหน้าห้องรอ (showWait) เป็น 3D Waiting Room พร้อมโพเดียมผู้เล่น 3 มิติ (2-4 ช่อง · วงแหวนเรดาร์หมุนรอเพื่อน) + ป้ายรหัสห้อง 3D กดคัดลอก
+         2) Carrot Toss (carrot.js): ยกเครื่อง Lobby เป็น 3D Arena (Hero 3D + การ์ดสถิติ 3D + 4 ปุ่มเมนู 3D นูนกดยุบ + ปุ่มท้า/รับคำท้า .btn3d)
+            และยกเครื่องหน้าต่างรอผู้เล่น (#cgWait) เป็น 3D VS Stage (โพเดียม 2 ฝั่ง คุณ VS คู่ท้าชิง + เรดาร์หมุน + นับถอยหลัง 3D)
+         3) CSS (app.css): เพิ่มชุดสไตล์ .w3d-card, .w3d-podiums, .w3d-slot, .w3d-vs, .g3d-hero-golf/carrot
+ทำไม    : เสร็จครบ Game Center 3D ทั้ง 2 เฟส (หน้าเมนูแรก + ระบบรอห้อง 3D ครบทุกเกม)
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่
+ย้อนกลับ : revert golf.js, carrot.js และส่วน #0184 ใน app.css

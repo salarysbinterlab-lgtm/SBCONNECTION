@@ -23,22 +23,40 @@ const totTag = (t) => t === 0 ? 'E' : t > 0 ? '+' + t : String(t);
 const PLAY_MAX = 4000;        // มาตรการคุมเวลาข้อ 2: อนิเมชันช็อตหนึ่งยาวสุด 4 วินาที
 const POLL_MS = 750;   // ถี่หน่อยเพื่อให้เห็นลูกเพื่อนสดและป้าย "ตาคุณ" ขึ้นเร็ว
 
-// ════════════════════════ หน้ารวม ════════════════════════
+// ════════════════════════ หน้ารวม (3D Clubhouse) ════════════════════════
 async function lobby(view) {
-  view.innerHTML = `<div class="g-lobby"><div class="card pad g-head">
-      <h2>⛳ ${L('มินิกอล์ฟ SB', 'Mini Golf SB')}</h2>
-      <p class="muted">${L('ตีให้ลงหลุมด้วยจำนวนครั้งน้อยที่สุด · สกอร์รวมน้อยสุดชนะ เหมือนกอล์ฟจริง',
-        'Sink it in as few strokes as you can · lowest total wins, same as real golf')}</p>
-    </div>
+  view.innerHTML = `<div class="page g-lobby gc3d-page" style="max-width:1040px">
+    <section class="gc3d-hero g3d-hero-golf">
+      <div class="gc3d-grid-floor" aria-hidden="true"></div>
+      <div class="sp-aurora" aria-hidden="true"></div>
+      <div class="sp-sheen" aria-hidden="true"></div>
+      <div class="gc3d-hero-in" style="max-width:100%">
+        <div class="gc3d-hero-top">
+          <span class="sp-live-pill"><i class="sp-live-dot"></i> ⛳ MINI GOLF SB · 3D CLUBHOUSE</span>
+          <a class="btn3d sm glass" href="#/games">← ${L('กลับ Game Center', 'Back to Game Center')}</a>
+        </div>
+        <div class="row wrap between" style="gap:16px;align-items:center">
+          <div class="grow" style="min-width:240px">
+            <h2 class="gc3d-title">⛳ ${L('มินิกอล์ฟ SB', 'Mini Golf SB')}</h2>
+            <p class="gc3d-sub" style="margin-bottom:0">${L('ตีให้ลงหลุมด้วยจำนวนครั้งน้อยที่สุด · สุ่ม 5 ด่านใหม่ทุกตาจากคลัง 35 ด่าน · เล่นได้ 1–4 คน',
+              'Sink it in the fewest strokes · 5 random holes every game from 35 stages · 1–4 players')}</p>
+          </div>
+          <div class="g3d-hero-ic" aria-hidden="true">⛳🏌️</div>
+        </div>
+      </div>
+    </section>
     <div id="gMine"></div>
-    <div class="card pad g-modes">
-      <div class="g-mode"><b>🏌️ ${L('เล่นคนเดียว', 'Solo')}</b>
+    <div class="g-modes g3d-modes">
+      <div class="card pad g-mode gc3d-cab">
+        <div class="row between" style="margin-bottom:6px"><b>🏌️ ${L('เล่นคนเดียว (Solo)', 'Solo Mode')}</b><span class="tag accent">🎲 RANDOM 5</span></div>
         <small class="muted">${L('สุ่ม 5 ด่านใหม่ทุกตา (รวมทุกด่านทั้งง่ายและท้าทาย)', '5 random holes every game (all stages mixed)')}</small>
-        <div id="gSolo" class="g-courses"><div class="spinner"></div></div></div>
-      <div class="g-mode"><b>👥 ${L('เล่นกับเพื่อน', 'With friends')}</b>
+        <div id="gSolo" class="g-courses" style="margin-top:12px"><div class="spinner"></div></div>
+      </div>
+      <div class="card pad g-mode gc3d-cab">
+        <div class="row between" style="margin-bottom:6px"><b>👥 ${L('เล่นกับเพื่อน (Multiplayer)', 'Play with Friends')}</b><span class="tag ok">2–4 ${L('คน', 'Players')}</span></div>
         <small class="muted">${L('สร้างห้องสุ่ม 5 ด่าน · ชวนเพื่อนจากรหัสห้องหรือจากแชท',
           'Create a random 5-hole room · invite via code or chat')}</small>
-        <div class="g-mkrow">
+        <div class="g-mkrow" style="margin-top:12px">
           <label>${L('จำนวนคน', 'Players')}
             <select id="gMax"><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label>
           <label>${L('เวลาต่อตา', 'Time per turn')}
@@ -48,29 +66,28 @@ async function lobby(view) {
               <option value="40">40 ${L('วินาที', 'sec')}</option>
               <option value="60">60 ${L('วินาที', 'sec')}</option>
             </select></label>
-          <button class="btn primary" id="gMake">🎲 ${L('สร้างห้อง (สุ่ม 5 ด่าน)', 'Create room (Random 5)')}</button>
+          <button class="btn3d emerald" id="gMake">🎲 ${L('สร้างห้อง (สุ่ม 5 ด่าน)', 'Create room (Random 5)')}</button>
         </div>
-        <p class="muted small" style="margin:4px 0 0">${L(
+        <p class="muted small" style="margin:8px 0 0">${L(
           'หมดเวลาตาแล้วระบบจะตีให้ แล้วข้ามไปคนถัดไป เพื่อไม่ให้เกมค้าง',
           'When your turn timer runs out the system plays your shot and moves on, so the game never stalls')}</p>
-        <div class="g-joinrow">
-          <input id="gCode" maxlength="5" placeholder="${L('รหัสห้อง', 'Room code')}" autocomplete="off" spellcheck="false">
-          <button class="btn ghost" id="gJoin">${L('เข้าห้อง', 'Join')}</button>
+        <div class="g-joinrow" style="margin-top:10px">
+          <input id="gCode" maxlength="5" placeholder="${L('กรอกรหัสห้อง…', 'Room code…')}" autocomplete="off" spellcheck="false">
+          <button class="btn3d sm primary" id="gJoin">⚡ ${L('เข้าห้อง', 'Join')}</button>
         </div>
-        <div id="gRooms"></div>
+        <div id="gRooms" style="margin-top:10px"></div>
       </div>
     </div>
-    <div class="card pad" id="gBoard"></div></div>`;
+    <div class="card pad gc3d-cab" id="gBoard" style="margin-top:16px"></div></div>`;
 
   const [cs, bd, lb] = await Promise.all([rpc('mg_courses'), rpc('mg_board'), rpc('mg_lobby', {}, { fresh: true })]);
 
   const solo = $('#gSolo', view);
-  const totalHoles = cs.ok ? cs.data.courses.reduce((s, c) => s + (Number(c.holes) || 5), 0) : 15;
-  solo.innerHTML = `<button class="g-course" data-id="0">
-      <span class="g-cbadge">🎲 RANDOM</span>
-      <b>${L('สุ่ม 5 ด่านทันที', 'Random 5 Holes')}</b>
-      <small>${L(`สุ่ม 5 ด่านจากคลังทั้งหมด ${totalHoles} ด่าน (ปนกันทุกแบบ)`, `5 random stages from ${totalHoles}-hole pool`)}</small>
-      <span class="g-go">${icon('right')}</span></button>`;
+  const totalHoles = cs.ok ? cs.data.courses.reduce((s, c) => s + (Number(c.holes) || 5), 0) : 35;
+  solo.innerHTML = `<button class="btn3d emerald g3d-solo-btn g-course" data-id="0" style="width:100%;height:auto;padding:14px 16px;justify-content:space-between">
+      <span style="text-align:left"><b style="display:block;font-size:1rem">🎲 ${L('สุ่ม 5 ด่านทันที', 'Random 5 Holes')}</b>
+      <small style="opacity:.88;font-weight:500">${L(`สุ่ม 5 ด่านจากคลังทั้งหมด ${totalHoles} ด่าน (ปนกันทุกแบบ)`, `5 random stages from ${totalHoles}-hole pool`)}</small></span>
+      <span style="font-size:1.3rem">→</span></button>`;
   solo.addEventListener('click', async (e) => {
     const b = e.target.closest('.g-course'); if (!b) return;
     b.disabled = true;
@@ -603,28 +620,46 @@ async function play(view, id) {
     showEnd();
   }
 
-  // ── ห้องรอผู้เล่น ──
+  // ── ห้องรอผู้เล่น 3D Stage ──
   function showWait() {
     const ov = $('#gOver', view);
     ov.hidden = false;
-    const n = st.players.filter((p) => !p.left).length;
-    ov.innerHTML = `<div class="g-card g-room"><h3>⏳ ${L('Waiting player join with me…', 'Waiting player join with me…')}</h3>
-      <p class="muted">${L('รอเพื่อนกดเข้าร่วมจากแชท หรือบอกรหัสห้องนี้ให้เพื่อน', 'Waiting for players to join from chat, or share this room code')}</p>
-      <div class="g-code" id="gCodeBox" title="${L('แตะเพื่อคัดลอก', 'Tap to copy')}">${esc(st.room || '')}</div>
+    const active = st.players.filter((p) => !p.left);
+    const n = active.length;
+    ov.innerHTML = `<div class="g-card g-room w3d-card">
+      <div class="w3d-bg-grid" aria-hidden="true"></div>
+      <div class="w3d-head">
+        <div class="w3d-radar-ic" aria-hidden="true"><span></span><b>⛳</b></div>
+        <div class="grow" style="text-align:left">
+          <span class="sp-live-pill"><i class="sp-live-dot"></i> ${L('ห้องรอ 3D', '3D WAITING ROOM')} · ${n}/${st.maxp}</span>
+          <h3 style="margin:4px 0 2px">${L('Waiting player join with me…', 'Waiting player join with me…')}</h3>
+          <p class="muted small" style="margin:0">${L('รอเพื่อนกดเข้าร่วมจากแชท หรือแตะรหัสห้องด้านขวาเพื่อคัดลอกส่งให้เพื่อน', 'Waiting for players from chat, or tap the room code to copy')}</p>
+        </div>
+        <button type="button" class="w3d-code" id="gCodeBox" title="${L('แตะเพื่อคัดลอกรหัสห้อง', 'Tap to copy room code')}"><small>${L('รหัสห้อง', 'CODE')}</small><b>${esc(st.room || '')}</b></button>
+      </div>
       <div class="g-roomscroll">
-      <ul class="g-wlist">${st.players.filter((p) => !p.left).map((p, i) =>
-        `<li><s style="background:${BALL_COLORS[i % 4]}"></s>${esc(p.name)}${p.emp === st.host ? ` <span class="tag">${L('เจ้าของห้อง', 'Host')}</span>` : ''}</li>`).join('')}
-        ${Array.from({ length: Math.max(0, st.maxp - n) }, () => `<li class="wait">${L('รอเพื่อน…', 'Waiting…')}</li>`).join('')}</ul>
+      <div class="w3d-podiums">${active.map((p, i) => `
+        <div class="w3d-slot joined" style="--sc:${BALL_COLORS[i % 4]}">
+          <span class="w3d-ball">⛳</span>
+          <b class="ellipsis">${esc(p.name)}</b>
+          <span class="w3d-st">${p.emp === st.host ? '👑 ' + L('เจ้าของห้อง', 'Host') : '✅ READY'}</span>
+        </div>`).join('')}
+        ${Array.from({ length: Math.max(0, st.maxp - n) }, () => `
+        <div class="w3d-slot empty">
+          <span class="w3d-spin-ring"></span>
+          <b>${L('รอผู้เล่น…', 'Waiting…')}</b>
+          <span class="w3d-st">${L('ว่าง', 'Open slot')}</span>
+        </div>`).join('')}</div>
       <div class="g-invite">
-        <div class="g-joinrow"><input id="gFind" placeholder="${L('ค้นชื่อเพื่อนเพื่อชวน', 'Search a colleague to invite')}" autocomplete="off">
-          <button class="btn ghost sm" id="gFindGo">${L('ค้นหา', 'Search')}</button></div>
+        <div class="g-joinrow"><input id="gFind" placeholder="${L('ค้นชื่อเพื่อนเพื่อชวนเข้าห้อง…', 'Search a colleague to invite…')}" autocomplete="off">
+          <button class="btn3d sm primary" id="gFindGo">${L('ค้นหา', 'Search')}</button></div>
         <div id="gPeople" class="g-people"><span class="muted small">${L('กำลังโหลดรายชื่อ…', 'Loading…')}</span></div>
       </div>
       </div>
       <div class="g-btns g-roomfoot">
-        ${st.is_host ? `<button class="btn primary" id="gBegin" ${n < 2 ? 'disabled' : ''}>${n < 2 ? L('เริ่มเล่น (รออีกคน)', 'Start (need 1 more)') : L(`เริ่มเล่น (${n} คน)`, `Start (${n} players)`)}</button>`
-                     : `<p class="muted">${L('รอเจ้าของห้องกดเริ่ม', 'Waiting for the host to start')}</p>`}
-        <button class="btn ghost" id="gLeave">${L('ออกจากห้อง', 'Leave')}</button></div></div>`;
+        ${st.is_host ? `<button class="btn3d emerald" id="gBegin" ${n < 2 ? 'disabled' : ''}>${n < 2 ? '⏳ ' + L('เริ่มเล่น (รออีก 1 คน)', 'Start (need 1 more)') : '🚀 ' + L(`เริ่มเล่นเลย (${n} คน)`, `Start Game (${n})`)}</button>`
+                     : `<span class="w3d-wait-note">⏳ ${L('รอเจ้าของห้องกดเริ่มเกม…', 'Waiting for the host to start…')}</span>`}
+        <button class="btn3d glass" id="gLeave">${L('ออกจากห้อง', 'Leave')}</button></div></div>`;
     // ชวนเพื่อนจากรายชื่อคนในแอป (ข้อ 8)
     const findBox = $('#gFind', view), peo = $('#gPeople', view);
     const doFind = async () => {

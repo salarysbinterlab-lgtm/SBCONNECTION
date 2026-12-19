@@ -1,58 +1,213 @@
-// js/views/games.js — เกม: วงล้อเสี่ยงโชค (5 ช่อง แอดมินตั้งรางวัล) · ควิซรายวัน
-// ทั้งสองเกมปิดไว้เป็นค่าเริ่ม — แอดมินเปิดที่ แอดมิน > เกม · ปิดอยู่ = หน้านี้บอกว่ายังไม่เปิด
+// js/views/games.js — SB Game Center 3D (#0183): 3D Stage + Live Rooms Radar + 3D Tilt Cards + 3D Arcade Wheel & Quiz
 import { rpc, requestId } from '../core/api.js';
 import { S, emit } from '../core/state.js';
-import { L, esc, icon, avatar, num, ago, report, empty, toast, modal, $ } from '../core/ui.js';
+import { go } from '../core/router.js';
+import { L, esc, icon, avatar, num, ago, report, empty, toast, modal, $, $$ } from '../core/ui.js';
 
 const lbl = (s) => (S.prefs.lang === 'en' && s.label_en) || s.label_th;
 const calm = () => document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// SVG วงล้อ 5 ช่อง — ช่องที่ 1 เริ่มที่ด้านบน หมุนตามเข็ม (ช่อง i อยู่กึ่งกลางที่มุม i*72+36)
+// SVG วงล้อ 5 ช่อง — ช่องที่ 1 เริ่มที่ด้านบน หมุนตามเข็ม
 function wheelSvg(slots) {
   const R = 150, c = 160, n = slots.length || 5, step = 360 / n;
   const pt = (deg, r) => { const a = (deg - 90) * Math.PI / 180; return [c + r * Math.cos(a), c + r * Math.sin(a)]; };
   return `<svg viewBox="0 0 320 320" class="wheel-svg" role="img" aria-label="${L('วงล้อเสี่ยงโชค', 'Lucky wheel')}">
     ${slots.map((s, i) => {
       const [x1, y1] = pt(i * step, R), [x2, y2] = pt((i + 1) * step, R), mid = i * step + step / 2, [tx, ty] = pt(mid, R * 0.6);
-      const text = lbl(s), flip = mid > 90 && mid < 270, rot = flip ? mid + 180 : mid;          // ครึ่งล่างพลิก 180° ไม่ให้ตัวหนังสือกลับหัว
+      const text = lbl(s), flip = mid > 90 && mid < 270, rot = flip ? mid + 180 : mid;
       const art = s.kind === 'points' ? 'img/game/coin-128.png' : s.kind === 'none' ? 'img/game/no-prize-icon-128.png' : null;
-      const em = s.kind === 'reward' ? '🎁' : '🎉', ay = flip ? 6 : -40, ly = flip ? -12 : 20;    // รูป/อีโมจิอยู่ฝั่งขอบนอกเสมอ
+      const em = s.kind === 'reward' ? '🎁' : '🎉', ay = flip ? 6 : -40, ly = flip ? -12 : 20;
       return `<path d="M${c},${c} L${x1.toFixed(1)},${y1.toFixed(1)} A${R},${R} 0 0,1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${esc(s.color)}" stroke="#fff" stroke-width="3"/>
         <g transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)}) rotate(${rot})">
           ${art ? `<image href="${art}" x="-17" y="${flip ? 2 : -46}" width="34" height="34"/>` : `<text x="0" y="${ay + 26}" text-anchor="middle" font-size="24">${em}</text>`}
           <text x="0" y="${ly}" text-anchor="middle" font-size="${text.length > 10 ? 12 : 14}" font-weight="700" fill="#fff" style="paint-order:stroke" stroke="rgba(0,0,0,.18)" stroke-width="2">${esc(text.length > 14 ? text.slice(0, 13) + '…' : text)}</text></g>`;
     }).join('')}
-    <circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="6"/>
+    <circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="rgba(255,255,255,.92)" stroke-width="6"/>
   </svg>`;
 }
 
-export default async function games(view) {
-  view.innerHTML = `<div class="page" style="max-width:980px">
-    <div class="page-head"><h2>🎮 ${L('เกม', 'Games')}</h2><span class="spacer"></span><span class="balance-pill" id="gbal">${num(S.balance)} ${L('แต้ม', 'pts')}</span></div>
-    <a class="card pad cg-promo" href="#/carrot"><span class="cg-promo-ic" aria-hidden="true">🥕🐰</span>
-      <span class="grow"><b>${L('กระต่ายปาแครอท', 'Bunny carrot toss')}</b><small class="muted">${L('ท้าเพื่อนที่ออนไลน์อยู่ · เล่นสด 2 คน · มีอันดับในเกม', 'Challenge an online friend · live 1-on-1 · mini-game leaderboard')}</small></span>
-      <span class="tag accent">${L('เล่นเลย', 'Play')}</span></a>
-    <a class="card pad cg-promo" href="#/golf"><span class="cg-promo-ic" aria-hidden="true">⛳</span>
-      <span class="grow"><b>${L('มินิกอล์ฟ SB', 'Mini Golf SB')}</b><small class="muted">${L('ตีให้ลงหลุมด้วยจำนวนครั้งน้อยที่สุด · สกอร์รวมน้อยสุดชนะ เหมือนกอล์ฟจริง', 'Sink it in as few strokes as you can · lowest total wins, like real golf')}</small></span>
-      <span class="tag accent">${L('เล่นเลย', 'Play')}</span></a>
-    <div class="games-grid"><div id="wheel"><div class="card pad"><div class="skel" style="height:320px"></div></div></div><div id="quiz"><div class="card pad"><div class="skel" style="height:220px"></div></div></div></div></div>`;
-  const setBal = (b) => { if (b == null) return; S.balance = b; emit('balance'); $('#gbal', view).textContent = `${num(b)} ${L('แต้ม', 'pts')}`; };
+// ผูกเอฟเฟกต์เอียงการ์ด 3 มิติตามเมาส์ (PC เท่านั้น · เคารพ reduced-motion)
+function wireTilt(root) {
+  if (calm() || matchMedia('(pointer: coarse)').matches) return;
+  $$('[data-tilt]', root).forEach((card) => {
+    card.addEventListener('pointermove', (e) => {
+      const r = card.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      card.style.setProperty('--rx', (-y * 10).toFixed(2) + 'deg');
+      card.style.setProperty('--ry', (x * 12).toFixed(2) + 'deg');
+      card.style.setProperty('--mx', Math.round((x + 0.5) * 100) + '%');
+      card.style.setProperty('--my', Math.round((y + 0.5) * 100) + '%');
+    });
+    card.addEventListener('pointerleave', () => {
+      card.style.setProperty('--rx', '0deg');
+      card.style.setProperty('--ry', '0deg');
+    });
+  });
+}
 
-  // ── วงล้อ ────────────────────────────────────────────────────────────────────
+export default async function games(view) {
+  view.innerHTML = `<div class="page gc3d-page" style="max-width:1100px">
+    <section class="gc3d-hero">
+      <div class="gc3d-grid-floor" aria-hidden="true"></div>
+      <div class="sp-aurora" aria-hidden="true"></div>
+      <div class="sp-sheen" aria-hidden="true"></div>
+      <div class="gc3d-hero-in">
+        <div class="gc3d-hero-top">
+          <div class="row" style="gap:10px;align-items:center">
+            <img src="img/brand/sb-icon-en.png" alt="" class="sp-head-logo">
+            <span class="sp-live-pill"><i class="sp-live-dot"></i> SB GAME CENTER 3D</span>
+          </div>
+          <div class="gc3d-bal" id="gbal">🪙 <b>${num(S.balance)}</b> <small>${L('แต้ม', 'pts')}</small></div>
+        </div>
+        <h2 class="gc3d-title">${L('ศูนย์รวมเกม 3D · เล่นสดกับเพื่อนร่วมงาน', '3D Game Center · Play Live with Teammates')}</h2>
+        <p class="gc3d-sub">${L('สร้างห้องรอเพื่อน ท้าดวลสด 1v1 ตีกอล์ฟสุ่ม 5 ด่าน หรือหมุนวงล้อ/ตอบควิซสะสมแต้มทุกวัน', 'Create live rooms, challenge friends 1v1, play 5 random golf holes, or spin & quiz daily')}</p>
+        <div class="gc3d-quick-bar">
+          <button type="button" class="btn3d primary" id="qGolfSolo">⛳ ${L('สุ่มตีกอล์ฟ 5 ด่านทันที', 'Quick Random 5 Golf')}</button>
+          <a class="btn3d orange" href="#/carrot/train">🤖 ${L('ซ้อมปาแครอทกับบอท', 'Practice Carrot vs Bot')}</a>
+          <a class="btn3d glass" href="#/season">🎁 ${L('SB Season Pass', 'SB Season Pass')}</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="gc3d-radar" id="gRadar">
+      <div class="gc3d-radar-head">
+        <span class="gc3d-ping" aria-hidden="true"></span>
+        <b>${L('ห้องรอเล่นสดตอนนี้ (Live Lobby)', 'Live Open Rooms')}</b>
+        <span class="spacer"></span>
+        <button type="button" class="btn3d sm glass" id="gRadarRef">↻ ${L('รีเฟรช', 'Refresh')}</button>
+      </div>
+      <div id="gRadarBody" class="gc3d-radar-list"><div class="skel" style="height:56px;margin:0"></div></div>
+    </section>
+
+    <div class="gc3d-sec-head">
+      <h3>🕹️ ${L('เลือกเกม Multiplayer 3D', '3D Multiplayer Arena')}</h3>
+      <small class="muted">${L('เอียงการ์ดได้ · กดปุ่มเพื่อเข้าคลับเฮาส์หรือสร้างห้องรอเพื่อน', 'Hover cards for 3D tilt · Jump straight into lobby or create room')}</small>
+    </div>
+    <section class="gc3d-cards">
+      <article class="g3d-card g3d-orange" data-tilt>
+        <span class="g3d-glare" aria-hidden="true"></span>
+        <div class="g3d-top">
+          <span class="g3d-badge">🔥 1v1 LIVE</span>
+          <span class="g3d-meta">${L('3 สนาม · 10 ฉาก · 5 ไอเทม', '3 Fields · 10 Scenes · 5 Items')}</span>
+        </div>
+        <div class="g3d-visual">
+          <span class="g3d-orb"></span>
+          <span class="g3d-emoji">🥕🐰</span>
+        </div>
+        <h3>${L('กระต่ายปาแครอท', 'Bunny Carrot Toss')}</h3>
+        <p>${L('วัดลม วัดแรง ปาแครอทสู้เพื่อนสด 1v1 ใช้ไอเทมดับเบิ้ล/ลูกไฟ/เติมพลัง พร้อมใส่ชุดน้องกระต่าย', 'Read the wind, throw carrots 1v1 with items & wear your chat bunny outfit')}</p>
+        <div class="g3d-acts">
+          <a class="btn3d orange grow" href="#/carrot">🎮 ${L('เข้าล็อบบี้ & ท้าเพื่อน', 'Enter Lobby')}</a>
+          <a class="btn3d glass" href="#/carrot/train" title="${L('ซ้อมกับบอท', 'Practice vs Bot')}">🤖</a>
+        </div>
+      </article>
+
+      <article class="g3d-card g3d-emerald" data-tilt>
+        <span class="g3d-glare" aria-hidden="true"></span>
+        <div class="g3d-top">
+          <span class="g3d-badge">🎲 35 ${L('ด่าน', 'HOLES')}</span>
+          <span class="g3d-meta">${L('สุ่ม 5 หลุม · 1–4 คน', 'Random 5 · 1–4 Players')}</span>
+        </div>
+        <div class="g3d-visual">
+          <span class="g3d-orb"></span>
+          <span class="g3d-emoji">⛳🏌️</span>
+        </div>
+        <h3>${L('มินิกอล์ฟ SB', 'Mini Golf SB')}</h3>
+        <p>${L('ตีลงหลุมให้น้อยครั้งที่สุด สุ่ม 5 ด่านใหม่ทุกตา มีท่อวาร์ป แทรมโพลีน สายพาน และประตูกล', 'Lowest strokes wins · 5 random holes every game with warps, springs & gates')}</p>
+        <div class="g3d-acts">
+          <a class="btn3d emerald grow" href="#/golf">⛳ ${L('เข้าคลับเฮาส์ & สร้างห้อง', 'Enter Clubhouse')}</a>
+          <button type="button" class="btn3d glass" id="cGolfSolo" title="${L('เล่นคนเดียวทันที', 'Quick Solo')}">🎲</button>
+        </div>
+      </article>
+
+      <article class="g3d-card g3d-purple soon" data-tilt>
+        <span class="g3d-glare" aria-hidden="true"></span>
+        <div class="g3d-top">
+          <span class="g3d-badge">⏸️ HOLD · SOON</span>
+          <span class="g3d-meta">${L('4–10 คน · Meeting Cards', '4–10 Players · Meeting Cards')}</span>
+        </div>
+        <div class="g3d-visual">
+          <span class="g3d-orb"></span>
+          <span class="g3d-emoji">🕵️🧪</span>
+        </div>
+        <h3>Lab Mystery</h3>
+        <p>${L('เกมหาสายลับป่วนห้องแล็บ SB สไตล์ Among Us + การ์ดประชุมโหวต เตรียมเปิดเร็วๆ นี้', 'Social deduction in the SB Lab with Meeting Cards — coming soon')}</p>
+        <div class="g3d-acts">
+          <button type="button" class="btn3d glass grow" disabled>🔒 ${L('เตรียมเปิดเร็วๆ นี้', 'Coming Soon')}</button>
+        </div>
+      </article>
+    </section>
+
+    <div class="gc3d-sec-head" style="margin-top:22px">
+      <h3>🎰 ${L('มินิเกมสะสมแต้มประจำวัน (3D Arcade)', 'Daily Point Arcade')}</h3>
+      <small class="muted">${L('เล่นได้ทุกวัน · นับเข้ากิจกรรม SB Season Pass อัตโนมัติ', 'Play daily · Counts toward SB Season Pass automatically')}</small>
+    </div>
+    <div class="games-grid gc3d-arcade-grid">
+      <div id="wheel"><div class="card pad gc3d-cab"><div class="skel" style="height:320px"></div></div></div>
+      <div id="quiz"><div class="card pad gc3d-cab"><div class="skel" style="height:260px"></div></div></div>
+    </div>
+  </div>`;
+
+  wireTilt(view);
+  const setBal = (b) => { if (b == null) return; S.balance = b; emit('balance'); const el = $('#gbal', view); if (el) el.innerHTML = `🪙 <b>${num(b)}</b> <small>${L('แต้ม', 'pts')}</small>`; };
+
+  // ── Live Rooms Radar (ห้องมินิกอล์ฟ + คำท้าปาแครอทที่รออยู่สดๆ) ──────────────────
+  const loadRadar = async () => {
+    const body = $('#gRadarBody', view);
+    if (!body) return;
+    const [mg, cg] = await Promise.all([rpc('mg_lobby', {}, { fresh: true }), rpc('cg_lobby', {}, { fresh: true })]);
+    if (!view.isConnected) return;
+    const chips = [];
+    if (mg.ok && mg.data.mine) {
+      chips.push(`<div class="gc3d-room mine"><span class="gc3d-ric">⛳</span><div class="grow"><b>${L('มินิกอล์ฟของคุณยังค้างอยู่', 'Your Mini-Golf match is live')}</b><small>${L('กดเพื่อกลับเข้าห้องต่อทันที', 'Tap to jump back in')}</small></div>
+        <button type="button" class="btn3d sm emerald" data-go-golf="${mg.data.mine}">▶ ${L('กลับเข้าเกม', 'Rejoin')}</button></div>`);
+    }
+    if (cg.ok && cg.data.active) {
+      chips.push(`<div class="gc3d-room mine"><span class="gc3d-ric">🥕</span><div class="grow"><b>${L('เกมปาแครอทของคุณกำลังแข่งอยู่', 'Your Carrot match is active')}</b><small>${L('กดเพื่อกลับเข้าสนามทันที', 'Tap to return to match')}</small></div>
+        <button type="button" class="btn3d sm orange" data-go-carrot="${cg.data.active}">▶ ${L('กลับเข้าเกม', 'Rejoin')}</button></div>`);
+    }
+    const gRooms = mg.ok ? (mg.data.rooms || []).filter((r) => r.id !== mg.data.mine) : [];
+    gRooms.forEach((r) => {
+      chips.push(`<div class="gc3d-room"><span class="gc3d-ric">⛳</span><div class="grow"><b>${L('ห้องกอล์ฟ', 'Golf Room')} #${esc(r.code)}</b><small>${esc(r.host)} · ${r.n}/${r.maxp} ${L('คน', 'players')}</small></div>
+        <button type="button" class="btn3d sm emerald" data-join-golf="${esc(r.code)}">⚡ ${L('เข้าร่วม', 'Join')}</button></div>`);
+    });
+    const cIn = cg.ok ? (cg.data.incoming || []) : [];
+    cIn.forEach((c) => {
+      chips.push(`<div class="gc3d-room"><span class="gc3d-ric">🥕</span><div class="grow"><b>${esc(c.from_name || L('เพื่อน', 'Friend'))} ${L('ท้าปาแครอท!', 'challenged you!')}</b><small>${L('รอตอบรับคำท้า', 'Waiting for your reply')}</small></div>
+        <a class="btn3d sm orange" href="#/carrot">🎯 ${L('ดูคำท้า', 'View')}</a></div>`);
+    });
+    const onlineCnt = cg.ok ? (cg.data.online || []).length : 0;
+    if (!chips.length) {
+      body.innerHTML = `<div class="gc3d-radar-empty">
+        <span>📡 ${L('ยังไม่มีห้องเปิดรออยู่ตอนนี้', 'No open rooms right now')}${onlineCnt ? ` · <b>${onlineCnt}</b> ${L('คนออนไลน์พร้อมเล่น', 'friends online')}` : ''}</span>
+        <div class="row wrap" style="gap:8px">
+          <a class="btn3d sm emerald" href="#/golf">+ ${L('สร้างห้องกอล์ฟ', 'Create Golf Room')}</a>
+          <a class="btn3d sm orange" href="#/carrot">+ ${L('ท้าปาแครอท', 'Challenge Carrot')}</a>
+        </div>
+      </div>`;
+    } else {
+      body.innerHTML = chips.join('');
+    }
+  };
+
+  // ── วงล้อเสี่ยงโชค 3D ──────────────────────────────────────────────────────────
   let W = null, rot = 0, spinning = false;
   const wheelInfo = () => W.mode === 'accumulate'
     ? L(`ได้สิทธิ์หมุนวันละ 1 ครั้ง ไม่หมุนเก็บสะสมได้สูงสุด ${W.max_bank} ครั้ง`, `1 spin a day — unused spins bank up to ${W.max_bank}`)
     : L('หมุนได้วันละ 1 ครั้ง · พรุ่งนี้มาใหม่', '1 spin per day · come back tomorrow');
   const paintWheel = () => {
     const box = $('#wheel', view);
-    if (!W.enabled) { box.innerHTML = `<div class="card pad">${empty(L('วงล้อเสี่ยงโชคยังไม่เปิดให้เล่น — รอประกาศจากฝ่ายบุคคลนะ', 'The lucky wheel is not open yet — watch for an announcement'), 'gift')}</div>`; return; }
-    box.innerHTML = `<div class="card pad wheel-card"><p class="card-title">🎡 ${L('วงล้อเสี่ยงโชค', 'Lucky wheel')}<span class="tag ${W.spins ? 'accent' : ''}" id="wspins" style="margin-left:auto">${L('สิทธิ์', 'Spins')} ${W.spins}</span></p>
-      <div class="wheel-wrap"><div class="wheel-pin" aria-hidden="true"></div><div class="wheel-rot" id="wrot" style="transform:rotate(${rot}deg)">${wheelSvg(W.slots)}</div>
+    if (!W.enabled) { box.innerHTML = `<div class="card pad gc3d-cab">${empty(L('วงล้อเสี่ยงโชคยังไม่เปิดให้เล่น — รอประกาศจากบริษัทนะ', 'The lucky wheel is not open yet'), 'gift')}</div>`; return; }
+    box.innerHTML = `<div class="card pad wheel-card gc3d-cab"><p class="card-title">🎡 ${L('วงล้อเสี่ยงโชค 3D', '3D Lucky Wheel')}<span class="tag ${W.spins ? 'accent' : ''}" id="wspins" style="margin-left:auto">${L('สิทธิ์', 'Spins')} ${W.spins}</span></p>
+      <div class="wheel-wrap gc3d-wheel-stage"><div class="wheel-pin" aria-hidden="true"></div><div class="wheel-rot" id="wrot" style="transform:rotate(${rot}deg)">${wheelSvg(W.slots)}</div>
         <button class="wheel-hub" id="wgo" ${W.spins ? '' : 'disabled'}>${W.spins ? L('หมุน!', 'SPIN') : '⏳'}</button></div>
-      <p class="muted small center" style="margin:10px 0 0">${wheelInfo()}</p>
+      <div class="gc3d-wheel-base" aria-hidden="true"></div>
+      <p class="muted small center" style="margin:8px 0 0">${wheelInfo()}</p>
       <div id="wres" class="wheel-res" aria-live="polite"></div>
       <div id="whist" class="gh-wrap"></div></div>`;
   };
+
   const deptOf = (x) => (S.prefs.lang === 'en' && x.dept_en) || x.dept_th || '';
   const wheelRow = (x) => `<div class="gh-row">
     ${avatar(x.avatar, x.name, 30, '', x.emp_id)}
@@ -73,8 +228,7 @@ export default async function games(view) {
       <div class="gh-list">${d.items.map(rowHtml).join('')}</div>`;
   };
   const openAllHistory = async (fn) => {
-    const isW = fn === 'wheel_history';
-    const rowHtml = isW ? wheelRow : quizRow;
+    const isW = fn === 'wheel_history', rowHtml = isW ? wheelRow : quizRow;
     let off = 0, list = [];
     const loadPage = async (m) => {
       const r = await rpc(fn, { p_limit: 30, p_offset: off });
@@ -92,10 +246,7 @@ export default async function games(view) {
       body: `<div id="ghAll"><div class="skel" style="height:180px"></div></div>
         <div class="t-center" style="margin-top:12px"><button type="button" class="btn sm" id="ghMore" hidden>${L('โหลดเพิ่มเติม', 'Load more')}</button></div>`,
       actions: [{ label: L('ปิด', 'Close'), kind: 'primary' }],
-      onOpen: (m) => {
-        loadPage(m);
-        m.querySelector('#ghMore').onclick = (ev) => { ev.currentTarget.disabled = true; loadPage(m); };
-      },
+      onOpen: (m) => { loadPage(m); m.querySelector('#ghMore').onclick = (ev) => { ev.currentTarget.disabled = true; loadPage(m); }; },
     });
   };
 
@@ -110,56 +261,54 @@ export default async function games(view) {
     if (!r.ok) { spinning = false; report(r); return loadWheel(); }
     const d = r.data, i = W.slots.findIndex((s) => s.slot === d.slot), step = 360 / W.slots.length;
     const jitter = (Math.random() - 0.5) * step * 0.4;
-    const target = 360 - (i * step + step / 2) + jitter;                         // ให้กึ่งกลางช่องมาอยู่ใต้หมุด (ด้านบน)
+    const target = 360 - (i * step + step / 2) + jitter;
     rot = rot - (rot % 360) + (calm() ? 360 : 360 * 6) + target;
     const wr = $('#wrot', view); wr.style.transition = `transform ${calm() ? 0.6 : 4.2}s cubic-bezier(.17,.67,.16,1)`; wr.style.transform = `rotate(${rot}deg)`;
     setTimeout(() => {
       spinning = false; W.spins = d.spins;
       const win = d.kind !== 'none';
       const msg = d.kind === 'points' ? L(`ได้ +${num(d.points)} แต้ม!`, `You won +${num(d.points)} points!`)
-        : d.kind === 'reward' ? L(`ได้ ${esc(lbl(d))}! ฝ่ายบุคคลจะติดต่อให้ไปรับ (ดูในของรางวัล > ของฉัน)`, `You won ${esc(lbl(d))}! HR will arrange it (see Rewards > Mine)`)
-        : d.kind === 'gift' ? L(`ได้ ${esc(lbl(d))}! ฝ่ายบุคคลจะแจ้งวิธีรับของ`, `You won ${esc(lbl(d))}! HR will tell you how to collect it`)
+        : d.kind === 'reward' ? L(`ได้ ${esc(lbl(d))}! (ดูในของรางวัล > ของฉัน)`, `You won ${esc(lbl(d))}! (see Rewards > Mine)`)
+        : d.kind === 'gift' ? L(`ได้ ${esc(lbl(d))}! ทีมงานจะแจ้งวิธีรับของ`, `You won ${esc(lbl(d))}!`)
         : L(`${esc(lbl(d))} — ไว้ลุ้นใหม่นะ 🍀`, `${esc(lbl(d))} — better luck next time 🍀`);
       $('#wres', view).innerHTML = `<div class="wheel-win ${win ? 'yes' : ''}">${win ? '🎉 ' : ''}${msg}</div>`;
       $('#wspins', view).textContent = `${L('สิทธิ์', 'Spins')} ${d.spins}`;
-      const go = $('#wgo', view); go.disabled = !d.spins; go.textContent = d.spins ? L('หมุน!', 'SPIN') : '⏳';
+      const goBtn = $('#wgo', view); goBtn.disabled = !d.spins; goBtn.textContent = d.spins ? L('หมุน!', 'SPIN') : '⏳';
       setBal(d.balance);
       loadWheelHist();
       if (win && !calm()) import('../core/fx.js').then((f) => { const b = $('#wrot', view).getBoundingClientRect(); f.confetti({ count: 80, x: b.left + b.width / 2, y: b.top + b.height / 2 }); }).catch(() => {});
     }, calm() ? 650 : 4300);
   };
 
-  // ── ควิซ + Streak + แชร์ผลแบบ Wordle (🟩⬜ ไม่สปอยล์คำตอบ) ──────────────────────
+  // ── ควิซ 3D + Streak + แชร์ผลแบบ Wordle ─────────────────────────────────────────
   let QData = null, QStreak = null;
   const quizShareText = () => {
     if (!QData?.answered) return '';
     const d = new Date(Date.now() + 7 * 3600e3);
     const dd = `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
-    const ok = QData.mine?.correct;
-    const st = QStreak?.streak || 1;
+    const ok = QData.mine?.correct, st = QStreak?.streak || 1;
     const rec = (QStreak?.recent || []).map((x) => (x.correct ? '🟩' : '🟥')).join('') || (ok ? '🟩' : '🟥');
     return `🧪 SB Daily Quiz (${dd})\n${ok ? `🟩 ${L(`ตอบถูก! (+${num(QData.points)} แต้ม)`, `Correct! (+${num(QData.points)} pts)`)}` : `🟥 ${L('ไว้แก้มือพรุ่งนี้!', 'Try again tomorrow!')}`} · 🔥 Streak ${st} ${L('วัน', 'd')}\n${L('7 วันล่าสุด', 'Last 7d')}: ${rec}\n#SBCARE #DailyQuiz`;
   };
   const paintQuiz = (Q) => {
     QData = Q;
     const box = $('#quiz', view);
-    if (!Q.enabled) { box.innerHTML = `<div class="card pad">${empty(L('ควิซรายวันยังไม่เปิด', 'The daily quiz is not open yet'), 'book')}</div>`; return; }
-    if (!Q.question) { box.innerHTML = `<div class="card pad">${empty(L('วันนี้ยังไม่มีคำถาม — พรุ่งนี้มาลองใหม่นะ', 'No question today — try tomorrow'), 'book')}</div>`; return; }
-    const q = Q.question, done = Q.answered;
-    const st = QStreak?.streak || 0;
+    if (!Q.enabled) { box.innerHTML = `<div class="card pad gc3d-cab">${empty(L('ควิซรายวันยังไม่เปิด', 'The daily quiz is not open yet'), 'book')}</div>`; return; }
+    if (!Q.question) { box.innerHTML = `<div class="card pad gc3d-cab">${empty(L('วันนี้ยังไม่มีคำถาม — พรุ่งนี้มาลองใหม่นะ', 'No question today — try tomorrow'), 'book')}</div>`; return; }
+    const q = Q.question, done = Q.answered, st = QStreak?.streak || 0;
     const strip = (QStreak?.recent || []).map((x) => `<span title="${esc(x.day)}">${x.correct ? '🟩' : '🟥'}</span>`).join('');
-    box.innerHTML = `<div class="card pad quiz-card"><p class="card-title">🧠 ${L('ควิซประจำวัน', 'Daily quiz')}${st ? ` <span class="tag warn qz-streak">🔥 ${st} ${L('วันติด', 'd streak')}</span>` : ''}<span class="tag accent" style="margin-left:auto">+${num(Q.points)} ${L('แต้ม', 'pts')}</span></p>
+    box.innerHTML = `<div class="card pad quiz-card gc3d-cab"><p class="card-title">🧠 ${L('ควิซประจำวัน', 'Daily quiz')}${st ? ` <span class="tag warn qz-streak">🔥 ${st} ${L('วันติด', 'd streak')}</span>` : ''}<span class="tag accent" style="margin-left:auto">+${num(Q.points)} ${L('แต้ม', 'pts')}</span></p>
       ${strip ? `<div class="qz-strip"><small class="muted">${L('สถิติล่าสุด:', 'Recent:')}</small> ${strip}</div>` : ''}
       <p class="quiz-q">${esc((S.prefs.lang === 'en' && q.question_en) || q.question)}</p>
       <div class="quiz-ch">${q.choices.map((c, i) => {
         const cls = !done ? '' : i === Q.answer ? 'right' : (Q.mine.choice === i ? 'wrong' : 'dim');
-        return `<button class="quiz-opt ${cls}" data-qc="${i}" ${done ? 'disabled' : ''}><span class="quiz-k">${'ABCD'[i]}</span><span class="grow">${esc(c)}</span>${done && i === Q.answer ? '✓' : done && Q.mine.choice === i ? '✗' : ''}</button>`;
+        return `<button class="quiz-opt gc3d-qopt ${cls}" data-qc="${i}" ${done ? 'disabled' : ''}><span class="quiz-k">${'ABCD'[i]}</span><span class="grow">${esc(c)}</span>${done && i === Q.answer ? '✓' : done && Q.mine.choice === i ? '✗' : ''}</button>`;
       }).join('')}</div>
       ${done ? `<div class="quiz-res ${Q.mine.correct ? 'yes' : ''}">${Q.mine.correct ? L(`ถูกต้อง! ได้ +${num(Q.points)} แต้ม 🎉`, `Correct! +${num(Q.points)} points 🎉`) : L('ยังไม่ถูก ไม่เป็นไร พรุ่งนี้มีข้อใหม่', 'Not this time — new question tomorrow')}
         ${Q.reason ? `<p class="small" style="margin:6px 0 0">${esc(Q.reason)}</p>` : ''}
         ${Q.stats ? `<p class="muted small" style="margin:6px 0 0">${L(`วันนี้ตอบแล้ว ${num(Q.stats.n)} คน · ถูก ${num(Q.stats.correct)} คน`, `${num(Q.stats.n)} answered today · ${num(Q.stats.correct)} correct`)}</p>` : ''}
-        <div class="row wrap qz-share"><button type="button" class="btn sm primary" id="qShare">🟩 ${L('แชร์ผลลงแชททีม (ไม่สปอยล์)', 'Share to team chat')}</button>
-          <button type="button" class="btn sm ghost" id="qCopy">📋 ${L('คัดลอกผล', 'Copy result')}</button></div></div>`
+        <div class="row wrap qz-share"><button type="button" class="btn3d sm primary" id="qShare">🟩 ${L('แชร์ผลลงแชททีม', 'Share to team chat')}</button>
+          <button type="button" class="btn3d sm glass" id="qCopy">📋 ${L('คัดลอกผล', 'Copy result')}</button></div></div>`
         : `<p class="muted small" style="margin:10px 0 0">${L('ตอบได้ครั้งเดียว เลือกให้ดีนะ', 'One try only — choose wisely')}</p>`}
       <div id="qhist" class="gh-wrap"></div></div>`;
   };
@@ -171,7 +320,29 @@ export default async function games(view) {
     if (r.data.enabled) loadQuizHist();
   };
 
+  const quickGolfSolo = async (btn) => {
+    btn.disabled = true;
+    const r = await rpc('mg_start', { p_course: 0 });
+    btn.disabled = false;
+    if (!r.ok) return toast(r.th || r.code, 'err');
+    go('golf/' + r.data.id);
+  };
+
   view.addEventListener('click', async (e) => {
+    if (e.target.closest('#qGolfSolo') || e.target.closest('#cGolfSolo')) return quickGolfSolo(e.target.closest('button'));
+    if (e.target.closest('#gRadarRef')) return loadRadar();
+    const gId = e.target.closest('[data-go-golf]')?.dataset.goGolf;
+    if (gId) return go('golf/' + gId);
+    const cId = e.target.closest('[data-go-carrot]')?.dataset.goCarrot;
+    if (cId) return go('carrot/' + cId);
+    const jCode = e.target.closest('[data-join-golf]')?.dataset.joinGolf;
+    if (jCode) {
+      const b = e.target.closest('button'); b.disabled = true;
+      const r = await rpc('mg_join', { p_code: jCode });
+      b.disabled = false;
+      if (!r.ok) return toast(r.th || r.code, 'err');
+      return go('golf/' + r.data.id);
+    }
     const h = e.target.closest('[data-hist]')?.dataset.hist;
     if (h) return openAllHistory(h);
     if (e.target.closest('#wgo')) return spin();
@@ -200,5 +371,6 @@ export default async function games(view) {
       if (r.data.mine?.correct) { toast(L('ตอบถูก!', 'Correct!')); if (!calm()) import('../core/fx.js').then((f) => f.confetti({ count: 60 })).catch(() => {}); }
     }
   });
-  await Promise.all([loadWheel(), loadQuiz()]);
+
+  await Promise.all([loadRadar(), loadWheel(), loadQuiz()]);
 }

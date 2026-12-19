@@ -152,7 +152,7 @@
 
 [HOLD — ฟีเจอร์โซเชียล/เกมที่ผู้ใช้สั่งพักไว้สำหรับอนาคต (2026-12-18)]
   [ ] Story 24 ชม. (แชร์รูป 1 รูป 24 ชม. ต่อยอดจาก Notes + ลบไฟล์ Drive อัตโนมัติ)
-  [ ] เกมไวใน Chat Game Hub: XO กระต่าย, กดเร็ววัดใจ, Lab Mystery (Among Us 4-8 คน)
+  [ ] เกมไวใน Chat Game Hub: XO กระต่าย, กดเร็ววัดใจ, Lab Mystery (Among Us 1-10 คน · พิมพ์เขียวอยู่ที่ _ai/LAB_MYSTERY_PLAN.md)
 
 [ระบบ — รอบ V3.5 Modern & Gamified (แผนเต็มอยู่ที่ _ai/V35_PHASE_PLAN.md)]
   [x] V3.5 Phase 1 (076 · #0173): Command Palette (Ctrl+K) + Quiz Share Card (🟩⬜ ไม่สปอยล์) & Streak
