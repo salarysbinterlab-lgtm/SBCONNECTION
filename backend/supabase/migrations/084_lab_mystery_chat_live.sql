@@ -98,7 +98,7 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object(
     'id', c.id,
     'emp_id', c.emp_id,
-    'name', coalesce(e.nickname, e.full_name, c.emp_id),
+    'name', coalesce(sbc.display_name(e), c.emp_id),
     'channel', c.channel,
     'body', c.body,
     'at', c.created_at

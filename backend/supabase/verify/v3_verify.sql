@@ -571,6 +571,7 @@ with checks(name, ok) as (values
       and to_regprocedure('api.lm_voice_send(text,bigint,text,text,jsonb)') is not null
       and to_regprocedure('api.lm_voice_poll(text,bigint,bigint)') is not null
       and to_regprocedure('api.lm_customize(text,bigint,text,text,text)') is not null
+      and to_regprocedure('api.lm_set_test_role(text,bigint,text)') is not null
       and not has_table_privilege('anon', 'sbc.lm_voice_sig', 'select'))
 )
 select name, case when ok then 'ok' else '_FAIL' end as result from checks order by ok, name;

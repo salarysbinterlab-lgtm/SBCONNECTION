@@ -3483,3 +3483,30 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0213 | 2026-12-19 22:53 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612192250 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0208 | 2026-12-19 23:04 | แก้บัค+เพิ่ม | 🛡️ Lab Mystery Room Stability (087): 1 คน 1 ห้อง · ยุบห้องทันที · โหมดเทส Impostor + ชื่อสีแดง ===
+โดย     : Antigravity
+ไฟล์    : backend/supabase/migrations/087_lab_mystery_room_stability.sql (ใหม่), 084_lab_mystery_chat_live.sql,
+         086_lab_mystery_customize.sql, backend/supabase/verify/v3_verify.sql,
+         frontend/js/views/lab_avatar.js, frontend/js/views/lab_tasks.js,
+         frontend/js/views/lab_engine.js, frontend/js/views/labmystery.js
+อะไร    : 1. ระบบห้องเสถียร 1 คน 1 ห้อง (087_lab_mystery_room_stability.sql):
+            - sbc.lm_leave_all(p_emp) ยุบ/ออกจากห้องเดิมทั้งหมดและล้างห้องร้างเก่าอัตโนมัติก่อน lm_create / lm_join (ไม่มีการสร้างห้องซ้อน)
+            - api.lm_quit ยุบห้องทันทีเมื่อเจ้าของห้องออก หรือเมื่อไม่เหลือผู้เล่นคนจริงในห้อง · อัปเดต lm_sync รองรับพิกัด Mega Map 4600×3000
+            - แก้คอลัมน์ avatar_file / display_name ใน 084 & 086 ให้ตรงตาราง sbc.employees 100% + กันกดปุ่มซ้ำด้วย busy lock ใน labmystery.js
+         2. โหมดเลือกเป็นสายลับ (Impostor) ตอนเทสกับบอท:
+            - เพิ่มคอลัมน์ test_role + RPC api.lm_set_test_role ('random' | 'imp' | 'crew') + ปุ่ม "🕵️ เทสเป็นสายลับ vs บอท" (สายลับ 2 คน)
+            - อนุญาตสายลับ 2 คนได้ตั้งแต่ห้อง 6 คนขึ้นไป และเลือกบทบาทได้ในห้องรอ Dropship ก่อนกด START
+         3. สายลับเห็นชื่อกันละกันเป็นสีแดงสด (#ff3b5c + 🕵️) ทั้งบนแมพ (lab_avatar.js) และในการ์ดโหวต+กล่องแชทตอน Report/ประชุม (lab_tasks.js)
+ทดสอบ   : node scripts/check.mjs (ผ่านทุกข้อ)
+กระทบ   : DB=ใช่ (087_lab_mystery_room_stability.sql) · verify=92 ข้อ · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat

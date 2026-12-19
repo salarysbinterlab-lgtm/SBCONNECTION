@@ -32,7 +32,7 @@ export default async function labmystery(view, gameParam) {
   let lobbyData = null;
   let roomState = null;
   let lbTab = 'freezes'; // 'freezes' | 'wins' | 'tasks'
-  let maxP = 6, impostors = 1, fillBots = true;
+  let maxP = 6, impostors = 1, fillBots = true, testRole = 'random', busy = false;
   let pollTimer = null, matchCleanup = null, waitRaf = 0, waitKeyCleanup = null, inMatch = false;
   const waitPos = { x: 420, y: 210, face: 1, phase: 0, tx: null, ty: null };
 
@@ -79,7 +79,8 @@ export default async function labmystery(view, gameParam) {
   // ── เรนเดอร์อันดับความมันส์ (0 แต้ม · เน้นสายลับจอมป่วน) ──
   const renderBoard = () => {
     const d = lobbyData || {};
-    const list = lbTab === 'freezes' ? (d.top_saboteurs || []) : lbTab === 'wins' ? (d.top_wins || []) : (d.top_tasks || []);
+    const bd = d.board || {};
+    const list = lbTab === 'freezes' ? (bd.top_imp || d.top_saboteurs || []) : lbTab === 'wins' ? (bd.top_wins || d.top_wins || []) : (bd.top_tasks || d.top_tasks || []);
     const metric = (r) => lbTab === 'freezes'
       ? `🧊 <b>${num(r.freezes)}</b> <small>${L('ครั้ง', 'freezes')}</small>`
       : lbTab === 'wins'
@@ -119,8 +120,9 @@ export default async function labmystery(view, gameParam) {
           <p class="gc3d-sub">${L('เกมสืบสวนปาร์ตี้ 1–10 คน + บอทอัจฉริยะ · เล่นเพื่อความสนุก (0 แต้มบริษัท) เก็บอันดับสายลับจอมป่วน!', '1–10 players + Smart AI Bots · Just for fun (0 pts) with Top Saboteur Leaderboard!')}</p>
           <div class="gc3d-quick-bar">
             <button type="button" class="btn3d purple" id="lmCreateBtn">🚀 ${L('สร้างห้อง 3D (เข้าห้องรอ)', 'Create 3D Room')}</button>
-            <button type="button" class="btn3d primary" id="lmQuickPlay">🤖 ${L('เริ่มดวลกับบอททันที', 'Quick Play vs Bots')}</button>
-            <button type="button" class="btn3d glass" id="lmRoleFlip">🎴 ${L('สุ่มเปิดการ์ด 3D', '3D Role Flip')}</button>
+            <button type="button" class="btn3d orange" id="lmTestImpBtn">🕵️ ${L('เทสเป็นสายลับ vs บอท', 'Test as Impostor vs Bots')}</button>
+            <button type="button" class="btn3d primary" id="lmQuickPlay">🤖 ${L('เทสกับบอท (สุ่มบทบาท)', 'Quick Play vs Bots')}</button>
+            <button type="button" class="btn3d glass" id="lmRoleFlip">🎴 ${L('สุ่มการ์ด 3D', '3D Role Flip')}</button>
           </div>
         </div>
       </section>
@@ -141,7 +143,7 @@ export default async function labmystery(view, gameParam) {
             <label class="f"><span>👥 ${L('จำนวนผู้เล่นสูงสุด', 'Max Players')}</span>
               <select class="input" id="lmMaxP">${[4, 6, 8, 10].map((n) => `<option value="${n}" ${maxP === n ? 'selected' : ''}>${n} ${L('คน', 'Players')}</option>`).join('')}</select></label>
             <label class="f"><span>🕵️ ${L('จำนวนสายลับ', 'Saboteurs')}</span>
-              <select class="input" id="lmImp"><option value="1" ${impostors === 1 ? 'selected' : ''}>1 ${L('คน', 'Saboteur')}</option><option value="2" ${impostors === 2 ? 'selected' : ''}>2 ${L('คน (ห้อง 8–10 คน)', 'Saboteurs (8–10p)')}</option></select></label>
+              <select class="input" id="lmImp"><option value="1" ${impostors === 1 ? 'selected' : ''}>1 ${L('คน', 'Saboteur')}</option><option value="2" ${impostors === 2 ? 'selected' : ''}>2 ${L('คน (ห้อง 6–10 คน · เห็นชื่อกันสีแดง)', 'Saboteurs (6–10p · Red Ally Names)')}</option></select></label>
           </div>
           <label class="check" style="margin:6px 0 12px"><input type="checkbox" id="lmBots0" ${fillBots ? 'checked' : ''}>
             <span class="small">🤖 ${L('เติมบอทอัจฉริยะให้ครบห้อง (เล่นคนเดียวหรือเพื่อนไม่ครบได้ทันที)', 'Fill empty slots with Smart AI Bots')}</span></label>
@@ -259,6 +261,10 @@ export default async function labmystery(view, gameParam) {
               <small style="color:#cbd5e1;font-weight:700">✨ ${L('Layer 3 ออร่าใต้เท้า:', 'Layer 3 Aura:')}</small>
               <div class="row wrap" id="lmAuraRow" style="gap:6px"></div>
             </div>
+            ${isHost && g.bots ? `<div class="lm-cust-row">
+              <small style="color:#fca5a5;font-weight:700">🧪 ${L('โหมดเทสกับบอท (เลือกบทบาทได้):', 'Bot Test Role:')}</small>
+              <div class="row wrap" id="lmRoleRow" style="gap:6px"></div>
+            </div>` : ''}
           </div>
         </section>
       </div>`;
@@ -349,6 +355,15 @@ export default async function labmystery(view, gameParam) {
     if (hr) hr.innerHTML = PLAYER_HATS.map((h) => `<button type="button" class="lm-cust-chip ${myHat === h.id ? 'on' : ''}" data-pick-hat="${h.id}">${h.ic} ${esc(L(h.th, h.en))}</button>`).join('');
     const ar = $('#lmAuraRow', view);
     if (ar) ar.innerHTML = PLAYER_AURAS.map((a) => `<button type="button" class="lm-cust-chip ${myAura === a.id ? 'on' : ''}" data-pick-aura="${a.id}">${a.ic} ${esc(L(a.th, a.en))}</button>`).join('');
+    const rr = $('#lmRoleRow', view);
+    if (rr) {
+      const tr = g.test_role || 'random';
+      rr.innerHTML = [
+        ['random', '🎲 ' + L('สุ่มปกติ', 'Random')],
+        ['imp', '🕵️ ' + L('เป็นสายลับ (Impostor)', 'Play as Impostor')],
+        ['crew', '🧪 ' + L('เป็นนักวิจัย (Crewmate)', 'Play as Crewmate')],
+      ].map(([id, lb]) => `<button type="button" class="lm-cust-chip ${tr === id ? 'on' : ''}" data-pick-role="${id}">${lb}</button>`).join('');
+    }
   };
 
   // ── 3) เข้าสู่สนามเล่นจริง 60fps ──
@@ -379,7 +394,8 @@ export default async function labmystery(view, gameParam) {
     if (st.game.status === 'play') return enterMatch(st);
     if (st.game.status === 'done') {
       stopPoll();
-      toast(L('ห้องนี้จบเกมแล้ว', 'This match has ended'), 'info');
+      stopWaitCanvas();
+      toast(L('ห้องนี้ถูกยุบหรือจบเกมแล้ว', 'This room was dissolved or ended'), 'info');
       activeId = null;
       return loadLobby();
     }
@@ -423,22 +439,40 @@ export default async function labmystery(view, gameParam) {
     const enterId = e.target.closest('[data-enter-lm]')?.dataset.enterLm;
     if (enterId) return loadRoom(Number(enterId));
 
-    // สร้างห้อง 3D (เข้าห้องรอ)
+    // สร้างห้อง 3D (1 คนสร้างได้ห้องเดียว — ระบบยุบห้องเก่าอัตโนมัติ + กันกดซ้ำ)
     if (e.target.closest('#lmCreateBtn')) {
+      if (busy) return;
+      busy = true;
       const btn = e.target.closest('button'); btn.disabled = true;
       const r = await rpc('lm_create', { p_max: maxP, p_imp: impostors, p_bots: fillBots });
-      btn.disabled = false;
+      busy = false; btn.disabled = false;
       if (!report(r)) return;
       return loadRoom(r.data.id);
     }
 
-    // เริ่มดวลกับบอททันที (สร้าง + เริ่มเกมเลย!)
+    // เทสเป็นสายลับ Impostor vs บอททันที (ตั้งสายลับ 2 คนให้เห็นชื่อเพื่อนสายลับสีแดงด้วย!)
+    if (e.target.closest('#lmTestImpBtn')) {
+      if (busy) return;
+      busy = true;
+      const btn = e.target.closest('button'); btn.disabled = true;
+      const cr = await rpc('lm_create', { p_max: Math.max(6, maxP), p_imp: 2, p_bots: true });
+      if (!report(cr)) { busy = false; btn.disabled = false; return; }
+      await rpc('lm_set_test_role', { p_game: cr.data.id, p_role: 'imp' });
+      const bg = await rpc('lm_begin', { p_game: cr.data.id });
+      busy = false; btn.disabled = false;
+      if (!report(bg)) return loadRoom(cr.data.id);
+      return enterMatch(bg.data);
+    }
+
+    // เริ่มดวลกับบอททันที (สุ่มบทบาท)
     if (e.target.closest('#lmQuickPlay')) {
+      if (busy) return;
+      busy = true;
       const btn = e.target.closest('button'); btn.disabled = true;
       const cr = await rpc('lm_create', { p_max: Math.max(6, maxP), p_imp: impostors, p_bots: true });
-      if (!report(cr)) { btn.disabled = false; return; }
+      if (!report(cr)) { busy = false; btn.disabled = false; return; }
       const bg = await rpc('lm_begin', { p_game: cr.data.id });
-      btn.disabled = false;
+      busy = false; btn.disabled = false;
       if (!report(bg)) return loadRoom(cr.data.id);
       return enterMatch(bg.data);
     }
@@ -472,6 +506,12 @@ export default async function labmystery(view, gameParam) {
       await rpc('lm_customize', { p_game: activeId, p_aura: auraBtn.dataset.pickAura });
       return loadRoom(activeId, false);
     }
+    const roleBtn = e.target.closest('[data-pick-role]');
+    if (roleBtn && activeId) {
+      const r = await rpc('lm_set_test_role', { p_game: activeId, p_role: roleBtn.dataset.pickRole });
+      if (r.ok) toast(roleBtn.dataset.pickRole === 'imp' ? '🕵️ ' + L('ตั้งโหมดเทสเป็นสายลับแล้ว! กด START ได้เลย', 'Test Role set to Impostor!') : '✅ ' + L('อัปเดตโหมดเทสแล้ว', 'Test role updated'), 'info', 2000);
+      return loadRoom(activeId, false);
+    }
     const copyBtn = e.target.closest('#lmCopyCode');
     if (copyBtn) {
       const code = copyBtn.dataset.code || '';
@@ -480,16 +520,23 @@ export default async function labmystery(view, gameParam) {
       return;
     }
     if (e.target.closest('#lmBeginBtn') && activeId) {
+      if (busy) return;
+      busy = true;
       const btn = e.target.closest('button'); btn.disabled = true;
       const r = await rpc('lm_begin', { p_game: activeId });
-      btn.disabled = false;
+      busy = false; btn.disabled = false;
       if (!report(r)) return;
       return enterMatch(r.data);
     }
     if (e.target.closest('#lmLeaveRoom') && activeId) {
+      if (busy) return;
+      busy = true;
       stopPoll();
-      await rpc('lm_quit', { p_game: activeId });
+      stopWaitCanvas();
+      const r = await rpc('lm_quit', { p_game: activeId });
+      busy = false;
       activeId = null;
+      if (r.ok && r.data?.dissolved) toast(L('ออกจากห้องและยุบห้องเรียบร้อยแล้ว', 'Left & dissolved the room cleanly'), 'info', 2200);
       return loadLobby();
     }
   });

@@ -218,18 +218,19 @@ export function drawLayeredMascot(ctx, p, { now, dt = 0.016, size = 78, showImpA
   }
   ctx.restore();
 
-  // Layer 3: ป้ายชื่อ 3.5D + จุดสีประจำตัวบนหัว
-  ctx.font = '700 12px Prompt, sans-serif'; ctx.textAlign = 'center';
-  const label = (talking ? '🎙️ ' : '') + prefix + p.name;
+  // Layer 3: ป้ายชื่อ 3.5D + จุดสีประจำตัวบนหัว (สายลับเห็นชื่อกันเองเป็นสีแดงสด #ff3b5c!)
+  const isRedImp = p.role === 'imp' && isImpView;
+  ctx.font = '800 12.5px Prompt, sans-serif'; ctx.textAlign = 'center';
+  const label = (talking ? '🎙️ ' : '') + (isRedImp ? '🕵️ ' : '') + prefix + p.name;
   const tw = ctx.measureText(label).width + 26;
   const ny = p.hat && p.hat !== 'none' ? -82 : -74;
-  ctx.fillStyle = talking ? 'rgba(6, 78, 59, .88)' : 'rgba(7, 15, 28, .82)';
-  ctx.beginPath(); ctx.roundRect(-tw / 2, ny, tw, 21, 10.5); ctx.fill();
-  ctx.strokeStyle = talking ? '#34d399' : (p.role === 'imp' && isImpView ? 'rgba(244, 63, 94, .85)' : suit);
-  ctx.lineWidth = 1.6; ctx.stroke();
-  ctx.fillStyle = suit;
-  ctx.beginPath(); ctx.arc(-tw / 2 + 10, ny + 10.5, 4.5, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = p.role === 'imp' && isImpView ? '#fb7185' : '#f8fafc';
-  ctx.fillText(label, 5, ny + 14.5);
+  ctx.fillStyle = talking ? 'rgba(6, 78, 59, .88)' : (isRedImp ? 'rgba(69, 10, 26, .88)' : 'rgba(7, 15, 28, .82)');
+  ctx.beginPath(); ctx.roundRect(-tw / 2, ny, tw, 22, 11); ctx.fill();
+  ctx.strokeStyle = talking ? '#34d399' : (isRedImp ? '#ff3b5c' : suit);
+  ctx.lineWidth = isRedImp ? 2 : 1.6; ctx.stroke();
+  ctx.fillStyle = isRedImp ? '#ff3b5c' : suit;
+  ctx.beginPath(); ctx.arc(-tw / 2 + 10, ny + 11, 4.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = isRedImp ? '#ff3b5c' : '#f8fafc';
+  ctx.fillText(label, 5, ny + 15);
   ctx.restore();
 }

@@ -176,7 +176,7 @@ begin
     'slot', p.slot,
     'emp_id', p.emp_id,
     'name', p.name,
-    'avatar', e.avatar_url,
+    'avatar', sbc.file_url(e.avatar_file, 96),
     'bot', p.is_bot,
     'me', p.emp_id = v_emp,
     'color', p.color,

@@ -183,7 +183,7 @@ export function openLabTask(taskId) {
 }
 
 /** หน้าต่าง Meeting Cards 3D + แชทสดแยกคนเป็น/วิญญาณ (ใช้ทั้ง Preview และ Live) */
-export function openMeetingCards({ gameId = null, myAlive = true, voice = null, players = [], onVote = null, onSay = null, preview = false } = {}) {
+export function openMeetingCards({ gameId = null, myAlive = true, isImpView = false, voice = null, players = [], onVote = null, onSay = null, preview = false } = {}) {
   const list = players.length ? players : [
     { id: 'p1', name: 'คุณ (Host)', color: '#00c3b3', alive: true },
     { id: 'p2', name: 'SB-Bot #1', color: '#0ea5e9', alive: true },
@@ -209,12 +209,14 @@ export function openMeetingCards({ gameId = null, myAlive = true, voice = null, 
           <button type="button" class="btn3d sm ${voice.getState().speakerOn ? 'glass' : 'orange'}" id="mSpkBtn">${voice.getState().speakerOn ? '🔊' : '🔇'}</button>
         </div>` : `<small style="color:#94a3b8">${myAlive ? L('แตะการ์ดผู้เล่นเพื่อโหวต', 'Tap a player to vote') : L('วิญญาณไม่มีสิทธิ์โหวต', 'Ghosts cannot vote')}</small>`}
       </div>
-      <div class="lm-meet-grid">${list.map((p) => `
-        <button type="button" class="lm-vote-card ${p.alive ? '' : 'dead'}" data-v="${esc(p.id)}" ${p.alive && myAlive ? '' : 'disabled'}>
+      <div class="lm-meet-grid">${list.map((p) => {
+        const isRed = isImpView && p.role === 'imp';
+        return `<button type="button" class="lm-vote-card ${p.alive ? '' : 'dead'}" data-v="${esc(p.id)}" ${p.alive && myAlive ? '' : 'disabled'} style="${isRed ? 'border-color:#ff3b5c;background:rgba(255,59,92,.14)' : ''}">
           <span class="lm-vdot" style="background:${esc(p.color || '#00c3b3')}"></span>
-          <b class="ellipsis">${esc(p.name)}</b>
-          <small>${p.alive ? (myAlive ? L('แตะเพื่อโหวต', 'Tap to vote') : '🟢 Alive') : '🧊 Frozen'}</small>
-        </button>`).join('')}
+          <b class="ellipsis" style="${isRed ? 'color:#ff3b5c' : ''}">${isRed ? '🕵️ ' : ''}${esc(p.name)}</b>
+          <small style="${isRed ? 'color:#fda4af' : ''}">${p.alive ? (isRed ? L('สายลับ (ทีมเดียวกัน)', 'Saboteur Ally') : myAlive ? L('แตะเพื่อโหวต', 'Tap to vote') : '🟢 Alive') : '🧊 Frozen'}</small>
+        </button>`;
+      }).join('')}
         <button type="button" class="lm-vote-card skip" data-v="skip" ${myAlive ? '' : 'disabled'}><span class="lm-vdot" style="background:#64748b"></span><b>⏭️ Skip Vote</b><small>${L('ข้ามการโหวต', 'Skip')}</small></button>
       </div>
       <div class="lm-meet-log" id="mLog">${log.filter(Boolean).map((x) => `<div>${esc(x)}</div>`).join('')}</div>
@@ -228,8 +230,10 @@ export function openMeetingCards({ gameId = null, myAlive = true, voice = null, 
     actions: [{ label: L('ข้ามโหวต / ปิด', 'Skip / Close'), kind: 'primary' }],
     onOpen: (m) => {
       const mLog = m.querySelector('#mLog');
-      const appendMsg = (who, text, isGhost = false) => {
-        mLog.insertAdjacentHTML('beforeend', `<div style="${isGhost ? 'color:#c084fc;font-style:italic' : ''}">${isGhost ? '👻 ' : ''}<b>${esc(who)}:</b> ${esc(text)}</div>`);
+      const impIds = new Set(list.filter((p) => isImpView && p.role === 'imp').map((p) => p.id));
+      const appendMsg = (who, text, isGhost = false, senderId = '') => {
+        const red = impIds.has(senderId);
+        mLog.insertAdjacentHTML('beforeend', `<div style="${isGhost ? 'color:#c084fc;font-style:italic' : ''}">${isGhost ? '👻 ' : ''}<b style="${red ? 'color:#ff3b5c' : ''}">${red ? '🕵️ ' : ''}${esc(who)}:</b> ${esc(text)}</div>`);
         mLog.scrollTop = mLog.scrollHeight;
       };
       const sendTxt = async (tx) => {
@@ -252,7 +256,7 @@ export function openMeetingCards({ gameId = null, myAlive = true, voice = null, 
         if (!r.ok || !r.data?.items?.length) return;
         r.data.items.forEach((it) => {
           lastChatId = Math.max(lastChatId, Number(it.id || 0));
-          appendMsg(it.name || it.emp_id, it.body, it.channel === 'ghost');
+          appendMsg(it.name || it.emp_id, it.body, it.channel === 'ghost', it.emp_id);
         });
       };
       if (gameId && !preview) {

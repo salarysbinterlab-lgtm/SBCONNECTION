@@ -369,8 +369,9 @@ export function startLabMatch(host, state, onExit) {
     openMeetingCards({
       gameId,
       myAlive: me.alive,
+      isImpView: isImp,
       voice,
-      players: players.map((p) => ({ id: p.id, name: p.name, color: p.color, alive: p.alive })),
+      players: players.map((p) => ({ id: p.id, name: p.name, color: p.color, role: p.role, alive: p.alive })),
       onVote: (v) => { setTimeout(() => { document.querySelector('.modal-bg')?.remove(); tallyAndEject(v); }, 450); },
     });
   };
@@ -471,8 +472,9 @@ export function startLabMatch(host, state, onExit) {
   $('#lmMicBtn', host).onclick = () => voice.toggleMic();
   $('#lmSpkBtn', host).onclick = () => voice.toggleSpeaker();
   $('#lmMapBtn', host).onclick = () => { if (!inTask && !inMeet) showMap = !showMap; };
-  $('#lmQuitBtn', host).onclick = () => {
-    if (gameId && !ended) rpc('lm_quit', { p_game: gameId }).catch(() => {});
+  $('#lmQuitBtn', host).onclick = async () => {
+    const b = $('#lmQuitBtn', host); if (b) b.disabled = true;
+    if (gameId && !ended) await rpc('lm_quit', { p_game: gameId }).catch(() => {});
     cleanup(); onExit?.();
   };
   $('#actUse', host).onclick = triggerUseAction;
@@ -605,6 +607,12 @@ export function startLabMatch(host, state, onExit) {
             const loc = players.find((x) => x.emp_id && x.emp_id === rp.emp_id && !x.me);
             if (loc && Number.isFinite(rp.x) && Number.isFinite(rp.y) && canWalk(rp.x, rp.y, 16)) { loc.rx = rp.x; loc.ry = rp.y; }
           });
+          // ถ้าเจ้าของห้องยุบห้องระหว่างเล่น → ออกจากสนามอย่างสะอาดไม่ค้าง
+          if (r.data.game?.status === 'done' && !ended) {
+            ended = true; paused = true;
+            toast(L('เจ้าของห้องยุบห้องแล้ว กลับหน้าเมนูหลัก', 'Host dissolved the room — returning to lobby'), 'info', 3000);
+            cleanup(); onExit?.();
+          }
         }).catch(() => {});
       }
     }
