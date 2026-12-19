@@ -3,9 +3,17 @@ import { rpc } from '../core/api.js';
 import { L, esc, icon, date, pick, report, empty, $, $$ } from '../core/ui.js';
 
 export default async function docs(view) {
-  view.innerHTML = `<div class="page" style="max-width:900px">
-    <div class="page-head"><h2>${icon('archive', 26)} ${L('เอกสารบริษัท', 'Company documents')}</h2><span class="spacer"></span></div>
-    <div class="card pad" style="margin-bottom:var(--gap)"><input class="input" id="q" placeholder="${L('ค้นหาเอกสาร…', 'Search documents…')}" autocomplete="off">
+  view.innerHTML = `<div class="page gc3d-page" style="max-width:960px">
+    <section class="gc3d-hero p3d-hero p3d-docs">
+      <div class="gc3d-grid-floor" aria-hidden="true"></div>
+      <div class="sp-sheen" aria-hidden="true"></div>
+      <div class="gc3d-hero-in">
+        <div class="gc3d-hero-top"><span class="sp-live-pill"><i class="sp-live-dot"></i> 📚 SB KNOWLEDGE HUB 3D</span></div>
+        <h2 class="gc3d-title">${L('เอกสารและคู่มือบริษัท', 'Company Documents & Guides')}</h2>
+        <p class="gc3d-sub" style="margin-bottom:0">${L('รวมคู่มือการทำงาน ระเบียบ ประกาศ และเอกสารเฉพาะแผนก ค้นหาและเปิดอ่านได้ทันที', 'Company handbooks, SOPs, announcements & team resources in one place')}</p>
+      </div>
+    </section>
+    <div class="card pad gc3d-cab" style="margin-bottom:var(--gap)"><input class="input" id="q" placeholder="🔍 ${L('ค้นหาเอกสาร…', 'Search documents…')}" autocomplete="off">
       <div class="chips-row" id="cats" style="margin-top:10px"></div></div>
     <div id="list"><div class="skel" style="height:200px"></div></div></div>`;
   const r = await rpc('documents');

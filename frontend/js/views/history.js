@@ -5,11 +5,21 @@ import { pointsChart, hbarList, wireCharts } from '../admin/charts.js';
 
 export default async function history(view) {
   wireCharts();
-  view.innerHTML = `<div class="page" style="max-width:900px">
-    <div class="page-head"><h2>${icon('history', 26)} ${L('ประวัติแต้ม', 'Points history')}</h2><span class="spacer"></span>
-      <button class="btn sm" id="csv">${icon('down', 16)} ${L('ส่งออก CSV', 'Export CSV')}</button></div>
+  view.innerHTML = `<div class="page gc3d-page" style="max-width:960px">
+    <section class="gc3d-hero p3d-hero p3d-hist">
+      <div class="gc3d-grid-floor" aria-hidden="true"></div>
+      <div class="sp-sheen" aria-hidden="true"></div>
+      <div class="gc3d-hero-in">
+        <div class="gc3d-hero-top">
+          <span class="sp-live-pill"><i class="sp-live-dot"></i> 📜 SB POINTS WALLET 3D</span>
+          <button class="btn3d sm glass" id="csv">${icon('down', 15)} ${L('ส่งออก CSV', 'Export CSV')}</button>
+        </div>
+        <h2 class="gc3d-title">${L('กระเป๋า & ประวัติแต้มของฉัน', 'My Points Wallet & History')}</h2>
+        <p class="gc3d-sub" style="margin-bottom:0">${L('สรุปยอดรับ-ใช้รายเดือน กราฟย้อนหลัง 6 เดือน และรายการแต้มทั้งหมดแบบโปร่งใส', 'Monthly summary, 6-month chart & complete transparent point ledger')}</p>
+      </div>
+    </section>
     <div id="sum"><div class="ud-stats">${'<div class="skel" style="height:90px"></div>'.repeat(4)}</div></div>
-    <div class="card pad"><div class="row wrap" style="gap:8px;margin-bottom:8px">
+    <div class="card pad gc3d-cab"><div class="row wrap" style="gap:8px;margin-bottom:8px">
       <div class="seg" id="flt"><button data-f="all" class="on">${L('ทั้งหมด', 'All')}</button><button data-f="in">${L('ได้รับ', 'Earned')}</button><button data-f="out">${L('ใช้ไป', 'Spent')}</button></div></div>
       <div id="list"><div class="skel"></div></div><div id="more" style="text-align:center;margin-top:12px"></div></div></div>`;
   let items = [], filter = 'all', lastPage = 0;

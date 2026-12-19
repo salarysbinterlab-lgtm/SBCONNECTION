@@ -10,8 +10,19 @@ const badge = (p) => p.eligible === true ? `<span class="tag ok">${icon('check',
 
 export default async function hr(view, tab0) {
   let tab = ['welfare', 'cert'].includes(tab0) ? tab0 : 'leave';
-  view.innerHTML = `<div class="page" style="max-width:900px">
-    <div class="page-head"><h2>${icon('shield', 26)} ${L('สิทธิ์วันลาและสวัสดิการ', 'Leave & benefits')}</h2><span class="spacer"></span><span id="ten" class="muted small"></span></div>
+  view.innerHTML = `<div class="page gc3d-page" style="max-width:960px">
+    <section class="gc3d-hero p3d-hero p3d-hr">
+      <div class="gc3d-grid-floor" aria-hidden="true"></div>
+      <div class="sp-sheen" aria-hidden="true"></div>
+      <div class="gc3d-hero-in">
+        <div class="gc3d-hero-top">
+          <span class="sp-live-pill"><i class="sp-live-dot"></i> 💼 SB HR & BENEFITS 3D</span>
+          <span id="ten" class="gc3d-bal" style="font-size:.78rem"></span>
+        </div>
+        <h2 class="gc3d-title">${L('สิทธิ์วันลา & สวัสดิการ', 'Leave & Employee Benefits')}</h2>
+        <p class="gc3d-sub" style="margin-bottom:0">${L('ตรวจสอบสิทธิ์วันลา สวัสดิการตามอายุงาน และขอหนังสือรับรองการทำงานได้ในที่เดียว', 'Check your leave entitlements, tenure benefits & employment letter requests')}</p>
+      </div>
+    </section>
     <div class="tabs" id="tabs"><button data-t="leave">${L('สิทธิ์วันลา', 'Leave')}</button><button data-t="welfare">${L('สวัสดิการ', 'Benefits')}</button><button data-t="cert">${L('ขอหนังสือรับรอง', 'Employment letter')}</button></div>
     <div id="body"><div class="skel" style="height:200px"></div></div></div>`;
   const r = await rpc('hr_info');

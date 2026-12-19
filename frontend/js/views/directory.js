@@ -10,10 +10,21 @@ const person = (m, size = 40) => `<div class="list-item" data-person="${esc(m.em
 
 export default async function directory(view, mode) {
   let tab = mode === 'org' ? 'org' : 'list', dept = '', open = new Set();
-  view.innerHTML = `<div class="page" style="max-width:1000px">
-    <div class="page-head"><h2>${icon('users', 26)} ${L('สมุดรายชื่อ', 'Directory')}</h2><span class="spacer"></span><span class="muted small" id="tot"></span></div>
+  view.innerHTML = `<div class="page gc3d-page" style="max-width:1040px">
+    <section class="gc3d-hero p3d-hero p3d-team">
+      <div class="gc3d-grid-floor" aria-hidden="true"></div>
+      <div class="sp-sheen" aria-hidden="true"></div>
+      <div class="gc3d-hero-in">
+        <div class="gc3d-hero-top">
+          <span class="sp-live-pill"><i class="sp-live-dot"></i> 🏢 SB DIRECTORY & ORG 3D</span>
+          <span class="gc3d-bal" id="tot">…</span>
+        </div>
+        <h2 class="gc3d-title">${L('สมุดรายชื่อ & ผังองค์กร', 'Directory & Org Chart')}</h2>
+        <p class="gc3d-sub" style="margin-bottom:0">${L('ค้นหาเพื่อนร่วมงานตามชื่อ ตำแหน่ง หรือแผนก และดูผังโครงสร้างทีมทั้งหมดของ SB Interlab', 'Find colleagues by name, title or department and browse the org chart')}</p>
+      </div>
+    </section>
     <div class="tabs" id="tabs"><button data-t="list">${L('รายชื่อ', 'People')}</button><button data-t="org">${L('ผังองค์กร', 'Org chart')}</button></div>
-    <div class="row wrap" style="gap:8px;margin-bottom:12px"><input class="input grow" id="q" placeholder="${L('ค้นหาชื่อ ชื่อเล่น ตำแหน่ง รหัส', 'Search name, nickname, position, ID')}" autocomplete="off" style="min-width:200px">
+    <div class="row wrap" style="gap:8px;margin-bottom:12px"><input class="input grow" id="q" placeholder="🔍 ${L('ค้นหาชื่อ ชื่อเล่น ตำแหน่ง รหัส', 'Search name, nickname, position, ID')}" autocomplete="off" style="min-width:200px">
       <select class="input" id="dept" style="width:auto;min-width:180px"><option value="">${L('ทุกแผนก', 'All departments')}</option></select></div>
     <div id="body"><div class="skel" style="height:240px"></div></div></div>`;
   const r = await rpc('directory');

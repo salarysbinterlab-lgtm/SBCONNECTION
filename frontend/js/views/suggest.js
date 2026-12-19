@@ -9,18 +9,26 @@ const codes = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]')
 const keep = (c) => { try { localStorage.setItem(KEY, JSON.stringify([c, ...codes().filter((x) => x !== c)].slice(0, 50))); } catch {} };
 
 export default async function suggest(view) {
-  view.innerHTML = `<div class="page" style="max-width:760px">
-    <div class="page-head"><h2>${icon('sparkle', 26)} ${L('กล่องข้อเสนอแนะ', 'Suggestion box')}</h2><span class="spacer"></span></div>
-    <form class="card pad" id="f">
+  view.innerHTML = `<div class="page gc3d-page" style="max-width:860px">
+    <section class="gc3d-hero p3d-hero p3d-docs">
+      <div class="gc3d-grid-floor" aria-hidden="true"></div>
+      <div class="sp-sheen" aria-hidden="true"></div>
+      <div class="gc3d-hero-in">
+        <div class="gc3d-hero-top"><span class="sp-live-pill"><i class="sp-live-dot"></i> 💡 SB IDEA BOX 3D</span></div>
+        <h2 class="gc3d-title">${L('กล่องข้อเสนอแนะ & ไอเดีย', 'Suggestion & Idea Box')}</h2>
+        <p class="gc3d-sub" style="margin-bottom:0">${L('ส่งไอเดียหรือข้อเสนอแนะแบบไม่ระบุตัวตนได้ 100% พร้อมรหัสติดตามคำตอบจากทีมงาน', 'Share ideas anonymously with a private tracking code for replies')}</p>
+      </div>
+    </section>
+    <form class="card pad gc3d-cab" id="f">
       <p class="muted small" style="margin-top:0">${L('ทุกความเห็นช่วยให้ที่ทำงานดีขึ้น — ผู้บริหารและฝ่ายบุคคลอ่านทุกเรื่อง', 'Every idea helps — management and HR read them all')}</p>
       <label class="f"><span>${L('หมวด', 'Category')}</span><select class="input" id="cat">${CATS().map((c) => `<option>${esc(c)}</option>`).join('')}</select></label>
       <label class="f"><span>${L('ข้อเสนอแนะ', 'Your suggestion')} *</span><textarea class="input" id="body" rows="5" maxlength="2000" placeholder="${L('เล่าปัญหาและสิ่งที่อยากให้ปรับ…', 'Describe the issue and what could be better…')}"></textarea></label>
       <label class="check f"><input type="checkbox" id="anon" checked> ${L('ไม่ระบุตัวตน', 'Send anonymously')}</label>
       <p class="muted small" id="anonNote"></p>
-      <button class="btn primary">${icon('send', 16)} ${L('ส่ง', 'Send')}</button></form>
+      <button class="btn3d primary">${icon('send', 16)} ${L('ส่งข้อเสนอแนะ', 'Send')}</button></form>
     <p class="card-title" style="margin:22px 4px 8px">${L('ที่ฉันส่งไป', 'My suggestions')}</p>
-    <div class="card pad" id="mine"><div class="skel"></div></div>
-    <div class="row" style="margin-top:10px;gap:8px"><input class="input grow" id="code" placeholder="${L('มีรหัสติดตามจากเครื่องอื่น? ใส่ที่นี่', 'Have a tracking code from another device? Enter it')}" maxlength="10"><button class="btn" id="addCode">${L('ติดตาม', 'Track')}</button></div></div>`;
+    <div class="card pad gc3d-cab" id="mine"><div class="skel"></div></div>
+    <div class="row" style="margin-top:10px;gap:8px"><input class="input grow" id="code" placeholder="${L('มีรหัสติดตามจากเครื่องอื่น? ใส่ที่นี่', 'Have a tracking code from another device? Enter it')}" maxlength="10"><button class="btn3d sm primary" id="addCode">${L('ติดตาม', 'Track')}</button></div></div>`;
   const note = () => { $('#anonNote', view).textContent = $('#anon', view).checked
     ? L('ระบบไม่เก็บรหัสพนักงานของคุณกับข้อความนี้ · คุณจะได้ "รหัสติดตาม" ไว้ดูคำตอบ (เครื่องนี้จำให้)', 'Your employee ID is not stored with this message · you get a tracking code to see replies (saved on this device)')
     : L('แสดงชื่อคุณให้ผู้ดูแลเห็น และคุณจะได้รับแจ้งเตือนเมื่อมีคำตอบ', 'Your name is shown to reviewers and you get notified of replies'); };

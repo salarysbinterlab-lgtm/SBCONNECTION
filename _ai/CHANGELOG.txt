@@ -3091,3 +3091,26 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0193 | 2026-12-19 12:25 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612191222 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0192 | 2026-12-19 13:37 | ออกแบบ/อัปเกรด | V4.6 3D Visual Complete — อัปเกรด 3D + ภาพ Nano Banana ครบทุกหน้าและทุกเมนูที่เหลือ ===
+โดย     : Antigravity
+ไฟล์    : frontend/img/ui/inbox-3d-hero.jpg, docs-3d-hero.jpg, hist-3d-hero.jpg, frontend/js/views/inbox.js, polls.js, history.js, docs.js, suggest.js, directory.js, hr.js, training.js, onboarding.js, settings.js, more.js, frontend/css/app.css
+อะไร    : 1) เจนภาพ Nano Banana 3D เพิ่มอีก 3 ภาพ (รวมทั้งหมด 11 ภาพใหม่!):
+            · inbox-3d-hero.jpg (น้อง Mascot ถือกระดิ่งแจ้งเตือนทองคำ + ซองจดหมายแก้วมิ้นต์)
+            · docs-3d-hero.jpg (น้อง Mascot ถือหนังสือคริสตัล + หลอดไฟไอเดียทอง)
+            · hist-3d-hero.jpg (น้อง Mascot ถือเหรียญทอง + กราฟแท่งแก้วและเฟือง 3D)
+         2) อัปเกรดอีก 11 หน้าที่เหลือครบทุกเมนูเป็น 3D Hero Stage + การ์ดกรอบ 3D (.gc3d-cab / .rw3d-tile) + ปุ่ม 3D กดยุบ (.btn3d):
+            · inbox.js, polls.js, history.js, docs.js, suggest.js, directory.js, hr.js, training.js, onboarding.js, settings.js, more.js
+         3) ขัดเกลา Bento Grid หน้าแรก (app.css): เพิ่มขอบเงา 3D นุ่มนวลให้ .bento-card / .bento-profile และปุ่มแอปลัด .bento-launcher .app กดยุบได้จริง
+ทำไม    : V4.6 3D Visual Complete — ให้ทั้งแอปพนักงานเป็นธีม 3D Nano Banana + ปุ่ม/การ์ด 3D สวยเสมอกันทุกหน้า 100%
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่
+ย้อนกลับ : ลบ 3 ภาพใหม่ใน img/ui/ และ revert ไฟล์ข้างต้น

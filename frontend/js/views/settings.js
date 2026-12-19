@@ -17,13 +17,21 @@ const SECTIONS = () => [
 ];
 
 export default async function settings(view, sec = 'profile') {
-  view.innerHTML = `<div class="page" style="max-width:1100px">
-    <div class="page-head"><h2>${icon('cog', 26)} ${L('ตั้งค่า', 'Settings')}</h2></div>
+  view.innerHTML = `<div class="page gc3d-page" style="max-width:1100px">
+    <section class="gc3d-hero p3d-hero p3d-hist">
+      <div class="gc3d-grid-floor" aria-hidden="true"></div>
+      <div class="sp-sheen" aria-hidden="true"></div>
+      <div class="gc3d-hero-in">
+        <div class="gc3d-hero-top"><span class="sp-live-pill"><i class="sp-live-dot"></i> ⚙️ SB SETTINGS 3D</span></div>
+        <h2 class="gc3d-title">${L('ตั้งค่าบัญชี & ธีมแอป', 'Account & App Settings')}</h2>
+        <p class="gc3d-sub" style="margin-bottom:0">${L('จัดการรูปโปรไฟล์ ความปลอดภัย อีเมล โหมดมืด/สว่าง สีธีม และภาษาของแอป', 'Manage profile, security, email, dark/light theme, accent colors & language')}</p>
+      </div>
+    </section>
     <div class="settings-grid">
-      <nav class="card side-menu">${SECTIONS().map(([k, ic, t]) => `<a href="#/settings/${k}" class="${k === sec ? 'on' : ''}">${icon(ic, 18)} ${esc(t)}</a>`).join('')}
+      <nav class="card side-menu gc3d-cab">${SECTIONS().map(([k, ic, t]) => `<a href="#/settings/${k}" class="${k === sec ? 'on' : ''}">${icon(ic, 18)} ${esc(t)}</a>`).join('')}
         ${isAdmin() ? `<a href="admin.html">${icon('shield', 18)} ${L('ระบบแอดมิน', 'Admin console')}</a>` : ''}
         <a href="#" data-logout>${icon('logout', 18)} ${L('ออกจากระบบ', 'Sign out')}</a></nav>
-      <section class="card pad" id="sec"></section></div></div>`;
+      <section class="card pad gc3d-cab" id="sec"></section></div></div>`;
   view.addEventListener('click', async (e) => {
     if (e.target.closest('[data-logout]')) { e.preventDefault(); const { logout } = await import('../app.js'); logout(); }
   });

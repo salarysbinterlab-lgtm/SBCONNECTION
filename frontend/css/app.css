@@ -3015,3 +3015,20 @@ article.card > .collage img { border-radius: 0; }
   url(../img/ui/cal-3d-hero.jpg) right center / cover no-repeat !important; border-color: rgba(0, 195, 179, .46) !important; }
 .p3d-team { background: linear-gradient(102deg, rgba(6, 16, 28, .92) 0%, rgba(10, 36, 48, .74) 50%, rgba(8, 22, 36, .18) 100%),
   url(../img/ui/team-3d-hero.jpg) right center / cover no-repeat !important; border-color: rgba(0, 195, 179, .46) !important; }
+
+
+/* ── #0192 V4.6 3D Visual Complete: Inbox, Docs/Polls/Suggest, History/Settings, HR/Training/Onboarding + Bento 3D Polish ── */
+.p3d-inbox { background: linear-gradient(102deg, rgba(6, 16, 28, .92) 0%, rgba(10, 34, 52, .74) 50%, rgba(8, 22, 36, .18) 100%),
+  url(../img/ui/inbox-3d-hero.jpg) right center / cover no-repeat !important; border-color: rgba(251, 191, 36, .46) !important; }
+.p3d-docs { background: linear-gradient(102deg, rgba(6, 16, 28, .92) 0%, rgba(12, 30, 54, .74) 50%, rgba(8, 22, 36, .18) 100%),
+  url(../img/ui/docs-3d-hero.jpg) right center / cover no-repeat !important; border-color: rgba(0, 195, 179, .46) !important; }
+.p3d-hist { background: linear-gradient(102deg, rgba(6, 16, 28, .92) 0%, rgba(10, 34, 48, .74) 50%, rgba(8, 22, 36, .18) 100%),
+  url(../img/ui/hist-3d-hero.jpg) right center / cover no-repeat !important; border-color: rgba(245, 158, 11, .46) !important; }
+.p3d-hr { background: linear-gradient(102deg, rgba(6, 16, 28, .92) 0%, rgba(10, 36, 48, .74) 50%, rgba(8, 22, 36, .18) 100%),
+  url(../img/ui/docs-3d-hero.jpg) right center / cover no-repeat !important; border-color: rgba(0, 195, 179, .46) !important; }
+.bento-card, .bento-profile { box-shadow: 0 6px 0 color-mix(in srgb, var(--line) 82%, transparent), 0 14px 28px rgba(0, 0, 0, .12) !important;
+  border: 1px solid color-mix(in srgb, var(--brand) 20%, var(--line)) !important; }
+.bento-launcher .app { border-radius: 14px; border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--line) 85%, transparent); transition: transform .12s, box-shadow .12s, border-color .15s; }
+.bento-launcher .app:hover { transform: translateY(-2px); border-color: var(--brand); box-shadow: 0 5px 0 color-mix(in srgb, var(--brand) 40%, var(--line)); }
+.bento-launcher .app:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }

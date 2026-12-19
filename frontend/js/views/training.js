@@ -6,18 +6,28 @@ import { medalSvg } from '../core/medal.js';
 const ST = () => ({ pending: [L('รอ HR ตรวจ', 'Pending review'), 'warn'], approved: [L('ได้รับอนุมัติแล้ว', 'Approved'), 'ok'], rejected: [L('ยังไม่ผ่าน — แนบใหม่ได้', 'Not approved — resubmit'), 'bad'] });
 
 export default async function training(view) {
-  view.innerHTML = `<div class="page" style="max-width:1000px">
-    <div class="page-head"><h2>${icon('book', 26)} ${L('อบรมและใบเซอร์', 'Training & certificates')}</h2><span class="spacer"></span><span id="cnt"></span></div>
-    <p class="muted small" style="margin:-6px 4px 14px">${L('1) เปิดคอร์สเรียนออนไลน์ 2) เรียนจบรับใบเซอร์ 3) กลับมาแนบใบเซอร์ที่นี่ — HR ตรวจแล้วได้แต้มและเหรียญ', '1) Open the course 2) Finish and get the certificate 3) Attach it here — HR approves, you get points and a medal')}</p>
+  view.innerHTML = `<div class="page gc3d-page" style="max-width:1040px">
+    <section class="gc3d-hero p3d-hero p3d-hr">
+      <div class="gc3d-grid-floor" aria-hidden="true"></div>
+      <div class="sp-sheen" aria-hidden="true"></div>
+      <div class="gc3d-hero-in">
+        <div class="gc3d-hero-top">
+          <span class="sp-live-pill"><i class="sp-live-dot"></i> 🎓 SB ACADEMY 3D</span>
+          <span id="cnt"></span>
+        </div>
+        <h2 class="gc3d-title">${L('อบรม & ใบเซอร์พัฒนาทักษะ', 'Training & Certificates')}</h2>
+        <p class="gc3d-sub" style="margin-bottom:0">${L('1) เปิดคอร์สเรียนออนไลน์ 2) เรียนจบรับใบเซอร์ 3) แนบใบเซอร์รับแต้มและเหรียญเกียรติยศ', '1) Open course 2) Complete & get certificate 3) Upload to earn points & medals')}</p>
+      </div>
+    </section>
     <div id="grid" class="grid-cards"><div class="skel" style="height:240px"></div></div></div>`;
   let items = [];
   const load = async () => {
     const r = await rpc('training_list'); if (!report(r) || !view.isConnected) return;
     items = r.data.items; const st = ST();
-    $('#cnt', view).innerHTML = `<span class="balance-pill">🎓 ${num(r.data.approved)} ${L('ใบเซอร์', 'certificates')}</span>`;
+    $('#cnt', view).innerHTML = `<span class="gc3d-bal">🎓 <b>${num(r.data.approved)}</b> <small>${L('ใบเซอร์', 'certs')}</small></span>`;
     $('#grid', view).innerHTML = items.length ? items.map((t) => {
       const m = t.mine, can = !m || m.status === 'rejected';
-      return `<div class="card tile"><div class="pic train-pic">${t.medal ? medalSvg(t.medal, 72, !(m && m.status === 'approved')) : icon('archive', 48)}</div>
+      return `<div class="card tile rw3d-tile"><div class="pic train-pic">${t.medal ? medalSvg(t.medal, 72, !(m && m.status === 'approved')) : icon('archive', 48)}</div>
         <div class="body"><div class="row wrap" style="gap:6px">${t.points ? `<span class="tag accent">+${num(t.points)} ${L('แต้ม', 'pts')}</span>` : ''}<span class="tag">${esc(t.category)}</span>
           ${t.hours ? `<span class="tag">${num(t.hours)} ${L('ชม.', 'h')}</span>` : ''}${t.team ? `<span class="tag ok">${L('เฉพาะทีม', 'Team')}</span>` : ''}</div>
           <h4>${esc(pick(t, 'title'))}</h4>${t.provider ? `<small class="muted">${esc(t.provider)}</small>` : ''}
@@ -25,7 +35,7 @@ export default async function training(view) {
           ${m ? `<div style="margin-top:8px"><span class="tag ${st[m.status][1]}">${st[m.status][0]}</span>${m.review_note ? `<br><small class="muted">${esc(m.review_note)}</small>` : ''}</div>` : ''}
           ${t.closes_at ? `<small class="muted" style="display:block;margin-top:4px">${L('ส่งได้ถึง', 'Submit by')} ${date(t.closes_at)}</small>` : ''}</div>
         <div class="foot">${t.url ? `<a class="btn sm" href="${esc(t.url)}" target="_blank" rel="noopener">${icon('link', 14)} ${L('เปิดคอร์ส', 'Open course')}</a>` : ''}<span class="grow"></span>
-          ${can ? `<button class="btn primary sm" data-up="${t.id}">${icon('upload', 14)} ${L('แนบใบเซอร์', 'Attach certificate')}</button>` : ''}</div></div>`;
+          ${can ? `<button class="btn3d primary sm" data-up="${t.id}">${icon('upload', 14)} ${L('แนบใบเซอร์', 'Attach certificate')}</button>` : ''}</div></div>`;
     }).join('') : `<div class="card" style="grid-column:1/-1">${empty(L('ยังไม่มีคอร์สอบรม', 'No courses yet'), 'archive')}</div>`;
   };
   const submit = async (t) => {

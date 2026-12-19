@@ -24,13 +24,25 @@ function dayGroup(at) {
 
 export default async function inbox(view) {
   let items = [], tab = 'unread', kind = '';
-  view.innerHTML = `<div class="page" style="max-width:820px">
-    <div class="page-head"><h2>${icon('bell', 26)} ${L('แจ้งเตือน', 'Notifications')}</h2><img class="head-art" src="img/ui/deco-badge.webp" alt="" aria-hidden="true" loading="lazy"><span class="spacer"></span>
-      <button class="btn sm ghost" id="prefs" title="${L('ตั้งค่าการแจ้งเตือน', 'Notification settings')}">${icon('cog', 16)}</button>
-      <button class="btn sm" id="all">${icon('check', 16)} ${L('อ่านทั้งหมด', 'Mark all read')}</button></div>
+  view.innerHTML = `<div class="page gc3d-page" style="max-width:880px">
+    <section class="gc3d-hero p3d-hero p3d-inbox">
+      <div class="gc3d-grid-floor" aria-hidden="true"></div>
+      <div class="sp-sheen" aria-hidden="true"></div>
+      <div class="gc3d-hero-in">
+        <div class="gc3d-hero-top">
+          <span class="sp-live-pill"><i class="sp-live-dot"></i> 🔔 SB INBOX CENTER 3D</span>
+          <div class="row" style="gap:8px">
+            <button class="btn3d sm glass" id="prefs" title="${L('ตั้งค่าการแจ้งเตือน', 'Notification settings')}">${icon('cog', 15)}</button>
+            <button class="btn3d sm primary" id="all">${icon('check', 15)} ${L('อ่านทั้งหมด', 'Mark all read')}</button>
+          </div>
+        </div>
+        <h2 class="gc3d-title">${L('ศูนย์แจ้งเตือน & กิจกรรม', 'Notifications & Activity')}</h2>
+        <p class="gc3d-sub" style="margin-bottom:0">${L('รวมแจ้งเตือนภารกิจ คำชื่นชม ของรางวัล เกมชวนเล่น และประวัติกิจกรรมของคุณทั้งหมด', 'All alerts for missions, kudos, rewards, game invites & your activity log')}</p>
+      </div>
+    </section>
     <div class="tabs" id="tabs"><button data-t="unread" class="on">${L('ยังไม่อ่าน', 'Unread')} <span class="tab-n" id="nU"></span></button><button data-t="all">${L('ทั้งหมด', 'All')}</button><button data-t="mine">${L('กิจกรรมของฉัน', 'My activity')}</button></div>
     <div class="chips-row" id="kinds" style="margin:0 0 12px"></div>
-    <div class="card pad" id="list"><div class="skel"></div></div></div>`;
+    <div class="card pad gc3d-cab" id="list"><div class="skel"></div></div></div>`;
 
   // ── กิจกรรมของฉัน ──
   let act = null;

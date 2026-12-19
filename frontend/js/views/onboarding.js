@@ -5,8 +5,16 @@ import { L, esc, icon, num, pick, report, empty, $ } from '../core/ui.js';
 import { go } from '../core/router.js';
 
 export default async function onboarding(view) {
-  view.innerHTML = `<div class="page" style="max-width:760px">
-    <div class="page-head"><h2>${icon('rocket', 26)} ${L('เริ่มงานกับเรา', 'Getting started')}</h2><span class="spacer"></span></div>
+  view.innerHTML = `<div class="page gc3d-page" style="max-width:860px">
+    <section class="gc3d-hero p3d-hero p3d-hr">
+      <div class="gc3d-grid-floor" aria-hidden="true"></div>
+      <div class="sp-sheen" aria-hidden="true"></div>
+      <div class="gc3d-hero-in">
+        <div class="gc3d-hero-top"><span class="sp-live-pill"><i class="sp-live-dot"></i> 🚀 SB ONBOARDING 3D</span></div>
+        <h2 class="gc3d-title">${L('เริ่มงานกับ SB Interlab', 'Welcome to SB Interlab')}</h2>
+        <p class="gc3d-sub" style="margin-bottom:0">${L('เช็กลิสต์เริ่มต้นสำหรับสมาชิกใหม่ ทำครบรับแต้มต้อนรับทันที!', 'New-joiner checklist — complete steps to earn welcome points!')}</p>
+      </div>
+    </section>
     <div id="body"><div class="skel" style="height:240px"></div></div></div>`;
   const load = async () => {
     const r = await rpc('onboarding'); if (!report(r) || !view.isConnected) return;
