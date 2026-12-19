@@ -2951,3 +2951,11 @@
 ทำไม    : เสร็จครบ Game Center 3D ทั้ง 2 เฟส (หน้าเมนูแรก + ระบบรอห้อง 3D ครบทุกเกม)
 กระทบ   : DB=ไม่ · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่
 ย้อนกลับ : revert golf.js, carrot.js และส่วน #0184 ใน app.css
+
+=== #0185 | 2026-12-19 08:57 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612190854 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
