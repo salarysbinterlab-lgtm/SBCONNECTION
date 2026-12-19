@@ -3051,8 +3051,10 @@ article.card > .collage img { border-radius: 0; }
 .bento-launcher .app:hover { background: rgba(0, 195, 179, .26) !important; border-color: rgba(0, 245, 212, .65) !important;
   transform: translateY(-2px); box-shadow: 0 6px 0 rgba(4, 12, 22, .5), 0 10px 20px rgba(0, 195, 179, .25) !important; }
 .bento-launcher .app:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(4, 12, 22, .45) !important; }
-.cm-ic { box-shadow: 0 6px 16px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .35) !important; border: 1.5px solid rgba(255, 255, 255, .28); }
-.cm-ic svg { width: 26px; height: 26px; }
+.cm-b { border: 1.5px solid rgba(255, 255, 255, .32) !important; box-shadow: 0 8px 20px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .35) !important; }
+.cm-ic { width: 32px !important; height: 32px !important; }
+.cm-ic svg { width: 30px !important; height: 30px !important; display: block !important; }
+.cm-lb { opacity: 1 !important; transform: translateY(0) !important; }
 
 
 /* ── #0194 ระบบ 3D Glass ทั้งแอป + เฉดสี 2 สี (Dual-Tone --brand & --brand2) ปรับตามใจผู้ใช้ทุกหน้า ── */

@@ -3180,3 +3180,21 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0199 | 2026-12-19 15:12 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612191509 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0195 | 2026-12-19 15:18 | แก้ไข | แก้บั๊กโลโก้เมนู "ชุมชนของเรา" ไม่ขึ้นเพราะ CSP บล็อก inline onerror ===
+โดย     : Antigravity
+ไฟล์    : frontend/js/core/links.js, frontend/css/app.css
+อะไร    : ลบ <img onerror="this.remove()"> ที่ถูก CSP บล็อกทำให้กฎ .cm-ic img + svg ซ่อนโลโก้ SVG ออกทั้งหมด
+         ให้แสดงโลโก้ SVG ประจำแพลตฟอร์ม (Facebook, IG, TikTok 3 สี, YouTube, LINE, X, Shopee, Lazada, Website) โดยตรงขนาด 30x30 คมชัดเต็มวงกลมพร้อมป้ายชื่อ
+ทำไม    : แก้บั๊กเมนูชุมชนของเราไม่แสดงโลโก้ตามที่ผู้ใช้แจ้ง
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่
+ย้อนกลับ : revert core/links.js และส่วน .cm-b/.cm-ic ใน app.css

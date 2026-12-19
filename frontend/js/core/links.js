@@ -68,7 +68,7 @@ export function setCommunity(list) {
 }
 export const hasCommunity = () => links.length > 0;
 
-/** ปุ่มวงกลม 1 อัน — ลองใช้โลโก้จริงก่อน ถ้าไม่มีไฟล์ค่อยใช้โลโก้ SVG ประจำแพลตฟอร์ม */
+/** ปุ่มวงกลม 1 อัน — โลโก้ SVG ประจำแพลตฟอร์มคมชัด (ไม่ใช้ inline onerror ที่ติด CSP) */
 function btn(x, i, total, open) {
   const b = brandOf(x);
   // กางเป็นครึ่งวงกลมด้านบน เริ่ม -200° ถึง 20° เพื่อไม่ให้ปุ่มทับนิ้วที่กดอยู่ตรงกลาง
@@ -78,8 +78,7 @@ function btn(x, i, total, open) {
   return `<a class="cm-b" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"
     style="--tx:${tx.toFixed(1)}px;--ty:${ty.toFixed(1)}px;--bc:${b.bg};--d:${(i * 45)}ms"
     title="${esc(x.label)}" aria-label="${esc(x.label)}">
-    <span class="cm-ic" style="background:${b.bg}"><img src="img/brand/social/${esc(x.key)}.svg" alt="" loading="lazy"
-      onerror="this.remove()"><svg viewBox="0 0 24 24" aria-hidden="true">${b.mark}</svg></span>
+    <span class="cm-ic"><svg viewBox="0 0 24 24" aria-hidden="true">${b.mark}</svg></span>
     <span class="cm-lb">${esc(x.label)}</span></a>`;
 }
 
