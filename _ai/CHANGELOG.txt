@@ -3083,3 +3083,11 @@
 ทำไม    : V4.5 3D Visual Overhaul ครบ 100% ทุกเฟส ให้ทั้งแอปสวยทันสมัยเป็นธีม 3D เดียวกันทั้งหมด
 กระทบ   : DB=ไม่ · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่
 ย้อนกลับ : ลบ 6 ภาพใหม่ใน img/ui/ และ revert ไฟล์ข้างต้น
+
+=== #0192 | 2026-12-19 12:21 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612191218 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
