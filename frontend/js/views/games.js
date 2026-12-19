@@ -121,20 +121,20 @@ export default async function games(view) {
         </div>
       </article>
 
-      <article class="g3d-card g3d-purple soon" data-tilt>
+      <article class="g3d-card g3d-purple" data-tilt>
         <span class="g3d-glare" aria-hidden="true"></span>
         <div class="g3d-top">
-          <span class="g3d-badge">⏸️ HOLD · SOON</span>
-          <span class="g3d-meta">${L('4–10 คน · Meeting Cards', '4–10 Players · Meeting Cards')}</span>
+          <span class="g3d-badge">🎬 3D STUDIO · BETA</span>
+          <span class="g3d-meta">${L('1–10 คน + บอท · 7 ห้องแล็บ', '1–10 Players + Bots · 7 Rooms')}</span>
         </div>
         <div class="g3d-visual">
           <span class="g3d-orb"></span>
           <span class="g3d-emoji">🕵️🧪</span>
         </div>
         <h3>Lab Mystery</h3>
-        <p>${L('เกมหาสายลับป่วนห้องแล็บ SB สไตล์ Among Us + การ์ดประชุมโหวต เตรียมเปิดเร็วๆ นี้', 'Social deduction in the SB Lab with Meeting Cards — coming soon')}</p>
+        <p>${L('เกมหาสายลับป่วนห้องแล็บ SB 3D สไตล์ Among Us + การ์ดประชุมโหวต พร้อมห้องรอ 3D', '3D Social deduction in SB Lab with Meeting Cards & 3D Waiting Hall')}</p>
         <div class="g3d-acts">
-          <button type="button" class="btn3d glass grow" disabled>🔒 ${L('เตรียมเปิดเร็วๆ นี้', 'Coming Soon')}</button>
+          <a class="btn3d purple grow" href="#/labmystery">🕵️ ${L('เข้าหน้าเมนู 3D', 'Open 3D Menu')}</a>
         </div>
       </article>
     </section>

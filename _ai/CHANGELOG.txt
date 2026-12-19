@@ -3198,3 +3198,25 @@
 ทำไม    : แก้บั๊กเมนูชุมชนของเราไม่แสดงโลโก้ตามที่ผู้ใช้แจ้ง
 กระทบ   : DB=ไม่ · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่
 ย้อนกลับ : revert core/links.js และส่วน .cm-b/.cm-ic ใน app.css
+
+=== #0200 | 2026-12-19 15:50 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612191548 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0196 | 2026-12-19 15:56 | ออกแบบ/สร้าง | Lab Mystery Phase 1: 3D Menu Hero + 3D Waiting Hall (Nano Banana Art + Interactive 3D Podiums) ===
+โดย     : Antigravity
+ไฟล์    : frontend/img/lm/lm-hero-3d.jpg, frontend/img/lm/lm-waiting-bg.jpg, frontend/js/views/labmystery.js, frontend/js/views/games.js, frontend/js/app.js, frontend/css/app.css, _ai/LAB_MYSTERY_PLAN.md
+อะไร    : 1) เจนภาพ Nano Banana 3D ใหม่ 2 ภาพ (โทน SB Interlab + Mascot กระต่ายหลัก):
+            · lm-hero-3d.jpg (น้องกระต่ายนักสืบห้องแล็บถือแว่นขยายโฮโลแกรมส่องรอยเท้าและขวดสารเรืองแสง)
+            · lm-waiting-bg.jpg (โถงรอห้องแล็บไซไฟ 3D ทรงกลมพร้อมแท่นแคปซูลแก้วเรืองแสง)
+         2) สร้าง views/labmystery.js + ผูก route #/labmystery + ปลดล็อกการ์ดเข้าชมหน้าเมนู 3D ใน Game Center 3D:
+            · หน้าเมนู 3D ตั้งค่าจำนวนผู้เล่น (4-10 คน), จำนวนสายลับ, โหมดเติมบอทอัจฉริยะ
+            · หน้า 3D Waiting Hall พร้อมโพเดียมผู้เล่น 3 มิติ + เลือกสีชุดกระต่าย 10 สีสดๆ
+ทำไม    : Lab Mystery Studio Phase 1 — ออกแบบ 3D Menu & Waiting Room ก่อนต่อ Phase 2-4 (ตัวละคร/แผนที่/ไอเทม) และ Phase 5 (Deep Engine)
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่
+ย้อนกลับ : ลบ frontend/img/lm/, views/labmystery.js และ revert app.js, games.js, app.css

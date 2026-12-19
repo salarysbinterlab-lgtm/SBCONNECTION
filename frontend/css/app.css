@@ -3103,3 +3103,23 @@ article.card > .collage img { border-radius: 0; }
   background-image: linear-gradient(color-mix(in srgb, var(--brand) 48%, transparent) 1px, transparent 1px),
     linear-gradient(90deg, color-mix(in srgb, var(--brand2) 48%, transparent) 1px, transparent 1px);
 }
+
+
+/* ── #0196 Lab Mystery Phase 1: 3D Menu Hero & 3D Podium Waiting Hall ── */
+.lm-hero-3d { min-height: 230px; background: linear-gradient(102deg, rgba(6, 14, 28, .92) 0%, rgba(18, 22, 52, .74) 50%, rgba(10, 18, 36, .16) 100%),
+  url(../img/lm/lm-hero-3d.jpg) right center / cover no-repeat !important; border-color: rgba(139, 92, 246, .52) !important; }
+.lm-wait-stage { position: relative; border-radius: 26px; overflow: hidden; padding: 22px 24px; color: #f8fafc;
+  background: linear-gradient(155deg, rgba(6, 14, 28, .86), rgba(14, 22, 46, .78)),
+    url(../img/lm/lm-waiting-bg.jpg) center / cover no-repeat;
+  border: 1px solid rgba(139, 92, 246, .5); box-shadow: 0 22px 54px rgba(4, 10, 24, .5), inset 0 1px 0 rgba(255, 255, 255, .18); }
+.lm-wait-in { position: relative; z-index: 2; }
+.lm-podiums { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 12px; margin: 14px 0; }
+.lm-slot { padding: 16px 10px 12px !important; transition: transform .18s ease, box-shadow .18s ease; }
+.lm-slot.joined:hover { transform: translateY(-4px); }
+.lm-pod-ring { position: absolute; inset: 6px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--sc, #00c3b3) 35%, transparent); pointer-events: none; }
+.lm-color-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px;
+  background: rgba(8, 18, 32, .62); border: 1px solid rgba(255, 255, 255, .14); backdrop-filter: blur(8px); }
+.lm-col-dot { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .4); cursor: pointer;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .4); transition: transform .14s; }
+.lm-col-dot:hover { transform: scale(1.14); }
+.lm-col-dot.on { outline: 2.5px solid #fff; outline-offset: 2px; transform: scale(1.16); }
