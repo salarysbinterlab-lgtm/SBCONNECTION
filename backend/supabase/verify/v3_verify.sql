@@ -560,6 +560,16 @@ with checks(name, ok) as (values
       and to_regprocedure('api.lm_begin(text,bigint)') is not null
       and to_regprocedure('api.lm_state(text,bigint)') is not null
       and to_regprocedure('api.lm_finish(text,bigint,text,integer,integer)') is not null
-      and not has_table_privilege('anon', 'sbc.lm_games', 'select'))
+      and not has_table_privilege('anon', 'sbc.lm_games', 'select')),
+  -- #0203–#0204 · 084+085: แชทสดแยกคนเป็น/ผี + กัน Report ชนกัน + เสียง WebRTC P2P ฟรี
+  ('lab_mystery_chat_voice_085',
+      to_regclass('sbc.lm_chat') is not null
+      and to_regclass('sbc.lm_voice_sig') is not null
+      and to_regprocedure('api.lm_report(text,bigint,text)') is not null
+      and to_regprocedure('api.lm_chat_send(text,bigint,text)') is not null
+      and to_regprocedure('api.lm_chat_list(text,bigint,bigint)') is not null
+      and to_regprocedure('api.lm_voice_send(text,bigint,text,text,jsonb)') is not null
+      and to_regprocedure('api.lm_voice_poll(text,bigint,bigint)') is not null
+      and not has_table_privilege('anon', 'sbc.lm_voice_sig', 'select'))
 )
 select name, case when ok then 'ok' else '_FAIL' end as result from checks order by ok, name;

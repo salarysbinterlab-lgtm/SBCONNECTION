@@ -183,7 +183,7 @@ export function openLabTask(taskId) {
 }
 
 /** หน้าต่าง Meeting Cards 3D + แชทสดแยกคนเป็น/วิญญาณ (ใช้ทั้ง Preview และ Live) */
-export function openMeetingCards({ gameId = null, myAlive = true, players = [], onVote = null, onSay = null, preview = false } = {}) {
+export function openMeetingCards({ gameId = null, myAlive = true, voice = null, players = [], onVote = null, onSay = null, preview = false } = {}) {
   const list = players.length ? players : [
     { id: 'p1', name: 'คุณ (Host)', color: '#00c3b3', alive: true },
     { id: 'p2', name: 'SB-Bot #1', color: '#0ea5e9', alive: true },
@@ -202,9 +202,12 @@ export function openMeetingCards({ gameId = null, myAlive = true, players = [], 
     title: '🔔 ' + L('ห้องประชุมฉุกเฉิน — Live Chat & โหวต 3D', 'Emergency Meeting — Live Chat & Vote'),
     wide: true,
     body: `<div class="lm-meet-stage">
-      <div class="row between" style="margin-bottom:8px">
-        <span class="tag ${myAlive ? 'ok' : 'accent'}">${myAlive ? '🟢 ' + L('แชทคนเป็น (Alive)', 'Alive Chat') : '👻 ' + L('แชทวิญญาณเท่านั้น (คนเป็นไม่เห็น)', 'Ghost Only Chat')}</span>
-        <small style="color:#94a3b8">${myAlive ? L('แตะการ์ดผู้เล่นเพื่อโหวต', 'Tap a player to vote') : L('วิญญาณไม่มีสิทธิ์โหวต', 'Ghosts cannot vote')}</small>
+      <div class="row between wrap" style="margin-bottom:8px;gap:6px">
+        <span class="tag ${myAlive ? 'ok' : 'accent'}">${myAlive ? '🟢 ' + L('แชท+เสียงคนเป็น (Alive)', 'Alive Chat & Voice') : '👻 ' + L('แชท+เสียงวิญญาณเท่านั้น (คนเป็นไม่ได้ยิน)', 'Ghost Only Chat & Voice')}</span>
+        ${voice ? `<div class="row" style="gap:6px">
+          <button type="button" class="btn3d sm ${voice.getState().micOn ? (myAlive ? 'emerald' : 'purple') : 'glass'}" id="mMicBtn">${voice.getState().micOn ? '🎙️ ON' : '🎙️ ' + L('เปิดไมค์', 'Mic')}</button>
+          <button type="button" class="btn3d sm ${voice.getState().speakerOn ? 'glass' : 'orange'}" id="mSpkBtn">${voice.getState().speakerOn ? '🔊' : '🔇'}</button>
+        </div>` : `<small style="color:#94a3b8">${myAlive ? L('แตะการ์ดผู้เล่นเพื่อโหวต', 'Tap a player to vote') : L('วิญญาณไม่มีสิทธิ์โหวต', 'Ghosts cannot vote')}</small>`}
       </div>
       <div class="lm-meet-grid">${list.map((p) => `
         <button type="button" class="lm-vote-card ${p.alive ? '' : 'dead'}" data-v="${esc(p.id)}" ${p.alive && myAlive ? '' : 'disabled'}>
@@ -257,6 +260,11 @@ export function openMeetingCards({ gameId = null, myAlive = true, players = [], 
         chatPoll = setInterval(pollChat, 1800);
       }
 
+      if (voice) {
+        const mb = m.querySelector('#mMicBtn'), sb = m.querySelector('#mSpkBtn');
+        if (mb) mb.onclick = async () => { const on = await voice.toggleMic(); mb.textContent = on ? '🎙️ ON' : '🎙️ ' + L('เปิดไมค์', 'Mic'); mb.className = `btn3d sm ${on ? (myAlive ? 'emerald' : 'purple') : 'glass'}`; };
+        if (sb) sb.onclick = () => { const on = voice.toggleSpeaker(); sb.textContent = on ? '🔊' : '🔇'; sb.className = `btn3d sm ${on ? 'glass' : 'orange'}`; };
+      }
       m.querySelector('#mChatForm').addEventListener('submit', (ev) => {
         ev.preventDefault();
         const inp = m.querySelector('#mChatIn');

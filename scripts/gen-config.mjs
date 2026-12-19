@@ -87,7 +87,7 @@ export async function genConfig({ quiet = false, version } = {}) {
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()
+  Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
 /version.json
   Cache-Control: no-store

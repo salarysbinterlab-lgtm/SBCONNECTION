@@ -267,8 +267,9 @@ export default async function labmystery(view, gameParam) {
         </section>
       </div>`;
 
-      // ผูกคอนโทรลเดินในห้องรอ 60fps
+      // ผูกคอนโทรลเดินในห้องรอ 60fps + พื้นผิว 3.5D Nano Banana
       const wcv = $('#lmWaitCv', view), wctx = wcv.getContext('2d');
+      const hallImg = new Image(); let hallOk = false; hallImg.onload = () => { hallOk = true; }; hallImg.src = 'img/lm/room-tex-hall.jpg';
       const wkeys = new Set();
       const kd = (e) => { if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) { e.preventDefault(); wkeys.add(e.code); waitPos.tx = null; } };
       const ku = (e) => wkeys.delete(e.code);
@@ -329,11 +330,17 @@ export default async function labmystery(view, gameParam) {
         // ดาวอวกาศด้านนอกยาน
         wctx.fillStyle = 'rgba(255,255,255,.35)';
         for (let i = 0; i < 24; i++) wctx.fillRect(((i * 97 + now * 0.02) % 840), (i * 53) % 390, 2, 2);
-        // โครงห้อง Dropship SB Lab
+        // โครงห้อง Dropship SB Lab 3.5D (ใช้พื้นผิว Nano Banana 3.5D จริงด้านใน!)
         wctx.fillStyle = '#1b2b3e'; wctx.strokeStyle = '#09111f'; wctx.lineWidth = 6;
         wctx.beginPath(); wctx.roundRect(160, 44, 520, 300, 28); wctx.fill(); wctx.stroke();
+        if (hallOk) {
+          wctx.save(); wctx.beginPath(); wctx.roundRect(168, 92, 504, 246, 18); wctx.clip();
+          wctx.drawImage(hallImg, 168, 92, 504, 246);
+          wctx.fillStyle = 'rgba(7, 18, 32, .25)'; wctx.fillRect(168, 92, 504, 246);
+          wctx.restore();
+        }
         wctx.fillStyle = '#253a52'; wctx.fillRect(166, 50, 508, 42);
-        wctx.strokeStyle = 'rgba(0,195,179,.32)'; wctx.lineWidth = 2; wctx.strokeRect(168, 92, 504, 246);
+        wctx.strokeStyle = 'rgba(0,210,190,.45)'; wctx.lineWidth = 2.5; wctx.strokeRect(168, 92, 504, 246);
         // ลังตั้งโน้ตบุ๊กเปลี่ยนสี (เหมือนภาพตัวอย่าง!)
         wctx.fillStyle = '#2b4a42'; wctx.strokeStyle = '#09111f'; wctx.lineWidth = 3;
         wctx.fillRect(240, 145, 58, 46); wctx.strokeRect(240, 145, 58, 46);

@@ -3372,3 +3372,29 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0207 | 2026-12-19 20:59 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612192056 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0204 | 2026-12-19 21:14 | เพิ่ม+อัปเกรด | 🎙️ Lab Mystery Live WebRTC Voice ฟรีแยกคนเป็น/วิญญาณ (085) + 3.5D Animation Engine ===
+โดย     : Antigravity
+ไฟล์    : backend/supabase/migrations/085_lab_mystery_voice.sql (ใหม่), backend/supabase/verify/v3_verify.sql,
+         frontend/js/views/lab_voice.js (ใหม่), frontend/js/views/lab_engine.js, frontend/js/views/lab_tasks.js,
+         frontend/js/views/labmystery.js, frontend/img/lm/room-tex-{rnd,hall,tech}.jpg (ใหม่ 3 ไฟล์)
+อะไร    : 1. ระบบเสียงสด WebRTC P2P ฟรี 100% (085_lab_mystery_voice.sql + lab_voice.js + Google STUN):
+            - api.lm_voice_send / api.lm_voice_poll (ตรวจ session_emp ครบ + ล้างสัญญาณเก่าอัตโนมัติ)
+            - แยกห้องเสียงคนเป็น vs วิญญาณอัตโนมัติ (คนเป็นไม่ได้ยินเสียงวิญญาณเด็ดขาด · วิญญาณคุยกันเองและฟังคนเป็นได้)
+            - ปุ่ม 🎙️ ไมค์ & 🔊 ลำโพง ทั้งบน HUD ในสนามและในหน้าต่างประชุม Meeting Cards + วงแหวนคลื่นเสียงบนหัวตัวละครที่กำลังพูด
+         2. ยกระดับเอนจินภาพและแอนิเมชันเป็น 3.5D ระดับ Animation:
+            - เจนพื้นผิวห้องแล็บ 3.5D จาก Nano Banana 3 แบบ (room-tex-rnd/hall/tech.jpg) วาดลงใน 7 ห้องจริง + ห้องรอ Dropship
+            - กำแพง Bevel 3.5D + แสง Volumetric Spotlight + เส้นใยนำแสงวิ่งในทางเดิน + ละอองแสง 3.5D + เศษน้ำแข็งระเบิด & Screen Shake
+            - ตัวละคร SB Mascot กระต่าย 3.5D แบบ Pixar Physics: Squash & Stretch, เอียงตัวตามความเร็ว, หูขยับตามแรงเฉื่อย, ผ้าพันคอ SB ปลิวไสว, ตาหันมองตามทิศเดิน
+ทดสอบ   : node scripts/check.mjs (ผ่านทุกข้อ)
+กระทบ   : DB=ใช่ (085_lab_mystery_voice.sql) · verify=92 ข้อ · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
