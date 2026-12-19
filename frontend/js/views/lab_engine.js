@@ -285,10 +285,16 @@ export function startLabMatch(host, state, onExit) {
     onExit?.();
   };
 
-  // เรียกประชุมฉุกเฉิน & โหวตด้วย Meeting Cards 3D
-  const startMeeting = (callerName, reportedBody = null) => {
+  // เรียกประชุมฉุกเฉิน & โหวตด้วย Meeting Cards 3D + Atomic Lock กัน Report ชนกัน
+  const startMeeting = async (callerName, reportedBody = null) => {
     if (inMeet || ended) return;
     inMeet = true; paused = true; showMap = false; clickTarget = null;
+    if (gameId && callerName === me.name) {
+      const repR = await rpc('lm_report', { p_game: gameId, p_reason: reportedBody ? `body:${reportedBody.name}` : 'emergency' }).catch(() => ({ ok: true }));
+      if (repR.ok && repR.data && repR.data.accepted === false) {
+        toast(L('เพื่อนกดแจ้งประชุมพร้อมกันพอดี — เข้าสู่ห้องประชุมเดียวกันแล้ว!', 'Another player reported at the same time — syncing meeting!'), 'info', 2800);
+      }
+    }
     bodies = [];
     players.forEach((p, idx) => { const sp = spawnPos(idx, players.length); p.x = sp.x; p.y = sp.y; });
 
@@ -315,6 +321,7 @@ export function startLabMatch(host, state, onExit) {
         const victim = players.find((p) => p.id === top[0]);
         if (victim) {
           victim.alive = false;
+          if (gameId && victim.emp_id) rpc('lm_set_alive', { p_game: gameId, p_target_emp: victim.emp_id, p_alive: false }).catch(() => {});
           msg = `${victim.name} ${L('ถูกเชิญออกจากห้องแล็บ!', 'was ejected!')} — ${victim.role === 'imp' ? '🕵️ ' + L('เขาคือสายลับจริง!!', 'WAS the Saboteur!!') : '🧪 ' + L('เขาเป็นนักวิจัยผู้บริสุทธิ์…', 'was an innocent Researcher…')}`;
         }
       }
@@ -330,6 +337,8 @@ export function startLabMatch(host, state, onExit) {
       : `🔔 ${callerName} ${L('กดปุ่มประชุมฉุกเฉิน!', 'called an Emergency Meeting!')}`, 'info', 3500);
 
     openMeetingCards({
+      gameId,
+      myAlive: me.alive,
       players: players.map((p) => ({ id: p.id, name: p.name, color: p.color, alive: p.alive })),
       onVote: (v) => { setTimeout(() => { document.querySelector('.modal-bg')?.remove(); tallyAndEject(v); }, 450); },
     });
@@ -377,6 +386,7 @@ export function startLabMatch(host, state, onExit) {
   const doFreeze = () => {
     const tgt = nearestTarget(); if (!tgt || freezeCd > 0) return;
     tgt.alive = false; tgt.frozen = true;
+    if (gameId && tgt.emp_id) rpc('lm_set_alive', { p_game: gameId, p_target_emp: tgt.emp_id, p_alive: false }).catch(() => {});
     bodies.push({ id: tgt.id, name: tgt.name, color: tgt.color, x: tgt.x, y: tgt.y });
     myFreezes++; freezeCd = 12000;
     splash = { killer: me, victim: tgt, until: performance.now() + 1350 };

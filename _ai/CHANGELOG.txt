@@ -3340,3 +3340,27 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0205 | 2026-12-19 17:26 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612191723 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0203 | 2026-12-19 17:38 | เพิ่ม+ปรับ | 🎨 ปกเกม 3D Mascot Nano Banana ทั้ง 3 เกม + Lab Mystery Live Chat แยกคนเป็น/วิญญาณ & Report Lock (084) ===
+โดย     : Antigravity
+ไฟล์    : frontend/img/game/gc-carrot-3d.jpg (ใหม่), frontend/img/game/gc-golf-3d.jpg (ใหม่),
+         frontend/js/views/games.js, frontend/css/app.css,
+         backend/supabase/migrations/084_lab_mystery_chat_live.sql (ใหม่),
+         frontend/js/views/lab_tasks.js, frontend/js/views/lab_engine.js
+อะไร    : 1. ถอดไอคอนอีโมจิลอย (.g3d-visual) ออกจากการ์ดเกมทั้ง 3 เกมใน Game Center และแทนด้วยภาพ 3D Mascot กระต่ายจาก Nano Banana
+            (gc-carrot-3d.jpg, gc-golf-3d.jpg, lm-hero-3d.jpg) ในกรอบ .g3d-cover พร้อม hover zoom นุ่มๆ
+         2. สร้าง migration 084_lab_mystery_chat_live.sql: ตาราง sbc.lm_chat + RPCs (api.lm_report ล็อก FOR UPDATE กัน Report ชนกันเมื่อกดพร้อมกัน,
+            api.lm_chat_send & api.lm_chat_list แยกช่องคนเป็น 'alive' กับวิญญาณ 'ghost' ฝั่งเซิร์ฟเวอร์ 100%, api.lm_set_alive)
+         3. ผูกกล่องพิมพ์ข้อความสด + โพลอัตโนมัติในห้องประชุม Meeting Cards 3D (คนเป็นเห็นเฉพาะแชทคนเป็น · วิญญาณคุยแชทผีกันเองได้และโหวตไม่ได้)
+ทดสอบ   : node scripts/check.mjs (ผ่านทุกข้อ)
+กระทบ   : DB=ใช่ (084_lab_mystery_chat_live.sql) · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat

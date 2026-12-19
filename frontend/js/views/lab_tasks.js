@@ -182,8 +182,8 @@ export function openLabTask(taskId) {
   });
 }
 
-/** หน้าต่าง Meeting Cards 3D (ใช้ทั้ง Preview ใน Phase 4 และโหวตจริงใน Phase 5) */
-export function openMeetingCards({ players = [], onVote = null, onSay = null, preview = false } = {}) {
+/** หน้าต่าง Meeting Cards 3D + แชทสดแยกคนเป็น/วิญญาณ (ใช้ทั้ง Preview และ Live) */
+export function openMeetingCards({ gameId = null, myAlive = true, players = [], onVote = null, onSay = null, preview = false } = {}) {
   const list = players.length ? players : [
     { id: 'p1', name: 'คุณ (Host)', color: '#00c3b3', alive: true },
     { id: 'p2', name: 'SB-Bot #1', color: '#0ea5e9', alive: true },
@@ -191,36 +191,81 @@ export function openMeetingCards({ players = [], onVote = null, onSay = null, pr
     { id: 'p4', name: 'SB-Bot #3', color: '#f59e0b', alive: true },
     { id: 'p5', name: 'SB-Bot #4', color: '#f43f5e', alive: false },
   ];
-  let voted = null;
-  const log = [preview ? L('🚨 ประชุมฉุกเฉิน! เลือกการ์ดพูดไวหรือโหวตผู้ต้องสงสัยได้เลย (โหมดพรีวิว 3D)', '🚨 Emergency Meeting! Tap Quick Cards or vote (3D Preview)') : ''];
+  let voted = null, lastChatId = 0, chatPoll = null;
+  const log = [preview
+    ? L('🚨 ประชุมฉุกเฉิน! เลือกการ์ดพูดไว พิมพ์ข้อความ หรือโหวตผู้ต้องสงสัยได้เลย (โหมดพรีวิว 3D)', '🚨 Emergency Meeting! Tap Quick Cards, chat or vote (3D Preview)')
+    : myAlive
+      ? L('💬 ห้องประชุมสด (คนเป็น) — พิมพ์คุยหรือใช้การ์ดพูดไวแล้วโหวตสายลับ!', '💬 Live Meeting Chat (Alive) — Discuss & vote!')
+      : L('👻 โหมดวิญญาณ (Ghost Chat) — ข้อความของคุณเห็นเฉพาะวิญญาณด้วยกัน คนเป็นมองไม่เห็น!', '👻 Ghost Chat — Only ghosts can see your messages!')];
+
   modal({
-    title: '🔔 ' + L('ห้องประชุมฉุกเฉิน — Meeting Cards 3D', 'Emergency Meeting — 3D Cards'),
+    title: '🔔 ' + L('ห้องประชุมฉุกเฉิน — Live Chat & โหวต 3D', 'Emergency Meeting — Live Chat & Vote'),
     wide: true,
     body: `<div class="lm-meet-stage">
+      <div class="row between" style="margin-bottom:8px">
+        <span class="tag ${myAlive ? 'ok' : 'accent'}">${myAlive ? '🟢 ' + L('แชทคนเป็น (Alive)', 'Alive Chat') : '👻 ' + L('แชทวิญญาณเท่านั้น (คนเป็นไม่เห็น)', 'Ghost Only Chat')}</span>
+        <small style="color:#94a3b8">${myAlive ? L('แตะการ์ดผู้เล่นเพื่อโหวต', 'Tap a player to vote') : L('วิญญาณไม่มีสิทธิ์โหวต', 'Ghosts cannot vote')}</small>
+      </div>
       <div class="lm-meet-grid">${list.map((p) => `
-        <button type="button" class="lm-vote-card ${p.alive ? '' : 'dead'}" data-v="${esc(p.id)}" ${p.alive ? '' : 'disabled'}>
+        <button type="button" class="lm-vote-card ${p.alive ? '' : 'dead'}" data-v="${esc(p.id)}" ${p.alive && myAlive ? '' : 'disabled'}>
           <span class="lm-vdot" style="background:${esc(p.color || '#00c3b3')}"></span>
           <b class="ellipsis">${esc(p.name)}</b>
-          <small>${p.alive ? L('แตะเพื่อโหวต', 'Tap to vote') : '🧊 Frozen'}</small>
+          <small>${p.alive ? (myAlive ? L('แตะเพื่อโหวต', 'Tap to vote') : '🟢 Alive') : '🧊 Frozen'}</small>
         </button>`).join('')}
-        <button type="button" class="lm-vote-card skip" data-v="skip"><span class="lm-vdot" style="background:#64748b"></span><b>⏭️ Skip Vote</b><small>${L('ข้ามการโหวต', 'Skip')}</small></button>
+        <button type="button" class="lm-vote-card skip" data-v="skip" ${myAlive ? '' : 'disabled'}><span class="lm-vdot" style="background:#64748b"></span><b>⏭️ Skip Vote</b><small>${L('ข้ามการโหวต', 'Skip')}</small></button>
       </div>
       <div class="lm-meet-log" id="mLog">${log.filter(Boolean).map((x) => `<div>${esc(x)}</div>`).join('')}</div>
+      <form class="row" id="mChatForm" style="gap:6px;margin:8px 0">
+        <input class="input grow" id="mChatIn" maxlength="200" placeholder="${myAlive ? L('พิมพ์ข้อความคุยในห้องประชุม…', 'Type a message to discuss…') : L('พิมพ์แชทวิญญาณ (คนเป็นมองไม่เห็น)…', 'Ghost chat (hidden from alive)…')}" style="background:rgba(4,10,20,.72);color:#f8fafc;border-color:rgba(255,255,255,.2)">
+        <button type="submit" class="btn3d sm ${myAlive ? 'primary' : 'purple'}">➤ ${L('ส่ง', 'Send')}</button>
+      </form>
       <div class="lm-qcards">${QUICK_CARDS().map((c) => `
         <button type="button" class="lm-qcard" data-say="${esc(c.ic + ' ' + L(c.th, c.en))}">${c.ic} ${esc(L(c.th, c.en))}</button>`).join('')}</div>
     </div>`,
     actions: [{ label: L('ข้ามโหวต / ปิด', 'Skip / Close'), kind: 'primary' }],
     onOpen: (m) => {
       const mLog = m.querySelector('#mLog');
+      const appendMsg = (who, text, isGhost = false) => {
+        mLog.insertAdjacentHTML('beforeend', `<div style="${isGhost ? 'color:#c084fc;font-style:italic' : ''}">${isGhost ? '👻 ' : ''}<b>${esc(who)}:</b> ${esc(text)}</div>`);
+        mLog.scrollTop = mLog.scrollHeight;
+      };
+      const sendTxt = async (tx) => {
+        const clean = String(tx || '').trim();
+        if (!clean) return;
+        if (gameId && !preview) {
+          const { rpc } = await import('../core/api.js');
+          const r = await rpc('lm_chat_send', { p_game: gameId, p_body: clean });
+          if (!r.ok) { appendMsg(L('คุณ', 'You'), clean, !myAlive); }
+          else pollChat();
+        } else {
+          appendMsg(L('คุณ', 'You'), clean, !myAlive);
+        }
+        onSay?.(clean);
+      };
+      const pollChat = async () => {
+        if (!gameId || preview || !m.isConnected) return;
+        const { rpc } = await import('../core/api.js');
+        const r = await rpc('lm_chat_list', { p_game: gameId, p_after: lastChatId }, { fresh: true });
+        if (!r.ok || !r.data?.items?.length) return;
+        r.data.items.forEach((it) => {
+          lastChatId = Math.max(lastChatId, Number(it.id || 0));
+          appendMsg(it.name || it.emp_id, it.body, it.channel === 'ghost');
+        });
+      };
+      if (gameId && !preview) {
+        pollChat();
+        chatPoll = setInterval(pollChat, 1800);
+      }
+
+      m.querySelector('#mChatForm').addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        const inp = m.querySelector('#mChatIn');
+        const v = inp.value; inp.value = '';
+        sendTxt(v);
+      });
       m.addEventListener('click', (e) => {
         const s = e.target.closest('[data-say]');
-        if (s) {
-          const tx = s.dataset.say;
-          mLog.insertAdjacentHTML('beforeend', `<div><b>${L('คุณ:', 'You:')}</b> ${esc(tx)}</div>`);
-          mLog.scrollTop = mLog.scrollHeight;
-          onSay?.(tx);
-          return;
-        }
+        if (s) { sendTxt(s.dataset.say); return; }
         const v = e.target.closest('[data-v]');
         if (v && !v.disabled && !voted) {
           voted = v.dataset.v;
@@ -233,5 +278,8 @@ export function openMeetingCards({ players = [], onVote = null, onSay = null, pr
         }
       });
     },
-  }).then(() => { if (!voted && !preview) onVote?.('skip'); });
+  }).then(() => {
+    if (chatPoll) clearInterval(chatPoll);
+    if (!voted && !preview) onVote?.('skip');
+  });
 }

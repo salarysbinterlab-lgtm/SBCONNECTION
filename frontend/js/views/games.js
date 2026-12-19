@@ -91,9 +91,8 @@ export default async function games(view) {
           <span class="g3d-badge">🔥 1v1 LIVE</span>
           <span class="g3d-meta">${L('3 สนาม · 10 ฉาก · 5 ไอเทม', '3 Fields · 10 Scenes · 5 Items')}</span>
         </div>
-        <div class="g3d-visual">
-          <span class="g3d-orb"></span>
-          <span class="g3d-emoji">🥕🐰</span>
+        <div class="g3d-cover">
+          <img src="img/game/gc-carrot-3d.jpg" alt="${L('กระต่ายปาแครอท 3D', 'Bunny Carrot Toss 3D')}" loading="lazy">
         </div>
         <h3>${L('กระต่ายปาแครอท', 'Bunny Carrot Toss')}</h3>
         <p>${L('วัดลม วัดแรง ปาแครอทสู้เพื่อนสด 1v1 ใช้ไอเทมดับเบิ้ล/ลูกไฟ/เติมพลัง พร้อมใส่ชุดน้องกระต่าย', 'Read the wind, throw carrots 1v1 with items & wear your chat bunny outfit')}</p>
@@ -109,9 +108,8 @@ export default async function games(view) {
           <span class="g3d-badge">🎲 35 ${L('ด่าน', 'HOLES')}</span>
           <span class="g3d-meta">${L('สุ่ม 5 หลุม · 1–4 คน', 'Random 5 · 1–4 Players')}</span>
         </div>
-        <div class="g3d-visual">
-          <span class="g3d-orb"></span>
-          <span class="g3d-emoji">⛳🏌️</span>
+        <div class="g3d-cover">
+          <img src="img/game/gc-golf-3d.jpg" alt="${L('มินิกอล์ฟ SB 3D', 'Mini Golf SB 3D')}" loading="lazy">
         </div>
         <h3>${L('มินิกอล์ฟ SB', 'Mini Golf SB')}</h3>
         <p>${L('ตีลงหลุมให้น้อยครั้งที่สุด สุ่ม 5 ด่านใหม่ทุกตา มีท่อวาร์ป แทรมโพลีน สายพาน และประตูกล', 'Lowest strokes wins · 5 random holes every game with warps, springs & gates')}</p>
@@ -127,9 +125,8 @@ export default async function games(view) {
           <span class="g3d-badge">🕵️ PLAYABLE 3D</span>
           <span class="g3d-meta">${L('1–10 คน + บอท · เล่นสนุก 0 แต้ม', '1–10 Players + Bots · For Fun')}</span>
         </div>
-        <div class="g3d-visual">
-          <span class="g3d-orb"></span>
-          <span class="g3d-emoji">🕵️🧪</span>
+        <div class="g3d-cover">
+          <img src="img/lm/lm-hero-3d.jpg" alt="Lab Mystery 3D" loading="lazy">
         </div>
         <h3>Lab Mystery</h3>
         <p>${L('เกมหาสายลับป่วนห้องแล็บ SB 3D สไตล์ Among Us + การ์ดประชุมโหวต พร้อมทำเนียบสายลับจอมป่วน', '3D Social deduction in SB Lab with Meeting Cards & Top Saboteur Leaderboard')}</p>
