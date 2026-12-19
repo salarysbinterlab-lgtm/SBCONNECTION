@@ -47,7 +47,7 @@
 
 
 ### AUTO START (scripts/build-map.mjs — อย่าแก้ส่วนนี้ด้วยมือ)
-อัปเดต: 2026-12-19 10:07
+อัปเดต: 2026-12-19 12:17
 
 [ID ที่ระบบใช้ — ค่าจริงอยู่ใน config/ids.json เท่านั้น]
   app.name
@@ -542,6 +542,7 @@
     TODO.txt
     V35_PHASE_PLAN.md
     V40_BENTO_PLAN.md
+    V45_3D_VISUAL_PLAN.md
   _inbox/
     README.txt
     database/
@@ -686,7 +687,7 @@
     i18n/
       en.json
       th.json
-    img/  (178 รูป)
+    img/  (186 รูป)
     index.html
     js/
       admin/

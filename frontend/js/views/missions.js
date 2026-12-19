@@ -5,8 +5,19 @@ import { L, esc, icon, num, date, pick, report, empty, modal, shrinkImage, nl2br
 import { linkPreviewHtml } from './home.js';
 
 export default async function missions(view) {
-  view.innerHTML = `<div class="page">
-    <div class="page-head"><h2>${icon('target', 26)} ${L('ภารกิจ', 'Missions')}</h2><img class="head-art" src="img/ui/card-mission.webp" alt="" aria-hidden="true" loading="lazy"><span class="spacer"></span>${layoutToggle('missions', 'grid')}</div>
+  view.innerHTML = `<div class="page gc3d-page" style="max-width:1080px">
+    <section class="gc3d-hero p3d-hero p3d-missions">
+      <div class="gc3d-grid-floor" aria-hidden="true"></div>
+      <div class="sp-sheen" aria-hidden="true"></div>
+      <div class="gc3d-hero-in">
+        <div class="gc3d-hero-top">
+          <span class="sp-live-pill"><i class="sp-live-dot"></i> 🎯 SB MISSIONS BOARD 3D</span>
+          ${layoutToggle('missions', 'grid')}
+        </div>
+        <h2 class="gc3d-title">${L('ภารกิจสะสมแต้ม', 'Missions & Quests')}</h2>
+        <p class="gc3d-sub" style="margin-bottom:0">${L('ทำภารกิจรายวัน/รายสัปดาห์ ส่งหลักฐานรับแต้มบริษัท และอัปเลเวล SB Season Pass อัตโนมัติ', 'Complete daily/weekly quests to earn company points & level up your SB Season Pass')}</p>
+      </div>
+    </section>
     <div id="grid" class="grid-cards"><div class="skel" style="height:260px"></div><div class="skel" style="height:260px"></div></div></div>`;
   wireLayout(view, 'missions', '#grid', 'grid');
   let items = [];
@@ -36,7 +47,7 @@ function tile(m) {
   const full = m.done + m.pending >= m.max_per_user;
   const per = PERIOD()[m.period];
   const instant = !m.needs_evidence && !m.needs_approval;
-  return `<div class="card tile">
+  return `<div class="card tile rw3d-tile">
     <div class="pic">${m.image ? `<img src="${esc(m.image)}" alt="" loading="lazy">` : icon('target', 48)}</div>
     <div class="body"><div class="row wrap" style="gap:6px"><span class="tag accent">+${num(m.points)} ${L('แต้ม', 'pts')}</span>${instant ? `<span class="tag ok">⚡ ${L('รับแต้มทันที', 'Instant')}</span>` : ''}${per ? `<span class="tag">${icon('refresh', 12)} ${per}</span>` : ''}${m.team ? `<span class="tag ok">${icon('users', 12)} ${L('ภารกิจทีม', 'Team')}</span>` : ''}${left(m.end_at)}${m.end_at && !left(m.end_at) ? `<span class="muted small">${L('ถึง', 'until')} ${date(m.end_at)}</span>` : ''}</div>
       <h4>${esc(pick(m, 'title'))}</h4>
@@ -50,7 +61,7 @@ function tile(m) {
       ${m.pending ? `<span class="tag warn">${L('รอตรวจ', 'Pending review')}</span>` : ''}
       ${m.done && full ? `<span class="tag ok">${icon('check', 12)} ${L('สำเร็จ', 'Done')}</span>` : ''}
       <span class="grow"></span>
-      <button class="btn ${full ? '' : 'primary'} sm" data-m="${m.id}" ${full ? 'disabled' : ''}>${full ? (per ? L('ครบรอบนี้แล้ว', 'Done this round') : L('ครบแล้ว', 'Completed')) : (instant ? L('ทำภารกิจ', 'Do mission') : L('ส่งภารกิจ', 'Submit'))}</button>
+      <button class="btn3d sm ${full ? 'glass' : 'primary'}" data-m="${m.id}" ${full ? 'disabled' : ''}>${full ? (per ? L('ครบรอบนี้แล้ว', 'Done this round') : L('ครบแล้ว', 'Completed')) : (instant ? '⚡ ' + L('ทำภารกิจ', 'Do mission') : '🚀 ' + L('ส่งภารกิจ', 'Submit'))}</button>
     </div></div>`;
 }
 

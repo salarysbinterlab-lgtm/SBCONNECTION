@@ -45,24 +45,27 @@ function download(name, text) {
 export default async function calendar(view) {
   const now = new Date(Date.now() + 7 * 3600e3);
   let y = now.getUTCFullYear(), m = now.getUTCMonth(), monthItems = [], upItems = [], pinItems = [];
-  view.innerHTML = `<div class="page cal-page" style="max-width:1180px">
-    <div class="cal-hero">
-      <div class="cal-hero-art" aria-hidden="true">${bunnySvg({}, 96, { title: '' })}</div>
-      <div class="cal-hero-tx">
-        <small>${L('ปฏิทินบริษัท', 'Company calendar')}</small>
-        <b id="title"></b>
-        <span class="muted small" id="calSub"></span>
+  view.innerHTML = `<div class="page cal-page gc3d-page" style="max-width:1180px">
+    <section class="gc3d-hero p3d-hero p3d-calendar">
+      <div class="gc3d-grid-floor" aria-hidden="true"></div>
+      <div class="sp-sheen" aria-hidden="true"></div>
+      <div class="gc3d-hero-in" style="max-width:640px">
+        <div class="gc3d-hero-top">
+          <span class="sp-live-pill"><i class="sp-live-dot"></i> 📅 SB CALENDAR & EVENTS 3D</span>
+          <div class="row" style="gap:6px">
+            <button class="btn3d sm glass" id="prev" aria-label="${L('เดือนก่อน', 'Previous month')}">◀</button>
+            <button class="btn3d sm primary" id="today">${L('วันนี้', 'Today')}</button>
+            <button class="btn3d sm glass" id="next" aria-label="${L('เดือนถัดไป', 'Next month')}">▶</button>
+          </div>
+        </div>
+        <h2 class="gc3d-title" id="title"></h2>
+        <p class="gc3d-sub" id="calSub" style="margin-bottom:0"></p>
       </div>
-      <div class="cal-nav">
-        <button class="icon-btn" id="prev" aria-label="${L('เดือนก่อน', 'Previous month')}">${icon('left')}</button>
-        <button class="btn sm ghost" id="today">${L('วันนี้', 'Today')}</button>
-        <button class="icon-btn" id="next" aria-label="${L('เดือนถัดไป', 'Next month')}">${icon('right')}</button>
-      </div>
-    </div>
+    </section>
     <div id="up"></div>
     <div class="cal-layout">
-      <div class="card pad cal-card" id="body"></div>
-      <aside class="cal-pin-side" id="pinnedSide"><div class="card pad"><div class="skel" style="height:140px"></div></div></aside>
+      <div class="card pad cal-card gc3d-cab" id="body"></div>
+      <aside class="cal-pin-side" id="pinnedSide"><div class="card pad gc3d-cab"><div class="skel" style="height:140px"></div></div></aside>
     </div></div>`;
 
   // แผงวันสำคัญที่ปักหมุดด้านขวา (ไม่หายจนกว่า HR/แอดมินจะแก้หรือเลยวันนั้นไปแล้ว)

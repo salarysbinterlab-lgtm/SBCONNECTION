@@ -8,11 +8,25 @@ const STATUS = () => ({ pending: [L('รอดำเนินการ', 'Pendin
 
 export default async function rewards(view, sub) {
   let tab = ['mine', 'wish'].includes(sub) ? sub : 'shop';
-  view.innerHTML = `<div class="page">
-    <div class="page-head"><h2>${icon('gift', 26)} ${L('ของรางวัล', 'Rewards')}</h2><img class="head-art" src="img/ui/card-gift.webp" alt="" aria-hidden="true" loading="lazy"><span class="spacer"></span>
-      ${layoutToggle('rewards', 'grid')}
-      <span class="balance-pill" id="bal">${icon('coin', 18)} …</span></div>
-    <div class="tabs" id="tabs"><button data-t="shop">${L('แลกของรางวัล', 'Reward shop')}</button><button data-t="wish">${icon('heart', 15)} ${L('อยากได้', 'Wishlist')}</button><button data-t="mine">${L('การแลกของฉัน', 'My redemptions')}</button></div>
+  view.innerHTML = `<div class="page gc3d-page" style="max-width:1080px">
+    <section class="gc3d-hero p3d-hero p3d-rewards">
+      <div class="gc3d-grid-floor" aria-hidden="true"></div>
+      <div class="sp-sheen" aria-hidden="true"></div>
+      <div class="gc3d-hero-in">
+        <div class="gc3d-hero-top">
+          <span class="sp-live-pill"><i class="sp-live-dot"></i> 🎁 SB REWARDS BOUTIQUE 3D</span>
+          <div class="gc3d-bal" id="bal">🪙 <b>…</b></div>
+        </div>
+        <h2 class="gc3d-title">${L('แลกของรางวัล SB CARE', 'SB CARE Rewards Shop')}</h2>
+        <p class="gc3d-sub" style="margin-bottom:14px">${L('นำแต้มสะสมจากการเช็กอิน ภารกิจ อ่านข่าว และเล่นเกม มาแลกของรางวัลสุดพิเศษได้เลย', 'Redeem your points from check-ins, missions, news & games for exclusive rewards')}</p>
+        <div class="row wrap" style="gap:10px;align-items:center">
+          <a class="btn3d sm gold" href="#/season">✨ ${L('SB Season Pass', 'SB Season Pass')}</a>
+          <a class="btn3d sm glass" href="#/history">📜 ${L('ประวัติแต้ม', 'Point history')}</a>
+          ${layoutToggle('rewards', 'grid')}
+        </div>
+      </div>
+    </section>
+    <div class="tabs" id="tabs"><button data-t="shop">🛍️ ${L('แลกของรางวัล', 'Reward shop')}</button><button data-t="wish">❤️ ${L('อยากได้', 'Wishlist')}</button><button data-t="mine">📦 ${L('การแลกของฉัน', 'My redemptions')}</button></div>
     <div id="body"></div></div>`;
   wireLayout(view, 'rewards', '.grid-cards', 'grid');
   let items = [], bal = 0;
@@ -22,26 +36,26 @@ export default async function rewards(view, sub) {
     const r = await rpc('reward_list');
     if (!report(r)) return;
     items = r.data.items; bal = r.data.balance; S.balance = bal;
-    $('#bal', view).innerHTML = `${icon('coin', 18)} ${num(bal)} ${L('แต้ม', 'pts')}`;
+    $('#bal', view).innerHTML = `🪙 <b>${num(bal)}</b> <small>${L('แต้ม', 'pts')}</small>`;
     const list = tab === 'wish' ? items.filter((w) => w.wished) : items;
     $('#body', view).innerHTML = (tab === 'wish' ? `<p class="muted small" style="margin:0 2px 12px">${L('กด ♥ ที่ของรางวัลเพื่อเก็บไว้ที่นี่ — เมื่อแต้มพอ ระบบจะแจ้งเตือนให้', 'Tap ♥ on a reward to keep it here — we\'ll notify you when you have enough points')}</p>` : '')
       + (list.length ? `<div class="grid-cards mode-${getLayout('rewards', 'grid')}">${list.map((w) => {
       const short = w.cost > bal, out = w.stock <= 0;
       const badges = [out && [L('หมด', 'Out'), 'out'], !out && w.low && [L(`เหลือ ${w.stock}`, `${w.stock} left`), 'low'], w.popular && [L('ยอดนิยม', 'Popular'), 'hot'], w.is_new && [L('ใหม่', 'New'), '']].filter(Boolean);
-      return `<div class="card tile"><div class="pic">${w.image ? `<img src="${esc(w.image)}" alt="" loading="lazy">` : icon('gift', 48)}
+      return `<div class="card tile rw3d-tile"><div class="pic">${w.image ? `<img src="${esc(w.image)}" alt="" loading="lazy">` : icon('gift', 48)}
           ${badges.length ? `<span class="rw-badges">${badges.map(([t, c]) => `<span class="rw-badge ${c}">${esc(t)}</span>`).join('')}</span>` : ''}
           <button class="rw-wish ${w.wished ? 'on' : ''}" data-wish="${w.id}" aria-pressed="${w.wished}" title="${L('อยากได้', 'Wishlist')}" aria-label="${L('อยากได้', 'Wishlist')}">${icon('heart', 18)}</button></div>
         <div class="body"><h4>${esc(pick(w, 'name'))}</h4><p class="muted small" style="margin:0">${esc(String(pick(w, 'detail') || '').slice(0, 120))}</p>
           <div class="row"><span class="pts">${num(w.cost)} ${L('แต้ม', 'pts')}</span><span class="grow"></span><span class="muted small">${L('เหลือ', 'Left')} ${num(w.stock)}${w.redeemed_30 ? ` · ${L(`แลกไป ${num(w.redeemed_30)} ใน 30 วัน`, `${num(w.redeemed_30)} redeemed in 30d`)}` : ''}</span></div>
           ${short && !out ? `<div class="progress"><i style="width:${Math.min(100, Math.round((100 * bal) / w.cost))}%"></i></div><small class="muted">${L(`ขาดอีก ${num(w.cost - bal)} แต้ม`, `${num(w.cost - bal)} pts to go`)}</small>` : ''}</div>
-        <div class="foot"><button class="btn ${short || out ? '' : 'primary'} block sm" data-rw="${w.id}" ${short || out ? 'disabled' : ''}>
-          ${out ? L('หมดแล้ว', 'Out of stock') : short ? L('แต้มไม่พอ', 'Not enough points') : L('แลกเลย', 'Redeem')}</button></div></div>`;
+        <div class="foot"><button class="btn3d sm ${short || out ? 'glass' : 'primary'}" style="width:100%" data-rw="${w.id}" ${short || out ? 'disabled' : ''}>
+          ${out ? L('หมดแล้ว', 'Out of stock') : short ? L('แต้มไม่พอ', 'Not enough points') : '🎁 ' + L('แลกเลย', 'Redeem')}</button></div></div>`;
     }).join('')}</div>` : `<div class="card">${tab === 'wish' ? empty(L('ยังไม่ได้กดอยากได้ชิ้นไหน', 'Your wishlist is empty'), 'heart') : empty(L('ยังไม่มีของรางวัล', 'No rewards yet'), 'gift')}</div>`);
   };
   const mine = async () => {
     $('#body', view).innerHTML = `<div class="card pad"><div class="skel"></div></div>`;
     const [r, b] = await Promise.all([rpc('my_redemptions'), rpc('reward_list')]);
-    if (b.ok) $('#bal', view).innerHTML = `${icon('coin', 18)} ${num(b.data.balance)} ${L('แต้ม', 'pts')}`;
+    if (b.ok) $('#bal', view).innerHTML = `🪙 <b>${num(b.data.balance)}</b> <small>${L('แต้ม', 'pts')}</small>`;
     if (!report(r)) return;
     const st = STATUS();
     $('#body', view).innerHTML = `<div class="card pad">${r.data.items.length ? r.data.items.map((d) => `<div class="list-item">

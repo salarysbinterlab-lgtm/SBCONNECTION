@@ -10,8 +10,19 @@ export default async function news(view, id) {
   initSocial();
   if (id) return detail(view, Number(id));
   let tab = 'all';
-  view.innerHTML = `<div class="page" style="max-width:860px">
-    <div class="page-head"><h2>${icon('news', 26)} ${L('ข่าวสาร', 'News')}</h2><img class="head-art" src="img/ui/st-news.webp" alt="" aria-hidden="true" loading="lazy"><span class="spacer"></span>${layoutToggle('news', 'list')}</div>
+  view.innerHTML = `<div class="page gc3d-page" style="max-width:960px">
+    <section class="gc3d-hero p3d-hero p3d-news">
+      <div class="gc3d-grid-floor" aria-hidden="true"></div>
+      <div class="sp-sheen" aria-hidden="true"></div>
+      <div class="gc3d-hero-in">
+        <div class="gc3d-hero-top">
+          <span class="sp-live-pill"><i class="sp-live-dot"></i> 📰 SB NEWS STUDIO 3D</span>
+          ${layoutToggle('news', 'list')}
+        </div>
+        <h2 class="gc3d-title">${L('ข่าวสารและประกาศบริษัท', 'Company News & Updates')}</h2>
+        <p class="gc3d-sub" style="margin-bottom:0">${L('ติดตามข่าวสำคัญ อ่านครบเวลาที่กำหนดรับแต้มทันที และสะสมเข้า SB Season Pass', 'Stay up to date with company announcements and earn points for reading')}</p>
+      </div>
+    </section>
     <div class="tabs" id="tabs">
       <button data-t="all" class="on">${L('ทั้งหมด', 'All')}</button><button data-t="unread">${L('ยังไม่อ่าน', 'Unread')}</button><button data-t="pinned">${L('ปักหมุด', 'Pinned')}</button><button data-t="saved">${icon('archive', 14)} ${L('บันทึกไว้', 'Saved')}</button>
     </div><div id="ackBanner"></div><div id="list" class="stack news-list"><div class="skel" style="height:200px"></div></div>

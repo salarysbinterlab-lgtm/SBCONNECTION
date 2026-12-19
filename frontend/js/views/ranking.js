@@ -21,8 +21,19 @@ const row = (x) => `<div class="rank-row ${x.me ? 'me' : ''}" data-person="${esc
 
 export default async function ranking(view, tab) {
   let period = 'all', mode = ['dept', 'battle', 'streak', 'pairs', 'missions', 'news'].includes(tab) ? tab : 'people', dept = null, deptList = [];
-  view.innerHTML = `<div class="page" style="max-width:900px">
-    <div class="page-head"><h2>${icon('trophy', 26)} ${L('อันดับแต้ม', 'Points ranking')}</h2><img class="head-art" src="img/ui/rank-trophy.webp" alt="" aria-hidden="true" loading="lazy"><span class="spacer"></span><span id="mine"></span></div>
+  view.innerHTML = `<div class="page gc3d-page" style="max-width:980px">
+    <section class="gc3d-hero p3d-hero p3d-ranking">
+      <div class="gc3d-grid-floor" aria-hidden="true"></div>
+      <div class="sp-sheen" aria-hidden="true"></div>
+      <div class="gc3d-hero-in">
+        <div class="gc3d-hero-top">
+          <span class="sp-live-pill"><i class="sp-live-dot"></i> 🏆 SB CHAMPION ARENA 3D</span>
+          <span id="mine"></span>
+        </div>
+        <h2 class="gc3d-title">${L('อันดับแต้ม & โพเดียมแชมป์', 'Points Ranking & Podium')}</h2>
+        <p class="gc3d-sub" style="margin-bottom:0">${L('รวมดาวเด่นประจำเดือน อันดับรายคน รายแผนก ศึกแผนกปะทะ และคู่ไฟสุดฮอต', 'Monthly stars, individual & department rankings, battles & fire streaks')}</p>
+      </div>
+    </section>
     <div class="row wrap" style="gap:10px;margin-bottom:14px">
       <div class="seg" id="per">${PERIODS().map(([v, t]) => `<button data-p="${v}" class="${v === period ? 'on' : ''}">${t}</button>`).join('')}</div>
       <div class="seg seg-scroll" id="mode">${[['people', L('รายคน', 'People')], ['dept', L('รายแผนก', 'Departments')], ['battle', '🔥 ' + L('แผนกปะทะ', 'Dept battle')], ['streak', '⚡ Streak'], ['pairs', '💞 ' + L('คู่ไฟ', 'Fire pairs')], ['missions', '🎯 ' + L('ภารกิจ', 'Missions')], ['news', '📰 ' + L('อ่านข่าว', 'News readers')]]
@@ -49,7 +60,7 @@ export default async function ranking(view, tab) {
         .map((x) => `<option value="${x.dept_id}">${esc((S.prefs.lang === 'en' && x.name_en) || x.name_th)}</option>`).join('');
     }
     $('#dsel', view).value = dept ?? '';
-    $('#mine', view).innerHTML = me && me.score > 0 ? `<span class="balance-pill">#${me.rank} · ${num(me.score)} ${L('แต้ม', 'pts')}</span>` : '';
+    $('#mine', view).innerHTML = me && me.score > 0 ? `<span class="gc3d-bal">🏆 <b>#${me.rank}</b> · ${num(me.score)} <small>${L('แต้ม', 'pts')}</small></span>` : '';
 
     if (mode === 'dept') {
       const rows = d.depts;
@@ -70,8 +81,8 @@ export default async function ranking(view, tab) {
         ? L(`อีก ${num(Math.max(1, top[9].score - me.score + 1))} แต้มจะติดท็อป 10`, `${num(Math.max(1, top[9].score - me.score + 1))} more points to reach the top 10`)
         : L('ทำภารกิจ เช็คอิน หรืออ่านข่าว เพื่อเริ่มสะสมแต้มในช่วงนี้', 'Check in, read news or finish missions to start earning this period')}</p>` : ''}</div>` : '';
     $('#body', view).innerHTML = top.length ? `
-      <div class="card pad"><div class="podium has-stage">${p(top[1], 'p2')}${p(top[0], 'p1')}${p(top[2], 'p3')}</div></div>
-      ${top.length > 3 ? `<div class="card pad" style="margin-top:var(--gap)"><p class="card-title">${icon('trophy', 14)} ${L('ท็อป 10', 'Top 10')}
+      <div class="card pad gc3d-cab rk3d-stage"><div class="podium has-stage">${p(top[1], 'p2')}${p(top[0], 'p1')}${p(top[2], 'p3')}</div></div>
+      ${top.length > 3 ? `<div class="card pad gc3d-cab" style="margin-top:var(--gap)"><p class="card-title">${icon('trophy', 14)} ${L('ท็อป 10', 'Top 10')}
         <span class="muted small" style="font-weight:500"> · ${num(d.participants)} ${L('คนมีแต้มในช่วงนี้', 'people earned points')}</span></p>${top.slice(3).map(row).join('')}</div>` : ''}
       ${mineBlock}`
       : `<div class="card pad">${empty(L('ยังไม่มีใครได้แต้มในช่วงนี้ — มาเป็นคนแรกกัน!', 'Nobody has earned points yet — be the first!'), 'trophy')}</div>`;

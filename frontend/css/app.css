@@ -2980,3 +2980,38 @@ article.card > .collage img { border-radius: 0; }
   .bento-weather-pill { font-size: .74rem; padding: 6px 10px; }
   .home-grid.bento-split { padding: 0 12px; margin-top: 12px !important; }
 }
+
+
+/* ── #0190 V4.5 3D Visual Phase 1: Rewards Boutique 3D & Champion Ranking Arena 3D ── */
+.p3d-hero { min-height: 196px; display: flex; align-items: center; }
+.p3d-hero .gc3d-hero-in { max-width: 580px; }
+.p3d-rewards { background: linear-gradient(102deg, rgba(6, 16, 28, .92) 0%, rgba(10, 32, 46, .74) 50%, rgba(8, 22, 36, .18) 100%),
+  url(../img/ui/rew-3d-hero.jpg) right center / cover no-repeat !important; border-color: rgba(251, 191, 36, .42) !important; }
+.p3d-ranking { background: linear-gradient(102deg, rgba(6, 16, 28, .92) 0%, rgba(12, 30, 48, .74) 50%, rgba(8, 22, 36, .18) 100%),
+  url(../img/ui/rank-3d-hero.jpg) right center / cover no-repeat !important; border-color: rgba(245, 158, 11, .48) !important; }
+.rw3d-tile { border-radius: 20px !important; border: 1px solid color-mix(in srgb, var(--brand) 22%, var(--line)) !important;
+  box-shadow: 0 7px 0 color-mix(in srgb, var(--line) 85%, transparent), 0 14px 28px rgba(0, 0, 0, .12) !important;
+  transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease !important; }
+.rw3d-tile:hover { transform: translateY(-4px); border-color: var(--brand) !important;
+  box-shadow: 0 11px 0 color-mix(in srgb, var(--brand) 42%, var(--line)), 0 20px 36px rgba(0, 195, 179, .2) !important; }
+.rk3d-stage .podium .stand { box-shadow: 0 6px 0 rgba(0, 0, 0, .28), inset 0 2px 0 rgba(255, 255, 255, .45); border-radius: 14px 14px 4px 4px; }
+.rk3d-stage .podium .p1 .stand { background: linear-gradient(180deg, #fcd34d, #d97706); }
+.rk3d-stage .podium .p2 .stand { background: linear-gradient(180deg, #e2e8f0, #64748b); }
+.rk3d-stage .podium .p3 .stand { background: linear-gradient(180deg, #fdba74, #c2410c); }
+@media (max-width: 720px) {
+  .p3d-hero { min-height: 164px; background-position: 78% center !important; }
+  .p3d-hero .gc3d-hero-in { max-width: 100%; }
+}
+
+
+/* ── #0191 V4.5 3D Visual Phase 2–4: Missions, News, Medals, Calendar, Team & Home 3D ── */
+.p3d-missions { background: linear-gradient(102deg, rgba(6, 16, 28, .92) 0%, rgba(16, 28, 52, .74) 50%, rgba(8, 22, 36, .18) 100%),
+  url(../img/ui/mis-3d-hero.jpg) right center / cover no-repeat !important; border-color: rgba(139, 92, 246, .46) !important; }
+.p3d-news { background: linear-gradient(102deg, rgba(6, 16, 28, .92) 0%, rgba(10, 34, 56, .74) 50%, rgba(8, 22, 36, .18) 100%),
+  url(../img/ui/news-3d-hero.jpg) right center / cover no-repeat !important; border-color: rgba(14, 165, 233, .46) !important; }
+.p3d-medals { background: linear-gradient(102deg, rgba(6, 16, 28, .92) 0%, rgba(12, 30, 48, .74) 50%, rgba(8, 22, 36, .18) 100%),
+  url(../img/ui/med-3d-hero.jpg) right center / cover no-repeat !important; border-color: rgba(245, 158, 11, .46) !important; }
+.p3d-calendar { background: linear-gradient(102deg, rgba(6, 16, 28, .92) 0%, rgba(10, 36, 48, .74) 50%, rgba(8, 22, 36, .18) 100%),
+  url(../img/ui/cal-3d-hero.jpg) right center / cover no-repeat !important; border-color: rgba(0, 195, 179, .46) !important; }
+.p3d-team { background: linear-gradient(102deg, rgba(6, 16, 28, .92) 0%, rgba(10, 36, 48, .74) 50%, rgba(8, 22, 36, .18) 100%),
+  url(../img/ui/team-3d-hero.jpg) right center / cover no-repeat !important; border-color: rgba(0, 195, 179, .46) !important; }

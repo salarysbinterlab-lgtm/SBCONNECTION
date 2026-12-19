@@ -31,14 +31,25 @@ function statsHtml(s) {
 }
 
 export default async function team(view, mode) {
-  view.innerHTML = `<div class="page" style="max-width:960px">
-    <div class="page-head"><h2>${icon('users', 26)} ${L('ทีมของฉัน', 'My team')}</h2><span class="spacer"></span>${layoutToggle('team', 'list')}<span id="room"></span></div>
-    <div class="card pad" style="margin-bottom:var(--gap)">
-      <label class="f" style="margin:0"><span>${L('ค้นหาเพื่อนร่วมงานทั้งบริษัท', 'Search everyone in the company')}</span>
+  view.innerHTML = `<div class="page gc3d-page" style="max-width:1020px">
+    <section class="gc3d-hero p3d-hero p3d-team">
+      <div class="gc3d-grid-floor" aria-hidden="true"></div>
+      <div class="sp-sheen" aria-hidden="true"></div>
+      <div class="gc3d-hero-in">
+        <div class="gc3d-hero-top">
+          <span class="sp-live-pill"><i class="sp-live-dot"></i> 👥 SB TEAM LOUNGE 3D</span>
+          <div class="row" style="gap:8px">${layoutToggle('team', 'list')}<span id="room"></span></div>
+        </div>
+        <h2 class="gc3d-title">${L('ทีมของฉัน & เพื่อนร่วมงาน', 'My Team & Colleagues')}</h2>
+        <p class="gc3d-sub" style="margin-bottom:0">${L('ดูเพื่อนในแผนก สถานะออนไลน์ ติดดาวคนสนิท ส่งคำชื่นชม หรือทักแชทได้ทันที', 'Connect with teammates, check online presence, star favorites & send kudos')}</p>
+      </div>
+    </section>
+    <div class="card pad gc3d-cab" style="margin-bottom:var(--gap)">
+      <label class="f" style="margin:0"><span>🔍 ${L('ค้นหาเพื่อนร่วมงานทั้งบริษัท', 'Search everyone in the company')}</span>
       <input class="input" id="q" placeholder="${L('ชื่อ ชื่อเล่น รหัส หรือแผนก', 'Name, nickname, ID or department')}" autocomplete="off" ${mode === 'search' ? 'autofocus' : ''}></label>
       <div id="res"></div></div>
     <div id="stats"></div>
-    <div class="card pad"><p class="card-title"><span id="dept">${L('คนในแผนก', 'Department')}</span><span class="grow"></span>${foldBtn('team_dept')}</p><div id="list" class="fold-body team-cards"><div class="skel"></div></div></div></div>`;
+    <div class="card pad gc3d-cab"><p class="card-title"><span id="dept">${L('คนในแผนก', 'Department')}</span><span class="grow"></span>${foldBtn('team_dept')}</p><div id="list" class="fold-body team-cards"><div class="skel"></div></div></div></div>`;
   wireLayout(view, 'team', '#list', 'list');
   wireFold(view);
   if (mode === 'search') setTimeout(() => $('#q', view)?.focus(), 50);

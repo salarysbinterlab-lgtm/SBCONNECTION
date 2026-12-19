@@ -15,16 +15,25 @@ export default async function medals(view) {
     return nx && { k, m: nx, left: Math.max(nx.threshold - k.value, 0), ratio: k.value / Math.max(nx.threshold, 1) };
   }).filter(Boolean).sort((a, b) => b.ratio - a.ratio).slice(0, 3);
   const pct = d.total ? Math.round((100 * d.earned) / d.total) : 0;
-  view.innerHTML = `<div class="page" style="max-width:1100px">
-    <div class="page-head"><h2>${icon('trophy', 26)} ${L('เหรียญของฉัน', 'My medals')}</h2><span class="spacer"></span>
-      <a class="btn" href="#/people/${encodeURIComponent(S.me.emp_id)}">${icon('user', 16)} ${L('โปรไฟล์ของฉัน', 'My profile')}</a></div>
-    <div class="medals-banner" aria-hidden="true"></div>
-    <section class="card pad medal-sum">
+  view.innerHTML = `<div class="page gc3d-page" style="max-width:1100px">
+    <section class="gc3d-hero p3d-hero p3d-medals">
+      <div class="gc3d-grid-floor" aria-hidden="true"></div>
+      <div class="sp-sheen" aria-hidden="true"></div>
+      <div class="gc3d-hero-in">
+        <div class="gc3d-hero-top">
+          <span class="sp-live-pill"><i class="sp-live-dot"></i> 🏅 SB TROPHY VAULT 3D</span>
+          <a class="btn3d sm glass" href="#/people/${encodeURIComponent(S.me.emp_id)}">${icon('user', 15)} ${L('โปรไฟล์ของฉัน', 'My profile')}</a>
+        </div>
+        <h2 class="gc3d-title">${L('ตู้เหรียญเกียรติยศของฉัน', 'My Medal Trophy Vault')}</h2>
+        <p class="gc3d-sub" style="margin-bottom:0">${L(`สะสมแล้ว ${num(d.earned)} จาก ${num(d.total)} เหรียญ (${pct}%) · เช็กอินติดกัน ${num(d.streak)} วัน`, `Collected ${num(d.earned)} of ${num(d.total)} medals (${pct}%) · ${num(d.streak)}-day streak`)}</p>
+      </div>
+    </section>
+    <section class="card pad medal-sum gc3d-cab">
       <div><b>${num(d.earned)}</b><span>${L(`จาก ${num(d.total)} เหรียญ`, `of ${num(d.total)} medals`)}</span></div>
       <div class="grow"><div class="progress big"><i style="width:${pct}%"></i></div>
         <small class="muted">${L(`สะสมแล้ว ${pct}%`, `${pct}% collected`)}</small></div>
       <div><b>🔥 ${num(d.streak)}</b><span>${L(`วันติดกัน (สูงสุด ${d.best_streak})`, `day streak (best ${d.best_streak})`)}</span></div>
-      <button class="btn sm" id="share">${icon('send', 14)} ${L('แชร์', 'Share')}</button>
+      <button class="btn3d sm primary" id="share">${icon('send', 14)} ${L('แชร์', 'Share')}</button>
     </section>
     ${near.length ? `<section class="card pad"><p class="card-title">${icon('target', 14)} ${L('ใกล้ได้แล้ว', 'Almost there')}</p><div class="near-grid">${near.map(({ k, m, left, ratio }) => `<div class="near-cell">
         ${medalSvg(m, 54, true)}<div class="grow"><b>${esc(medalName(m))}</b><div class="progress"><i style="width:${Math.min(100, Math.round(ratio * 100))}%"></i></div>

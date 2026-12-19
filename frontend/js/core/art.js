@@ -4,7 +4,7 @@
 
 // ภาพตกแต่งในแอป (WebP เล็ก อยู่ในเว็บถาวร img/ui — ไม่ใช้ Supabase/Drive) + ลาย SVG สร้างในเครื่อง
 export const IMG_ARTS = {
-  bunny: { th: 'น้องกระต่าย', en: 'Bunny', src: 'img/ui/hero-bunny.webp' },
+  bunny: { th: 'น้องกระต่าย 3D', en: '3D Bunny', src: 'img/ui/home-3d-mascot-hero.jpg' },
   mint: { th: 'คลื่นมิ้นต์', en: 'Mint wave', src: 'img/ui/hero-mint.webp' },
   cyber: { th: 'แล็บกลางคืน', en: 'Night lab', src: 'img/ui/hero-cyber.webp' },
   aurora: { th: 'แสงออโรร่า', en: 'Aurora', src: 'img/ui/hero-aurora.webp' },
