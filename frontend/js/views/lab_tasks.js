@@ -21,7 +21,7 @@ export function openLabTask(taskId) {
         toast('✅ ' + L('ทำภารกิจสำเร็จ!', 'Task Completed!'));
         import('../core/fx.js').then((f) => f.confetti({ count: 50 })).catch(() => {});
       }
-      m?.closest('.modal-bg')?.remove();
+      if (m) m.closest('.modal-bg')?.remove();
       resolve(ok);
     };
 
@@ -41,7 +41,7 @@ export function openLabTask(taskId) {
               <button type="button" class="btn3d sm primary" data-mix="${i}" style="background:${c}">+ ${nm}</button>
             </div>`).join('')}</div>
         </div>`,
-        actions: [{ label: L('ยกเลิก', 'Cancel'), kind: 'ghost', run: () => { resolve(false); return true; } }],
+        actions: [{ label: L('ยกเลิก', 'Cancel'), kind: 'ghost', run: () => { finish(null, false); return true; } }],
         onOpen: (m) => {
           m.addEventListener('click', (e) => {
             const b = e.target.closest('[data-mix]'); if (!b) return;
@@ -49,10 +49,10 @@ export function openLabTask(taskId) {
             cur[i] = (cur[i] + 1) % 4;
             m.querySelector(`#mf${i}`).style.height = Math.round((cur[i] / 3) * 100) + '%';
             m.querySelector(`#mv${i}`).textContent = `${cur[i]} / ${target[i]}`;
-            if (cur.every((v, idx) => v === target[idx])) setTimeout(() => finish(m, true), 260);
+            if (cur.every((v, idx) => v === target[idx])) setTimeout(() => finish(m, true), 220);
           });
         },
-      });
+      }).then(() => finish(null, false));
       return;
     }
 
@@ -65,25 +65,25 @@ export function openLabTask(taskId) {
           <p class="small muted" style="margin:10px 0">${L('กดค้างที่ปุ่มด้านล่างจนหลอดสแกนเต็ม 100%', 'Hold the scan button until it reaches 100%')}</p>
           <button type="button" class="btn3d emerald" id="scanHold">🔬 ${L('กดค้างเพื่อสแกนตัวอย่าง', 'HOLD TO SCAN')}</button>
         </div>`,
-        actions: [{ label: L('ยกเลิก', 'Cancel'), kind: 'ghost', run: () => { clearInterval(tm); resolve(false); return true; } }],
+        actions: [{ label: L('ยกเลิก', 'Cancel'), kind: 'ghost', run: () => { clearInterval(tm); finish(null, false); return true; } }],
         onOpen: (m) => {
           const btn = m.querySelector('#scanHold'), beam = m.querySelector('#scanBeam'), txt = m.querySelector('#scanPct');
+          const stop = () => { clearInterval(tm); beam.style.opacity = '0'; };
           const start = (ev) => {
             ev.preventDefault();
             clearInterval(tm);
             tm = setInterval(() => {
-              pct = Math.min(100, pct + 4);
+              pct = Math.min(100, pct + 5);
               txt.textContent = pct + '%';
               beam.style.top = (pct % 100) + '%';
               beam.style.opacity = '1';
-              if (pct >= 100) { clearInterval(tm); finish(m, true); }
-            }, 60);
+              if (pct >= 100) { stop(); window.removeEventListener('pointerup', stop); finish(m, true); }
+            }, 55);
           };
-          const stop = () => { clearInterval(tm); beam.style.opacity = '0'; };
           btn.addEventListener('pointerdown', start);
-          window.addEventListener('pointerup', stop, { once: false });
+          window.addEventListener('pointerup', stop);
         },
-      });
+      }).then(() => { clearInterval(tm); finish(null, false); });
       return;
     }
 
@@ -101,7 +101,7 @@ export function openLabTask(taskId) {
             <div class="lm-wcol">${rightOrder.map((ci) => `<button type="button" class="lm-wbtn" data-wr="${ci}" style="--wc:${colors[ci]}">R${ci + 1} ⚡</button>`).join('')}</div>
           </div>
         </div>`,
-        actions: [{ label: L('ยกเลิก', 'Cancel'), kind: 'ghost', run: () => { resolve(false); return true; } }],
+        actions: [{ label: L('ยกเลิก', 'Cancel'), kind: 'ghost', run: () => { finish(null, false); return true; } }],
         onOpen: (m) => {
           m.addEventListener('click', (e) => {
             const l = e.target.closest('[data-wl]');
@@ -118,14 +118,14 @@ export function openLabTask(taskId) {
                 m.querySelector(`[data-wl="${sel}"]`).disabled = true;
                 r.classList.add('ok'); r.disabled = true;
                 sel = -1;
-                if (matched.size === colors.length) setTimeout(() => finish(m, true), 260);
+                if (matched.size === colors.length) setTimeout(() => finish(m, true), 220);
               } else {
                 toast(L('สีไม่ตรงกัน! ลองใหม่', 'Wrong color! Try again'), 'bad');
               }
             }
           });
         },
-      });
+      }).then(() => finish(null, false));
       return;
     }
 
@@ -144,16 +144,16 @@ export function openLabTask(taskId) {
             <button type="button" class="btn3d orange" id="tUp">+ 1°C</button>
           </div>
         </div>`,
-        actions: [{ label: L('ยกเลิก', 'Cancel'), kind: 'ghost', run: () => { resolve(false); return true; } }],
+        actions: [{ label: L('ยกเลิก', 'Cancel'), kind: 'ghost', run: () => { finish(null, false); return true; } }],
         onOpen: (m) => {
           const sync = () => {
             m.querySelector('#tCur').textContent = cur + '°C';
-            if (cur === target) setTimeout(() => finish(m, true), 260);
+            if (cur === target) setTimeout(() => finish(m, true), 220);
           };
           m.querySelector('#tDown').onclick = () => { cur = Math.max(-30, cur - 1); sync(); };
           m.querySelector('#tUp').onclick = () => { cur = Math.min(0, cur + 1); sync(); };
         },
-      });
+      }).then(() => finish(null, false));
       return;
     }
 
@@ -166,19 +166,19 @@ export function openLabTask(taskId) {
         <p class="small muted">${L('แตะขวดตามลำดับเลข 1 → 2 → 3 → 4 → 5 ให้ถูกต้อง', 'Tap vials in order from 1 to 5')}</p>
         <div class="lm-sort-row">${nums.map((n) => `<button type="button" class="btn3d primary lm-vial" data-vn="${n}">🧪 ${n}</button>`).join('')}</div>
       </div>`,
-      actions: [{ label: L('ยกเลิก', 'Cancel'), kind: 'ghost', run: () => { resolve(false); return true; } }],
+      actions: [{ label: L('ยกเลิก', 'Cancel'), kind: 'ghost', run: () => { finish(null, false); return true; } }],
       onOpen: (m) => {
         m.addEventListener('click', (e) => {
           const b = e.target.closest('[data-vn]'); if (!b || b.disabled) return;
           if (Number(b.dataset.vn) === next) {
             b.disabled = true; b.classList.add('done'); next++;
-            if (next > 5) setTimeout(() => finish(m, true), 260);
+            if (next > 5) setTimeout(() => finish(m, true), 220);
           } else {
             toast(L(`ต้องแตะขวดหมายเลข ${next} ก่อน!`, `Tap vial #${next} first!`), 'bad');
           }
         });
       },
-    });
+    }).then(() => finish(null, false));
   });
 }
 
@@ -209,7 +209,7 @@ export function openMeetingCards({ players = [], onVote = null, onSay = null, pr
       <div class="lm-qcards">${QUICK_CARDS().map((c) => `
         <button type="button" class="lm-qcard" data-say="${esc(c.ic + ' ' + L(c.th, c.en))}">${c.ic} ${esc(L(c.th, c.en))}</button>`).join('')}</div>
     </div>`,
-    actions: [{ label: L('ปิด', 'Close'), kind: 'primary' }],
+    actions: [{ label: L('ข้ามโหวต / ปิด', 'Skip / Close'), kind: 'primary' }],
     onOpen: (m) => {
       const mLog = m.querySelector('#mLog');
       m.addEventListener('click', (e) => {
@@ -233,5 +233,5 @@ export function openMeetingCards({ players = [], onVote = null, onSay = null, pr
         }
       });
     },
-  });
+  }).then(() => { if (!voted && !preview) onVote?.('skip'); });
 }

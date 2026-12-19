@@ -3295,3 +3295,40 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0203 | 2026-12-19 16:54 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612191652 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0201 | 2026-12-19 17:08 | แก้บัค+ปรับ | 🕵️ Lab Mystery Engine Fix + SB Mascot Bunny 3D + Nano Banana Map & Among Us HUD ===
+โดย     : Antigravity (แก้บัคค้าง/z-index/ปุ่มเดิน PC + ตัวละคร Mascot กระต่าย 3D แยกสี + แผนที่ Nano Banana)
+ไฟล์    : frontend/js/views/lab_engine.js, frontend/js/views/lab_tasks.js, frontend/css/app.css,
+         frontend/img/lm/map-lab-floor-3d.jpg (ใหม่)
+อะไร    : 1. แก้บัคค้างและภารกิจไม่ลอยด้านหน้า: ปรับ z-index ของ .lm-play-shell เป็น 75 (ต่ำกว่า .modal-bg 100 และ #toasts 200)
+            ทำให้หน้าต่างมินิเกมภารกิจ/ประชุม/CCTV/สรุปผล ลอยอยู่ด้านหน้าชัดเจนและกดได้ 100% + ปิด modal ทาง × หรือพื้นหลังแล้ว unpause เสมอ
+         2. แก้การควบคุม PC & มือถือให้ลื่นไหล: ใช้ e.code (WASD + ลูกศร ใช้ได้ทั้งแป้นไทย/อังกฤษ) + คลิก/ลากบนพื้นเพื่อเดินได้บน PC
+            + Virtual Joystick + ปุ่ม USE/REPORT/FREEZE/VENT/SABOTAGE สไตล์ Among Us + กล่องรายการภารกิจลอยซ้ายบน + ปุ่มแผนที่ (M)
+         3. แก้ gameId (state.game.id) และเพิ่ม Live Multiplayer Sync (ส่งพิกัด lm_sync 480ms + ดึง lm_state 1200ms + Smooth 60fps Lerp + Ping ms)
+         4. ตัวละคร SB Interlab Mascot Bunny 3D: แยกสีชุดแล็บ 10 สี + ผ้าพันคอ SB + หูกระต่าย/ขาขยับ 3D + ตากระพริบ + ป้ายชื่อ Glass Pill บนหัว
+            + พื้นหลังแมพ 3D จาก Nano Banana (map-lab-floor-3d.jpg) + ฉาก Role Reveal & Freeze Splash สไตล์ Among Us
+ทดสอบ   : node scripts/check.mjs (ผ่านทุกข้อ)
+กระทบ   : DB=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0202 | 2026-12-19 17:18 | ปรับ | 🕵️ Lab Mystery 2.5D Dropship Waiting Room + Grounded 2.5D Lab Rooms & V-Lineup ===
+โดย     : Antigravity (อัปเกรดตามภาพตัวอย่าง Among Us ครบทั้ง 4 ภาพ)
+ไฟล์    : frontend/js/views/labmystery.js, frontend/js/views/lab_engine.js, frontend/css/app.css
+อะไร    : 1. ห้องรอ Dropship 2.5D เล่นได้จริงใน labmystery.js: เดินน้องกระต่าย SB Mascot แยกสีรอเพื่อนในห้องได้เลย (WASD/ลูกศร/คลิกพื้น)
+            พร้อมลังโน้ตบุ๊กเปลี่ยนสี, แผงตั้งค่าห้องซ้ายบน, รหัสห้อง CODE, ตัวเลขคน N/Max และปุ่ม 🚀 START ใหญ่ตรงกลางล่าง
+         2. สนามจริง 2.5D ใน lab_engine.js: ผนังห้องหนา 2.5D + เงาตกกระทบใต้กำแพง (Ambient Occlusion) + เครื่องจักรแล็บครบทุกห้อง
+            + เงา Contact Shadow แนบพื้นและฝุ่นใต้เท้าตอนวิ่ง (ตัวละครเหยียบพื้นจริงไม่ลอย)
+         3. ฉากเปิดเกม CREWMATE / SABOTEUR เรียงแถวน้องกระต่าย SVG แยกสีทุกคนในแถบสปอตไลต์ + ร่างเหยื่อโดนแช่แข็ง 3D + ปุ่ม REPORT กะพริบแดง
+ทดสอบ   : node --check ผ่าน 0 error
+กระทบ   : DB=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat

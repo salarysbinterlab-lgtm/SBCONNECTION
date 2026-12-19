@@ -47,7 +47,7 @@
 
 
 ### AUTO START (scripts/build-map.mjs — อย่าแก้ส่วนนี้ด้วยมือ)
-อัปเดต: 2026-12-19 16:51
+อัปเดต: 2026-12-19 17:19
 
 [ID ที่ระบบใช้ — ค่าจริงอยู่ใน config/ids.json เท่านั้น]
   app.name
@@ -697,7 +697,7 @@
     i18n/
       en.json
       th.json
-    img/  (197 รูป)
+    img/  (198 รูป)
     index.html
     js/
       admin/

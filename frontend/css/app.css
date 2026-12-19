@@ -3219,11 +3219,11 @@ article.card > .collage img { border-radius: 0; }
 .lm-qcard:hover { background: rgba(0, 195, 179, .34); color: #fff; }
 
 
-/* ── Lab Mystery Phase 5: 60fps Play Engine HUD, Joystick, Action Pad & Role Intro (#0200) ── */
-.lm-play-shell { position: fixed; inset: 0; z-index: 420; background: #050b14; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
-.lm-play-shell canvas { display: block; width: 100%; height: 100%; }
-.lm-hud-top { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; z-index: 430; pointer-events: none; }
-.lm-hud-bar { pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 16px; background: rgba(7, 15, 28, .82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, .14); box-shadow: 0 12px 28px rgba(0, 0, 0, .45); color: #f8fafc; }
+/* ── Lab Mystery Phase 5: 60fps Play Engine HUD, Joystick, Action Pad, Quest Tracker & Role Intro (#0200–#0201) ── */
+.lm-play-shell { position: fixed; inset: 0; z-index: 75; background: #040914; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.lm-play-shell canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+.lm-hud-top { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; z-index: 80; pointer-events: none; }
+.lm-hud-bar { pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 16px; background: rgba(7, 15, 28, .84); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, .15); box-shadow: 0 12px 28px rgba(0, 0, 0, .48); color: #f8fafc; }
 .lm-role-pill { font-size: 12px; font-weight: 800; padding: 5px 11px; border-radius: 999px; letter-spacing: .02em; }
 .lm-role-pill.crew { background: linear-gradient(135deg, #00c3b3, #0ea5e9); color: #04131c; }
 .lm-role-pill.imp { background: linear-gradient(135deg, #8b5cf6, #ec4899); color: #fff; }
@@ -3236,14 +3236,23 @@ article.card > .collage img { border-radius: 0; }
 @keyframes lmBlink { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 .lm-hud-bar .btn3d { margin-left: auto; }
 
-.lm-joy { position: fixed; left: max(18px, env(safe-area-inset-left)); bottom: max(22px, env(safe-area-inset-bottom)); z-index: 430; width: 112px; height: 112px; border-radius: 50%; background: rgba(255, 255, 255, .09); border: 2px solid rgba(255, 255, 255, .24); backdrop-filter: blur(8px); display: grid; place-items: center; touch-action: none; }
-.lm-joy-knob { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 32% 32%, #7ef7eb, #00c3b3 65%, #0284c7); box-shadow: 0 6px 18px rgba(0, 195, 179, .45); pointer-events: none; transition: transform .05s linear; }
+/* รายการภารกิจลอยด้านซ้ายบน (Floating 3D Quest Panel) */
+.lm-quest-hud { position: fixed; top: 68px; left: 10px; z-index: 80; width: 224px; padding: 10px 12px; border-radius: 16px; background: rgba(7, 15, 28, .78); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(0, 195, 179, .28); color: #e2e8f0; box-shadow: 0 10px 24px rgba(0, 0, 0, .4); }
+.lm-quest-hud b { display: block; font-size: 12px; color: #5eead4; margin-bottom: 6px; letter-spacing: .02em; }
+.lm-qitem { display: flex; align-items: center; gap: 6px; font-size: 11.5px; padding: 4px 6px; border-radius: 8px; margin-bottom: 3px; background: rgba(255, 255, 255, .04); cursor: pointer; transition: background .15s; }
+.lm-qitem:hover { background: rgba(0, 195, 179, .18); }
+.lm-qitem.done { opacity: .5; text-decoration: line-through; color: #6ee7b7; }
+.lm-pc-hint { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 80; padding: 5px 12px; border-radius: 999px; background: rgba(7, 15, 28, .72); border: 1px solid rgba(255, 255, 255, .14); color: #94a3b8; font-size: 11px; pointer-events: none; white-space: nowrap; }
 
-.lm-act-pad { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(22px, env(safe-area-inset-bottom)); z-index: 430; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: 240px; }
-.lm-abtn { min-width: 108px; padding: 11px 14px !important; font-size: 13px !important; box-shadow: 0 8px 20px rgba(0, 0, 0, .45) !important; }
+.lm-joy { position: fixed; left: max(18px, env(safe-area-inset-left)); bottom: max(22px, env(safe-area-inset-bottom)); z-index: 80; width: 116px; height: 116px; border-radius: 50%; background: radial-gradient(circle, rgba(0, 195, 179, .14), rgba(15, 23, 42, .55)); border: 2px solid rgba(0, 195, 179, .45); backdrop-filter: blur(8px); display: grid; place-items: center; touch-action: none; cursor: grab; box-shadow: 0 10px 28px rgba(0, 0, 0, .45); }
+.lm-joy:active { cursor: grabbing; }
+.lm-joy-knob { width: 48px; height: 48px; border-radius: 50%; background: radial-gradient(circle at 32% 32%, #99f6e4, #00c3b3 62%, #0284c7); box-shadow: 0 6px 18px rgba(0, 195, 179, .55), inset 0 2px 4px rgba(255, 255, 255, .6); pointer-events: none; transition: transform .04s linear; }
+
+.lm-act-pad { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(22px, env(safe-area-inset-bottom)); z-index: 80; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: 260px; }
+.lm-abtn { min-width: 114px; padding: 11px 14px !important; font-size: 13px !important; box-shadow: 0 8px 20px rgba(0, 0, 0, .48) !important; }
 .lm-abtn[hidden] { display: none !important; }
 
-.lm-intro-ov { position: fixed; inset: 0; z-index: 450; background: rgba(4, 10, 20, .86); backdrop-filter: blur(12px); display: grid; place-items: center; padding: 16px; }
+.lm-intro-ov { position: fixed; inset: 0; z-index: 85; background: rgba(4, 10, 20, .86); backdrop-filter: blur(12px); display: grid; place-items: center; padding: 16px; }
 .lm-intro-box { max-width: 420px; width: 100%; border-radius: 24px; padding: 22px; text-align: center; background: linear-gradient(160deg, #0d1b30, #07101f); border: 2px solid rgba(0, 195, 179, .55); box-shadow: 0 24px 60px rgba(0, 0, 0, .65); color: #f8fafc; }
 .lm-intro-box.imp { border-color: rgba(168, 85, 247, .7); box-shadow: 0 24px 60px rgba(139, 92, 246, .35); }
 .lm-intro-box img { width: 140px; height: 140px; object-fit: cover; border-radius: 20px; margin: 0 auto 12px; display: block; border: 2px solid rgba(255, 255, 255, .2); }
@@ -3252,6 +3261,10 @@ article.card > .collage img { border-radius: 0; }
 @media (max-width: 640px) {
   .lm-hud-bar { padding: 6px 8px; gap: 6px; }
   .lm-task-prog { min-width: 110px; }
+  .lm-quest-hud { top: 64px; width: 176px; padding: 8px; }
+  .lm-pc-hint { display: none; }
   .lm-joy { width: 98px; height: 98px; }
   .lm-abtn { min-width: 96px; padding: 9px 11px !important; font-size: 12px !important; }
 }
+
+.lm-rep-hot { background: linear-gradient(135deg, #ef4444, #f97316) !important; color: #fff !important; box-shadow: 0 0 0 4px rgba(239, 68, 68, .35), 0 10px 24px rgba(239, 68, 68, .55) !important; animation: lmBlink .75s ease-in-out infinite; }

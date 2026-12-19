@@ -45,10 +45,15 @@ export default async function labmystery(view, gameParam) {
   let roomState = null;
   let lbTab = 'freezes'; // 'freezes' | 'wins' | 'tasks'
   let maxP = 6, impostors = 1, fillBots = true;
-  let pollTimer = null, matchCleanup = null, inMatch = false;
+  let pollTimer = null, matchCleanup = null, waitRaf = 0, waitKeyCleanup = null, inMatch = false;
+  const waitPos = { x: 420, y: 210, face: 1, phase: 0, tx: null, ty: null };
 
+  const stopWaitCanvas = () => {
+    if (waitRaf) { cancelAnimationFrame(waitRaf); waitRaf = 0; }
+    if (waitKeyCleanup) { waitKeyCleanup(); waitKeyCleanup = null; }
+  };
   const stopPoll = () => { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } };
-  const stopMatch = () => { if (matchCleanup) { try { matchCleanup(); } catch { /* */ } matchCleanup = null; } inMatch = false; };
+  const stopMatch = () => { stopWaitCanvas(); if (matchCleanup) { try { matchCleanup(); } catch { /* */ } matchCleanup = null; } inMatch = false; };
 
   const openRoleFlip = () => {
     const pick = Math.random() < 0.35 ? ROLES()[1] : ROLES()[0];
@@ -226,62 +231,135 @@ export default async function labmystery(view, gameParam) {
     </div>`;
   };
 
-  // ── 2) ห้องรอ 3D จริง (Waiting player join with me…) ──
+  // ── 2) ห้องรอ 2.5D แบบ Dropship (เดินน้องกระต่าย Mascot รอเพื่อนได้จริงสไตล์ภาพตัวอย่าง!) ──
   const paintWaiting = (st) => {
     roomState = st;
     const g = st.game, plist = st.players || [];
     const meP = plist.find((p) => p.me);
     const myColor = meP?.color || PLAYER_COLORS[0].hex;
     const isHost = g.host === S.me?.id;
-    const slots = Array.from({ length: g.maxp }, (_, idx) => plist[idx] || null);
-    view.innerHTML = `<div class="page gc3d-page" style="max-width:1080px">
-      <section class="lm-wait-stage">
-        <div class="gc3d-grid-floor" aria-hidden="true"></div>
-        <div class="sp-sheen" aria-hidden="true"></div>
-        <div class="lm-wait-in">
-          <div class="gc3d-hero-top">
-            <span class="sp-live-pill"><i class="sp-live-dot"></i> 🕵️ LAB MYSTERY · 3D WAITING HALL</span>
-            <button type="button" class="btn3d sm glass" id="lmLeaveRoom">← ${L('ออกจากห้อง', 'Leave Room')}</button>
-          </div>
-          <div class="w3d-head" style="margin:8px 0 16px">
-            <div class="w3d-radar-ic" aria-hidden="true"><span></span><b>🕵️</b></div>
-            <div class="grow" style="text-align:left">
-              <h2 class="gc3d-title" style="margin:0 0 2px">${L('Waiting player join with me…', 'Waiting player join with me…')}</h2>
-              <p class="gc3d-sub" style="margin:0">${L(`ผู้เล่น ${plist.length}/${g.maxp} คน · สายลับ ${g.imp} คน${g.bots ? ' · 🤖 เติมบอทอัตโนมัติตอนเริ่มเกม' : ''} · เล่นสนุก 0 แต้ม`, `${plist.length}/${g.maxp} players · ${g.imp} Saboteur(s)${g.bots ? ' · 🤖 Auto-fill AI Bots on launch' : ''} · For Fun (0 pts)`)}</p>
+    const alreadyBuilt = !!$('#lmWaitCv', view);
+    if (!alreadyBuilt) {
+      stopWaitCanvas();
+      view.innerHTML = `<div class="page gc3d-page" style="max-width:1080px">
+        <section class="lm-wait-stage" style="padding:14px">
+          <div class="lm-wait-in">
+            <div class="gc3d-hero-top" style="margin-bottom:10px">
+              <span class="sp-live-pill"><i class="sp-live-dot"></i> 🕵️ LAB MYSTERY · 2.5D DROPSHIP WAITING HALL</span>
+              <button type="button" class="btn3d sm glass" id="lmLeaveRoom">← ${L('ออกจากห้อง', 'Leave Room')}</button>
             </div>
-            <button type="button" class="w3d-code" id="lmCopyCode" data-code="${esc(g.code)}"><small>${L('รหัสห้อง', 'ROOM')}</small><b>${esc(g.code)}</b></button>
-          </div>
 
-          <div class="lm-podiums">${slots.map((s, i) => s ? `
-            <div class="w3d-slot joined lm-slot" style="--sc:${esc(s.color || '#00c3b3')}">
-              <span class="lm-pod-ring"></span>
-              ${s.bot ? `<span class="w3d-ball">🤖</span>` : avatar(s.avatar, s.name, 46)}
-              <b class="ellipsis">${esc(s.name)}${s.me ? ` (${L('ฉัน', 'Me')})` : ''}</b>
-              <span class="w3d-st">${s.emp_id === g.host ? '👑 ' + L('เจ้าของห้อง', 'Host') : s.bot ? '🤖 AI BOT' : '✅ READY'}</span>
-            </div>` : `
-            <div class="w3d-slot empty lm-slot">
-              <span class="w3d-spin-ring"></span>
-              <b>${L(`ช่องที่ ${i + 1}`, `Slot ${i + 1}`)}</b>
-              <span class="w3d-st">${g.bots ? '🤖 ' + L('บอทพร้อมเติม', 'Bot Ready') : '⏳ Waiting…'}</span>
-            </div>`).join('')}</div>
+            <div style="position:relative;border-radius:18px;overflow:hidden;border:2px solid rgba(0,195,179,.45);background:#071220;box-shadow:0 18px 44px rgba(0,0,0,.55)">
+              <canvas id="lmWaitCv" width="840" height="390" style="display:block;width:100%;height:auto;max-height:420px;cursor:crosshair"></canvas>
+              <div id="lmWaitSet" style="position:absolute;top:12px;left:12px;padding:8px 11px;border-radius:12px;background:rgba(4,10,20,.72);border:1px solid rgba(255,255,255,.14);color:#cbd5e1;font-size:11.5px;line-height:1.55;pointer-events:none"></div>
+              <div style="position:absolute;bottom:12px;left:12px;right:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;pointer-events:none">
+                <button type="button" class="w3d-code" id="lmCopyCode" data-code="${esc(g.code)}" style="pointer-events:auto;padding:6px 14px"><small>CODE</small><b>${esc(g.code)}</b></button>
+                <div style="pointer-events:auto">${isHost ? `<button type="button" class="btn3d purple" id="lmBeginBtn" style="font-size:18px;padding:10px 30px;letter-spacing:.08em">🚀 START</button>` : `<span class="tag accent" style="padding:8px 14px">⏳ ${L('รอเจ้าของห้องกด START…', 'Waiting for Host…')}</span>`}</div>
+                <div id="lmWaitCnt" class="tag ok" style="font-size:13px;padding:7px 14px;background:rgba(4,10,20,.8)">👥 ${plist.length}/${g.maxp}</div>
+              </div>
+            </div>
 
-          <div class="lm-color-bar">
-            <small style="color:#cbd5e1;font-weight:700">🎨 ${L('เลือกสีชุดกระต่ายของคุณ:', 'Pick your suit color:')}</small>
-            <div class="row wrap" style="gap:7px">${PLAYER_COLORS.map((c) => `
-              <button type="button" class="lm-col-dot ${myColor === c.hex ? 'on' : ''}" data-pick-col="${c.hex}" title="${esc(L(c.th, c.en))}" style="background:${c.hex}"></button>`).join('')}</div>
-          </div>
-
-          <div class="row wrap between" style="margin-top:16px;gap:10px">
-            <small style="color:#cbd5e1">${isHost
-              ? L('แชร์รหัสห้องให้เพื่อน หรือกด "เริ่มเกมเลย!" เพื่อให้บอทเติมช่องว่างแล้วลงสนามทันที', 'Share the room code or tap "Start Match!" to fill bots and launch now')
-              : L('กำลังรอเจ้าของห้องกดเริ่มเกม… (อัปเดตอัตโนมัติ)', 'Waiting for the Host to start the match…')}</small>
-            <div class="row wrap" style="gap:10px">
-              ${isHost ? `<button type="button" class="btn3d purple" id="lmBeginBtn">🚀 ${L('เริ่มเกมเลย!', 'Start Match!')}</button>` : ''}
+            <div class="lm-color-bar" style="margin-top:12px">
+              <small style="color:#cbd5e1;font-weight:700">💻 ${L('เลือกสีชุด Mascot กระต่ายของคุณ (เดินได้ด้วย WASD / ลูกศร / คลิกพื้น):', 'Pick your Mascot suit color (Walk with WASD / Arrows / Click floor):')}</small>
+              <div class="row wrap" id="lmColRow" style="gap:7px"></div>
             </div>
           </div>
-        </div>
-      </section>
-    </div>`;
+        </section>
+      </div>`;
+
+      // ผูกคอนโทรลเดินในห้องรอ 60fps
+      const wcv = $('#lmWaitCv', view), wctx = wcv.getContext('2d');
+      const wkeys = new Set();
+      const kd = (e) => { if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) { e.preventDefault(); wkeys.add(e.code); waitPos.tx = null; } };
+      const ku = (e) => wkeys.delete(e.code);
+      window.addEventListener('keydown', kd);
+      window.addEventListener('keyup', ku);
+      wcv.addEventListener('pointerdown', (e) => {
+        const rc = wcv.getBoundingClientRect();
+        waitPos.tx = ((e.clientX - rc.left) / rc.width) * 840;
+        waitPos.ty = ((e.clientY - rc.top) / rc.height) * 390;
+      });
+      waitKeyCleanup = () => { window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); };
+
+      const drawWaitBunny = (x, y, col, name, face, stride, isHostP) => {
+        wctx.save(); wctx.translate(x, y);
+        wctx.fillStyle = 'rgba(0,0,0,.5)'; wctx.beginPath(); wctx.ellipse(0, 20, 16, 6, 0, 0, Math.PI * 2); wctx.fill();
+        wctx.save(); wctx.translate(0, Math.abs(stride) * -2.2); wctx.scale(face, 1);
+        wctx.fillStyle = col; wctx.strokeStyle = '#09111f'; wctx.lineWidth = 2.4;
+        wctx.beginPath(); wctx.roundRect(-18, -3, 8, 18, 4); wctx.fill(); wctx.stroke();
+        wctx.beginPath(); wctx.roundRect(-10, 11 + stride * 3, 8, 9, 3); wctx.fill(); wctx.stroke();
+        wctx.beginPath(); wctx.roundRect(2, 11 - stride * 3, 8, 9, 3); wctx.fill(); wctx.stroke();
+        wctx.beginPath(); wctx.roundRect(-13, -5, 26, 21, 10); wctx.fill(); wctx.stroke();
+        wctx.fillStyle = '#00c3b3'; wctx.beginPath(); wctx.roundRect(-11, -4, 22, 5, 2.5); wctx.fill();
+        wctx.fillStyle = '#f8fafc';
+        wctx.beginPath(); wctx.ellipse(-6, -27, 5, 11, -0.15, 0, Math.PI * 2); wctx.fill(); wctx.stroke();
+        wctx.beginPath(); wctx.ellipse(6, -27, 5, 11, 0.15, 0, Math.PI * 2); wctx.fill(); wctx.stroke();
+        wctx.beginPath(); wctx.arc(0, -13, 13.5, 0, Math.PI * 2); wctx.fill(); wctx.stroke();
+        wctx.fillStyle = '#0f172a';
+        wctx.beginPath(); wctx.arc(-4, -14, 2.3, 0, Math.PI * 2); wctx.arc(5, -14, 2.3, 0, Math.PI * 2); wctx.fill();
+        wctx.restore();
+        wctx.font = '700 12px Prompt, sans-serif'; wctx.textAlign = 'center';
+        const nm = (isHostP ? '👑 ' : '') + name;
+        const tw = wctx.measureText(nm).width + 12;
+        wctx.fillStyle = 'rgba(7,15,28,.76)'; wctx.beginPath(); wctx.roundRect(-tw / 2, -55, tw, 18, 9); wctx.fill();
+        wctx.fillStyle = '#f8fafc'; wctx.fillText(nm, 0, -42);
+        wctx.restore();
+      };
+
+      let lt = performance.now();
+      const wloop = (now) => {
+        if (!wcv.isConnected || inMatch) return stopWaitCanvas();
+        const dt = Math.min(0.05, (now - lt) / 1000); lt = now;
+        let vx = (wkeys.has('KeyD') || wkeys.has('ArrowRight') ? 1 : 0) - (wkeys.has('KeyA') || wkeys.has('ArrowLeft') ? 1 : 0);
+        let vy = (wkeys.has('KeyS') || wkeys.has('ArrowDown') ? 1 : 0) - (wkeys.has('KeyW') || wkeys.has('ArrowUp') ? 1 : 0);
+        if (!vx && !vy && waitPos.tx != null) {
+          const dx = waitPos.tx - waitPos.x, dy = waitPos.ty - waitPos.y, d = Math.hypot(dx, dy);
+          if (d < 8) waitPos.tx = null; else { vx = dx / d; vy = dy / d; }
+        }
+        const m = Math.hypot(vx, vy);
+        if (m > 0.05) {
+          waitPos.x = Math.max(195, Math.min(645, waitPos.x + (vx / Math.max(1, m)) * 185 * dt));
+          waitPos.y = Math.max(105, Math.min(305, waitPos.y + (vy / Math.max(1, m)) * 185 * dt));
+          if (Math.abs(vx) > 0.1) waitPos.face = vx >= 0 ? 1 : -1;
+          waitPos.phase += dt * 11;
+        }
+
+        // วาดห้อง Dropship / Lab Lobby 2.5D
+        wctx.fillStyle = '#040914'; wctx.fillRect(0, 0, 840, 390);
+        // ดาวอวกาศด้านนอกยาน
+        wctx.fillStyle = 'rgba(255,255,255,.35)';
+        for (let i = 0; i < 24; i++) wctx.fillRect(((i * 97 + now * 0.02) % 840), (i * 53) % 390, 2, 2);
+        // โครงห้อง Dropship SB Lab
+        wctx.fillStyle = '#1b2b3e'; wctx.strokeStyle = '#09111f'; wctx.lineWidth = 6;
+        wctx.beginPath(); wctx.roundRect(160, 44, 520, 300, 28); wctx.fill(); wctx.stroke();
+        wctx.fillStyle = '#253a52'; wctx.fillRect(166, 50, 508, 42);
+        wctx.strokeStyle = 'rgba(0,195,179,.32)'; wctx.lineWidth = 2; wctx.strokeRect(168, 92, 504, 246);
+        // ลังตั้งโน้ตบุ๊กเปลี่ยนสี (เหมือนภาพตัวอย่าง!)
+        wctx.fillStyle = '#2b4a42'; wctx.strokeStyle = '#09111f'; wctx.lineWidth = 3;
+        wctx.fillRect(240, 145, 58, 46); wctx.strokeRect(240, 145, 58, 46);
+        wctx.fillStyle = '#0f172a'; wctx.fillRect(252, 134, 34, 22);
+        wctx.fillStyle = '#00f5d4'; wctx.fillRect(256, 138, 26, 14);
+        // ลังขวาล่าง
+        wctx.fillStyle = '#2b4a42'; wctx.fillRect(545, 220, 62, 48); wctx.strokeRect(545, 220, 62, 48);
+
+        const curPlayers = (roomState?.players || []).map((p, idx) => {
+          if (p.me) return { ...p, x: waitPos.x, y: waitPos.y, face: waitPos.face, stride: m > 0.05 ? Math.sin(waitPos.phase) : 0 };
+          const ang = idx * 1.15;
+          return { ...p, x: 420 + Math.cos(ang + Math.sin(now / 2600 + idx) * 0.25) * 145, y: 205 + Math.sin(ang) * 70, face: Math.cos(ang) >= 0 ? -1 : 1, stride: 0 };
+        });
+        curPlayers.sort((a, b) => a.y - b.y).forEach((p) => drawWaitBunny(p.x, p.y, p.color || '#00c3b3', p.name, p.face, p.stride, p.emp_id === roomState?.game?.host));
+        waitRaf = requestAnimationFrame(wloop);
+      };
+      waitRaf = requestAnimationFrame(wloop);
+    }
+
+    // อัปเดตข้อมูลสดในห้องรอโดยไม่รีเซ็ต Canvas
+    const ws = $('#lmWaitSet', view);
+    if (ws) ws.innerHTML = `<b>⚙️ ${L('ตั้งค่าห้อง SB Lab', 'Room Settings')}</b><br>Map: SB Interlab (7 Rooms)<br>Saboteurs: ${g.imp}<br>Max Players: ${g.maxp}<br>Smart Bots: ${g.bots ? 'ON' : 'OFF'}<br>Points: 0 (For Fun)`;
+    const wc = $('#lmWaitCnt', view);
+    if (wc) wc.textContent = `👥 ${plist.length}/${g.maxp}`;
+    const cr = $('#lmColRow', view);
+    if (cr) cr.innerHTML = PLAYER_COLORS.map((c) => `<button type="button" class="lm-col-dot ${myColor === c.hex ? 'on' : ''}" data-pick-col="${c.hex}" title="${esc(L(c.th, c.en))}" style="background:${c.hex}"></button>`).join('');
   };
 
   // ── 3) เข้าสู่สนามเล่นจริง 60fps ──
