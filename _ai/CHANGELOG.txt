@@ -3122,3 +3122,23 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0195 | 2026-12-19 14:14 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612191410 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0193 | 2026-12-19 14:24 | แก้ไข/ออกแบบ | แก้แอปลัดธีมสว่างเป็น Dark Mint-Glass Panel + โลโก้ชุมชนของเราตรงแพลตฟอร์ม ===
+โดย     : Antigravity
+ไฟล์    : frontend/css/app.css, frontend/js/core/links.js
+อะไร    : 1) แอปลัด (.bento-launcher ใน app.css): แก้บั๊กธีมสว่างที่ตัวอักษรและไอคอน Season Pass สีขาวกลืนกับพื้นขาว โดยปรับการ์ดแอปลัดเป็น Dark Mint-Glass Panel
+            + ปุ่มแก้วโปร่งแสง 3D (Frosted Glass Tiles) ตัดสีชัดเจนทั้งธีมสว่างและธีมมืด พร้อมไอคอนสีทองสว่างคมชัด
+         2) ชุมชนของเรา (core/links.js): ออกแบบโลโก้ SVG + สี/ไล่เฉดตรงเอกลักษณ์แต่ละแพลตฟอร์มครบชุด (Facebook, Instagram Gradient, TikTok 3 สี Cyan/Pink/White,
+            YouTube, LINE, X, Shopee, Lazada, Website) พร้อมตรวจจับจาก URL อัตโนมัติแม้ key จะตั้งชื่ออื่น
+ทำไม    : แก้บั๊กธีมสว่างบนหน้าแรกตามภาพที่ผู้ใช้แจ้ง และยกระดับโลโก้เมนูชุมชนของเราให้สวยงามตรงแพลตฟอร์มจริง
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่
+ย้อนกลับ : revert core/links.js และส่วน #0193 ใน app.css

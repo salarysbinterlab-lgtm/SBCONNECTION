@@ -3032,3 +3032,24 @@ article.card > .collage img { border-radius: 0; }
   box-shadow: 0 3px 0 color-mix(in srgb, var(--line) 85%, transparent); transition: transform .12s, box-shadow .12s, border-color .15s; }
 .bento-launcher .app:hover { transform: translateY(-2px); border-color: var(--brand); box-shadow: 0 5px 0 color-mix(in srgb, var(--brand) 40%, var(--line)); }
 .bento-launcher .app:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+
+
+/* ── #0193 แก้แอปลัดธีมสว่าง (Glass Panel ตัดสีชัดเจน + ไอคอน/ฟอนต์ชัดทุกธีม) + โลโก้ชุมชนของเรา 3D ── */
+.bento-launcher { margin: 0 !important; color: #f8fafc !important;
+  background: linear-gradient(145deg, rgba(10, 25, 42, .94) 0%, rgba(12, 46, 60, .92) 60%, rgba(14, 62, 74, .9) 100%) !important;
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(0, 245, 212, .32) !important;
+  box-shadow: 0 8px 0 rgba(7, 19, 32, .55), 0 18px 36px rgba(8, 22, 38, .22), inset 0 1px 0 rgba(255, 255, 255, .18) !important; }
+.bento-launcher .card-title { color: #99f6e4 !important; }
+.bento-launcher .app { background: rgba(255, 255, 255, .10) !important; color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, .18) !important; border-radius: 14px !important; padding: 9px 4px !important;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 4px 0 rgba(4, 12, 22, .45), inset 0 1px 0 rgba(255, 255, 255, .22) !important;
+  transition: transform .12s, box-shadow .12s, background .15s, border-color .15s !important; }
+.bento-launcher .app span { color: #f1f5f9 !important; font-weight: 700; font-size: .74rem; line-height: 1.2; }
+.bento-launcher .app .ic { color: #fcd34d !important; width: 26px !important; height: 26px !important; }
+.bento-launcher .app:hover { background: rgba(0, 195, 179, .26) !important; border-color: rgba(0, 245, 212, .65) !important;
+  transform: translateY(-2px); box-shadow: 0 6px 0 rgba(4, 12, 22, .5), 0 10px 20px rgba(0, 195, 179, .25) !important; }
+.bento-launcher .app:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(4, 12, 22, .45) !important; }
+.cm-ic { box-shadow: 0 6px 16px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .35) !important; border: 1.5px solid rgba(255, 255, 255, .28); }
+.cm-ic svg { width: 26px; height: 26px; }
