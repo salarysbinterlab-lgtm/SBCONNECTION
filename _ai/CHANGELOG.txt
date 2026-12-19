@@ -3142,3 +3142,11 @@
 ทำไม    : แก้บั๊กธีมสว่างบนหน้าแรกตามภาพที่ผู้ใช้แจ้ง และยกระดับโลโก้เมนูชุมชนของเราให้สวยงามตรงแพลตฟอร์มจริง
 กระทบ   : DB=ไม่ · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่
 ย้อนกลับ : revert core/links.js และส่วน #0193 ใน app.css
+
+=== #0196 | 2026-12-19 14:27 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612191424 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
