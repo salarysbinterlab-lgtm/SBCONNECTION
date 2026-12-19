@@ -3220,3 +3220,70 @@
 ทำไม    : Lab Mystery Studio Phase 1 — ออกแบบ 3D Menu & Waiting Room ก่อนต่อ Phase 2-4 (ตัวละคร/แผนที่/ไอเทม) และ Phase 5 (Deep Engine)
 กระทบ   : DB=ไม่ · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่
 ย้อนกลับ : ลบ frontend/img/lm/, views/labmystery.js และ revert app.js, games.js, app.css
+
+=== #0201 | 2026-12-19 15:55 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612191552 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0197 | 2026-12-19 16:07 | ออกแบบ/สร้าง | Lab Mystery Phase 2: 3D Characters & Roles (Nano Banana Art + 3D Role Reveal Flip Card) ===
+โดย     : Antigravity
+ไฟล์    : frontend/img/lm/char-researcher.jpg, char-saboteur.jpg, char-ghost.jpg, frontend/js/views/labmystery.js, frontend/css/app.css, _ai/LAB_MYSTERY_PLAN.md
+อะไร    : 1) เจนภาพตัวละคร 3D Nano Banana ใหม่ 3 ภาพ (~30-37KB ต่อภาพ ยึด Mascot กระต่าย SB CARE):
+            · char-researcher.jpg (🧪 นักวิจัยกระต่ายเสื้อกาวน์ขาว-มิ้นต์ ถือขวดทดลอง)
+            · char-saboteur.jpg (🕵️ สายลับกระต่ายแว่นดำ + ฮู้ดม่วงนีออน ถือรีโมตป่วนระบบ)
+            · char-ghost.jpg (👻 น้องกระต่ายโหมดวิญญาณโปร่งแสงมีวงแหวนบนหัว)
+            · สถานะโดนแช่แข็ง (🧊 Frozen) ใช้เอฟเฟกต์ Frost Crystal 3D Glass overlay
+         2) อัปเกรด views/labmystery.js & app.css: เพิ่ม 3D Role Showcase Gallery 4 บทบาท และปุ่ม "🎴 ลองเปิดการ์ดสุ่มบทบาท 3D" (หมุนพลิก 180° + คอนเฟตติ)
+ทำไม    : Lab Mystery Studio Phase 2 — สร้างตัวละคร 3D และแอนิเมชันพลิกการ์ดบทบาทก่อนต่อ Phase 3 (แผนที่ 7 ห้อง)
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่
+ย้อนกลับ : ลบ char-*.jpg และ revert labmystery.js, app.css
+
+
+=== #0198 | 2026-12-19 16:12 | ออกแบบ/สร้าง | Lab Mystery Phase 3: 3D 7-Room Lab Map & Meeting Hall (Nano Banana Art + lab_map.js พิกัดจริง) ===
+โดย     : Antigravity
+ไฟล์    : frontend/img/lm/map-lab-topdown.jpg, frontend/img/lm/room-meeting-table.jpg, frontend/js/views/lab_map.js, frontend/js/views/labmystery.js, frontend/css/app.css, _ai/LAB_MYSTERY_PLAN.md
+อะไร    : 1) เจนภาพ Nano Banana 3D ใหม่ 2 ภาพ:
+            · map-lab-topdown.jpg (แผนผัง 3D Cutaway 7 ห้องแล็บ SB Interlab ครบทั้งโถงกลาง, R&D, QC, IT Server, คลัง, ห้องเย็น, มุมกาแฟ+CCTV)
+            · room-meeting-table.jpg (ห้องประชุมฉุกเฉิน 3D โต๊ะแก้วเรืองแสง + ปุ่มแดงกลางห้อง)
+         2) สร้าง views/lab_map.js: พิกัดจริง 2000x1300 ของ 7 ห้อง, ทางเดินเชื่อม 12 เส้น, 5 ท่อแอร์ Vent, 5 จุดภารกิจ, ปุ่มฉุกเฉิน, CCTV,
+            พร้อมฟังก์ชัน canWalk(), roomAt(), spawnPos() พร้อมให้ Phase 5 Canvas Engine ใช้ทันที
+         3) เพิ่มโซน 3D Lab Blueprint & 7-Room Explorer ใน views/labmystery.js
+ทำไม    : Lab Mystery Studio Phase 3 — สร้างแผนที่ 3D และพิกัดชนกำแพงจริงก่อนต่อ Phase 4 (5 มินิเกม 3D + Meeting Cards)
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่
+ย้อนกลับ : ลบ map-lab-topdown.jpg, room-meeting-table.jpg, lab_map.js และ revert labmystery.js, app.css
+
+
+=== #0199 | 2026-12-19 16:15 | ออกแบบ/สร้าง | Lab Mystery Phase 4: 3D Items Showcase + 5 Playable 3D Mini-Tasks + 3D Meeting Cards ===
+โดย     : Antigravity
+ไฟล์    : frontend/img/lm/items-showcase-3d.jpg, frontend/js/views/lab_tasks.js, frontend/js/views/labmystery.js, frontend/css/app.css, _ai/LAB_MYSTERY_PLAN.md
+อะไร    : 1) เจนภาพ Nano Banana 3D: items-showcase-3d.jpg (4 อุปกรณ์ 3D บนแท่นแก้ว: ปุ่มฉุกเฉินแดง, ขวดสูตรลับ, รีโมตป่วนระบบ, แท็บเล็ต CCTV)
+         2) สร้าง views/lab_tasks.js: 5 มินิเกมภารกิจ 3D ที่กดเล่นได้จริงทั้ง PC & มือถือ (ผสมสารสี, กดค้างสแกน QC, ต่อสายไฟ 4 สี, ปรับอุณหภูมิห้องเย็น, เรียงขวด 1-5)
+            พร้อมหน้าต่าง Meeting Cards 3D (ฉากห้องประชุม 3D + 6 การ์ดพูดไว + กระดานโหวต + Skip Vote)
+         3) อัปเดต views/labmystery.js & app.css: เพิ่มปุ่มทดลองเล่นทั้ง 5 มินิเกมและพรีวิว Meeting Cards 3D
+ทำไม    : Lab Mystery Studio Phase 4 — จบครบชุด 3D Assets & UI ทั้ง Phase 1–4 พร้อมเข้าสู่ Phase 5 (Deep Game Engine & SQL Backend)
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Frontend=ใช่ · ต้อง deploy=ใช่
+ย้อนกลับ : ลบ items-showcase-3d.jpg, lab_tasks.js และ revert labmystery.js, app.css
+
+
+=== #0200 | 2026-12-19 16:40 | เพิ่ม | 🕵️ Lab Mystery Phase 5: Deep 60fps Engine + SQL Backend (083) + ทำเนียบสายลับ (0 แต้ม) ===
+โดย     : Antigravity (LM Phase 5 — เกมเล่นสนุก 0 แต้ม + ทำเนียบสายลับจอมป่วน + ห้องรอ 3D จริง)
+ไฟล์    : backend/supabase/migrations/083_lab_mystery.sql (ใหม่), backend/supabase/verify/v3_verify.sql,
+         frontend/js/views/lab_engine.js (ใหม่), frontend/js/views/labmystery.js, frontend/js/core/gamepick.js,
+         frontend/js/views/games.js, frontend/js/views/chat.js, frontend/css/app.css, _ai/LAB_MYSTERY_PLAN.md
+อะไร    : 1. ฐานข้อมูล 083_lab_mystery.sql: ตาราง sbc.lm_games / sbc.lm_players / sbc.lm_stats (ไม่แจกแต้มบริษัท 0 pts · เน้นสนุกและอันดับในเกม)
+            + 9 RPCs: api.lm_lobby / lm_create / lm_join / lm_color / lm_begin / lm_state / lm_sync / lm_finish / lm_quit (ตรวจ session_emp ทุกตัว)
+            + verify ข้อ 91 (lab_mystery_083)
+         2. Deep 60fps Canvas Engine (lab_engine.js): เดิน 7 ห้องแล็บ 2000×1300 (WASD/Arrows + Virtual Joystick มือถือ) · Fog of War (แคบลงเมื่อโดนป่วนไฟดับ)
+            · Smart AI Bots (นักวิจัยเดินทำภารกิจ/แจ้งพบคนโดนแช่แข็ง · สายลับลอบแช่แข็งเมื่ออยู่ลับตา) · CCTV ส่อง 4 จุด · ป่วนไฟดับ/มุดท่อแอร์ Vent/แช่แข็ง Freeze/โหมดวิญญาณ Ghost
+            · ผูก 5 มินิเกมภารกิจ 3D และ Meeting Cards 3D โหวตจับสายลับ + บอทโหวตอัตโนมัติ + ฉากสรุปผลบันทึกสถิติลง lm_stats
+         3. 3D Menu + 3D Waiting Hall จริง (labmystery.js): สร้างห้องรหัส 5 ตัว / เข้าร่วมด้วยรหัส / โพลผู้เล่นสดในห้องรอ 3D / เลือกสีชุด 10 สี / เติมบอทอัจฉริยะ
+            + ทำเนียบความมันส์ 3 แท็บ (🕵️ สายลับจอมป่วน / 🏆 ชนะสูงสุด / 🧪 ยอดนักวิจัย)
+         4. ปลดล็อก Lab Mystery ใน Chat Game Picker (gamepick.js + chat.js) และ Live Rooms Radar ใน Game Center (games.js)
+ทดสอบ   : node scripts/check.mjs (ผ่านทุกข้อ)
+กระทบ   : DB=ใช่ (083_lab_mystery.sql) · verify=91 ข้อ · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat

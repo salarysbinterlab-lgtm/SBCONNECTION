@@ -47,7 +47,7 @@
 
 
 ### AUTO START (scripts/build-map.mjs — อย่าแก้ส่วนนี้ด้วยมือ)
-อัปเดต: 2026-12-19 15:51
+อัปเดต: 2026-12-19 16:43
 
 [ID ที่ระบบใช้ — ค่าจริงอยู่ใน config/ids.json เท่านั้น]
   app.name
@@ -79,10 +79,10 @@
   github.work_branch
   github.live_branch
 
-[ตารางฐานข้อมูล sbc — 112 ตาราง]
-  migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes, features, reactions, comments, medal_kinds, medals, medal_awards, kudos, visits, wishlist, notify_batches, notify_templates, monthly_stars, news_bookmarks, polls, poll_votes, news_acks, documents, document_opens, suggestions, suggestion_limits, hr_policies, trainings, certificates, onboarding_steps, onboarding_done, festivals, festival_dates, moods, dept_champs, wheel_slots, wheel_bank, wheel_spins, quiz_questions, quiz_answers, fire_tiers, chat_fires, chat_fire_days, fire_points, chat_shares, bunnies, pair_pets, fire_restores, perm_patches, feed_seen, rank_top, rank_events, job_state, feed_broadcasts, email_codes, cg_lobby, cg_invites, cg_games, cg_stats, cg_qwins, cg_seasons, chat_typing, chat_themes, mg_courses, mg_games, mg_players, mg_scores, mg_shots, mg_stats, mg_best, stars, news_opens, qr_events, qr_claims, seasons, season_items, season_claims, emp_cosmetics, buddy_qa_log, buddy_kb, social_metrics_daily, social_posts, social_sync_log, coop_quests, coop_entries
+[ตารางฐานข้อมูล sbc — 115 ตาราง]
+  migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes, features, reactions, comments, medal_kinds, medals, medal_awards, kudos, visits, wishlist, notify_batches, notify_templates, monthly_stars, news_bookmarks, polls, poll_votes, news_acks, documents, document_opens, suggestions, suggestion_limits, hr_policies, trainings, certificates, onboarding_steps, onboarding_done, festivals, festival_dates, moods, dept_champs, wheel_slots, wheel_bank, wheel_spins, quiz_questions, quiz_answers, fire_tiers, chat_fires, chat_fire_days, fire_points, chat_shares, bunnies, pair_pets, fire_restores, perm_patches, feed_seen, rank_top, rank_events, job_state, feed_broadcasts, email_codes, cg_lobby, cg_invites, cg_games, cg_stats, cg_qwins, cg_seasons, chat_typing, chat_themes, mg_courses, mg_games, mg_players, mg_scores, mg_shots, mg_stats, mg_best, stars, news_opens, qr_events, qr_claims, seasons, season_items, season_claims, emp_cosmetics, buddy_qa_log, buddy_kb, social_metrics_daily, social_posts, social_sync_log, coop_quests, coop_entries, lm_games, lm_players, lm_stats
 
-[ฟังก์ชันที่เรียกได้ api.* — 413 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
+[ฟังก์ชันที่เรียกได้ api.* — 422 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
   api.app_info()  [003]
   api.auth_login(p_emp_id , p_password , p_user_agent ?)  [003]
   api.auth_logout(p_token)  [003]
@@ -496,6 +496,15 @@
   api.kudos_send_drop(p_token , p_to , p_message , p_drop ?)  [082]
   api.kudos_drop_status(p_token)  [082]
   api.kudos_drop_open(p_token)  [082]
+  api.lm_lobby(p_token)  [083]
+  api.lm_create(p_token , p_max ?, p_imp ?, p_bots ?, p_color ?)  [083]
+  api.lm_join(p_token , p_code , p_color ?)  [083]
+  api.lm_color(p_token , p_game , p_color)  [083]
+  api.lm_begin(p_token , p_game)  [083]
+  api.lm_state(p_token , p_game)  [083]
+  api.lm_sync(p_token , p_game , p_x , p_y)  [083]
+  api.lm_finish(p_token , p_game , p_winner , p_freezes ?, p_tasks ?)  [083]
+  api.lm_quit(p_token , p_game)  [083]
 
 [Apps Script]
   00_Config.gs: 
@@ -653,6 +662,7 @@
         080_season_start_fresh.sql
         081_social_analytics.sql
         082_coop_quest_mood_kudos.sql
+        083_lab_mystery.sql
       verify/
         v3_verify.sql
     tests/
@@ -687,7 +697,7 @@
     i18n/
       en.json
       th.json
-    img/  (189 รูป)
+    img/  (197 รูป)
     index.html
     js/
       admin/
@@ -777,6 +787,10 @@
         home.js
         hr.js
         inbox.js
+        lab_engine.js
+        lab_map.js
+        lab_tasks.js
+        labmystery.js
         login.js
         medals.js
         missions.js

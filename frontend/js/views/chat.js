@@ -321,6 +321,15 @@ export default async function chat(view, a, b) {
       if (!report(invR, L('สร้างห้องและส่งคำชวนในแชทแล้ว!', 'Room created & invited in chat!'))) return;
       try { sessionStorage.setItem('mg_from', location.hash); } catch { /* */ }
       go('golf/' + cr.data.id);
+      return;
+    }
+    if (g === 'mystery') {
+      const cr = await rpc('lm_create', { p_max: room.startsWith('dm:') ? 6 : 8, p_imp: 1, p_bots: true });
+      if (!report(cr)) return;
+      const msg = `🕵️ ชวนเล่น Lab Mystery 3D! รหัสห้อง: ${cr.data.code} (เข้าเกมที่เมนู Game Center → Lab Mystery แล้วกรอกรหัส ${cr.data.code})`;
+      await rpc('chat_send', { p_room: room, p_body: msg, p_request_id: requestId() });
+      toast(L(`สร้างห้อง Lab Mystery #${cr.data.code} และส่งรหัสเข้าแชทแล้ว!`, `Lab Mystery #${cr.data.code} created & shared!`));
+      go('labmystery/' + cr.data.id);
     }
   };
 

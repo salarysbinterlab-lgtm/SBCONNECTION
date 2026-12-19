@@ -548,6 +548,18 @@ with checks(name, ok) as (values
       and to_regprocedure('api.kudos_send_drop(text,text,text,boolean)') is not null
       and to_regprocedure('api.kudos_drop_status(text)') is not null
       and to_regprocedure('api.kudos_drop_open(text)') is not null
-      and not has_table_privilege('anon', 'sbc.coop_quests', 'select'))
+      and not has_table_privilege('anon', 'sbc.coop_quests', 'select')),
+  -- #0200 · 083_lab_mystery: เกม Lab Mystery (เล่นสนุก 0 แต้ม + อันดับสายลับจอมป่วน)
+  ('lab_mystery_083',
+      to_regclass('sbc.lm_games') is not null
+      and to_regclass('sbc.lm_players') is not null
+      and to_regclass('sbc.lm_stats') is not null
+      and to_regprocedure('api.lm_lobby(text)') is not null
+      and to_regprocedure('api.lm_create(text,integer,integer,boolean,text)') is not null
+      and to_regprocedure('api.lm_join(text,text,text)') is not null
+      and to_regprocedure('api.lm_begin(text,bigint)') is not null
+      and to_regprocedure('api.lm_state(text,bigint)') is not null
+      and to_regprocedure('api.lm_finish(text,bigint,text,integer,integer)') is not null
+      and not has_table_privilege('anon', 'sbc.lm_games', 'select'))
 )
 select name, case when ok then 'ok' else '_FAIL' end as result from checks order by ok, name;

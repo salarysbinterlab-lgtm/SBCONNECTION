@@ -124,17 +124,17 @@ export default async function games(view) {
       <article class="g3d-card g3d-purple" data-tilt>
         <span class="g3d-glare" aria-hidden="true"></span>
         <div class="g3d-top">
-          <span class="g3d-badge">🎬 3D STUDIO · BETA</span>
-          <span class="g3d-meta">${L('1–10 คน + บอท · 7 ห้องแล็บ', '1–10 Players + Bots · 7 Rooms')}</span>
+          <span class="g3d-badge">🕵️ PLAYABLE 3D</span>
+          <span class="g3d-meta">${L('1–10 คน + บอท · เล่นสนุก 0 แต้ม', '1–10 Players + Bots · For Fun')}</span>
         </div>
         <div class="g3d-visual">
           <span class="g3d-orb"></span>
           <span class="g3d-emoji">🕵️🧪</span>
         </div>
         <h3>Lab Mystery</h3>
-        <p>${L('เกมหาสายลับป่วนห้องแล็บ SB 3D สไตล์ Among Us + การ์ดประชุมโหวต พร้อมห้องรอ 3D', '3D Social deduction in SB Lab with Meeting Cards & 3D Waiting Hall')}</p>
+        <p>${L('เกมหาสายลับป่วนห้องแล็บ SB 3D สไตล์ Among Us + การ์ดประชุมโหวต พร้อมทำเนียบสายลับจอมป่วน', '3D Social deduction in SB Lab with Meeting Cards & Top Saboteur Leaderboard')}</p>
         <div class="g3d-acts">
-          <a class="btn3d purple grow" href="#/labmystery">🕵️ ${L('เข้าหน้าเมนู 3D', 'Open 3D Menu')}</a>
+          <a class="btn3d purple grow" href="#/labmystery">🕵️ ${L('เข้าเล่น Lab Mystery 3D', 'Play Lab Mystery 3D')}</a>
         </div>
       </article>
     </section>
@@ -156,9 +156,13 @@ export default async function games(view) {
   const loadRadar = async () => {
     const body = $('#gRadarBody', view);
     if (!body) return;
-    const [mg, cg] = await Promise.all([rpc('mg_lobby', {}, { fresh: true }), rpc('cg_lobby', {}, { fresh: true })]);
+    const [mg, cg, lm] = await Promise.all([rpc('mg_lobby', {}, { fresh: true }), rpc('cg_lobby', {}, { fresh: true }), rpc('lm_lobby', {}, { fresh: true })]);
     if (!view.isConnected) return;
     const chips = [];
+    if (lm.ok && lm.data.mine) {
+      chips.push(`<div class="gc3d-room mine"><span class="gc3d-ric">🕵️</span><div class="grow"><b>${L('ห้อง Lab Mystery ของคุณเปิดอยู่', 'Your Lab Mystery room is live')}</b><small>${L('กดเพื่อกลับเข้าห้องรอหรือสนามเล่น', 'Tap to rejoin room')}</small></div>
+        <button type="button" class="btn3d sm purple" data-go-lm="${lm.data.mine}">▶ ${L('กลับเข้าห้อง', 'Rejoin')}</button></div>`);
+    }
     if (mg.ok && mg.data.mine) {
       chips.push(`<div class="gc3d-room mine"><span class="gc3d-ric">⛳</span><div class="grow"><b>${L('มินิกอล์ฟของคุณยังค้างอยู่', 'Your Mini-Golf match is live')}</b><small>${L('กดเพื่อกลับเข้าห้องต่อทันที', 'Tap to jump back in')}</small></div>
         <button type="button" class="btn3d sm emerald" data-go-golf="${mg.data.mine}">▶ ${L('กลับเข้าเกม', 'Rejoin')}</button></div>`);
@@ -167,6 +171,11 @@ export default async function games(view) {
       chips.push(`<div class="gc3d-room mine"><span class="gc3d-ric">🥕</span><div class="grow"><b>${L('เกมปาแครอทของคุณกำลังแข่งอยู่', 'Your Carrot match is active')}</b><small>${L('กดเพื่อกลับเข้าสนามทันที', 'Tap to return to match')}</small></div>
         <button type="button" class="btn3d sm orange" data-go-carrot="${cg.data.active}">▶ ${L('กลับเข้าเกม', 'Rejoin')}</button></div>`);
     }
+    const lmRooms = lm.ok ? (lm.data.rooms || []).filter((r) => r.id !== lm.data.mine) : [];
+    lmRooms.forEach((r) => {
+      chips.push(`<div class="gc3d-room"><span class="gc3d-ric">🕵️</span><div class="grow"><b>Lab Mystery #${esc(r.code)}</b><small>${esc(r.host)} · ${r.n}/${r.maxp} ${L('คน', 'players')}</small></div>
+        <button type="button" class="btn3d sm purple" data-join-lm="${esc(r.code)}">⚡ ${L('เข้าร่วม', 'Join')}</button></div>`);
+    });
     const gRooms = mg.ok ? (mg.data.rooms || []).filter((r) => r.id !== mg.data.mine) : [];
     gRooms.forEach((r) => {
       chips.push(`<div class="gc3d-room"><span class="gc3d-ric">⛳</span><div class="grow"><b>${L('ห้องกอล์ฟ', 'Golf Room')} #${esc(r.code)}</b><small>${esc(r.host)} · ${r.n}/${r.maxp} ${L('คน', 'players')}</small></div>
@@ -182,6 +191,7 @@ export default async function games(view) {
       body.innerHTML = `<div class="gc3d-radar-empty">
         <span>📡 ${L('ยังไม่มีห้องเปิดรออยู่ตอนนี้', 'No open rooms right now')}${onlineCnt ? ` · <b>${onlineCnt}</b> ${L('คนออนไลน์พร้อมเล่น', 'friends online')}` : ''}</span>
         <div class="row wrap" style="gap:8px">
+          <a class="btn3d sm purple" href="#/labmystery">+ ${L('สร้างห้อง Lab Mystery', 'Create Lab Mystery')}</a>
           <a class="btn3d sm emerald" href="#/golf">+ ${L('สร้างห้องกอล์ฟ', 'Create Golf Room')}</a>
           <a class="btn3d sm orange" href="#/carrot">+ ${L('ท้าปาแครอท', 'Challenge Carrot')}</a>
         </div>
@@ -331,6 +341,16 @@ export default async function games(view) {
   view.addEventListener('click', async (e) => {
     if (e.target.closest('#qGolfSolo') || e.target.closest('#cGolfSolo')) return quickGolfSolo(e.target.closest('button'));
     if (e.target.closest('#gRadarRef')) return loadRadar();
+    const lmId = e.target.closest('[data-go-lm]')?.dataset.goLm;
+    if (lmId) return go('labmystery/' + lmId);
+    const jLm = e.target.closest('[data-join-lm]')?.dataset.joinLm;
+    if (jLm) {
+      const b = e.target.closest('button'); b.disabled = true;
+      const r = await rpc('lm_join', { p_code: jLm });
+      b.disabled = false;
+      if (!r.ok) return toast(r.th || r.code, 'err');
+      return go('labmystery/' + r.data.id);
+    }
     const gId = e.target.closest('[data-go-golf]')?.dataset.goGolf;
     if (gId) return go('golf/' + gId);
     const cId = e.target.closest('[data-go-carrot]')?.dataset.goCarrot;
