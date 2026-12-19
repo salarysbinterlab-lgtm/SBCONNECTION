@@ -3234,7 +3234,12 @@ article.card > .collage img { border-radius: 0; }
 .lm-room-badge { font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: rgba(255, 255, 255, .1); color: #e2e8f0; }
 .lm-alert-pill { font-size: 12px; font-weight: 800; padding: 5px 11px; border-radius: 999px; background: rgba(244, 63, 94, .28); border: 1px solid #fb7185; color: #ffe4e6; animation: lmBlink 1s ease-in-out infinite; }
 @keyframes lmBlink { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
-.lm-hud-bar .btn3d { margin-left: auto; }
+.lm-col-dot.taken { opacity: .35; cursor: not-allowed; position: relative; filter: grayscale(.35); }
+.lm-col-dot.taken::after { content: "🔒"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; }
+.lm-cust-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 14px; background: rgba(7, 15, 28, .65); border: 1px solid rgba(255, 255, 255, .12); margin-top: 8px; }
+.lm-cust-chip { border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .07); color: #e2e8f0; border-radius: 10px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer; transition: .15s; }
+.lm-cust-chip:hover { background: rgba(0, 195, 179, .22); }
+.lm-cust-chip.on { background: linear-gradient(135deg, #00c3b3, #0ea5e9); color: #04131c; border-color: #99f6e4; }
 
 /* รายการภารกิจลอยด้านซ้ายบน (Floating 3D Quest Panel) */
 .lm-quest-hud { position: fixed; top: 68px; left: 10px; z-index: 80; width: 224px; padding: 10px 12px; border-radius: 16px; background: rgba(7, 15, 28, .78); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(0, 195, 179, .28); color: #e2e8f0; box-shadow: 0 10px 24px rgba(0, 0, 0, .4); }

@@ -6,37 +6,25 @@ import { L, esc, avatar, num, toast, report, modal, empty, $ } from '../core/ui.
 import { ROOMS, TASK_SPOTS, VENTS } from './lab_map.js';
 import { openLabTask, openMeetingCards } from './lab_tasks.js';
 import { startLabMatch } from './lab_engine.js';
+import { PLAYER_COLORS, PLAYER_HATS, PLAYER_AURAS, drawLayeredMascot } from './lab_avatar.js';
 
 const ROLES = () => [
   { id: 'researcher', img: 'img/lm/char-researcher.jpg', ic: '🧪', cls: 'lm-r-mint',
     name: L('นักวิจัย (Crewmate)', 'Lab Researcher'),
     tag: L('ฝ่ายห้องแล็บ', 'Lab Team'),
-    desc: L('เดินทำมินิเกมภารกิจ 5 จุดใน 7 ห้องแล็บให้หลอดงานเต็ม 100% หรือจับโหวตสายลับออกให้หมด', 'Complete 5 lab mini-tasks across 7 rooms or vote out all Saboteurs') },
+    desc: L('เดินทำมินิเกมภารกิจใน 11 ห้องแล็บให้หลอดงานเต็ม 100% หรือจับโหวตสายลับออกให้หมด', 'Complete lab mini-tasks across 11 rooms or vote out all Saboteurs') },
   { id: 'saboteur', img: 'img/lm/char-saboteur.jpg', ic: '🕵️', cls: 'lm-r-purple',
     name: L('สายลับป่วนแล็บ (Saboteur)', 'Lab Saboteur'),
     tag: L('ฝ่ายป่วนแล็บ', 'Impostor'),
-    desc: L('แอบแช่แข็ง (Freeze) นักวิจัยระยะใกล้ · มุดท่อแอร์ (Vent) ข้ามห้อง · ป่วนระบบไฟดับ/สารรั่ว', 'Freeze nearby researchers, slip through Vents & trigger lab Sabotage') },
+    desc: L('แอบแช่แข็ง (Freeze) นักวิจัยระยะใกล้ · มุดท่อแอร์ (Vent) ข้ามฟาก · ป่วนระบบไฟดับ', 'Freeze nearby researchers, warp through long-range Vents & trigger Sabotage') },
   { id: 'ghost', img: 'img/lm/char-ghost.jpg', ic: '👻', cls: 'lm-r-cyan',
     name: L('โหมดวิญญาณ (Ghost)', 'Ghost Spectator'),
     tag: L('หลังโดนป่วน/โหวตออก', 'After Freeze / Eject'),
-    desc: L('เดินทะลุกำแพงได้อิสระ ช่วยทำภารกิจให้ทีมชนะต่อได้ และสังเกตการณ์ทั้งห้องแล็บ', 'Phase through walls, finish remaining tasks for your team & observe the lab') },
+    desc: L('เดินทะลุกำแพงได้อิสระ ช่วยทำภารกิจให้ทีมชนะต่อได้ และแชท/คุยไมค์ในช่องวิญญาณ', 'Phase through walls, finish remaining tasks & chat/talk in Ghost channel') },
   { id: 'frozen', img: 'img/lm/char-researcher.jpg', ic: '🧊', cls: 'lm-r-ice', frost: true,
     name: L('โดนแช่แข็ง (Frozen)', 'Frozen in Ice'),
     tag: L('รอเพื่อนกดแจ้งประชุม', 'Reportable'),
     desc: L('เมื่อโดนสายลับป่วนจะกลายเป็นคริสตัลน้ำแข็ง รอเพื่อนมาพบแล้วกดปุ่ม 📣 Report เรียกประชุม', 'Encased in a crystal ice block until a teammate taps Report for a meeting') },
-];
-
-const PLAYER_COLORS = [
-  { id: 'mint',   hex: '#00c3b3', th: 'มิ้นต์ SB', en: 'SB Mint' },
-  { id: 'cyan',   hex: '#0ea5e9', th: 'ไซแอน', en: 'Cyan' },
-  { id: 'purple', hex: '#8b5cf6', th: 'ม่วงนีออน', en: 'Neon Purple' },
-  { id: 'gold',   hex: '#f59e0b', th: 'ทองแชมป์', en: 'Gold' },
-  { id: 'rose',   hex: '#f43f5e', th: 'โรสเรด', en: 'Rose' },
-  { id: 'lime',   hex: '#22c55e', th: 'เขียวมะนาว', en: 'Lime' },
-  { id: 'orange', hex: '#f97316', th: 'ส้มแครอท', en: 'Carrot' },
-  { id: 'pink',   hex: '#ec4899', th: 'ชมพูซากุระ', en: 'Sakura' },
-  { id: 'indigo', hex: '#6366f1', th: 'ครามแล็บ', en: 'Indigo' },
-  { id: 'white',  hex: '#e2e8f0', th: 'ขาวบริสุทธิ์', en: 'Lab White' },
 ];
 
 export default async function labmystery(view, gameParam) {
@@ -260,42 +248,24 @@ export default async function labmystery(view, gameParam) {
             </div>
 
             <div class="lm-color-bar" style="margin-top:12px">
-              <small style="color:#cbd5e1;font-weight:700">💻 ${L('เลือกสีชุด Mascot กระต่ายของคุณ (เดินได้ด้วย WASD / ลูกศร / คลิกพื้น):', 'Pick your Mascot suit color (Walk with WASD / Arrows / Click floor):')}</small>
+              <small style="color:#cbd5e1;font-weight:700">🎨 ${L('Layer 1 สีชุด (ห้ามซ้ำกับเพื่อนในห้อง 🔒):', 'Layer 1 Suit Color (Unique per player 🔒):')}</small>
               <div class="row wrap" id="lmColRow" style="gap:7px"></div>
+            </div>
+            <div class="lm-cust-row">
+              <small style="color:#cbd5e1;font-weight:700">🎩 ${L('Layer 2 หมวก/แว่น:', 'Layer 2 Hat:')}</small>
+              <div class="row wrap" id="lmHatRow" style="gap:6px"></div>
+            </div>
+            <div class="lm-cust-row">
+              <small style="color:#cbd5e1;font-weight:700">✨ ${L('Layer 3 ออร่าใต้เท้า:', 'Layer 3 Aura:')}</small>
+              <div class="row wrap" id="lmAuraRow" style="gap:6px"></div>
             </div>
           </div>
         </section>
       </div>`;
 
-      // ผูกคอนโทรลเดินในห้องรอ 60fps + พื้นผิว 3.5D และตัวละคร Pixar 3D Mascot จริงจาก Nano Banana!
+      // ผูกคอนโทรลเดินในห้องรอ 60fps + พื้นผิว 3.5D และตัวละคร Pixar 3D Mascot แยก Layer!
       const wcv = $('#lmWaitCv', view), wctx = wcv.getContext('2d');
       const hallImg = new Image(); let hallOk = false; hallImg.onload = () => { hallOk = true; }; hallImg.src = 'img/lm/room-tex-hall.jpg';
-      const sprImg = new Image(); let sprOk = false; sprImg.onload = () => { sprOk = true; }; sprImg.src = 'img/lm/sprite-bunny-crew.png';
-      const wTint = new Map();
-      const getWaitSprite = (hex) => {
-        const k = String(hex || '#00c3b3').toLowerCase();
-        if (k === '#00c3b3') return sprImg;
-        if (wTint.has(k)) return wTint.get(k);
-        try {
-          const w = sprImg.naturalWidth || 256, h = sprImg.naturalHeight || 256;
-          const oc = document.createElement('canvas'); oc.width = w; oc.height = h;
-          const octx = oc.getContext('2d'); octx.drawImage(sprImg, 0, 0, w, h);
-          const id = octx.getImageData(0, 0, w, h), d = id.data;
-          const hh = k.replace('#', '');
-          const tr = parseInt(hh.slice(0, 2), 16) || 0, tg = parseInt(hh.slice(2, 4), 16) || 195, tb = parseInt(hh.slice(4, 6), 16) || 179;
-          for (let y = Math.floor(h * 0.50); y < h; y++) {
-            for (let x = 0; x < w; x++) {
-              const i = (y * w + x) * 4; if (d[i + 3] < 20) continue;
-              const r = d[i], g = d[i + 1], b = d[i + 2];
-              if (g > r + 16 && b > r + 6) {
-                const lum = (0.30 * r + 0.59 * g + 0.11 * b) / 185;
-                d[i] = Math.min(255, Math.round(tr * lum)); d[i + 1] = Math.min(255, Math.round(tg * lum)); d[i + 2] = Math.min(255, Math.round(tb * lum));
-              }
-            }
-          }
-          octx.putImageData(id, 0, 0); wTint.set(k, oc); return oc;
-        } catch { return sprImg; }
-      };
       const wkeys = new Set();
       const kd = (e) => { if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) { e.preventDefault(); wkeys.add(e.code); waitPos.tx = null; } };
       const ku = (e) => wkeys.delete(e.code);
@@ -307,30 +277,6 @@ export default async function labmystery(view, gameParam) {
         waitPos.ty = ((e.clientY - rc.top) / rc.height) * 390;
       });
       waitKeyCleanup = () => { window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); };
-
-      const drawWaitBunny = (x, y, col, name, face, stride, isHostP) => {
-        wctx.save(); wctx.translate(x, y);
-        wctx.fillStyle = 'rgba(0,0,0,.55)'; wctx.beginPath(); wctx.ellipse(0, 22, 19, 7, 0, 0, Math.PI * 2); wctx.fill();
-        wctx.strokeStyle = col; wctx.lineWidth = 2.4; wctx.beginPath(); wctx.ellipse(0, 22, 22, 8.5, 0, 0, Math.PI * 2); wctx.stroke();
-        wctx.save();
-        wctx.translate(0, 20 - Math.abs(stride) * 5.5);
-        wctx.rotate(stride * 0.08);
-        wctx.scale((1 + Math.abs(stride) * 0.05) * face, 1 - Math.abs(stride) * 0.04);
-        if (sprOk) {
-          wctx.drawImage(getWaitSprite(col), -36, -68, 72, 72);
-        } else {
-          wctx.fillStyle = col; wctx.beginPath(); wctx.arc(0, -24, 16, 0, Math.PI * 2); wctx.fill();
-        }
-        wctx.restore();
-        wctx.font = '700 12px Prompt, sans-serif'; wctx.textAlign = 'center';
-        const nm = (isHostP ? '👑 ' : '') + name;
-        const tw = wctx.measureText(nm).width + 22;
-        wctx.fillStyle = 'rgba(7,15,28,.82)'; wctx.beginPath(); wctx.roundRect(-tw / 2, -68, tw, 20, 10); wctx.fill();
-        wctx.strokeStyle = col; wctx.lineWidth = 1.5; wctx.stroke();
-        wctx.fillStyle = col; wctx.beginPath(); wctx.arc(-tw / 2 + 9, -58, 4, 0, Math.PI * 2); wctx.fill();
-        wctx.fillStyle = '#f8fafc'; wctx.fillText(nm, 4, -54);
-        wctx.restore();
-      };
 
       let lt = performance.now();
       const wloop = (now) => {
@@ -350,12 +296,10 @@ export default async function labmystery(view, gameParam) {
           waitPos.phase += dt * 11;
         }
 
-        // วาดห้อง Dropship / Lab Lobby 2.5D
+        // วาดห้อง Dropship / Lab Lobby 3.5D
         wctx.fillStyle = '#040914'; wctx.fillRect(0, 0, 840, 390);
-        // ดาวอวกาศด้านนอกยาน
         wctx.fillStyle = 'rgba(255,255,255,.35)';
         for (let i = 0; i < 24; i++) wctx.fillRect(((i * 97 + now * 0.02) % 840), (i * 53) % 390, 2, 2);
-        // โครงห้อง Dropship SB Lab 3.5D (ใช้พื้นผิว Nano Banana 3.5D จริงด้านใน!)
         wctx.fillStyle = '#1b2b3e'; wctx.strokeStyle = '#09111f'; wctx.lineWidth = 6;
         wctx.beginPath(); wctx.roundRect(160, 44, 520, 300, 28); wctx.fill(); wctx.stroke();
         if (hallOk) {
@@ -366,32 +310,45 @@ export default async function labmystery(view, gameParam) {
         }
         wctx.fillStyle = '#253a52'; wctx.fillRect(166, 50, 508, 42);
         wctx.strokeStyle = 'rgba(0,210,190,.45)'; wctx.lineWidth = 2.5; wctx.strokeRect(168, 92, 504, 246);
-        // ลังตั้งโน้ตบุ๊กเปลี่ยนสี (เหมือนภาพตัวอย่าง!)
         wctx.fillStyle = '#2b4a42'; wctx.strokeStyle = '#09111f'; wctx.lineWidth = 3;
         wctx.fillRect(240, 145, 58, 46); wctx.strokeRect(240, 145, 58, 46);
         wctx.fillStyle = '#0f172a'; wctx.fillRect(252, 134, 34, 22);
         wctx.fillStyle = '#00f5d4'; wctx.fillRect(256, 138, 26, 14);
-        // ลังขวาล่าง
         wctx.fillStyle = '#2b4a42'; wctx.fillRect(545, 220, 62, 48); wctx.strokeRect(545, 220, 62, 48);
 
         const curPlayers = (roomState?.players || []).map((p, idx) => {
-          if (p.me) return { ...p, x: waitPos.x, y: waitPos.y, face: waitPos.face, stride: m > 0.05 ? Math.sin(waitPos.phase) : 0 };
+          if (p.me) return { ...p, x: waitPos.x, y: waitPos.y, vx: m > 0.05 ? vx * 180 : 0, vy: m > 0.05 ? vy * 180 : 0, face: waitPos.face, walkPhase: waitPos.phase };
           const ang = idx * 1.15;
-          return { ...p, x: 420 + Math.cos(ang + Math.sin(now / 2600 + idx) * 0.25) * 145, y: 205 + Math.sin(ang) * 70, face: Math.cos(ang) >= 0 ? -1 : 1, stride: 0 };
+          return { ...p, x: 420 + Math.cos(ang + Math.sin(now / 2600 + idx) * 0.25) * 145, y: 205 + Math.sin(ang) * 70, vx: 0, vy: 0, face: Math.cos(ang) >= 0 ? -1 : 1, walkPhase: 0 };
         });
-        curPlayers.sort((a, b) => a.y - b.y).forEach((p) => drawWaitBunny(p.x, p.y, p.color || '#00c3b3', p.name, p.face, p.stride, p.emp_id === roomState?.game?.host));
+        curPlayers.sort((a, b) => a.y - b.y).forEach((p) => drawLayeredMascot(wctx, p, {
+          now, dt, size: 72, prefix: p.emp_id === roomState?.game?.host ? '👑 ' : '',
+        }));
         waitRaf = requestAnimationFrame(wloop);
       };
       waitRaf = requestAnimationFrame(wloop);
     }
 
-    // อัปเดตข้อมูลสดในห้องรอโดยไม่รีเซ็ต Canvas
+    // อัปเดตข้อมูลสดในห้องรอ + ล็อกสีที่เพื่อนเลือกไปแล้วไม่ให้ทับกัน
     const ws = $('#lmWaitSet', view);
     if (ws) ws.innerHTML = `<b>⚙️ ${L('ตั้งค่าห้อง SB Mega Lab', 'Room Settings')}</b><br>Map: Mega Lab 4600×3000 (11 Rooms)<br>Vents: 9 Long-Range Cross-Map<br>Saboteurs: ${g.imp} · Max: ${g.maxp}<br>Smart Bots: ${g.bots ? 'ON' : 'OFF'} · 0 pts`;
     const wc = $('#lmWaitCnt', view);
     if (wc) wc.textContent = `👥 ${plist.length}/${g.maxp}`;
+
+    const takenBy = new Map();
+    plist.filter((p) => !p.me).forEach((p) => takenBy.set(String(p.color || '').toLowerCase(), p.name));
+    const myHat = meP?.hat || 'none', myAura = meP?.aura || 'ring';
+
     const cr = $('#lmColRow', view);
-    if (cr) cr.innerHTML = PLAYER_COLORS.map((c) => `<button type="button" class="lm-col-dot ${myColor === c.hex ? 'on' : ''}" data-pick-col="${c.hex}" title="${esc(L(c.th, c.en))}" style="background:${c.hex}"></button>`).join('');
+    if (cr) cr.innerHTML = PLAYER_COLORS.map((c) => {
+      const owner = takenBy.get(c.hex.toLowerCase());
+      const isMine = String(myColor).toLowerCase() === c.hex.toLowerCase();
+      return `<button type="button" class="lm-col-dot ${isMine ? 'on' : ''} ${owner ? 'taken' : ''}" data-pick-col="${c.hex}" ${owner ? 'disabled' : ''} title="${esc(owner ? `${L(c.th, c.en)} (${L('ถูกเลือกโดย', 'Taken by')} ${owner})` : L(c.th, c.en))}" style="background:${c.hex}"></button>`;
+    }).join('');
+    const hr = $('#lmHatRow', view);
+    if (hr) hr.innerHTML = PLAYER_HATS.map((h) => `<button type="button" class="lm-cust-chip ${myHat === h.id ? 'on' : ''}" data-pick-hat="${h.id}">${h.ic} ${esc(L(h.th, h.en))}</button>`).join('');
+    const ar = $('#lmAuraRow', view);
+    if (ar) ar.innerHTML = PLAYER_AURAS.map((a) => `<button type="button" class="lm-cust-chip ${myAura === a.id ? 'on' : ''}" data-pick-aura="${a.id}">${a.ic} ${esc(L(a.th, a.en))}</button>`).join('');
   };
 
   // ── 3) เข้าสู่สนามเล่นจริง 60fps ──
@@ -498,10 +455,21 @@ export default async function labmystery(view, gameParam) {
       return toast(L('กรุณากรอกรหัสห้อง 5 ตัวก่อนครับ', 'Please enter a 5-char room code'), 'bad');
     }
 
-    // ในห้องรอ 3D
+    // ในห้องรอ 3D — ปรับสี (กันซ้ำ), หมวก (Layer 2) และออร่า (Layer 3)
     const colBtn = e.target.closest('[data-pick-col]');
-    if (colBtn && activeId) {
-      await rpc('lm_color', { p_game: activeId, p_color: colBtn.dataset.pickCol });
+    if (colBtn && activeId && !colBtn.disabled) {
+      const r = await rpc('lm_customize', { p_game: activeId, p_color: colBtn.dataset.pickCol });
+      if (!r.ok) toast(r.th || L('สีนี้มีเพื่อนในห้องเลือกไปแล้วครับ', 'Color already taken!'), 'bad');
+      return loadRoom(activeId, false);
+    }
+    const hatBtn = e.target.closest('[data-pick-hat]');
+    if (hatBtn && activeId) {
+      await rpc('lm_customize', { p_game: activeId, p_hat: hatBtn.dataset.pickHat });
+      return loadRoom(activeId, false);
+    }
+    const auraBtn = e.target.closest('[data-pick-aura]');
+    if (auraBtn && activeId) {
+      await rpc('lm_customize', { p_game: activeId, p_aura: auraBtn.dataset.pickAura });
       return loadRoom(activeId, false);
     }
     const copyBtn = e.target.closest('#lmCopyCode');

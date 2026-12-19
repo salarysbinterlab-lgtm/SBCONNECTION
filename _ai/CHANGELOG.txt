@@ -3447,3 +3447,31 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0211 | 2026-12-19 22:06 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612192203 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0207 | 2026-12-19 22:34 | แก้บัค+เพิ่ม | 🛠️ แก้บัคด่าน Lab Mystery หลุดนอกห้อง + แยก Layer แต่งตัว (หมวก/ออร่า) & ล็อกสีห้ามซ้ำในห้องรอ (086) ===
+โดย     : Antigravity
+ไฟล์    : backend/supabase/migrations/086_lab_mystery_customize.sql (ใหม่), backend/supabase/verify/v3_verify.sql,
+         frontend/js/views/lab_avatar.js (ใหม่), frontend/js/views/lab_engine.js,
+         frontend/js/views/labmystery.js, frontend/css/app.css
+อะไร    : 1. แก้บัคด่าน 4600×3000 หลุดไปยืนนอกห้อง: ตรวจ canWalk(p.x, p.y, 18) ก่อนใช้พิกัดเดิมจาก DB (เดิม DB เก็บ 1000,640 ซึ่งเป็นนอกห้องของด่านใหม่)
+            + ถอดภาพพื้นหลังเบลอนอกห้องเปลี่ยนเป็นอวกาศดาวกะพริบ + วาดทางเดินทับขอบห้องให้ปากประตูเปิดโล่งไม่มีเส้นขวาง
+            + แก้แถบปุ่ม HUD ด้านบน (.lm-hud-bar .btn3d) ไม่ให้ปุ่ม ไมค์/ลำโพง/แผนที่/ออก ยืดห่างกัน
+         2. แยก Layer ตัวละคร Pixar 3D Mascot (lab_avatar.js):
+            - Layer 0: ออร่าใต้เท้า 5 แบบ (วงแหวน / ประกายดาว / ไฟสปีด / น้ำแข็ง / คลื่นนีออน)
+            - Layer 1: ตัวละคร Pixar 3D Mascot + ย้อมสีผ้าพันคอ & ขอบเสื้อ 10 สี
+            - Layer 2: หมวก & แว่น 8 แบบ (มงกุฎ / แว่นแล็บ / แว่นดำ / ต้นอ่อน / วงแหวนฟ้า / หมวกแก๊ป / หมวกเชฟ) ขยับเด้งตามหัวอัตโนมัติ
+            - Layer 3: ป้ายชื่อ Glass Pill + จุดสี + คลื่นเสียงไมค์
+         3. ล็อกสีห้ามซ้ำในห้องรอ (086_lab_mystery_customize.sql): lm_join แจกสีว่างอัตโนมัติ · api.lm_customize ล็อก FOR UPDATE บล็อก E_COLOR_TAKEN
+            · ปุ่มสีที่เพื่อนเลือกไปแล้วขึ้น 🔒 ปิดกดในห้องรอ · lm_begin แจกสีบอทเฉพาะสีที่เหลือไม่ซ้ำใคร + ตั้งจุดเกิดเริ่มต้น (2300, 1450)
+ทดสอบ   : node scripts/check.mjs (ผ่านทุกข้อ)
+กระทบ   : DB=ใช่ (086_lab_mystery_customize.sql) · verify=92 ข้อ · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat

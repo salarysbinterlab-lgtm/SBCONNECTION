@@ -6,6 +6,7 @@ import { L, esc, toast, modal, $ } from '../core/ui.js';
 import { MAP_W, MAP_H, ROOMS, CORRIDORS, VENTS, TASK_SPOTS, EMERGENCY_BTN, CCTV_SPOT, SABOTAGE_FIX, canWalk, roomAt, spawnPos } from './lab_map.js';
 import { openLabTask, openMeetingCards } from './lab_tasks.js';
 import { createLabVoice } from './lab_voice.js';
+import { getMascotSprites, getColoredCrewSprite, drawLayeredMascot } from './lab_avatar.js';
 
 const SPEED = 305;
 const BOT_SPEED = 188;
@@ -19,59 +20,24 @@ function loadTex(src) {
   return obj;
 }
 
-// ย้อมสีผ้าพันคอ & ขอบเสื้อแล็บของ Sprite กระต่าย Pixar 3D ตามสีผู้เล่น 10 สี (รักษาแสงเงาผ้าและขนขาว 100%!)
-const tintCache = new Map();
-function hexToRgb(hex) {
-  const h = String(hex || '#00c3b3').replace('#', '');
-  return [parseInt(h.slice(0, 2), 16) || 0, parseInt(h.slice(2, 4), 16) || 195, parseInt(h.slice(4, 6), 16) || 179];
-}
-function getColoredCrewSprite(baseImg, hex) {
-  const key = hex || '#00c3b3';
-  if (key.toLowerCase() === '#00c3b3') return baseImg;
-  if (tintCache.has(key)) return tintCache.get(key);
-  try {
-    const w = baseImg.naturalWidth || 256, h = baseImg.naturalHeight || 256;
-    const oc = document.createElement('canvas'); oc.width = w; oc.height = h;
-    const octx = oc.getContext('2d');
-    octx.drawImage(baseImg, 0, 0, w, h);
-    const id = octx.getImageData(0, 0, w, h);
-    const d = id.data;
-    const [tr, tg, tb] = hexToRgb(key);
-    const yStart = Math.floor(h * 0.50); // ย้อมเฉพาะโซนผ้าพันคอ + เสื้อแล็บ (ขนหน้า ตา หู จุกผมคงความน่ารักเดิม 100%)
-    for (let y = yStart; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const i = (y * w + x) * 4;
-        if (d[i + 3] < 20) continue;
-        const r = d[i], g = d[i + 1], b = d[i + 2];
-        // จับพิกเซลโทนเขียวมิ้นต์ของผ้าพันคอและขอบเสื้อแล็บ แล้วเปลี่ยนเป็นสีประจำตัวพร้อมรักษาแสงเงา 3D
-        if (g > r + 16 && b > r + 6) {
-          const lum = (0.30 * r + 0.59 * g + 0.11 * b) / 185;
-          d[i]     = Math.min(255, Math.round(tr * lum));
-          d[i + 1] = Math.min(255, Math.round(tg * lum));
-          d[i + 2] = Math.min(255, Math.round(tb * lum));
-        }
-      }
-    }
-    octx.putImageData(id, 0, 0);
-    tintCache.set(key, oc);
-    return oc;
-  } catch { return baseImg; }
-}
-
 /** เปิดสนามเล่นจริง 3.5D 60fps ของ Lab Mystery · onExit() เรียกเมื่อออกจากเกม */
 export function startLabMatch(host, state, onExit) {
   const gameId = state.game?.id || state.id || null;
   const players = (state.players || []).map((p, idx) => {
     const sp = spawnPos(idx, (state.players || []).length);
+    // เช็กพิกัดจากฐานว่าอยู่ในพื้นที่เดินได้จริงของด่าน 4600×3000 ไหม (กันบัคเกิดหลุดออกนอกห้อง!)
+    const validPos = Number.isFinite(p.x) && Number.isFinite(p.y) && canWalk(p.x, p.y, 18);
+    const sx = validPos ? p.x : sp.x;
+    const sy = validPos ? p.y : sp.y;
     return {
       ...p,
       id: p.emp_id || `bot_${p.slot}`,
       is_bot: !!(p.bot || p.is_bot),
-      x: Number.isFinite(p.x) && p.x > 40 ? p.x : sp.x,
-      y: Number.isFinite(p.y) && p.y > 40 ? p.y : sp.y,
-      rx: sp.x, ry: sp.y,
+      hat: p.hat || 'none',
+      aura: p.aura || 'ring',
+      x: sx, y: sy, rx: sx, ry: sy,
       vx: 0, vy: 0, face: 1, lookX: 1, lookY: 0,
-      walkPhase: idx * 1.3, lean: 0, earLag: 0,
+      walkPhase: idx * 1.3, lean: 0,
       alive: p.alive !== false, frozen: false,
       target: null, waitUntil: 0,
       killCd: 11000 + idx * 1500,
@@ -82,17 +48,19 @@ export function startLabMatch(host, state, onExit) {
   const isImp = me.role === 'imp';
   const hasOtherHumans = players.some((p) => !p.me && !p.is_bot);
 
-  // โหลดพื้นผิวห้อง 3.5D + ตัวละคร Pixar 3D Mascot จริงจาก Nano Banana ครบชุด
+  // โหลดพื้นผิวห้อง 3.5D + ตัวละคร Pixar 3D Mascot (แยก Layer)
+  const spTex = getMascotSprites();
   const tex = {
-    world: loadTex('img/lm/map-lab-floor-3d.jpg'),
     hall: loadTex('img/lm/room-tex-hall.jpg'),
     rnd: loadTex('img/lm/room-tex-rnd.jpg'),
     tech: loadTex('img/lm/room-tex-tech.jpg'),
-    crew: loadTex('img/lm/sprite-bunny-crew.png'),
-    imp: loadTex('img/lm/sprite-bunny-imp.png'),
-    ghost: loadTex('img/lm/sprite-bunny-ghost.png'),
+    crew: spTex.crew,
+    imp: spTex.imp,
+    ghost: spTex.ghost,
   };
   const roomTex = (id) => (id === 'lobby' || id === 'admin' ? tex.hall : (id === 'rnd' || id === 'bio' || id === 'qc' || id === 'medbay' || id === 'warehouse') ? tex.rnd : tex.tech);
+  // ดาวอวกาศนอกสถานีแล็บ (ทำให้ขอบเขตห้องและทางเดินชัดเป๊ะ 100% ไม่สับสนกับพื้นหลัง!)
+  const stars = Array.from({ length: 140 }, () => ({ x: Math.random() * MAP_W, y: Math.random() * MAP_H, r: 0.8 + Math.random() * 1.8, ph: Math.random() * 6.28 }));
 
   // ระบบเสียงสด WebRTC P2P ฟรี 100% (แยกคนเป็น vs วิญญาณอัตโนมัติ)
   const syncVoiceUi = (st) => {
@@ -565,81 +533,13 @@ export function startLabMatch(host, state, onExit) {
     });
   };
 
-  // ✨ Pixar 3D Nano Banana Mascot Sprite Renderer (ตัวละคร Mascot จริง + ย้อมสีผ้าพันคอ 10 สี + แอนิเมชันเด้ง/โยก/หายใจ + คลื่นเสียงไมค์)
-  const drawMascot35D = (p, now, dt) => {
-    const speed = Math.hypot(p.vx || 0, p.vy || 0);
-    const moving = speed > 12;
-    const stride = moving ? Math.sin(p.walkPhase || now / 80) : 0;
-    const breathe = Math.sin(now / 340 + p.slot * 1.1);
-    const targetLean = moving ? Math.max(-0.15, Math.min(0.15, (p.vx || 0) / SPEED * 0.11 + stride * 0.06)) : breathe * 0.02;
-    p.lean = (p.lean || 0) + (targetLean - (p.lean || 0)) * Math.min(1, dt * 11);
-
-    const suit = p.color || '#00c3b3';
-    const talking = p.emp_id && voice.isSpeaking(p.emp_id);
-    const sx = moving ? 1 + Math.abs(stride) * 0.065 : 1 + breathe * 0.024;
-    const sy = moving ? 1 - Math.abs(stride) * 0.055 : 1 - breathe * 0.02;
-    const hopY = p.alive ? (moving ? -Math.abs(stride) * 6.5 : 0) : Math.sin(now / 210 + p.slot) * 6.5;
-
-    ctx.save();
-    ctx.translate(p.x, p.y);
-
-    // 0. วงแหวนคลื่นเสียงสด (Live Voice Speaking Ring)
-    if (talking) {
-      const wr = 26 + ((now / 14) % 20);
-      ctx.strokeStyle = p.alive ? `rgba(16, 185, 129, ${(1 - (wr - 26) / 20).toFixed(2)})` : `rgba(168, 85, 247, ${(1 - (wr - 26) / 20).toFixed(2)})`;
-      ctx.lineWidth = 3.2;
-      ctx.beginPath(); ctx.ellipse(0, 22, wr, wr * 0.42, 0, 0, Math.PI * 2); ctx.stroke();
-    }
-
-    // 1. วงแหวนสีประจำตัว 3D ใต้เท้า + เงา Contact Shadow แนบพื้น
-    ctx.fillStyle = 'rgba(0,0,0,.58)';
-    ctx.beginPath(); ctx.ellipse(0, 23, 21, 7.5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = suit; ctx.lineWidth = p.me ? 3 : 2.2;
-    ctx.globalAlpha = p.alive ? 0.85 : 0.45;
-    ctx.beginPath(); ctx.ellipse(0, 23, 24, 9, 0, 0, Math.PI * 2); ctx.stroke();
-    ctx.globalAlpha = 1;
-
-    // 2. วาดตัวละคร Pixar 3D Nano Banana Mascot Sprite จริง!
-    const showImpArt = p.role === 'imp' && (isImp || ended) && tex.imp.ok;
-    const spr = !p.alive && tex.ghost.ok
-      ? tex.ghost.img
-      : showImpArt
-        ? tex.imp.img
-        : tex.crew.ok
-          ? getColoredCrewSprite(tex.crew.img, suit)
-          : null;
-
-    ctx.save();
-    ctx.translate(0, 22 + hopY);
-    ctx.rotate(p.lean);
-    // หันซ้าย-ขวาตามทิศเดิน (sprite-crew หันขวาเป็นหลัก · sprite-imp หันซ้ายเป็นหลัก)
-    const dirFlip = showImpArt ? -(p.face || 1) : (p.face || 1);
-    ctx.scale(sx * dirFlip, sy);
-    if (!p.alive) ctx.globalAlpha = 0.72;
-
-    if (spr) {
-      const sz = 78;
-      ctx.drawImage(spr, -sz / 2, -sz + 4, sz, sz);
-    } else {
-      ctx.fillStyle = suit; ctx.beginPath(); ctx.arc(0, -24, 18, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.restore();
-
-    // 3. ป้ายชื่อ 3.5D Glass Pill + จุดสีประจำตัวบนหัว (สูงพ้นปลายหูกระต่ายพอดี)
-    ctx.font = '700 12px Prompt, sans-serif'; ctx.textAlign = 'center';
-    const label = (talking ? '🎙️ ' : '') + p.name;
-    const tw = ctx.measureText(label).width + 26;
-    ctx.fillStyle = talking ? 'rgba(6, 78, 59, .88)' : 'rgba(7, 15, 28, .82)';
-    ctx.beginPath(); ctx.roundRect(-tw / 2, -74, tw, 21, 10.5); ctx.fill();
-    ctx.strokeStyle = talking ? '#34d399' : (p.role === 'imp' && isImp ? 'rgba(244, 63, 94, .85)' : suit);
-    ctx.lineWidth = 1.6; ctx.stroke();
-    // จุดสีประจำตัวหน้าชื่อ
-    ctx.fillStyle = suit;
-    ctx.beginPath(); ctx.arc(-tw / 2 + 10, -63.5, 4.5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = p.role === 'imp' && isImp ? '#fb7185' : '#f8fafc';
-    ctx.fillText(label, 5, -59.5);
-    ctx.restore();
-  };
+  // ✨ เรนเดอร์ตัวละคร Pixar 3D Mascot แยก Layer (0: Aura, 1: Bunny+Color Tint, 2: Hat, 3: Nameplate+Voice)
+  const drawMascot35D = (p, now, dt) => drawLayeredMascot(ctx, p, {
+    now, dt, size: 78,
+    showImpArt: p.role === 'imp' && (isImp || ended),
+    talking: !!(p.emp_id && voice.isSpeaking(p.emp_id)),
+    isImpView: isImp,
+  });
 
   // Main 60fps 3.5D Loop
   const loop = (now) => {
@@ -703,7 +603,7 @@ export function startLabMatch(host, state, onExit) {
           if (!r.ok || !r.data?.players) return;
           r.data.players.forEach((rp) => {
             const loc = players.find((x) => x.emp_id && x.emp_id === rp.emp_id && !x.me);
-            if (loc && Number.isFinite(rp.x) && Number.isFinite(rp.y)) { loc.rx = rp.x; loc.ry = rp.y; }
+            if (loc && Number.isFinite(rp.x) && Number.isFinite(rp.y) && canWalk(rp.x, rp.y, 16)) { loc.rx = rp.x; loc.ry = rp.y; }
           });
         }).catch(() => {});
       }
@@ -728,70 +628,74 @@ export function startLabMatch(host, state, onExit) {
     ctx.save();
     ctx.translate(W / 2 - cam.x + sxOff, H / 2 - cam.y + syOff);
 
-    // ฉากนอกห้องแล็บ 3.5D (Nano Banana World Map มัวๆ นอกผนังให้มิติลึก)
-    if (tex.world.ok) {
-      ctx.save(); ctx.globalAlpha = 0.22; ctx.drawImage(tex.world.img, 0, 0, MAP_W, MAP_H); ctx.restore();
-    }
-
-    // 1) โครงเงากำแพงนอก 3.5D หนาๆ ใต้ทุกห้องและทางเดิน
-    ctx.fillStyle = '#050c18';
-    ROOMS.forEach((r) => ctx.fillRect(r.x - 16, r.y - 34, r.w + 32, r.h + 50));
-    CORRIDORS.forEach((c) => ctx.fillRect(c.x - 10, c.y - 18, c.w + 20, c.h + 28));
-
-    // 2) ทางเดิน 3.5D + เส้นใยนำแสง Fiber-Optic วิ่งผ่านพื้น
-    CORRIDORS.forEach((c) => {
-      const cg = ctx.createLinearGradient(c.x, c.y, c.x, c.y + c.h);
-      cg.addColorStop(0, '#1e3247'); cg.addColorStop(0.5, '#132234'); cg.addColorStop(1, '#0d1928');
-      ctx.fillStyle = cg; ctx.fillRect(c.x, c.y, c.w, c.h);
-      ctx.fillStyle = '#294059'; ctx.fillRect(c.x, c.y, c.w, 13);
-      ctx.strokeStyle = 'rgba(0, 210, 190, .35)'; ctx.lineWidth = 2; ctx.strokeRect(c.x, c.y, c.w, c.h);
-      // คลื่นไฟวิ่งกลางทางเดิน
-      ctx.strokeStyle = `rgba(0, 245, 212, ${(0.22 + Math.sin(now / 260) * 0.14).toFixed(2)})`;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      if (c.w >= c.h) { ctx.moveTo(c.x + 8, c.y + c.h / 2); ctx.lineTo(c.x + c.w - 8, c.y + c.h / 2); }
-      else { ctx.moveTo(c.x + c.w / 2, c.y + 8); ctx.lineTo(c.x + c.w / 2, c.y + c.h - 8); }
-      ctx.stroke();
+    // อวกาศและดาวกะพริบนอกสถานีแล็บ (ทำให้เห็นขอบเขตห้อง & ทางเดินชัดเจน 100%)
+    stars.forEach((s) => {
+      ctx.fillStyle = `rgba(226, 232, 240, ${(0.25 + Math.sin(now / 700 + s.ph) * 0.22).toFixed(2)})`;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
     });
 
-    // 3) 7 ห้องแล็บ 3.5D — ใช้พื้นผิว Nano Banana Pixar 3.5D จริงด้านใน + กำแพง Bevel 3D + แสง Volumetric!
+    // 1) โครงเงากำแพงนอก 3.5D หนาๆ ใต้ทุกห้องและทางเดิน (Pass 1)
+    ctx.fillStyle = '#071120';
+    ROOMS.forEach((r) => ctx.fillRect(r.x - 16, r.y - 34, r.w + 32, r.h + 50));
+    CORRIDORS.forEach((c) => ctx.fillRect(c.x - 12, c.y - 18, c.w + 24, c.h + 30));
+
+    // 2) วาด 7–11 ห้องแล็บ 3.5D (Pass 2: พื้น Nano Banana 3.5D + ผนัง Bevel บน + แสง Volumetric)
     ROOMS.forEach((r) => {
       const wallH = 30;
-      // ผนังด้านบน 3.5D (คิ้วบนสว่าง + หน้าผนังไล่เฉด + เส้นไฟ LED นีออน)
       const wg = ctx.createLinearGradient(0, r.y - wallH, 0, r.y);
       wg.addColorStop(0, '#364d68'); wg.addColorStop(0.25, '#223347'); wg.addColorStop(1, '#121e2e');
       ctx.fillStyle = wg; ctx.fillRect(r.x, r.y - wallH, r.w, wallH);
       ctx.fillStyle = r.color; ctx.globalAlpha = 0.65; ctx.fillRect(r.x, r.y - 5, r.w, 5); ctx.globalAlpha = 1;
 
-      // พื้นห้องด้วยภาพ 3.5D จาก Nano Banana (เห็นชัดเต็มตา!)
       ctx.save();
       ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
       const rt = roomTex(r.id);
       if (rt.ok) {
         ctx.drawImage(rt.img, r.x, r.y, r.w, r.h);
-        // ย้อมโทนสีประจำห้องบางๆ ให้แยกห้องได้ทันที
-        ctx.fillStyle = r.floor; ctx.globalAlpha = 0.28; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.globalAlpha = 1;
+        ctx.fillStyle = r.floor; ctx.globalAlpha = 0.26; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.globalAlpha = 1;
       } else {
         ctx.fillStyle = r.floor; ctx.fillRect(r.x, r.y, r.w, r.h);
       }
-      // แสง Volumetric Spotlight กลางห้อง
       const spg = ctx.createRadialGradient(r.x + r.w / 2, r.y + r.h / 2, 18, r.x + r.w / 2, r.y + r.h / 2, Math.max(r.w, r.h) * 0.62);
-      spg.addColorStop(0, 'rgba(255,255,255,.12)');
-      spg.addColorStop(1, 'rgba(3, 8, 18, .42)');
+      spg.addColorStop(0, 'rgba(255,255,255,.12)'); spg.addColorStop(1, 'rgba(3, 8, 18, .40)');
       ctx.fillStyle = spg; ctx.fillRect(r.x, r.y, r.w, r.h);
-      // เงา Ambient Occlusion ใต้ผนังบน
-      const ao = ctx.createLinearGradient(0, r.y, 0, r.y + 30);
-      ao.addColorStop(0, 'rgba(0,0,0,.58)'); ao.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = ao; ctx.fillRect(r.x, r.y, r.w, 30);
+      const ao = ctx.createLinearGradient(0, r.y, 0, r.y + 28);
+      ao.addColorStop(0, 'rgba(0,0,0,.55)'); ao.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = ao; ctx.fillRect(r.x, r.y, r.w, 28);
       ctx.restore();
 
-      // ขอบกำแพงเข้ม 3.5D + กรอบเรืองแสงประจำห้อง
       ctx.strokeStyle = '#070e1a'; ctx.lineWidth = 5; ctx.strokeRect(r.x, r.y - wallH, r.w, r.h + wallH);
       ctx.strokeStyle = r.color; ctx.lineWidth = 2.6; ctx.strokeRect(r.x + 2, r.y + 2, r.w - 4, r.h - 4);
-
-      // ป้ายชื่อห้อง 3.5D บนคิ้วผนังด้านบน
-      ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = '800 14px Prompt, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.font = '800 14px Prompt, sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(`${r.ic} ${L(r.th, r.en)}`, r.x + r.w / 2, r.y - 11);
+    });
+
+    // 3) วาดทางเดิน 3.5D ทับตรงจุดเชื่อมประตู (Pass 3: ประตูเปิดโล่ง ไม่มีเส้นกำแพงขวางทางเดิน!)
+    CORRIDORS.forEach((c) => {
+      const horiz = c.w >= c.h;
+      const cg = horiz
+        ? ctx.createLinearGradient(c.x, c.y, c.x, c.y + c.h)
+        : ctx.createLinearGradient(c.x, c.y, c.x + c.w, c.y);
+      cg.addColorStop(0, '#22384f'); cg.addColorStop(0.5, '#15273a'); cg.addColorStop(1, '#22384f');
+      ctx.fillStyle = cg; ctx.fillRect(c.x, c.y, c.w, c.h);
+      // ขอบราวทางเดินเฉพาะด้านข้าง 2 ฝั่ง (ไม่ขวางปากประตู!)
+      ctx.strokeStyle = 'rgba(0, 210, 190, .48)'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      if (horiz) {
+        ctx.moveTo(c.x + 24, c.y + 2); ctx.lineTo(c.x + c.w - 24, c.y + 2);
+        ctx.moveTo(c.x + 24, c.y + c.h - 2); ctx.lineTo(c.x + c.w - 24, c.y + c.h - 2);
+      } else {
+        ctx.moveTo(c.x + 2, c.y + 24); ctx.lineTo(c.x + 2, c.y + c.h - 24);
+        ctx.moveTo(c.x + c.w - 2, c.y + 24); ctx.lineTo(c.x + c.w - 2, c.y + c.h - 24);
+      }
+      ctx.stroke();
+      // เส้นใยนำแสง Fiber-Optic วิ่งกลางทางเดิน
+      ctx.strokeStyle = `rgba(0, 245, 212, ${(0.28 + Math.sin(now / 260) * 0.16).toFixed(2)})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      if (horiz) { ctx.moveTo(c.x + 12, c.y + c.h / 2); ctx.lineTo(c.x + c.w - 12, c.y + c.h / 2); }
+      else { ctx.moveTo(c.x + c.w / 2, c.y + 12); ctx.lineTo(c.x + c.w / 2, c.y + c.h - 12); }
+      ctx.stroke();
     });
 
     // โต๊ะประชุมฉุกเฉิน 3.5D + วงแหวนโฮโลแกรมหมุนได้
