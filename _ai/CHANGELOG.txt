@@ -3548,3 +3548,21 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0217 | 2026-12-21 09:00 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612210857 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0210 | 2026-12-21 09:07 | ปรับ | 📱 คืนค่า Layout มือถือหน้า Home หลักเป็นแบบเดิม (คงการย่อสัดส่วนเฉพาะหน้าอื่นทั้งแอป) ===
+โดย     : Antigravity
+ไฟล์    : frontend/css/app.css
+อะไร    : ถอดกฎ .bento-* และ .home-grid.bento-split ออกจากบล็อก Mobile Scaling (#0209) และจำกัดขอบเขตการย่อฟอนต์/padding ไว้เฉพาะ .page
+          ทำให้หน้า Home หลักบนมือถือกลับไปเป็นแบบเดิม 100% ส่วนหน้า Game Center 3 คอลัมน์, Lab Mystery, ของรางวัล, เหรียญ, Season Pass ฯลฯ ยังย่อสัดส่วนสวยเหมือนเดิม
+ทดสอบ   : ตรวจ CSS brace balance ผ่าน 0 error
+กระทบ   : DB=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat

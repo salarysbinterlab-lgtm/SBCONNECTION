@@ -3280,18 +3280,16 @@ article.card > .collage img { border-radius: 0; }
 .g3d-card:hover .g3d-cover img { transform: scale(1.06); }
 
 
-/* ── #0209 Mobile Proportional Scaling & Compact Multi-Column Layouts (ย่อสัดส่วนตามจอมือถือ เรียงสวยเหมือนคอม!) ── */
+/* ── #0209–#0210 Mobile Proportional Scaling & Compact Multi-Column Layouts (ยกเว้นหน้า Home หลัก ให้เป็นไปตามเดิม!) ── */
 @media (max-width: 760px) {
-  html { font-size: 13.5px; }
-  :root { --gap: 10px; }
-  .page { padding: 10px; }
-  .card.pad { padding: 11px 12px; }
-  .card-title { font-size: .92rem; margin-bottom: 8px; }
-  .btn3d { height: 34px; padding: 0 11px; font-size: .78rem; border-radius: 10px;
+  .page { padding: 10px; font-size: 13.5px; --gap: 10px; }
+  .page .card.pad { padding: 11px 12px; }
+  .page .card-title { font-size: .92rem; margin-bottom: 8px; }
+  .page .btn3d { height: 34px; padding: 0 11px; font-size: .78rem; border-radius: 10px;
     box-shadow: 0 3px 0 color-mix(in srgb, var(--brand) 52%, #000), 0 6px 14px rgba(0, 0, 0, .2); }
-  .btn3d.sm { height: 29px; padding: 0 9px; font-size: .72rem; border-radius: 8px; }
+  .page .btn3d.sm { height: 29px; padding: 0 9px; font-size: .72rem; border-radius: 8px; }
 
-  /* แบนเนอร์ 3D ทุกหน้าย่อความสูงและฟอนต์พอดีจอ ไม่กินพื้นที่แนวตั้ง */
+  /* แบนเนอร์ 3D ทุกหน้า (ยกเว้น Home) ย่อความสูงและฟอนต์พอดีจอ */
   .gc3d-hero, .p3d-hero, .lm-hero-3d { min-height: 132px; padding: 14px 14px 13px !important; border-radius: 18px; margin-bottom: 12px; }
   .gc3d-hero-top { margin-bottom: 8px; gap: 6px; }
   .gc3d-title { font-size: 1.12rem; margin-bottom: 4px; }
@@ -3333,30 +3331,17 @@ article.card > .collage img { border-radius: 0; }
   .lm-meet-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .lm-wait-stage { padding: 12px !important; border-radius: 18px; }
 
-  /* การ์ดของรางวัล / ภารกิจ / ข่าว / เอกสาร / อบรม: เรียง 2–3 คอลัมน์ย่อส่วน ไม่ใหญ่ล้นจอ */
-  .grid-cards { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 9px; }
-  .grid-cards .card { border-radius: 14px; }
-  .grid-cards .card.pad, .grid-cards .pad { padding: 9px 10px; }
+  /* การ์ดของรางวัล / ภารกิจ / ข่าว / เอกสาร / อบรม: เรียง 2 คอลัมน์ย่อส่วน ไม่ใหญ่ล้นจอ */
+  .page .grid-cards { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 9px; }
+  .page .grid-cards .card { border-radius: 14px; }
+  .page .grid-cards .card.pad, .page .grid-cards .pad { padding: 9px 10px; }
   .rw3d-tile { border-radius: 14px !important; }
-
-  /* หน้าแรก Bento Grid: คงเรียง 2 คอลัมน์ย่อส่วน + การ์ดที่ 3 เต็มแถวสวยลงตัว */
-  .bento-wrap { padding: 10px 10px 0; gap: 10px; }
-  .bento-hero { min-height: 132px; padding: 14px !important; border-radius: 16px; }
-  .bento-hero .hero-in h1 { font-size: 1.32rem; }
-  .bento-hero .hero-in p { font-size: .78rem; margin-top: 4px; }
-  .bento-r2, .bento-r3 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 9px; }
-  .bento-r2 > :nth-child(3), .bento-r3 > :nth-child(3) { grid-column: 1 / -1; }
-  .bento-launcher .apps { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
-  .bento-launcher .app { padding: 6px 2px !important; border-radius: 10px !important; }
-  .bento-launcher .app span { font-size: .64rem; }
-  .bento-launcher .app .ic { width: 20px !important; height: 20px !important; }
-  .home-grid.bento-split { padding: 0 10px; margin-top: 10px !important; }
 
   /* เหรียญ · ทีม · อันดับ · Season Pass · ปฏิทิน · KPI: ย่อสัดส่วนคงหลายคอลัมน์ */
   .medal-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 8px 6px; }
   .team-leads { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
   .cal-up { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .kpis, .soc-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .page .kpis, .soc-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .sp-track { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   .sp-locker { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .podium { gap: 6px; }
@@ -3365,7 +3350,7 @@ article.card > .collage img { border-radius: 0; }
 }
 
 @media (max-width: 440px) {
-  html { font-size: 12.8px; }
+  .page { font-size: 12.8px; }
   .gc3d-cards { gap: 6px; }
   .g3d-card { padding: 8px 6px; border-radius: 12px; }
   .g3d-card h3 { font-size: .74rem; }
@@ -3375,6 +3360,5 @@ article.card > .collage img { border-radius: 0; }
   .gp3d-grid { gap: 5px; }
   .gp3d-card { padding: 8px 4px; }
   .gp3d-card small { display: none; }
-  .bento-r2, .bento-r3 { gap: 7px; }
   .sp-track { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
