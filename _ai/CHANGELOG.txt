@@ -3871,3 +3871,10 @@
 ทดสอบ   : node scripts/check.mjs
 กระทบ   : DB=ไม่ (ใช้ api.adm_mbti_overview + api.mbti_community) · ต้อง deploy=ใช่
 ย้อนกลับ : ROLLBACK.bat
+=== #0228 | 2026-12-21 14:32 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612211426 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
