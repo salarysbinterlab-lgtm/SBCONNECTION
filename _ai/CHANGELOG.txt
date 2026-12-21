@@ -3663,3 +3663,78 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0216 | 2026-12-21 11:58 | เพิ่ม | 🧠 SB MBTI 32-Type Phase 1: ฐานข้อมูล 090_mbti.sql + คลังคำถาม 33 ข้อ & ข้อมูล 16 ไทป์ (-A/-T + % ความหายาก) ===
+โดย     : Antigravity (MBTI Phase 1)
+ไฟล์    : backend/supabase/migrations/090_mbti.sql (ใหม่), backend/supabase/verify/v3_verify.sql,
+         frontend/js/core/mbti_data.js (ใหม่), _ai/MBTI_PLAN.md
+อะไร    : 1. สร้าง migration 090_mbti.sql: ตาราง sbc.mbti_results (เก็บ base_type 16 แบบ, variant A/T, full_type generated, scores 5 แกน)
+            + 3 RPCs (api.mbti_save, api.mbti_get พร้อม % ความหายากในบริษัท SB & รายชื่อเพื่อนร่วมไทป์, api.mbti_stats ภาพรวมทั้งบริษัท)
+            + verify ข้อ 94 (sb_mbti_090) · ตรวจ session_emp ครบทุกตัว
+         2. สร้าง frontend/js/core/mbti_data.js: คลังคำถาม 33 ข้อ (5 แกน: E/I, S/N, T/F, J/P, A/T) + ฟังก์ชัน scoreMbti()
+            + ข้อมูล 16 บุคลิกภาพครบชุด (ฉายาไทย/อังกฤษ, % ความหายากระดับโลก + ป้าย Tier, ลักษณะบุคลิก, ข้อดี 3 ข้อ, ข้อควรระวัง 2 ข้อ, คู่หูเข้ากัน, และคำอธิบาย -A/-T)
+ทดสอบ   : unit test scoreMbti + node scripts/check.mjs (ผ่านทุกข้อ)
+กระทบ   : DB=ใช่ (090_mbti.sql) · verify=94 ข้อ · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
+
+=== #0221 | 2026-12-21 11:56 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612211153 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0217 | 2026-12-21 12:06 | เพิ่ม | 🎨 SB MBTI Phase 2: ภาพ 3D Mascot กลุ่ม Analysts (INTJ, INTP, ENTJ, ENTP) ===
+โดย     : Antigravity (MBTI Phase 2)
+ไฟล์    : frontend/img/mbti/{intj,intp,entj,entp}.jpg (ใหม่ 4 ไฟล์ 512×512), _ai/MBTI_PLAN.md
+อะไร    : เจนภาพ Pixar 3D SB Interlab Mascot Bunny กลุ่มนักวิเคราะห์ (Analysts · โทนม่วงนีออน) ครบ 4 ไทป์
+          (intj.jpg 38KB, intp.jpg 46KB, entj.jpg, entp.jpg) ย่อขนาดคมกริบโหลดไวพร้อมขึ้นการ์ด 3D
+ทดสอบ   : ตรวจไฟล์ภาพครบ 4/4
+กระทบ   : DB=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0218 | 2026-12-21 12:12 | เพิ่ม | 🎨 SB MBTI Phase 3: ภาพ 3D Mascot กลุ่ม Diplomats (INFJ, INFP, ENFJ, ENFP) ===
+โดย     : Antigravity (MBTI Phase 3)
+ไฟล์    : frontend/img/mbti/{infj,infp,enfj,enfp}.jpg (ใหม่ 4 ไฟล์ 512×512), _ai/MBTI_PLAN.md
+อะไร    : เจนภาพ Pixar 3D SB Interlab Mascot Bunny กลุ่มนักการทูต (Diplomats · โทนเขียวมิ้นต์มรกต) ครบ 4 ไทป์
+          (infj.jpg 36.5KB, infp.jpg 52.3KB, enfj.jpg 40.9KB, enfp.jpg 40.0KB) ย่อขนาด 512×512 คมกริบโหลดไวพร้อมขึ้นการ์ด 3D
+ทดสอบ   : ตรวจไฟล์ภาพครบ 4/4 (รวมสะสม 8/16 ภาพ)
+กระทบ   : DB=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0219 | 2026-12-21 12:19 | เพิ่ม | 🧠 SB MBTI Phase 6: หน้าแบบทดสอบ #/mbti + การ์ด 3D บนหน้าแรก & โปรไฟล์ ===
+โดย     : Antigravity (MBTI Phase 6)
+ไฟล์    : frontend/js/core/mbti_card.js (ใหม่), frontend/js/views/mbti.js (ใหม่),
+          frontend/js/app.js, frontend/js/views/profile.js, frontend/js/views/home.js,
+          frontend/css/app.css, _ai/MBTI_PLAN.md
+อะไร    : 1. สร้าง core/mbti_card.js: การ์ดบุคลิกภาพ 3D Mascot แยกกรอบ -A (ทองอร่าม) vs -T (โฮโลแกรมเรนโบว์),
+             แสดง % ความหายากระดับโลก + สัดส่วนจริงในบริษัท SB Interlab, แถบคะแนน 5 มิติ, จุดเด่น 3 ข้อ, มุมควรระวัง 2 ข้อ,
+             คู่หูออฟฟิศที่เข้ากัน, รายชื่อเพื่อนร่วมไทป์ และ 3D Tilt + Fallback รูปอัตโนมัติปลอดภัยตาม CSP
+          2. สร้าง views/mbti.js (#/mbti และ #/mbti/test): แบบทดสอบ 33 ข้อ 5 แกน พร้อมแถบความคืบหน้า,
+             หน้าเฉลยการ์ด 3D + เอฟเฟกต์พลุ, อันดับไทป์ยอดฮิตใน SB Interlab และคลังสำรวจครบ 16 ไทป์
+          3. เชื่อม route #/mbti + เมนูสำรวจใน app.js, แสดงการ์ด 3D บนหน้าโปรไฟล์ (profile.js ทั้งของตัวเองและเพื่อน)
+             และการ์ดย่อ 3D บนหน้าแรก (home.js กดเปิดดูการ์ดเต็มได้ทันที)
+ทดสอบ   : node scripts/check.mjs
+กระทบ   : DB=ไม่ (ใช้ 090_mbti.sql ที่ทำไว้แล้ว) · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0220 | 2026-12-21 12:27 | ปรับปรุง | 🃏 SB UNO 4D: ห้องรอพร้อมรายชื่อเพื่อนออนไลน์ + โต๊ะล้อมวง 4D (เราอยู่ล่างเสมอ) + แชทสด & Debuff ===
+โดย     : Antigravity (ผู้ใช้สั่งแก้เกม SB UNO)
+ไฟล์    : backend/supabase/migrations/091_uno_chat_invite.sql (ใหม่),
+          frontend/js/views/uno.js, frontend/js/views/uno_table.js, frontend/css/app.css
+อะไร    : 1. ห้องรอ SB UNO (uno.js): แก้บัคเจ้าของห้องไม่เห็นปุ่ม "เริ่มแจกไพ่เลย!" (S.me.id → S.me.emp_id)
+             + เพิ่มแผงรายชื่อเพื่อนที่ออนไลน์ตอนนี้ (online_now) พร้อมปุ่ม "📩 ชวนเข้าโต๊ะ" ส่งแจ้งเตือน+การ์ดแชทส่วนตัว (api.uno_invite_user)
+          2. โต๊ะเล่นเกม 4D ล้อมวง (uno_table.js + app.css): จัดตำแหน่งผู้เล่นล้อมรอบโต๊ะตามเข็มนาฬิกาโดยให้ตัวเราอยู่ด้านล่างเสมอ,
+             แสดงการ์ดรูปโปรไฟล์จริง+ชื่อ+จำนวนไพ่ของทุกคนพร้อมพัดไพ่คว่ำ 3D รอบวง, กองจั่ว+กองทิ้งซ้อน 3D และแถบ Challenge/Decline กลางโต๊ะ
+          3. แชทสด & Debuff 4D เสถียร (091_uno_chat_invite.sql + uno_table.js): ขยาย sbc.game_chat รองรับ gkind='uno',
+             ติด gameChat นอกเลเยอร์อัปเดตไพ่ (พิมพ์คุยไม่เด้งหลุด) + ปุ่มส่ง Debuff 4D ด่วน + บับเบิลคำพูดเหนือโปรไฟล์
+          4. รองรับทุกหน้าจอ: PC, Tablet, มือถือแนวตั้ง และมือถือแนวนอน (max-height: 520px)
+ทดสอบ   : node scripts/check.mjs
+กระทบ   : DB=ใช่ (091_uno_chat_invite.sql) · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat

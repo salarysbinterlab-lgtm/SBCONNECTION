@@ -23,6 +23,7 @@ export const MENUS = () => [
     { to: 'missions', ic: 'target', th: 'ภารกิจ', en: 'Missions', sub: L('ทำภารกิจ สะสมแต้ม', 'Complete and earn') },
     { to: 'polls', ic: 'grid', th: 'โพลและแบบสำรวจ', en: 'Polls & surveys', sub: L('ร่วมโหวต บอกความเห็น', 'Vote and share your view') },
     { to: 'calendar', ic: 'calendar', th: 'ปฏิทิน / วันหยุด', en: 'Calendar / holidays', sub: L('วันหยุดและนัดหมาย', 'Holidays and events') },
+    { to: 'mbti', ic: 'sparkle', th: 'บุคลิกภาพ SB MBTI', en: 'SB MBTI Card', sub: L('แบบทดสอบ 32 ไทป์ + การ์ดมาสคอต 3D', '32-type test + 3D Mascot Card') },
   ] },
   { id: 'rewards', th: 'แต้มและรางวัล', en: 'Points & rewards', items: [
     { to: 'rewards', ic: 'gift', th: 'ของรางวัล', en: 'Rewards', sub: L('แลกแต้มเป็นของรางวัล', 'Redeem your points') },
@@ -85,6 +86,7 @@ route('suggest', () => import('./views/suggest.js'));
 route('hr', () => import('./views/hr.js'));
 route('training', () => import('./views/training.js'));
 route('onboarding', () => import('./views/onboarding.js'));
+route('mbti', () => import('./views/mbti.js'));           // 🧠 SB MBTI 32-Type Personality Card (#0219)
 
 // ── เริ่ม ─────────────────────────────────────────────────────────────────────
 // บัญชีแอดมิน (admin / admin_it / dev) → หลังเข้าสู่ระบบไปหน้าแอดมินเลย · พนักงานทั่วไป (รหัสพนักงาน) และหัวหน้า/HR/ผู้บริหาร อยู่หน้าแอปตามเดิม

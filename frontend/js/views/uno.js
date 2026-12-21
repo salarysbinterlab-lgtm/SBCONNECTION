@@ -19,6 +19,16 @@ export default async function uno(view, gameParam) {
   let lbTab = 'wins'; // 'wins' | 'plus4' | 'unos'
   let maxP = 4, fillBots = true, ruleStack = true, rule70 = false, ruleSbWild = true, turnSec = 20;
   let pollTimer = null, matchCleanup = null, inMatch = false, busy = false;
+  let onlineList = [], onlineLoaded = false;
+  const invitedSet = new Set();
+
+  const loadOnline = async () => {
+    const r = await rpc('online_now', {}, { fresh: true }).catch(() => ({ ok: false }));
+    if (r?.ok && Array.isArray(r.data?.items)) {
+      onlineList = r.data.items.filter((x) => !x.me);
+      onlineLoaded = true;
+    }
+  };
 
   const stopPoll = () => { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } };
   const stopMatch = () => { if (matchCleanup) { try { matchCleanup(); } catch { /* */ } matchCleanup = null; } inMatch = false; };
@@ -140,10 +150,13 @@ export default async function uno(view, gameParam) {
     </div>`;
   };
 
-  // ── 2) ห้องรอ 3D จริง (Waiting player join with me…) ─────────────────────────────
+  // ── 2) ห้องรอ 3D จริง (Waiting player join with me… + รายชื่อเพื่อนออนไลน์ชวนเข้าโต๊ะ) ──
   const paintWaiting = (st) => {
     const g = st.game, plist = st.players || [];
-    const isHost = g.host === S.me?.id;
+    const myEmp = S.me?.emp_id;
+    const isHost = g.host === myEmp || plist.some((p) => p.me && p.emp_id === g.host);
+    const inRoomIds = new Set(plist.map((p) => p.emp_id).filter(Boolean));
+    const availOnline = onlineList.filter((o) => !inRoomIds.has(o.emp_id));
     const slots = Array.from({ length: g.maxp }, (_, idx) => plist[idx] || null);
     view.innerHTML = `<div class="page gc3d-page" style="max-width:1080px">
       <section class="uno-wait-stage">
@@ -175,9 +188,33 @@ export default async function uno(view, gameParam) {
               <span class="w3d-st">${g.bots ? '🤖 ' + L('บอทพร้อมเติม', 'Bot Ready') : '⏳ Waiting…'}</span>
             </div>`).join('')}</div>
 
+          <div class="uno-online-panel">
+            <div class="uno-online-hd">
+              <span>🟢 ${L(`เพื่อนที่ออนไลน์ตอนนี้ (${availOnline.length} คน)`, `Friends Online Now (${availOnline.length})`)}</span>
+              <button type="button" class="btn3d sm glass" id="unoRefOnline">↻ ${L('รีเฟรช', 'Refresh')}</button>
+            </div>
+            ${!onlineLoaded
+              ? `<p class="small" style="color:#94a3b8;margin:6px 0">${L('กำลังโหลดรายชื่อเพื่อนออนไลน์…', 'Loading online teammates…')}</p>`
+              : availOnline.length
+                ? `<div class="uno-online-grid">${availOnline.slice(0, 18).map((o) => {
+                  const inv = invitedSet.has(o.emp_id);
+                  return `<div class="uno-online-row">
+                    <span class="uno-on-av">${avatar(o.avatar, o.name, 34)}<i class="uno-on-dot"></i></span>
+                    <div class="grow" style="min-width:0">
+                      <b class="ellipsis" style="display:block;font-size:.82rem">${esc(o.name)}</b>
+                      <small class="ellipsis" style="display:block;color:#94a3b8;font-size:.7rem">${esc(o.dept_th || '')}</small>
+                    </div>
+                    <button type="button" class="btn3d sm ${inv ? 'glass' : 'emerald'}" data-uno-inv="${esc(o.emp_id)}" ${inv ? 'disabled' : ''}>
+                      ${inv ? '✅ ' + L('ชวนแล้ว', 'Invited') : '📩 ' + L('ชวนเข้าโต๊ะ', 'Invite')}
+                    </button>
+                  </div>`;
+                }).join('')}</div>`
+                : `<p class="small" style="color:#94a3b8;margin:6px 0">${L('ตอนนี้ยังไม่มีเพื่อนคนอื่นออนไลน์ — กด "เริ่มแจกไพ่เลย!" เพื่อเล่นกับบอทอัจฉริยะ หรือคัดลอกรหัสห้องส่งให้เพื่อนได้ทันที', 'No other teammates online right now — tap "Deal Cards Now!" to play with AI bots or share the code!')}</p>`}
+          </div>
+
           <div class="row wrap between" style="margin-top:16px;gap:10px">
             <small style="color:#cbd5e1">${isHost
-              ? L('แชร์รหัสห้องให้เพื่อน หรือกด "เริ่มแจกไพ่เลย!" เพื่อให้บอทเติมที่นั่งว่างแล้วลงโต๊ะ 3D ทันที', 'Share room code or tap "Deal Cards!" to fill bots and start!')
+              ? L('ชวนเพื่อนออนไลน์ด้านบน หรือกด "เริ่มแจกไพ่เลย!" เพื่อให้บอทเติมที่นั่งว่างแล้วลงโต๊ะ 4D ทันที', 'Invite online friends above or tap "Deal Cards Now!" to fill bots and play!')
               : L('กำลังรอเจ้าของห้องกดเริ่มแจกไพ่… (อัปเดตอัตโนมัติ)', 'Waiting for Host to deal cards…')}</small>
             ${isHost ? `<button type="button" class="btn3d gold" id="unoStartBtn">🃏 ${L('เริ่มแจกไพ่เลย!', 'Deal Cards Now!')}</button>` : ''}
           </div>
@@ -217,9 +254,15 @@ export default async function uno(view, gameParam) {
       return loadLobby();
     }
     paintWaiting(st);
+    if (startPolling) {
+      loadOnline().then(() => { if (view.isConnected && !inMatch && activeId === gid) paintWaiting(st); });
+    }
     if (startPolling && !pollTimer) {
+      let tickN = 0;
       pollTimer = setInterval(() => {
         if (!view.isConnected || inMatch || !activeId) return stopPoll();
+        tickN++;
+        if (tickN % 5 === 0) loadOnline();
         loadRoom(activeId, false);
       }, 2200);
     }
@@ -295,6 +338,26 @@ export default async function uno(view, gameParam) {
       const code = cp.dataset.code || '';
       navigator.clipboard?.writeText(code).catch(() => {});
       toast(L(`คัดลอกรหัสห้อง ${code} แล้ว!`, `Copied room code ${code}!`));
+      return;
+    }
+
+    if (e.target.closest('#unoRefOnline') && activeId) {
+      await loadOnline();
+      return loadRoom(activeId, false);
+    }
+
+    const invEmp = e.target.closest('[data-uno-inv]')?.dataset.unoInv;
+    if (invEmp && activeId) {
+      const btn = e.target.closest('button');
+      btn.disabled = true;
+      const r = await rpc('uno_invite_user', { p_game: activeId, p_emp: invEmp });
+      if (report(r, L('ส่งคำเชิญเข้าโต๊ะ UNO ให้เพื่อนแล้ว!', 'Invited friend to your UNO table!'))) {
+        invitedSet.add(invEmp);
+        btn.textContent = '✅ ' + L('ชวนแล้ว', 'Invited');
+        btn.className = 'btn3d sm glass';
+      } else {
+        btn.disabled = false;
+      }
       return;
     }
 

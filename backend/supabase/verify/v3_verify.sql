@@ -590,6 +590,13 @@ with checks(name, ok) as (values
       and to_regprocedure('api.uno_catch(text,bigint,integer)') is not null
       and to_regprocedure('api.uno_challenge(text,bigint,boolean)') is not null
       and to_regprocedure('api.uno_tick(text,bigint)') is not null
-      and not has_table_privilege('anon', 'sbc.uno_games', 'select'))
+      and not has_table_privilege('anon', 'sbc.uno_games', 'select')),
+  -- #0216 · 090_mbti: แบบทดสอบบุคลิกภาพ MBTI 32 ไทป์ (-A/-T) + ความหายากในบริษัท
+  ('sb_mbti_090',
+      to_regclass('sbc.mbti_results') is not null
+      and to_regprocedure('api.mbti_save(text,text,text,jsonb)') is not null
+      and to_regprocedure('api.mbti_get(text,text)') is not null
+      and to_regprocedure('api.mbti_stats(text)') is not null
+      and not has_table_privilege('anon', 'sbc.mbti_results', 'select'))
 )
 select name, case when ok then 'ok' else '_FAIL' end as result from checks order by ok, name;

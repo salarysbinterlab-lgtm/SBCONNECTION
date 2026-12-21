@@ -91,6 +91,7 @@ export default async function home(view) {
 
     <div class="home-grid bento-split">
       <div class="col center">
+        <div id="homeMbti"></div>
         <div id="gifts"></div>
         <div id="moment"></div>
         <div id="todo"></div>
@@ -187,7 +188,17 @@ export default async function home(view) {
     if (mo) m.mountMood(mo); if (on) m.mountOnline(on); if (mt) m.mountMoments(mt); if (gm) m.mountGames(gm); if (bn) m.mountBunny(bn);
   }).catch(() => {});
   paintBentoV4(view);
+  paintHomeMbti(view);
   paintExtras(view, me);
+}
+
+async function paintHomeMbti(view) {
+  const box = $('#homeMbti', view);
+  if (!box) return;
+  const [{ mbtiCardHtml, wireMbtiCards }, r] = await Promise.all([import('../core/mbti_card.js'), rpc('mbti_get')]);
+  if (!view.isConnected || !r.ok) return;
+  box.innerHTML = mbtiCardHtml(r.data, { compact: true, isMe: true });
+  wireMbtiCards(box, r.data, true);
 }
 
 // ── V4.0 Bento Widgets: Co-op Quest + Mood Weather Gauge + Kudos Drop 16:30 น. ──────────

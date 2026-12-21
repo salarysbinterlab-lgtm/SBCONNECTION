@@ -47,7 +47,7 @@
 
 
 ### AUTO START (scripts/build-map.mjs — อย่าแก้ส่วนนี้ด้วยมือ)
-อัปเดต: 2026-12-21 11:52
+อัปเดต: 2026-12-21 12:27
 
 [ID ที่ระบบใช้ — ค่าจริงอยู่ใน config/ids.json เท่านั้น]
   app.name
@@ -79,10 +79,10 @@
   github.work_branch
   github.live_branch
 
-[ตารางฐานข้อมูล sbc — 120 ตาราง]
-  migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes, features, reactions, comments, medal_kinds, medals, medal_awards, kudos, visits, wishlist, notify_batches, notify_templates, monthly_stars, news_bookmarks, polls, poll_votes, news_acks, documents, document_opens, suggestions, suggestion_limits, hr_policies, trainings, certificates, onboarding_steps, onboarding_done, festivals, festival_dates, moods, dept_champs, wheel_slots, wheel_bank, wheel_spins, quiz_questions, quiz_answers, fire_tiers, chat_fires, chat_fire_days, fire_points, chat_shares, bunnies, pair_pets, fire_restores, perm_patches, feed_seen, rank_top, rank_events, job_state, feed_broadcasts, email_codes, cg_lobby, cg_invites, cg_games, cg_stats, cg_qwins, cg_seasons, chat_typing, chat_themes, mg_courses, mg_games, mg_players, mg_scores, mg_shots, mg_stats, mg_best, stars, news_opens, qr_events, qr_claims, seasons, season_items, season_claims, emp_cosmetics, buddy_qa_log, buddy_kb, social_metrics_daily, social_posts, social_sync_log, coop_quests, coop_entries, lm_games, lm_players, lm_stats, lm_chat, lm_voice_sig, uno_games, uno_players, uno_stats
+[ตารางฐานข้อมูล sbc — 121 ตาราง]
+  migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes, features, reactions, comments, medal_kinds, medals, medal_awards, kudos, visits, wishlist, notify_batches, notify_templates, monthly_stars, news_bookmarks, polls, poll_votes, news_acks, documents, document_opens, suggestions, suggestion_limits, hr_policies, trainings, certificates, onboarding_steps, onboarding_done, festivals, festival_dates, moods, dept_champs, wheel_slots, wheel_bank, wheel_spins, quiz_questions, quiz_answers, fire_tiers, chat_fires, chat_fire_days, fire_points, chat_shares, bunnies, pair_pets, fire_restores, perm_patches, feed_seen, rank_top, rank_events, job_state, feed_broadcasts, email_codes, cg_lobby, cg_invites, cg_games, cg_stats, cg_qwins, cg_seasons, chat_typing, chat_themes, mg_courses, mg_games, mg_players, mg_scores, mg_shots, mg_stats, mg_best, stars, news_opens, qr_events, qr_claims, seasons, season_items, season_claims, emp_cosmetics, buddy_qa_log, buddy_kb, social_metrics_daily, social_posts, social_sync_log, coop_quests, coop_entries, lm_games, lm_players, lm_stats, lm_chat, lm_voice_sig, uno_games, uno_players, uno_stats, mbti_results
 
-[ฟังก์ชันที่เรียกได้ api.* — 452 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
+[ฟังก์ชันที่เรียกได้ api.* — 457 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
   api.app_info()  [003]
   api.auth_login(p_emp_id , p_password , p_user_agent ?)  [003]
   api.auth_logout(p_token)  [003]
@@ -535,6 +535,11 @@
   api.uno_catch(p_token , p_game , p_target)  [089]
   api.uno_challenge(p_token , p_game , p_do_challenge)  [089]
   api.uno_tick(p_token , p_game)  [089]
+  api.mbti_save(p_token , p_base , p_variant , p_scores ?)  [090]
+  api.mbti_get(p_token , p_emp ?)  [090]
+  api.mbti_stats(p_token)  [090]
+  api.gc_send(p_token , p_kind , p_gid , p_body , p_type ?)  [091]
+  api.uno_invite_user(p_token , p_game , p_emp)  [091]
 
 [Apps Script]
   00_Config.gs: 
@@ -701,6 +706,8 @@
         087_lab_mystery_room_stability.sql
         088_sb_uno.sql
         089_sb_uno_engine.sql
+        090_mbti.sql
+        091_uno_chat_invite.sql
       verify/
         v3_verify.sql
     tests/
@@ -735,7 +742,7 @@
     i18n/
       en.json
       th.json
-    img/  (209 รูป)
+    img/  (219 รูป)
     index.html
     js/
       admin/
@@ -793,6 +800,8 @@
         idcard.js
         links.js
         mascot.js
+        mbti_card.js
+        mbti_data.js
         medal.js
         pet.js
         petlines.js
@@ -832,6 +841,7 @@
         lab_voice.js
         labmystery.js
         login.js
+        mbti.js
         medals.js
         missions.js
         more.js

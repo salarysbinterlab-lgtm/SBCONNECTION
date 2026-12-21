@@ -9,6 +9,7 @@ import { idCardHtml, wireIdCards } from '../core/idcard.js';
 import { openQrScanner, openQrHistory } from '../core/qrscan.js';
 import { framedAvatar } from '../core/frame.js';
 import { loadCosmetics, styledName, titleBadge, frameClass } from '../core/cosmetic.js';
+import { mbtiCardHtml, wireMbtiCards } from '../core/mbti_card.js';
 
 const MONTHS_TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -97,6 +98,7 @@ export default async function profile(view, id) {
         ${p.me ? `<div class="idc-qr-bar"><button type="button" class="btn primary block" id="qrScanBtn">📷 ${L('สแกน QR อบรม / เข้างาน', 'Scan Event / Training QR')}</button>
           <button type="button" class="btn sm ghost block" id="qrHistBtn">📋 ${L('ประวัติเช็คอินอบรม / กิจกรรม', 'My QR check-in history')}</button></div>` : ''}</section>
       <div class="stack">
+      <section class="card pad" id="pfMbti" hidden></section>
       <section class="card pad">
         <p class="card-title">${icon('trophy', 18)} ${L('เหรียญและความสำเร็จ', 'Medals & achievements')}
           <span class="muted small">${TIER_ORDER.filter((t) => t !== 'legendary').reverse().filter((t) => tiers[t]).map((t) => `${tierName(t)} ${tiers[t]}`).join(' · ')}</span></p>
@@ -117,6 +119,7 @@ export default async function profile(view, id) {
   $('#qrScanBtn', view)?.addEventListener('click', () => openQrScanner());
   $('#qrHistBtn', view)?.addEventListener('click', () => openQrHistory());
   paintFirePairs(view, p);
+  paintProfileMbti(view, p);
   $('#dm', view)?.addEventListener('click', () => go('chat/with/' + encodeURIComponent(p.emp_id)));
   $('#star', view)?.addEventListener('click', async (e) => {
     const b = e.currentTarget; b.disabled = true;
@@ -135,6 +138,17 @@ export default async function profile(view, id) {
 }
 
 // ── คู่ไฟ (ไฟแชทที่ยังติด + ตราคู่) — ทั้งบริษัทเห็น ─────────────────────────────────
+async function paintProfileMbti(view, p) {
+  const r = await rpc('mbti_get', { p_emp: p.emp_id });
+  const box = $('#pfMbti', view);
+  if (!box || !view.isConnected || !r.ok) return;
+  if (!r.data.has_result && !p.me) return;
+  box.hidden = false;
+  box.innerHTML = `<p class="card-title">🧠 ${L('การ์ดบุคลิกภาพ SB MBTI', 'SB MBTI Personality Card')}<a href="#/mbti">${L('ดูสถิติทั้งบริษัท', 'Company stats')}</a></p>
+    ${mbtiCardHtml(r.data, { compact: false, isMe: p.me, showAxes: true, showPeers: true })}`;
+  wireMbtiCards(box, r.data, p.me);
+}
+
 async function paintFirePairs(view, p) {
   const [{ flameSvg, pairBadge }, { petArt }, r] = await Promise.all([import('../core/fire.js'), import('../core/pet.js'), rpc('fire_pairs', { p_emp: p.emp_id })]);
   const box = $('#pfFire', view);

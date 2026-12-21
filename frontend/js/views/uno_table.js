@@ -1,14 +1,23 @@
-// js/views/uno_table.js — 🃏 SB UNO 3D Interactive Card Table (Phase 3: 3D Fan Hand + Mascot Seats + Wild Wheel + Live Bot/Multiplayer)
+// js/views/uno_table.js — 🃏 SB UNO 4D Circular Arena Table (ผู้เล่นล้อมวง · ตัวเองอยู่ล่างเสมอ · แชทสด & Debuff เสถียร · รองรับทุกจอ)
 import { rpc } from '../core/api.js';
-import { L, esc, toast, report, modal, $ } from '../core/ui.js';
+import { L, esc, avatar, toast, report, modal, $ } from '../core/ui.js';
+import { gameChat } from '../core/gamechat.js';
 import { createUno4D } from './uno_fx.js';
 
 const COL_META = {
-  r: { hex: '#ef4444', th: 'แดง Ruby',    en: 'Ruby Red' },
-  y: { hex: '#f59e0b', th: 'ทอง Amber',   en: 'Gold Amber' },
-  m: { hex: '#00c3b3', th: 'มิ้นต์ SB',   en: 'SB Mint' },
-  b: { hex: '#0ea5e9', th: 'ฟ้า Cyan',    en: 'Electric Cyan' },
+  r: { hex: '#ef4444', bg: '#7f1d1d', th: 'แดง Ruby',  en: 'Ruby Red' },
+  y: { hex: '#f59e0b', bg: '#78350f', th: 'ทอง Amber', en: 'Gold Amber' },
+  m: { hex: '#00c3b3', bg: '#064e3b', th: 'มิ้นต์ SB', en: 'SB Mint' },
+  b: { hex: '#0ea5e9', bg: '#0c4a6e', th: 'ฟ้า Cyan',  en: 'Electric Cyan' },
 };
+
+const QUICK_DEBUFFS = () => [
+  { ic: '💣', txt: L('+4 รออยู่นะจ๊ะ!', '+4 incoming!') },
+  { ic: '❄️', txt: L('แข็งไปเลย อย่าเพิ่งลง!', 'Freeze! Hold on!') },
+  { ic: '🔥', txt: L('รอบนี้โดนแน่!', 'You are in trouble!') },
+  { ic: '🤡', txt: L('จั่วไปยาวๆ เลยเพื่อน~', 'Keep drawing~') },
+  { ic: '😱', txt: L('เฮ้ย อย่านะ!!', 'Nooo please!!') },
+];
 
 const cardLabel = (v) => (
   v === 'sk' ? '🚫' : v === 'rev' ? '🔄' : v === 'p2' ? '+2'
@@ -19,7 +28,6 @@ const cardSub = (v) => (
     : v === 'wd' ? 'WILD' : v === 'p4' ? 'WILD' : v === 'sbw' ? 'SB LAB' : ''
 );
 
-/** ตรวจสิทธิ์ลงไพ่ฝั่ง Client ให้ตรงกับ sbc.uno_can_play 100% เพื่อเรืองแสงใบที่ลงได้ทันที */
 function canPlayClient(card, top, curColor, stack, ruleStack) {
   if (!card || !top) return false;
   if (stack > 0) {
@@ -43,19 +51,100 @@ function renderCardHtml(card, { idx = -1, playable = false, big = false, rot = 0
   </${end}>`;
 }
 
-/** เปิดโต๊ะไพ่ SB UNO 3D จริง · คืนฟังก์ชัน cleanup() */
+/** แมปตำแหน่งคู่แข่งรอบวงตามเข็มนาฬิกา (ตัวเราอยู่ล่างเสมอ) */
+function seatPositions(n) {
+  if (n <= 1) return ['top'];
+  if (n === 2) return ['left', 'right'];
+  if (n === 3) return ['left', 'top', 'right'];
+  if (n === 4) return ['left', 'tl', 'tr', 'right'];
+  return ['left', 'tl', 'top', 'tr', 'right'];
+}
+
+/** วาดพัดไพ่คว่ำ 3D ของคู่แข่ง (มีเงาสะท้อนบนโต๊ะ 4D) */
+function oppFanHtml(count, pos) {
+  const show = Math.min(pos === 'top' || pos === 'tl' || pos === 'tr' ? 8 : 9, Math.max(0, count));
+  const cards = Array.from({ length: show }, (_, i) => {
+    const mid = (show - 1) / 2;
+    const deg = (i - mid) * (pos === 'left' || pos === 'right' ? 3.5 : 4.5);
+    return `<i style="--ci:${i};--cr:${deg.toFixed(1)}deg"></i>`;
+  }).join('');
+  return `<div class="uno-opp-fan fan-${pos}">${cards}</div>`;
+}
+
+/** การ์ดโปรไฟล์ผู้เล่น (เหมือนตัวอย่าง: ชื่อบน + รูปโปรไฟล์จริง + ป้ายจำนวนไพ่ด้านข้าง) */
+function playerBadgeHtml(p, { active = false, isMe = false, catchable = false, bubble = '' } = {}) {
+  const av = p.bot
+    ? `<img class="uno-p-botimg" src="img/lm/sprite-bunny-crew.png" alt="Bot">`
+    : avatar(p.avatar, p.name, 48);
+  return `<div class="uno-pcard ${active ? 'turn' : ''} ${isMe ? 'me' : ''}" style="--sc:${esc(p.color || '#00c3b3')}">
+    ${bubble ? `<div class="uno-p-bubble">${esc(bubble)}</div>` : ''}
+    <div class="uno-p-name ellipsis">${esc(p.name)}${isMe ? ` (${L('ฉัน', 'Me')})` : ''}</div>
+    <div class="uno-p-row">
+      <div class="uno-p-av">
+        ${av}
+        ${p.count === 1 && p.said_uno ? `<span class="uno-shout-tag">UNO!</span>` : ''}
+      </div>
+      <div class="uno-p-cnt" title="${L('จำนวนไพ่ในมือ', 'Cards left')}">
+        <span class="uno-p-cnt-ic">🃏</span>
+        <b>${p.count}</b>
+      </div>
+    </div>
+    ${catchable ? `<button type="button" class="btn3d sm orange uno-catch-btn" data-catch-slot="${p.slot}">🚨 ${L('จับผิด +2', 'CATCH +2')}</button>` : ''}
+  </div>`;
+}
+
+/** เปิดโต๊ะไพ่ SB UNO 4D ล้อมวง · คืนฟังก์ชัน cleanup() */
 export function startUnoMatch(host, initState, onExit, { onEvent } = {}) {
   let st = initState;
   let dead = false, busy = false, lastEvTs = 0, endedShown = false;
-  let pollTimer = null;
+  let pollTimer = null, chatHandle = null, debuffCool = 0;
   const fx4d = createUno4D();
+  const bubbles = new Map(); // shortName -> { text, exp }
 
   const gameId = () => st?.game?.id;
+
+  // สร้างโครง Stage คงที่ครั้งเดียว → แชทในเกม (#unoChatHost) จะไม่ถูกรีเซ็ตตอนโต๊ะอัปเดต!
+  host.innerHTML = `<div class="uno-stage uno-arena-4d" id="unoStage" style="--ucol:#00c3b3;--ubg:#064e3b">
+    <div class="uno-board-layer" id="unoBoard"></div>
+    <div class="uno-taunt-layer" id="unoTauntLayer"></div>
+    <div class="uno-debuff-dock" id="unoDebuffDock">
+      <button type="button" class="uno-db-toggle" id="unoDbToggle" title="${L('ส่ง Debuff / แซวเพื่อน', 'Quick Debuff / Taunt')}">💢</button>
+      <div class="uno-db-pop" id="unoDbPop" hidden>
+        ${QUICK_DEBUFFS().map((d) => `<button type="button" class="uno-db-item" data-debuff="${esc(d.ic + ' ' + d.txt)}"><span>${d.ic}</span><small>${esc(d.txt)}</small></button>`).join('')}
+      </div>
+    </div>
+    <div class="uno-chat-host" id="unoChatHost"></div>
+  </div>`;
+
+  const stageEl = $('#unoStage', host);
+  const boardEl = $('#unoBoard', host);
+  const tauntEl = $('#unoTauntLayer', host);
+  const chatHost = $('#unoChatHost', host);
+  const dbPop = $('#unoDbPop', host);
+
+  const showFloatingTaunt = (body, who, kind) => {
+    if (dead || !tauntEl) return;
+    if (who) bubbles.set(who, { text: body, exp: Date.now() + 4200 });
+    const el = document.createElement('div');
+    el.className = `uno-taunt-toast ${kind === 'sticker' ? 'is-sticker' : ''}`;
+    el.innerHTML = `<small>${esc(who || '')}</small><b>${esc(body)}</b>`;
+    tauntEl.appendChild(el);
+    setTimeout(() => el.remove(), 2900);
+    if (kind === 'taunt') fx4d.trigger(stageEl, { kind: 'sk', color: st?.game?.cur_color || 'm' });
+    paint();
+  };
+
+  // ติดตั้งแชทสดในเกม (กวน/แซว/สติ๊กเกอร์/พิมพ์แชท ไม่ค้าง ไม่รีเฟรชตอนไพ่เปลี่ยน)
+  chatHandle = gameChat(chatHost, {
+    kind: 'uno',
+    gid: gameId(),
+    onTaunt: (body, who, kind) => showFloatingTaunt(body, who, kind),
+  });
 
   const pickWildColor = () => new Promise((resolve) => {
     let picked = null;
     modal({
-      title: '🌈 ' + L('เลือกสีถัดไป (Wild Color Wheel 3D)', 'Pick Next Color'),
+      title: '🌈 ' + L('เลือกสีถัดไป (Wild Color Wheel 4D)', 'Pick Next Color'),
       body: `<div class="uno-wheel-4">${['r', 'y', 'm', 'b'].map((k) => `
         <button type="button" class="uno-wquad uno-c-${k}" data-wcol="${k}">
           <b>${esc(L(COL_META[k].th, COL_META[k].en))}</b>
@@ -100,19 +189,19 @@ export function startUnoMatch(host, initState, onExit, { onEvent } = {}) {
       case 'start': return `🃏 ${L('เปิดไพ่ใบแรกแล้ว — เริ่มดวลได้เลย!', 'First card flipped — let’s play!')}`;
       case 'p2': return `⚡ ${nm} ${L('โยน +2!', 'played +2!')}${ev.stack > 0 ? ` (STACK +${ev.stack})` : ''}`;
       case 'p4': return `💥 ${nm} ${L(`โยน Wild +4 เปลี่ยนเป็นสี${cn}!`, `dropped Wild +4 → ${cn}!`)}${ev.stack > 0 ? ` (STACK +${ev.stack})` : ''}`;
-      case 'sk': return `🚫 ${nm} ${L('ลง Skip ข้ามตาคนถัดไป!', 'skipped the next player!')}`;
-      case 'rev': return `🔄 ${nm} ${L('ลง Reverse กลับทิศทางโต๊ะ!', 'reversed table direction!')}`;
-      case 'wd': return `🌈 ${nm} ${L(`เปลี่ยนสีโต๊ะเป็นสี${cn}!`, `changed color to ${cn}!`)}`;
-      case 'sbw': return `🧪 ${nm} ${L(`ใช้การ์ดพิเศษ SB Wild (สี${cn})!`, `used SB Lab Wild (${cn})!`)}`;
-      case 'r7': return `🔄 ${nm} ${L('ลงเลข 7 สลับไพ่ทั้งมือ!', 'played 7 — Swapped Hands!')}`;
-      case 'r0': return `🌀 ${nm} ${L('ลงเลข 0 วนไพ่ทั้งโต๊ะ!', 'played 0 — Everyone Rotates Hands!')}`;
-      case 'uno': return `🔥 ${nm} ${L('ตะโกน SB UNO!! (เหลือใบเดียว!)', 'shouted SB UNO!!')}`;
-      case 'catch': return `🚨 ${nm} ${L(`จับผิด ${ev.target_name || ''} ลืมกด UNO! โดนจั่ว +2!`, `caught ${ev.target_name || ''} forgetting UNO! +2!`)}`;
-      case 'chal_win': return `🔍 ${nm} ${L('ท้าพิสูจน์สำเร็จ! คนลง +4 โดนจั่ว +4 แทน!', 'won the Challenge! Bluffer draws +4!')}`;
-      case 'chal_lose': return `💥 ${nm} ${L('ท้าพิสูจน์พลาด! โดนจั่ว +6 ใบ!', 'lost the Challenge! Draws +6!')}`;
-      case 'draw': return `🃏 ${nm} ${L(`จั่วไพ่ ${ev.draw || 1} ใบ`, `drew ${ev.draw || 1} card(s)`)}`;
-      case 'timeout': return `⏱️ ${nm} ${L(`หมดเวลา! ระบบจั่วให้ ${ev.draw || 1} ใบ`, `timed out! Auto-drew ${ev.draw || 1}`)}`;
-      case 'win': return `🏆 ${nm} ${L('ลงไพ่หมดมือ ชนะรอบนี้!!', 'emptied their hand & WON!!')}`;
+      case 'sk': return `🚫 ${nm} ${L('ลง Skip ข้ามตา!', 'skipped next player!')}`;
+      case 'rev': return `🔄 ${nm} ${L('ลง Reverse กลับทิศ!', 'reversed direction!')}`;
+      case 'wd': return `🌈 ${nm} ${L(`เปลี่ยนสีเป็น${cn}!`, `changed color → ${cn}!`)}`;
+      case 'sbw': return `🧪 ${nm} ${L(`ใช้ SB Wild (${cn})!`, `used SB Wild (${cn})!`)}`;
+      case 'r7': return `🔄 ${nm} ${L('ลง 7 สลับมือ!', 'played 7 — Swapped Hands!')}`;
+      case 'r0': return `🌀 ${nm} ${L('ลง 0 วนมือทั้งโต๊ะ!', 'played 0 — Rotate All!')}`;
+      case 'uno': return `🔥 ${nm} ${L('ตะโกน SB UNO!!', 'shouted SB UNO!!')}`;
+      case 'catch': return `🚨 ${nm} ${L(`จับผิด ${ev.target_name || ''} ลืม UNO! +2`, `caught ${ev.target_name || ''}! +2`)}`;
+      case 'chal_win': return `🔍 ${nm} ${L('ท้าพิสูจน์ชนะ! คนลง +4 โดน +4 แทน!', 'won Challenge! Bluffer +4!')}`;
+      case 'chal_lose': return `💥 ${nm} ${L('ท้าพิสูจน์พลาด! โดน +6 ใบ!', 'lost Challenge! +6!')}`;
+      case 'draw': return `🃏 ${nm} ${L(`จั่ว ${ev.draw || 1} ใบ`, `drew ${ev.draw || 1}`)}`;
+      case 'timeout': return `⏱️ ${nm} ${L(`หมดเวลา! จั่ว ${ev.draw || 1} ใบ`, `timed out! +${ev.draw || 1}`)}`;
+      case 'win': return `🏆 ${nm} ${L('ชนะรอบนี้!!', 'WON!!')}`;
       default: return `🃏 ${nm} ${L('ลงไพ่', 'played')} ${ev.card ? cardLabel(ev.card.v) : ''}`;
     }
   };
@@ -141,82 +230,102 @@ export function startUnoMatch(host, initState, onExit, { onEvent } = {}) {
     onExit?.();
   };
 
+  const getBubble = (name) => {
+    const short = String(name || '').split(' ')[0];
+    const b = bubbles.get(short);
+    if (!b || b.exp < Date.now()) { bubbles.delete(short); return ''; }
+    return b.text;
+  };
+
   const paint = () => {
-    if (dead || !host.isConnected) return;
+    if (dead || !host.isConnected || !boardEl) return;
     const g = st.game, plist = st.players || [], hand = st.my_hand || [];
     const mySlot = st.my_slot;
     const myTurn = g.status === 'play' && g.turn_slot === mySlot;
-    const meP = plist.find((p) => p.slot === mySlot);
-    const opps = plist.filter((p) => p.slot !== mySlot);
     const cm = COL_META[g.cur_color] || COL_META.m;
     const top = g.top;
     const chalForMe = g.challenge && Number(g.challenge.to_slot) === mySlot;
-    const canShoutUno = g.status === 'play' && hand.length >= 1 && hand.length <= 2 && !meP?.said_uno;
-    const fanStep = hand.length > 9 ? 2.4 : 4.2;
 
-    host.innerHTML = `<div class="uno-stage" style="--ucol:${cm.hex}">
+    // หมุนลำดับผู้เล่นตามเข็มนาฬิกาให้ "ตัวเรา" อยู่ตำแหน่ง index 0 (ด้านล่างเสมอ)
+    const ordered = [...plist].sort((a, b) => a.slot - b.slot);
+    const myIdx = Math.max(0, ordered.findIndex((p) => p.slot === mySlot));
+    const clockwise = [...ordered.slice(myIdx), ...ordered.slice(0, myIdx)];
+    const meP = clockwise[0] || { slot: mySlot, name: L('ฉัน', 'Me'), count: hand.length };
+    const opps = clockwise.slice(1);
+    const positions = seatPositions(opps.length);
+
+    const canShoutUno = g.status === 'play' && hand.length >= 1 && hand.length <= 2 && !meP?.said_uno;
+    const fanStep = hand.length > 10 ? 1.8 : hand.length > 7 ? 2.6 : 3.8;
+
+    stageEl.style.setProperty('--ucol', cm.hex);
+    stageEl.style.setProperty('--ubg', cm.bg);
+
+    boardEl.innerHTML = `
       <div class="uno-top-bar">
         <span class="sp-live-pill"><i class="sp-live-dot"></i> 🃏 #${esc(g.code)}</span>
-        <span class="tag" style="background:rgba(0,0,0,.45);color:#e2e8f0;border-color:${cm.hex}">${L('สีปัจจุบัน:', 'Color:')} <b style="color:${cm.hex}">${esc(L(cm.th, cm.en))}</b></span>
-        ${g.stack ? `<span class="tag" style="background:rgba(0,0,0,.4);color:#fde68a">🔥 Stack</span>` : ''}
-        ${g.r70 ? `<span class="tag" style="background:rgba(0,0,0,.4);color:#93c5fd">🔄 7-0</span>` : ''}
-        <span class="tag" style="background:rgba(0,0,0,.45);color:#cbd5e1">⏱️ ${g.turn_left ?? g.sec}s</span>
-        <button type="button" class="btn3d sm glass" id="unoSfxBtn" style="margin-left:auto" title="${L('เปิด/ปิดเสียง 4D', 'Toggle 4D SFX')}">${fx4d.isSoundOn() ? '🔊 4D' : '🔇'}</button>
+        <span class="uno-col-dot" style="--dc:${cm.hex}"><i></i><b>${esc(L(cm.th, cm.en))}</b></span>
+        ${g.stack ? `<span class="uno-mini-tag">🔥 Stack</span>` : ''}
+        ${g.r70 ? `<span class="uno-mini-tag">🔄 7-0</span>` : ''}
+        <span class="uno-timer-pill ${(g.turn_left ?? 20) <= 5 ? 'urg' : ''}">⏱️ ${g.turn_left ?? g.sec}s</span>
+        <span class="uno-ev-inline ellipsis">${esc(eventBannerText(g.last_event))}</span>
+        <button type="button" class="btn3d sm glass" id="unoSfxBtn" style="margin-left:auto" title="${L('เปิด/ปิดเสียง 4D', 'Toggle 4D SFX')}">${fx4d.isSoundOn() ? '🔊' : '🔇'}</button>
         <button type="button" class="btn3d sm glass" id="unoExitBtn">✕ ${L('ออก', 'Exit')}</button>
       </div>
 
-      <div class="uno-opps">${opps.map((p) => {
-        const active = g.turn_slot === p.slot && g.status === 'play';
-        const catchable = p.count === 1 && !p.said_uno && g.status === 'play';
-        return `<div class="uno-seat ${active ? 'turn' : ''}" style="--sc:${esc(p.color || '#00c3b3')}">
-          <div class="uno-seat-av">
-            <img src="img/lm/sprite-bunny-crew.png" alt="">
-            ${p.count === 1 && p.said_uno ? `<span class="uno-shout-tag">🔥 UNO!</span>` : ''}
-          </div>
-          <b class="ellipsis">${esc(p.name)}</b>
-          <div class="uno-mini-fan">${Array.from({ length: Math.min(7, p.count) }).map(() => `<i></i>`).join('')}<span>${p.count} ${L('ใบ', 'c')}</span></div>
-          ${catchable ? `<button type="button" class="btn3d sm orange" data-catch-slot="${p.slot}" style="margin-top:4px;height:24px;font-size:.66rem">🚨 ${L('จับผิด! +2', 'CATCH! +2')}</button>` : ''}
-        </div>`;
-      }).join('')}</div>
-
-      <div class="uno-center-arena">
+      <div class="uno-table-oval">
+        <div class="uno-oval-ring" aria-hidden="true"></div>
         <div class="uno-dir-ring ${g.dir < 0 ? 'ccw' : 'cw'}" aria-hidden="true"></div>
-        <div class="uno-piles">
+
+        ${opps.map((p, idx) => {
+          const pos = positions[idx] || 'top';
+          const active = g.turn_slot === p.slot && g.status === 'play';
+          const catchable = p.count === 1 && !p.said_uno && g.status === 'play';
+          return `<div class="uno-around seat-${pos}">
+            ${playerBadgeHtml(p, { active, catchable, bubble: getBubble(p.name) })}
+            ${oppFanHtml(p.count, pos)}
+          </div>`;
+        }).join('')}
+
+        <div class="uno-center-core">
           <button type="button" class="uno-draw-pile ${myTurn && !chalForMe ? 'can' : ''}" id="unoDrawBtn" ${myTurn && !chalForMe ? '' : 'disabled'}>
             <img src="img/uno/uno-card-back.jpg" alt="Draw Pile">
-            <span>${g.draw_stack > 0 ? `⚡ +${g.draw_stack}` : `🃏 ${L('จั่ว', 'DRAW')} (${g.deck_count})`}</span>
+            <span>${g.draw_stack > 0 ? `⚡ +${g.draw_stack}` : `${L('จั่ว', 'DRAW')} (${g.deck_count})`}</span>
           </button>
+
           <div class="uno-discard-slot">
-            ${top ? renderCardHtml(top, { big: true, rot: ((g.deck_count * 7) % 11) - 5 }) : ''}
+            <div class="uno-under-card u1" aria-hidden="true"></div>
+            <div class="uno-under-card u2" aria-hidden="true"></div>
+            ${top ? renderCardHtml(top, { big: true, rot: ((g.deck_count * 7) % 13) - 6 }) : ''}
             ${g.draw_stack > 0 ? `<div class="uno-stack-pill">⚡ STACK +${g.draw_stack}!</div>` : ''}
           </div>
         </div>
-        <div class="uno-event-bar" id="unoEvBar">${esc(eventBannerText(g.last_event))}</div>
-      </div>
 
-      ${chalForMe ? `<div class="uno-chal-bar">
-        <b>💥 ${esc(g.challenge.from_name || '')} ${L('โยน Wild +4 ใส่คุณ!', 'played Wild +4 on you!')}</b>
-        <div class="row center wrap" style="gap:8px;margin-top:8px">
-          <button type="button" class="btn3d sm orange" id="unoChalYes">🔍 ${L('ท้าพิสูจน์! (จับได้เขา +4 / พลาดเรา +6)', 'CHALLENGE! (+4 vs +6)')}</button>
-          <button type="button" class="btn3d sm glass" id="unoChalNo">✋ ${L('ยอมจั่ว +4', 'Accept +4')}</button>
-        </div>
-      </div>` : ''}
+        ${chalForMe ? `<div class="uno-chal-strip">
+          <div class="uno-chal-msg">💥 ${esc(g.challenge.from_name || '')} ${L('โยน Wild +4 ใส่คุณ!', 'played Wild +4!')}</div>
+          <div class="uno-chal-btns">
+            <button type="button" class="uno-cbtn red" id="unoChalYes">🔍 ${L('ท้าพิสูจน์ (Challenge)', 'Challenge')}</button>
+            <button type="button" class="uno-cbtn blue" id="unoChalNo">✋ ${L('ยอมจั่ว (Decline)', 'Decline')}</button>
+          </div>
+        </div>` : ''}
 
-      <div class="uno-my-zone ${myTurn ? 'my-turn' : ''}">
-        <div class="uno-my-head">
-          <span class="tag ${myTurn ? 'ok' : ''}" style="font-size:.78rem">${myTurn
-            ? (g.draw_stack > 0 && g.stack ? `⚡ ${L(`ตาคุณ! ลงทับ +${g.draw_stack} หรือกดจั่ว`, `Your turn! Stack +${g.draw_stack} or Draw`)}` : `✨ ${L('ถึงตาคุณแล้ว! แตะไพ่ที่เรืองแสงเพื่อลง', 'Your Turn! Tap a glowing card to play')}`)
-            : `⏳ ${L(`รอตาของ ${plist.find((x) => x.slot === g.turn_slot)?.name || '…'}`, `Waiting for ${plist.find((x) => x.slot === g.turn_slot)?.name || '…'}`)}`}</span>
-          ${canShoutUno ? `<button type="button" class="btn3d sm orange uno-shout-btn" id="unoShoutBtn">🔥 SB UNO!</button>` : ''}
-          ${meP?.said_uno && hand.length === 1 ? `<span class="tag warn">🔥 UNO!</span>` : ''}
+        <div class="uno-bottom-dock ${myTurn ? 'my-turn' : ''}">
+          <div class="uno-me-side">
+            ${playerBadgeHtml({ ...meP, count: hand.length }, { active: myTurn, isMe: true, bubble: getBubble(meP.name) })}
+            <div class="uno-me-status">
+              <span class="uno-turn-chip ${myTurn ? 'on' : ''}">${myTurn
+                ? (g.draw_stack > 0 && g.stack ? `⚡ ${L(`ลงทับ +${g.draw_stack} หรือจั่ว`, `Stack +${g.draw_stack} or Draw`)}` : `✨ ${L('ตาคุณ!', 'Your Turn!')}`)
+                : `⏳ ${esc((plist.find((x) => x.slot === g.turn_slot)?.name || '…').split(' ')[0])}`}</span>
+              ${canShoutUno ? `<button type="button" class="btn3d sm orange uno-shout-btn" id="unoShoutBtn">🔥 SB UNO!</button>` : ''}
+            </div>
+          </div>
+
+          <div class="uno-hand-fan">${hand.map((c, idx) => {
+            const ok = myTurn && !chalForMe && canPlayClient(c, top, g.cur_color, g.draw_stack, g.stack);
+            const rot = (idx - (hand.length - 1) / 2) * fanStep;
+            return renderCardHtml(c, { idx, playable: ok, rot });
+          }).join('')}</div>
         </div>
-        <div class="uno-hand-fan">${hand.map((c, idx) => {
-          const ok = myTurn && !chalForMe && canPlayClient(c, top, g.cur_color, g.draw_stack, g.stack);
-          const rot = (idx - (hand.length - 1) / 2) * fanStep;
-          return renderCardHtml(c, { idx, playable: ok, rot });
-        }).join('')}</div>
-      </div>
-    </div>`;
+      </div>`;
   };
 
   const applyState = (nextSt) => {
@@ -230,9 +339,8 @@ export function startUnoMatch(host, initState, onExit, { onEvent } = {}) {
     }
     paint();
     if (isNewEv) {
-      const stage = $('.uno-stage', host);
-      fx4d.trigger(stage, ev);
-      const topCard = $('.uno-discard-slot .uno-card-3d', host);
+      fx4d.trigger(stageEl, ev);
+      const topCard = $('.uno-discard-slot .uno-card-3d', boardEl);
       if (topCard) topCard.classList.add('uno-card-drop');
     }
     if (st.game?.status === 'done') {
@@ -258,12 +366,32 @@ export function startUnoMatch(host, initState, onExit, { onEvent } = {}) {
   };
 
   const onClick = async (e) => {
-    if (dead || busy) return;
+    if (dead) return;
+
+    // 4D Quick Debuff Toggle & Send (ทำงานอิสระ ไม่โดน busy ของการลงไพ่บล็อก)
+    if (e.target.closest('#unoDbToggle')) {
+      if (dbPop) dbPop.hidden = !dbPop.hidden;
+      return;
+    }
+    const dbItem = e.target.closest('[data-debuff]');
+    if (dbItem) {
+      if (dbPop) dbPop.hidden = true;
+      const now = Date.now();
+      if (now - debuffCool < 1800) return toast(L('รอสักครู่ก่อนส่ง Debuff อีกครั้ง', 'Wait a moment before next taunt'), 'info', 1400);
+      debuffCool = now;
+      const txt = dbItem.dataset.debuff;
+      const myName = (st.players || []).find((p) => p.slot === st.my_slot)?.name || '';
+      showFloatingTaunt(txt, String(myName).split(' ')[0], 'taunt');
+      rpc('gc_send', { p_kind: 'uno', p_gid: gameId(), p_body: txt, p_type: 'taunt' }).catch(() => {});
+      return;
+    }
+
+    if (busy) return;
 
     if (e.target.closest('#unoSfxBtn')) {
       const on = fx4d.toggleSound();
-      const b = $('#unoSfxBtn', host);
-      if (b) b.textContent = on ? '🔊 4D' : '🔇';
+      const b = $('#unoSfxBtn', boardEl);
+      if (b) b.textContent = on ? '🔊' : '🔇';
       return;
     }
 
@@ -348,6 +476,7 @@ export function startUnoMatch(host, initState, onExit, { onEvent } = {}) {
   function cleanup() {
     dead = true;
     stopPoll();
+    try { chatHandle?.stop?.(); } catch { /* */ }
     host.removeEventListener('click', onClick);
   }
   return cleanup;
