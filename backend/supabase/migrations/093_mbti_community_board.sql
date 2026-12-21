@@ -81,7 +81,7 @@ begin
     from sbc.mbti_results m
     join sbc.employees e on e.emp_id = m.emp_id
     left join sbc.departments d on d.id = e.dept_id
-    left join sbc.positions   p on p.id = e.pos_id
+    left join sbc.positions   p on p.id = e.position_id
    where e.status = 'active';
 
   return sbc.ok(jsonb_build_object(

@@ -1608,9 +1608,13 @@ html[data-motion="reduce"] .flame.legend circle:first-child { animation: none; }
 /* ═══ แถบเมนูสปอตไลต์ (#0100) ═══ */
 @media (max-width: 900px) {
   .m-head #mPlus { display: none; }
-  .bottom-nav.nb { --i: 0; grid-template-columns: repeat(5, 1fr); left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 8px 4px;
-    border-radius: 24px; border: 1px solid rgba(255, 255, 255, .08); background: linear-gradient(180deg, rgba(27, 38, 50, .96), rgba(17, 24, 33, .98));
-    box-shadow: 0 14px 34px rgba(8, 20, 28, .4), inset 0 1px 0 rgba(255, 255, 255, .06); overflow: hidden; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .bottom-nav.nb { --i: 0; grid-template-columns: repeat(5, 1fr); left: 0; right: 0; bottom: 0;
+    padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+    border-radius: 22px 22px 0 0; border: 0; border-top: 1px solid rgba(255, 255, 255, .1);
+    background: linear-gradient(180deg, rgba(24, 34, 46, .96), rgba(13, 19, 28, .99));
+    box-shadow: 0 -10px 30px rgba(8, 20, 28, .35), inset 0 1px 0 rgba(255, 255, 255, .08);
+    overflow: hidden; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    transform: translateZ(0); -webkit-transform: translateZ(0); }
   .bottom-nav.nb a, .bottom-nav.nb .nb-plus { color: #8aa0ab; z-index: 1; min-height: 46px; align-content: center; transition: color .25s; -webkit-tap-highlight-color: transparent; }
   .bottom-nav.nb a > svg { transition: transform .3s, filter .3s; }
   .bottom-nav.nb a.on { color: #7ff5e8; }
@@ -1629,7 +1633,7 @@ html[data-motion="reduce"] .flame.legend circle:first-child { animation: none; }
     box-shadow: 0 6px 16px rgba(0, 195, 179, .45), inset 0 1px 0 rgba(255, 255, 255, .3); transition: transform .2s; }
   .nb-plus:active svg { transform: scale(.92) rotate(90deg); }
   .bottom-nav.nb .badge { top: 0; right: calc(50% - 20px); }
-  main#view { padding-bottom: 104px; }
+  main#view { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
   [data-motion="reduce"] .nb-beam { transition: none; }
 }
 /* แถบซ้ายบนคอม: ลำแสงแนวนอนจากขอบซ้าย */

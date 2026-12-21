@@ -85,7 +85,7 @@ begin
         ) as row_obj
       from sbc.employees e
       left join sbc.departments d on d.id = e.dept_id
-      left join sbc.positions   p on p.id = e.pos_id
+      left join sbc.positions   p on p.id = e.position_id
       left join sbc.mbti_results m on m.emp_id = e.emp_id
       where e.status = 'active'
         and (v_st = 'all' or (v_st = 'tested' and m.emp_id is not null) or (v_st = 'pending' and m.emp_id is null))

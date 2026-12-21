@@ -3829,3 +3829,45 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0225 | 2026-12-21 14:16 | แก้ไข | 📱 แก้แถบเมนูด้านล่าง (Bottom Nav) ลอยบน iOS Safari / PWA ===
+โดย     : Antigravity (ผู้ใช้แจ้งพร้อมภาพหน้าจอ iPhone)
+ไฟล์    : frontend/css/app.css
+อะไร    : ปรับ .bottom-nav.nb ให้ชิดขอบล่างสนิท (left:0; right:0; bottom:0; border-radius:22px 22px 0 0)
+          และย้าย env(safe-area-inset-bottom) เข้ามาอยู่ใน padding-bottom แทนการดัน bottom ขึ้นไปลอยกลางจอ
+          พร้อมเพิ่ม translateZ(0) กันกระตุกบน iOS Safari และกันเนื้อหาโผล่ลอดใต้แถบเมนู
+ทดสอบ   : node scripts/check.mjs
+กระทบ   : DB=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
+=== #0227 | 2026-12-21 14:16 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612211412 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0226 | 2026-12-21 14:21 | แก้ไข/เอกสาร | 🔧 แก้ SQL e.position_id ใน MBTI แอดมิน/อันดับ + อัปเดตเอกสารภาพรวม V5.0 ===
+โดย     : Antigravity (ผู้ใช้แจ้งหน้าแอดมิน MBTI เชื่อมต่อไม่ได้ + ขออัปเดตภาพรวมก่อน PUSH)
+ไฟล์    : backend/supabase/migrations/094_mbti_fix_position_id.sql (ใหม่),
+          backend/supabase/migrations/{092_mbti_admin_lock,093_mbti_community_board}.sql,
+          _ai/AI_HANDOFF_V3_2026_12.md
+อะไร    : 1. แก้บัค SQL คอลัมน์ e.pos_id → e.position_id ใน api.adm_mbti_list และ api.mbti_community
+             พร้อมสร้าง migration 094_mbti_fix_position_id.sql (+ notify pgrst, 'reload schema') ให้ PUSH.bat รันทับบน Supabase แน่นอน
+          2. อัปเดตเอกสารภาพรวมทั้งระบบ (_ai/AI_HANDOFF_V3_2026_12.md) เป็นเวอร์ชัน V5.0 ล่าสุดครบทุกฟีเจอร์ถึง #0226
+ทดสอบ   : node scripts/check.mjs
+กระทบ   : DB=ใช่ (094_mbti_fix_position_id.sql) · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0227 | 2026-12-21 14:25 | ปรับปรุง | 🧠 แดชบอร์ด MBTI ฝั่งแอดมิน: ตัดแยกแผนกออก → แยกตามกลุ่ม/ไทป์แบบ Interactive พร้อมการ์ดรายชื่อ ===
+โดย     : Antigravity (ผู้ใช้สั่ง)
+ไฟล์    : frontend/js/admin/dashboard.js
+อะไร    : ตัดส่วน "ไทป์เด่นประจำแผนก" ออกจากหน้าแดชบอร์ดแอดมิน เปลี่ยนเป็นการ์ด Interactive แยกตาม 4 กลุ่มบุคลิกภาพ
+          และกริด 16 ไทป์พร้อมภาพมาสคอต 3D และ % — คลิกกลุ่มหรือคลิกไทป์เพื่อกรองดูการ์ดรายชื่อพนักงานทุกคนในไทป์นั้นๆ ได้ทันที
+          (พร้อมช่องค้นหาชื่อ/ไทป์ และกดเข้าดูข้อมูลพนักงาน #/user/<emp_id> ได้เลย)
+ทดสอบ   : node scripts/check.mjs
+กระทบ   : DB=ไม่ (ใช้ api.adm_mbti_overview + api.mbti_community) · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
