@@ -3540,3 +3540,11 @@
 ทดสอบ   : node scripts/check.mjs (ผ่านทุกข้อ)
 กระทบ   : DB=ไม่ · ต้อง deploy=ใช่
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0216 | 2026-12-21 08:55 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612210851 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
