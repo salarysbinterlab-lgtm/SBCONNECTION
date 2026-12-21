@@ -7,10 +7,11 @@ import { startUnoMatch } from './uno_table.js';
 
 const DEMO_CARDS = [
   { c: 'r', v: '7',  lbl: '7' },
+  { c: 'o', v: 'p2', lbl: '+2' },
   { c: 'y', v: 'rev', lbl: '🔄' },
-  { c: 'm', v: 'p2',  lbl: '+2' },
-  { c: 'b', v: 'sk',  lbl: '🚫' },
-  { c: 'w', v: 'p4',  lbl: '+4' },
+  { c: 'm', v: 'sk',  lbl: '🚫' },
+  { c: 'b', v: '9',   lbl: '9' },
+  { c: 'p', v: 'p4',  lbl: '+4' },
 ];
 
 export default async function uno(view, gameParam) {
@@ -74,7 +75,8 @@ export default async function uno(view, gameParam) {
           <p class="gc3d-sub">${L('ไพ่มาตรฐาน 108 ใบ + การ์ดพิเศษ SB · ทับ +2/+4 สะสม, กฎ 7-0 สลับมือ, กด SB UNO! · เล่นสนุก 0 แต้มบริษัท', '108-card deck + SB Wild · +2/+4 Stacking, 7-0 Swap, SB UNO! Shout · For Fun (0 pts)')}</p>
           <div class="gc3d-quick-bar">
             <button type="button" class="btn3d gold" id="unoCreateBtn">🃏 ${L('สร้างห้อง 3D (เข้าห้องรอ)', 'Create 3D Room')}</button>
-            <button type="button" class="btn3d primary" id="unoQuickPlay">🤖 ${L('ดวลบอท 4 คนทันที!', 'Quick Play vs 3 Bots!')}</button>
+            <button type="button" class="btn3d purple" id="unoQuick6Btn">🌈 ${L('ดวล 6 คน · 6 สี (168 ใบ)!', 'Quick 6P · 6-Color (168)!')}</button>
+            <button type="button" class="btn3d primary" id="unoQuickPlay">🤖 ${L('ดวลบอท 4 คน', 'Quick 4P Bots')}</button>
           </div>
         </div>
       </section>
@@ -93,7 +95,7 @@ export default async function uno(view, gameParam) {
           <p class="card-title">⚙️ ${L('ตั้งค่ากติกาห้อง 3D & เข้าร่วมด้วยรหัส', '3D Room Rules & Join Code')}</p>
           <div class="form-grid">
             <label class="f"><span>👥 ${L('จำนวนผู้เล่น', 'Players')}</span>
-              <select class="input" id="unoMaxP">${[2, 3, 4, 5, 6].map((n) => `<option value="${n}" ${maxP === n ? 'selected' : ''}>${n} ${L('คน', 'Players')}</option>`).join('')}</select></label>
+              <select class="input" id="unoMaxP">${[2, 3, 4, 5, 6].map((n) => `<option value="${n}" ${maxP === n ? 'selected' : ''}>${n} ${L('คน', 'Players')}${n === 6 ? L(' (🌈 โหมดพิเศษ 6 สี · 162/168 ใบ)', ' (🌈 6-Color · 162/168 cards)') : ''}</option>`).join('')}</select></label>
             <label class="f"><span>⏱️ ${L('เวลาต่อตา', 'Turn Timer')}</span>
               <select class="input" id="unoSec">${[15, 20, 30].map((s) => `<option value="${s}" ${turnSec === s ? 'selected' : ''}>${s} ${L('วินาที', 'sec')}</option>`).join('')}</select></label>
           </div>
@@ -119,7 +121,7 @@ export default async function uno(view, gameParam) {
               <span class="gc3d-ric" style="width:34px;height:34px;font-size:18px">🃏</span>
               <div class="grow" style="min-width:0">
                 <b class="ellipsis" style="display:block">#${esc(r.code)} · ${esc(r.host)}</b>
-                <small class="muted">${r.n}/${r.maxp} ${L('คน', 'p')} · ${r.sec}s${r.stack ? ' · 🔥Stack' : ''}${r.r70 ? ' · 🔄7-0' : ''}${r.bots ? ' · 🤖' : ''}</small>
+                <small class="muted">${r.n}/${r.maxp} ${L('คน', 'p')}${r.maxp >= 6 ? ' · 🌈6สี' : ''} · ${r.sec}s${r.stack ? ' · 🔥Stack' : ''}${r.r70 ? ' · 🔄7-0' : ''}${r.bots ? ' · 🤖' : ''}</small>
               </div>
               <button type="button" class="btn3d sm gold" data-join-uno="${esc(r.code)}">${L('เข้าห้อง', 'Join')}</button>
             </div>`).join('')}</div>`
@@ -171,7 +173,7 @@ export default async function uno(view, gameParam) {
             <div class="w3d-radar-ic" aria-hidden="true"><span></span><b>🃏</b></div>
             <div class="grow" style="text-align:left">
               <h2 class="gc3d-title" style="margin:0 0 2px">Waiting player join with me…</h2>
-              <p class="gc3d-sub" style="margin:0">${L(`ผู้เล่น ${plist.length}/${g.maxp} คน · เวลาต่อตา ${g.sec} วิ${g.stack ? ' · 🔥 Stacking +2/+4' : ''}${g.r70 ? ' · 🔄 กฎ 7-0' : ''}${g.sbw ? ' · 🧪 SB Wild' : ''}`, `${plist.length}/${g.maxp} players · ${g.sec}s/turn${g.stack ? ' · 🔥 Stacking' : ''}${g.r70 ? ' · 🔄 7-0' : ''}`)}</p>
+              <p class="gc3d-sub" style="margin:0">${L(`ผู้เล่น ${plist.length}/${g.maxp} คน${g.maxp >= 6 ? ' · 🌈 โหมด 6 สี (162/168 ใบ)' : ''} · เวลาต่อตา ${g.sec} วิ${g.stack ? ' · 🔥 Stacking +2/+4' : ''}${g.r70 ? ' · 🔄 กฎ 7-0' : ''}${g.sbw ? ' · 🧪 SB Wild' : ''}`, `${plist.length}/${g.maxp} players${g.maxp >= 6 ? ' · 🌈 6-Color (162/168)' : ''} · ${g.sec}s/turn${g.stack ? ' · 🔥 Stacking' : ''}${g.r70 ? ' · 🔄 7-0' : ''}`)}</p>
             </div>
             <button type="button" class="w3d-code" id="unoCopyCode" data-code="${esc(g.code)}"><small>CODE</small><b>${esc(g.code)}</b></button>
           </div>
@@ -307,12 +309,13 @@ export default async function uno(view, gameParam) {
       return loadRoom(r.data.id);
     }
 
-    if (e.target.closest('#unoQuickPlay')) {
+    if (e.target.closest('#unoQuickPlay') || e.target.closest('#unoQuick6Btn')) {
       if (busy) return;
       busy = true;
+      const is6 = !!e.target.closest('#unoQuick6Btn');
       const btn = e.target.closest('button'); btn.disabled = true;
       const cr = await rpc('uno_create', {
-        p_max: Math.max(4, maxP), p_bots: true, p_stack: ruleStack, p_r70: rule70, p_sb_wild: ruleSbWild, p_sec: turnSec,
+        p_max: is6 ? 6 : 4, p_bots: true, p_stack: ruleStack, p_r70: rule70, p_sb_wild: ruleSbWild, p_sec: turnSec,
       });
       if (!report(cr)) { busy = false; btn.disabled = false; return; }
       const bg = await rpc('uno_begin', { p_game: cr.data.id });

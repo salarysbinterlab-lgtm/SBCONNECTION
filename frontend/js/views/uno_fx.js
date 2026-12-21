@@ -34,7 +34,7 @@ const BANNERS = {
   win:       { txt: '🏆 SB UNO WIN!',   cls: 'fx-gold',   confetti: true },
 };
 
-const COL_HEX = { r: '#ef4444', y: '#f59e0b', m: '#00c3b3', b: '#0ea5e9' };
+const COL_HEX = { r: '#ef4444', y: '#f59e0b', m: '#00c3b3', b: '#0ea5e9', p: '#a855f7', o: '#f97316' };
 
 export function createUno4D() {
   let soundOn = true;

@@ -3878,3 +3878,37 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0229 | 2026-12-21 14:36 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612211433 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0228 | 2026-12-21 15:06 | ปรับปรุง | 🃏 SB UNO 4D: ไพ่มือเรียง 10 ใบ×3 แถว + แมพ Nano Banana เปลี่ยนสีตามไพ่ + หัวน้อง SB 3D เยาะเย้ยอัตโนมัติ ===
+โดย     : Antigravity (ผู้ใช้สั่ง)
+ไฟล์    : frontend/img/uno/uno-bg-color-4d.jpg (ใหม่ Nano Banana 3D),
+          frontend/img/uno/sb-taunt-head.png (ใหม่ 3D หัวมาสคอตพื้นใส),
+          frontend/js/views/uno_table.js, frontend/css/app.css
+อะไร    : 1. ปรับเลย์เอาต์ไพ่ในมือเป็นระบบ 10 ใบต่อแถว เรียงซ้อนได้ถึง 3 แถว (30+ ใบ) ไม่ตกขอบซ้ายขวา เลือกกดได้ครบทุกใบทั้ง PC/Tablet/มือถือ
+          2. เพิ่มแมพสนาม 3D สีแพลทินัมจาก Nano Banana (uno-bg-color-4d.jpg) พร้อมเลเยอร์ mix-blend-mode: color เปลี่ยนสีทั้งสนามอัตโนมัติตามสีไพ่ปัจจุบัน (แดง/ทอง/มิ้นต์/ฟ้า) + ปุ่มกดสลับแมพ 🗺️
+          3. เพิ่มหัวน้องมาสคอต SB 3D ลอยมุมขวาบน (sb-taunt-head.png) พูดเยาะเย้ยอัตโนมัติตามเหตุการณ์จริง (+2/+4/Skip/Reverse/UNO/จั่ว/ถือไพ่เกิน 10 ใบ) และแตะหัวน้องให้ขำแซวได้
+ทดสอบ   : node scripts/check.mjs
+กระทบ   : DB=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0229 | 2026-12-21 15:14 | เพิ่ม | 🌈 SB UNO โหมด 6 คน 6 สี (เพิ่มม่วง Amethyst + ส้ม Sunset · สำรับสมดุล 162/168 ใบ) ===
+โดย     : Antigravity (ผู้ใช้สั่ง)
+ไฟล์    : backend/supabase/migrations/095_uno_6p_6colors.sql (ใหม่),
+          frontend/js/views/{uno,uno_table,uno_fx}.js, frontend/css/app.css
+อะไร    : 1. ขยาย cur_color รองรับ 6 สี ('r','y','m','b','p','o') เพิ่ม 2 สีใหม่สำหรับห้อง 6 คน: ม่วง Amethyst ('p') & ส้ม Sunset ('o')
+          2. ปรับสำรับห้อง 6 คนให้สมดุล: 6 สี × 25 ใบ (150) + Wild 6 + Wild+4 6 (+ SB Wild 6) = 162 / 168 ใบ
+             (แจก 6 คน × 7 ใบ = 42 ใบ เหลือกองจั่ว 120–126 ใบ สมดุลเท่ากติกา 4 คน) พร้อมบอท AI เลือกสีครบ 6 สี
+          3. เพิ่มปุ่มด่วน "🌈 ดวล 6 คน · 6 สี (168 ใบ)!" ในหน้าล็อบบี้, Wild Wheel 6 สี (3×2), เอฟเฟกต์สีม่วง/ส้มใน 4D Arena และจัดที่นั่ง 6 คนรอบวง
+ทดสอบ   : node scripts/check.mjs
+กระทบ   : DB=ใช่ (095_uno_6p_6colors.sql) · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat

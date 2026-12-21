@@ -5,17 +5,41 @@ import { gameChat } from '../core/gamechat.js';
 import { createUno4D } from './uno_fx.js';
 
 const UNO_MAPS = [
-  { img: 'img/uno/uno-table-3d.jpg', th: 'ห้องแล็บ 3D คลาสสิก',   en: 'Classic Lab 3D' },
-  { img: 'img/uno/uno-bg-1.jpg',     th: 'ไซเบอร์นีออนแล็บ',      en: 'Cyber Neon Lab' },
-  { img: 'img/uno/uno-bg-2.jpg',     th: 'อารีน่ากาแล็กซีคริสตัล', en: 'Cosmic Crystal' },
-  { img: 'img/uno/uno-bg-3.jpg',     th: 'เลานจ์ทับทิมซันเซ็ต',    en: 'Sunset Ruby Lounge' },
+  { img: 'img/uno/uno-bg-color-4d.jpg', colorShift: true,  th: 'อารีน่า 4D เปลี่ยนสีตามไพ่', en: '4D Color-Shift Arena' },
+  { img: 'img/uno/uno-bg-1.jpg',        colorShift: false, th: 'ไซเบอร์นีออนแล็บ',          en: 'Cyber Neon Lab' },
+  { img: 'img/uno/uno-bg-2.jpg',        colorShift: false, th: 'อารีน่ากาแล็กซีคริสตัล',     en: 'Cosmic Crystal' },
+  { img: 'img/uno/uno-bg-3.jpg',        colorShift: false, th: 'เลานจ์ทับทิมซันเซ็ต',        en: 'Sunset Ruby Lounge' },
 ];
 
+const BUNNY_TAUNTS = () => ({
+  start:     [L('เปิดโต๊ะแล้ว! ใครโดน +4 ก่อนเลี้ยงชานมนะ~ 😈', 'Table open! First +4 victim buys boba~ 😈'), L('พร้อมป่วนหรือยัง~ น้องดูอยู่ทุกตานะ! 👀', 'Ready for chaos? I’m watching every move! 👀')],
+  p2:        [L('อุ๊ย +2 จุกๆ! รับไปจั่วสวยๆ เลยจ้า~ 😏', 'Ooh +2! Enjoy those extra cards~ 😏'), L('บวกสองเบาๆ แค่น้ำจิ้มนะเพื่อน~ 🌶️', 'Just a little +2 appetizer~ 🌶️')],
+  p4:        [L('ตู้มมม! +4 เต็มหน้า! หน้าซีดแล้วมั้งเนี่ย 555 💥', 'BOOM! +4 to the face! Looking pale there~ 💥'), L('โหดจัด! โยน +4 แบบไม่ไว้หน้าเพื่อนเลยนะ 😈', 'Brutal +4! Zero mercy today! 😈')],
+  sk:        [L('ข้ามตาไปก่อนนะจ๊ะ นั่งพักจิบน้ำสวยๆ~ 🚫', 'Skipped! Sit back and sip some tea~ 🚫'), L('อดเล่นตานี้~ ไว้รอรอบหน้านะ 😜', 'No turn for you! Better luck next round 😜')],
+  rev:       [L('วกกลับเฉย! ตั้งตัวกันทันมั้ยล่ะ~ 🔄', 'Reverse! Did you see that coming?~ 🔄'), L('หมุนโต๊ะกลับ! ใครยิ้มเมื่อกี้หุบยิ้มด่วน 😂', 'Table reversed! Wipe that smirk off 😂')],
+  wd:        [L('เปลี่ยนสีหนีเฉยเลย~ กลัวแพ้เหรอจ๊ะ 🌈', 'Switching colors already? Scared?~ 🌈')],
+  sbw:       [L('สูตรลับห้องแล็บ SB Wild ออกโรง! ปั่นป่วนทั้งโต๊ะ 🧪', 'SB Lab Wild unleashed! Pure chaos! 🧪')],
+  r7:        [L('สลับมือซะงั้น! ไพ่ดีๆ หายวับไปกับตา 555 🔄', 'Hand swap! Goodbye good cards hahaha 🔄')],
+  r0:        [L('วนไพ่ทั้งโต๊ะ! ดวงใครดวงมันนะงานนี้ 🌀', 'Rotate all hands! May luck be with you 🌀')],
+  uno:       [L('เหลือใบเดียวแล้ว! ใครมี +4 รีบสกัดด่วน!! 🔥', 'UNO! Someone drop a +4 right now!! 🔥'), L('จะชนะแล้วเหรอ ไม่ยอมหรอกนะ! 😤', 'About to win?! Not so fast! 😤')],
+  catch:     [L('555 ลืมกด UNO โดนจับ +2 สมน้ำหน้า~ 🚨', 'Caught forgetting UNO! Enjoy +2~ 🚨')],
+  chal_win:  [L('โป๊ะแตก!! แอบลักไก่ +4 โดนจับได้ซะแล้ว 🔍', 'BUSTED!! Bluff caught red-handed! 🔍')],
+  chal_lose: [L('ท้าพลาด! รับไปเน้นๆ +6 ใบ ล้นมือแน่นอน 😂', 'Failed challenge! Enjoy +6 cards! 😂')],
+  draw:      [L('จั่วอีกแล้วเหรอ~ ไพ่จะครบสำรับแล้วนะ 🃏', 'Drawing again? Collecting the whole deck? 🃏'), L('ไม่มีลงล่ะสิ~ จั่ววนไปจ้า 😏', 'Nothing to play? Keep drawing~ 😏')],
+  timeout:   [L('คิดนานไปนะ! หมดเวลาโดนจั่วฟรีเลย ⏱️', 'Too slow! Timed out and auto-drew ⏱️')],
+  many:      [L('ถือไพ่เป็นพัดเลยนะ จะเปิดแผงขายไพ่เหรอ! 😂', 'Holding a giant fan of cards! Opening a card shop? 😂'), L('โอ้โห ไพ่เรียง 2–3 แถวแล้ว สู้ๆ นะเพื่อน! 🤡', '2–3 rows of cards already! Stay strong! 🤡')],
+  idle:      [L('รีบลงเร็วๆ น้องรอลุ้นอยู่นะ~ 🐰', 'Hurry up, I’m waiting to see chaos~ 🐰'), L('ใครแอบเก็บ +4 ไว้ในมือ ยกมือขึ้น! 😈', 'Who is hiding a +4 in their hand?! 😈'), L('เล่นแบบนี้จะชนะน้องได้เหรอ~ 😜', 'Think you can win playing like that?~ 😜')],
+  win:       [L('จบเกม!! แชมป์ตัวจริงมาแล้วจ้า 🏆✨', 'GAME OVER!! Bow to the champion! 🏆✨')],
+});
+const pickLine = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
 const COL_META = {
-  r: { hex: '#ef4444', bg: '#7f1d1d', th: 'แดง Ruby',  en: 'Ruby Red' },
-  y: { hex: '#f59e0b', bg: '#78350f', th: 'ทอง Amber', en: 'Gold Amber' },
-  m: { hex: '#00c3b3', bg: '#064e3b', th: 'มิ้นต์ SB', en: 'SB Mint' },
-  b: { hex: '#0ea5e9', bg: '#0c4a6e', th: 'ฟ้า Cyan',  en: 'Electric Cyan' },
+  r: { hex: '#ef4444', bg: '#7f1d1d', th: 'แดง Ruby',    en: 'Ruby Red' },
+  y: { hex: '#f59e0b', bg: '#78350f', th: 'ทอง Amber',   en: 'Gold Amber' },
+  m: { hex: '#00c3b3', bg: '#064e3b', th: 'มิ้นต์ SB',   en: 'SB Mint' },
+  b: { hex: '#0ea5e9', bg: '#0c4a6e', th: 'ฟ้า Cyan',    en: 'Electric Cyan' },
+  p: { hex: '#a855f7', bg: '#4c1d95', th: 'ม่วง Amethyst', en: 'Amethyst Purple' },
+  o: { hex: '#f97316', bg: '#7c2d12', th: 'ส้ม Sunset',  en: 'Sunset Orange' },
 };
 
 const QUICK_DEBUFFS = () => [
@@ -104,16 +128,23 @@ function playerBadgeHtml(p, { active = false, isMe = false, catchable = false, b
 export function startUnoMatch(host, initState, onExit, { onEvent } = {}) {
   let st = initState;
   let dead = false, busy = false, lastEvTs = 0, endedShown = false;
-  let pollTimer = null, chatHandle = null, debuffCool = 0;
+  let pollTimer = null, chatHandle = null, debuffCool = 0, idleTimer = null, speechTimer = null;
   const fx4d = createUno4D();
   const bubbles = new Map(); // shortName -> { text, exp }
 
   const gameId = () => st?.game?.id;
-  const arenaMap = UNO_MAPS[Math.abs((Number(gameId()) || Math.floor(Math.random() * 99)) % UNO_MAPS.length)];
+  let mapIdx = 0; // ค่าเริ่มต้น = แมพ Nano Banana 4D เปลี่ยนสีตามการ์ด!
 
-  // สร้างโครง Stage คงที่ครั้งเดียว → แชทในเกม (#unoChatHost) จะไม่ถูกรีเซ็ตตอนโต๊ะอัปเดต!
-  host.innerHTML = `<div class="uno-stage uno-arena-4d" id="unoStage" style="--ucol:#00c3b3;--ubg:#064e3b;--uno-map:url('${arenaMap.img}')">
+  // สร้างโครง Stage คงที่ครั้งเดียว → แชทในเกม (#unoChatHost) และหัวน้อง SB 3D จะไม่ถูกรีเซ็ตตอนโต๊ะอัปเดต!
+  host.innerHTML = `<div class="uno-stage uno-arena-4d color-shift" id="unoStage" style="--ucol:#00c3b3;--ubg:#064e3b;--uno-map:url('${UNO_MAPS[0].img}')">
+    <div class="uno-color-tint" aria-hidden="true"></div>
     <div class="uno-board-layer" id="unoBoard"></div>
+    <div class="uno-sb-taunter" id="unoSbTaunter">
+      <div class="uno-sb-speech" id="unoSbSpeech" hidden></div>
+      <button type="button" class="uno-sb-head" id="unoSbHead" title="${L('แตะหัวน้อง SB เพื่อฟังคำเยาะเย้ย!', 'Tap SB Bunny head for a cheeky taunt!')}">
+        <img src="img/uno/sb-taunt-head.png" alt="SB Bunny 3D">
+      </button>
+    </div>
     <div class="uno-taunt-layer" id="unoTauntLayer"></div>
     <div class="uno-debuff-dock" id="unoDebuffDock">
       <button type="button" class="uno-db-toggle" id="unoDbToggle" title="${L('ส่ง Debuff / แซวเพื่อน', 'Quick Debuff / Taunt')}">💢</button>
@@ -129,6 +160,38 @@ export function startUnoMatch(host, initState, onExit, { onEvent } = {}) {
   const tauntEl = $('#unoTauntLayer', host);
   const chatHost = $('#unoChatHost', host);
   const dbPop = $('#unoDbPop', host);
+  const sbHeadEl = $('#unoSbHead', host);
+  const sbSpeechEl = $('#unoSbSpeech', host);
+
+  const bunnySpeak = (text, ms = 4200) => {
+    if (dead || !sbSpeechEl || !text) return;
+    clearTimeout(speechTimer);
+    sbSpeechEl.textContent = text;
+    sbSpeechEl.hidden = false;
+    sbSpeechEl.classList.remove('pop');
+    void sbSpeechEl.offsetWidth;
+    sbSpeechEl.classList.add('pop');
+    if (sbHeadEl) {
+      sbHeadEl.classList.remove('laugh');
+      void sbHeadEl.offsetWidth;
+      sbHeadEl.classList.add('laugh');
+    }
+    speechTimer = setTimeout(() => { if (sbSpeechEl) sbSpeechEl.hidden = true; }, ms);
+  };
+
+  const autoBunnyTaunt = (ev, handLen) => {
+    const T = BUNNY_TAUNTS();
+    if (ev && T[ev.kind]) return bunnySpeak(pickLine(T[ev.kind]), 4500);
+    if (handLen >= 11 && Math.random() < 0.65) return bunnySpeak(pickLine(T.many), 4500);
+    if (ev && ev.kind === 'play' && Math.random() < 0.25) return bunnySpeak(pickLine(T.idle), 3600);
+  };
+
+  idleTimer = setInterval(() => {
+    if (dead || endedShown || !sbSpeechEl?.hidden) return;
+    const T = BUNNY_TAUNTS();
+    const hLen = (st?.my_hand || []).length;
+    bunnySpeak(pickLine(hLen >= 11 ? T.many : T.idle), 3800);
+  }, 16000);
 
   const showFloatingTaunt = (body, who, kind) => {
     if (dead || !tauntEl) return;
@@ -149,11 +212,12 @@ export function startUnoMatch(host, initState, onExit, { onEvent } = {}) {
     onTaunt: (body, who, kind) => showFloatingTaunt(body, who, kind),
   });
 
-  const pickWildColor = () => new Promise((resolve) => {
+  const pickWildColor = (sixColors = false) => new Promise((resolve) => {
     let picked = null;
+    const cols = sixColors ? ['r', 'y', 'm', 'b', 'p', 'o'] : ['r', 'y', 'm', 'b'];
     modal({
-      title: '🌈 ' + L('เลือกสีถัดไป (Wild Color Wheel 4D)', 'Pick Next Color'),
-      body: `<div class="uno-wheel-4">${['r', 'y', 'm', 'b'].map((k) => `
+      title: '🌈 ' + (sixColors ? L('เลือกสีถัดไป (โหมดพิเศษ 6 สี 4D)', 'Pick Next Color (6-Color 4D)') : L('เลือกสีถัดไป (Wild Color Wheel 4D)', 'Pick Next Color')),
+      body: `<div class="${sixColors ? 'uno-wheel-6' : 'uno-wheel-4'}">${cols.map((k) => `
         <button type="button" class="uno-wquad uno-c-${k}" data-wcol="${k}">
           <b>${esc(L(COL_META[k].th, COL_META[k].en))}</b>
         </button>`).join('')}</div>`,
@@ -263,15 +327,25 @@ export function startUnoMatch(host, initState, onExit, { onEvent } = {}) {
     const positions = seatPositions(opps.length);
 
     const canShoutUno = g.status === 'play' && hand.length >= 1 && hand.length <= 2 && !meP?.said_uno;
-    const fanStep = hand.length > 10 ? 1.8 : hand.length > 7 ? 2.6 : 3.8;
+    const arenaMap = UNO_MAPS[mapIdx % UNO_MAPS.length];
+
+    // แบ่งไพ่ในมือเป็นแถวละ 10 ใบ เรียงซ้อนสูงสุด 3 แถว (รองรับถือไพ่ 20–30+ ใบได้ครบทุกใบ ไม่มีตกขอบซ้ายขวา!)
+    const handRows = [];
+    for (let i = 0; i < hand.length; i += 10) {
+      handRows.push(hand.slice(i, i + 10).map((c, j) => ({ c, idx: i + j })));
+    }
+    const rowCountCls = handRows.length >= 3 ? 'rows-3' : handRows.length === 2 ? 'rows-2' : 'rows-1';
 
     stageEl.style.setProperty('--ucol', cm.hex);
     stageEl.style.setProperty('--ubg', cm.bg);
+    stageEl.style.setProperty('--uno-map', `url('${arenaMap.img}')`);
+    stageEl.classList.toggle('color-shift', !!arenaMap.colorShift);
 
     boardEl.innerHTML = `
       <div class="uno-top-bar">
         <span class="sp-live-pill"><i class="sp-live-dot"></i> 🃏 #${esc(g.code)}</span>
-        <span class="uno-mini-tag">🗺️ ${esc(L(arenaMap.th, arenaMap.en))}</span>
+        ${g.maxp >= 6 ? `<span class="uno-mini-tag" style="background:rgba(168,85,247,.32);color:#f3e8ff;border:1px solid #c084fc">🌈 6 ${L('สี', 'Colors')}</span>` : ''}
+        <button type="button" class="uno-mini-tag uno-map-btn" id="unoMapBtn" title="${L('แตะเปลี่ยนแมพพื้นหลัง 3D', 'Switch 3D Arena Map')}">🗺️ ${esc(L(arenaMap.th, arenaMap.en))}</button>
         <span class="uno-col-dot" style="--dc:${cm.hex}"><i></i><b>${esc(L(cm.th, cm.en))}</b></span>
         ${g.stack ? `<span class="uno-mini-tag">🔥 Stack</span>` : ''}
         ${g.r70 ? `<span class="uno-mini-tag">🔄 7-0</span>` : ''}
@@ -328,10 +402,13 @@ export function startUnoMatch(host, initState, onExit, { onEvent } = {}) {
             </div>
           </div>
 
-          <div class="uno-hand-fan">${hand.map((c, idx) => {
-            const ok = myTurn && !chalForMe && canPlayClient(c, top, g.cur_color, g.draw_stack, g.stack);
-            const rot = (idx - (hand.length - 1) / 2) * fanStep;
-            return renderCardHtml(c, { idx, playable: ok, rot });
+          <div class="uno-hand-grid ${rowCountCls}">${handRows.map((row) => {
+            const step = row.length > 8 ? 1.5 : 2.6;
+            return `<div class="uno-hand-row">${row.map(({ c, idx }, j) => {
+              const ok = myTurn && !chalForMe && canPlayClient(c, top, g.cur_color, g.draw_stack, g.stack);
+              const rot = (j - (row.length - 1) / 2) * step;
+              return renderCardHtml(c, { idx, playable: ok, rot });
+            }).join('')}</div>`;
           }).join('')}</div>
         </div>
       </div>`;
@@ -349,6 +426,7 @@ export function startUnoMatch(host, initState, onExit, { onEvent } = {}) {
     paint();
     if (isNewEv) {
       fx4d.trigger(stageEl, ev);
+      autoBunnyTaunt(ev, (st.my_hand || []).length);
       const topCard = $('.uno-discard-slot .uno-card-3d', boardEl);
       if (topCard) topCard.classList.add('uno-card-drop');
     }
@@ -376,6 +454,21 @@ export function startUnoMatch(host, initState, onExit, { onEvent } = {}) {
 
   const onClick = async (e) => {
     if (dead) return;
+
+    // แตะหัวน้อง SB 3D → เยาะเย้ยทันที!
+    if (e.target.closest('#unoSbHead')) {
+      const T = BUNNY_TAUNTS();
+      const pool = [...T.idle, ...T.p4, ...T.draw, ...T.many];
+      bunnySpeak(pickLine(pool), 3800);
+      return;
+    }
+
+    // แตะสลับแมพพื้นหลัง 3D
+    if (e.target.closest('#unoMapBtn')) {
+      mapIdx = (mapIdx + 1) % UNO_MAPS.length;
+      paint();
+      return;
+    }
 
     // 4D Quick Debuff Toggle & Send (ทำงานอิสระ ไม่โดน busy ของการลงไพ่บล็อก)
     if (e.target.closest('#unoDbToggle')) {
@@ -455,7 +548,7 @@ export function startUnoMatch(host, initState, onExit, { onEvent } = {}) {
 
       let pickCol = null, pickTgt = null;
       if (card.c === 'w') {
-        pickCol = await pickWildColor();
+        pickCol = await pickWildColor((g.maxp || 4) >= 6);
         if (!pickCol) return;
       }
       if ((card.v === '7' && g.r70) || (card.v === 'sbw' && g.draw_stack === 0)) {
@@ -480,11 +573,14 @@ export function startUnoMatch(host, initState, onExit, { onEvent } = {}) {
 
   host.addEventListener('click', onClick);
   paint();
+  setTimeout(() => bunnySpeak(pickLine(BUNNY_TAUNTS().start), 4200), 600);
   startPoll();
 
   function cleanup() {
     dead = true;
     stopPoll();
+    clearInterval(idleTimer);
+    clearTimeout(speechTimer);
     try { chatHandle?.stop?.(); } catch { /* */ }
     host.removeEventListener('click', onClick);
   }

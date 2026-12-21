@@ -4222,3 +4222,147 @@ article.card > .collage img { border-radius: 0; }
   .rk-mtype b { font-size: 12px; }
   .rk-mtype span { font-size: 10.5px; }
 }
+
+
+/* =====================================================================
+   🃏 SB UNO 4D v2: Color-Reactive Nano Banana BG + 10×3 Multi-Row Hand + Auto-Taunt SB Bunny Head (#0228)
+   ===================================================================== */
+.uno-map-btn { cursor: pointer; border: 1px solid rgba(255, 255, 255, .22); font: inherit; transition: background .15s; }
+.uno-map-btn:hover { background: rgba(255, 255, 255, .18); }
+
+/* Color-Reactive Blend Layer — ย้อมแมพ Nano Banana ขาวเงิน-แพลทินัมให้เปลี่ยนสีทั้งสนามตามสีไพ่สดๆ! */
+.uno-color-tint {
+  position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  opacity: 0; transition: background .55s ease, opacity .55s ease;
+}
+.uno-stage.uno-arena-4d.color-shift {
+  background: var(--uno-map, url(../img/uno/uno-bg-color-4d.jpg)) center / cover no-repeat;
+}
+.uno-stage.uno-arena-4d.color-shift .uno-color-tint {
+  opacity: 1;
+  background:
+    radial-gradient(ellipse 74% 64% at 50% 47%, color-mix(in srgb, var(--ucol, #00c3b3) 82%, #fff 8%) 0%, color-mix(in srgb, var(--ucol, #00c3b3) 76%, #000 18%) 58%, color-mix(in srgb, var(--ubg, #064e3b) 92%, #000) 100%);
+  mix-blend-mode: color;
+}
+.uno-stage.uno-arena-4d.color-shift::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: radial-gradient(ellipse 64% 52% at 50% 47%, color-mix(in srgb, var(--ucol, #00c3b3) 34%, transparent) 0%, rgba(4, 9, 20, .58) 100%);
+  transition: background .55s ease;
+}
+.uno-board-layer { z-index: 2; }
+
+/* Floating 3D SB Mascot Head (มีแต่หัว) + Auto-Taunt Speech Bubble */
+.uno-sb-taunter {
+  position: fixed; right: 14px; top: 54px; z-index: 24;
+  display: flex; align-items: center; gap: 8px; pointer-events: none;
+}
+.uno-sb-head {
+  pointer-events: auto; width: 64px; height: 64px; padding: 0; border: 0; background: none;
+  cursor: pointer; flex: none; position: relative;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .58)) drop-shadow(0 0 12px color-mix(in srgb, var(--ucol, #00c3b3) 75%, transparent));
+  animation: unoHeadBob 2.6s ease-in-out infinite; transition: transform .16s;
+}
+.uno-sb-head img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.uno-sb-head:hover { transform: scale(1.12); }
+.uno-sb-head.laugh { animation: unoHeadLaugh .55s ease-in-out; }
+@keyframes unoHeadBob {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50%      { transform: translateY(-6px) rotate(4deg); }
+}
+@keyframes unoHeadLaugh {
+  0%   { transform: scale(1) rotate(0deg); }
+  25%  { transform: scale(1.22) rotate(-12deg) translateY(-6px); }
+  55%  { transform: scale(1.18) rotate(12deg) translateY(-4px); }
+  80%  { transform: scale(1.08) rotate(-6deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+.uno-sb-speech {
+  pointer-events: none; max-width: min(260px, 56vw); padding: 7px 12px; border-radius: 16px 16px 4px 16px;
+  font-size: .78rem; font-weight: 800; line-height: 1.35; color: #0f172a;
+  background: linear-gradient(180deg, #ffffff, #f1f5f9);
+  border: 2px solid var(--ucol, #00c3b3);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .46), 0 0 16px color-mix(in srgb, var(--ucol, #00c3b3) 45%, transparent);
+}
+.uno-sb-speech[hidden] { display: none; }
+.uno-sb-speech.pop { animation: unoSpeechPop .28s cubic-bezier(.18, 1.35, .36, 1); }
+@keyframes unoSpeechPop {
+  from { transform: scale(.65) translateX(12px); opacity: 0; }
+  to   { transform: scale(1) translateX(0); opacity: 1; }
+}
+
+/* 10-Card × 3-Row Multi-Row Hand (ถือไพ่ได้ 30+ ใบ ไม่มีตกขอบซ้ายขวา เลือกได้ทุกใบ!) */
+.uno-hand-grid {
+  pointer-events: auto; flex: 1; max-width: 780px; max-height: 36dvh; overflow-y: auto; overflow-x: visible;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  padding: 18px 8px 4px; scrollbar-width: none;
+}
+.uno-hand-grid::-webkit-scrollbar { display: none; }
+.uno-hand-row {
+  display: flex; align-items: flex-end; justify-content: center; width: 100%;
+  position: relative;
+}
+.uno-hand-row + .uno-hand-row { margin-top: -32px; }
+.uno-hand-grid.rows-3 .uno-hand-row + .uno-hand-row { margin-top: -36px; }
+
+.uno-hand-grid .uno-card-3d {
+  flex: 0 1 auto; width: 70px; height: 102px; margin: 0 -9px; font: inherit;
+  transition: transform .16s cubic-bezier(.22, 1, .36, 1), box-shadow .16s, z-index 0s;
+}
+.uno-hand-grid .uno-card-3d.can {
+  border-color: #fef08a; box-shadow: 0 0 14px rgba(250, 204, 21, .48), 0 8px 18px rgba(0, 0, 0, .5);
+}
+.uno-hand-grid .uno-card-3d.can:hover,
+.uno-hand-grid .uno-card-3d.can:focus-visible {
+  transform: translateY(-20px) rotate(0deg) scale(1.12); z-index: 25;
+}
+.uno-hand-grid .uno-card-3d.dim { opacity: .54; filter: saturate(.65); cursor: not-allowed; }
+.uno-hand-grid .uno-card-3d.dim:hover { transform: rotate(var(--rot, 0deg)); }
+
+/* ย่อขนาดการ์ดอัตโนมัติเมื่อมี 2 หรือ 3 แถว เพื่อให้เห็นครบทั้ง 30 ใบแบบไม่บังโต๊ะกลาง */
+.uno-hand-grid.rows-2 .uno-card-3d { width: 60px; height: 86px; margin: 0 -8px; }
+.uno-hand-grid.rows-2 .uno-card-3d .uc-mid { font-size: 1.32rem; }
+.uno-hand-grid.rows-3 .uno-card-3d { width: 52px; height: 74px; margin: 0 -7px; border-width: 2px; border-radius: 9px; }
+.uno-hand-grid.rows-3 .uno-card-3d .uc-mid { font-size: 1.12rem; }
+.uno-hand-grid.rows-3 .uno-card-3d .uc-tl,
+.uno-hand-grid.rows-3 .uno-card-3d .uc-br { font-size: .58rem; top: 3px; left: 4px; }
+.uno-hand-grid.rows-3 .uno-card-3d .uc-br { top: auto; left: auto; bottom: 3px; right: 4px; }
+
+@media (max-width: 768px) {
+  .uno-sb-taunter { right: 6px; top: 48px; }
+  .uno-sb-head { width: 48px; height: 48px; }
+  .uno-sb-speech { font-size: .7rem; padding: 5px 9px; max-width: 52vw; }
+  .uno-hand-grid { width: 100%; max-height: 34dvh; padding: 14px 4px 2px; }
+  .uno-hand-grid .uno-card-3d { width: 46px; height: 68px; margin: 0 -6px; border-width: 2px; border-radius: 9px; }
+  .uno-hand-grid .uno-card-3d .uc-mid { font-size: 1.1rem; }
+  .uno-hand-grid.rows-2 .uno-card-3d { width: 42px; height: 62px; margin: 0 -5px; }
+  .uno-hand-grid.rows-2 .uno-hand-row + .uno-hand-row { margin-top: -22px; }
+  .uno-hand-grid.rows-3 .uno-card-3d { width: 38px; height: 54px; margin: 0 -4px; }
+  .uno-hand-grid.rows-3 .uno-card-3d .uc-mid { font-size: .92rem; }
+  .uno-hand-grid.rows-3 .uno-hand-row + .uno-hand-row { margin-top: -22px; }
+}
+
+@media (max-height: 520px) {
+  .uno-sb-taunter { right: 8px; top: 38px; }
+  .uno-sb-head { width: 44px; height: 44px; }
+  .uno-hand-grid { max-height: 40dvh; padding: 10px 4px 2px; }
+  .uno-hand-grid .uno-card-3d { width: 48px; height: 68px; margin: 0 -6px; }
+  .uno-hand-grid.rows-2 .uno-card-3d { width: 44px; height: 60px; margin: 0 -5px; }
+  .uno-hand-grid.rows-2 .uno-hand-row + .uno-hand-row { margin-top: -24px; }
+  .uno-hand-grid.rows-3 .uno-card-3d { width: 40px; height: 54px; margin: 0 -5px; }
+  .uno-hand-grid.rows-3 .uno-hand-row + .uno-hand-row { margin-top: -24px; }
+}
+
+
+/* ── #0229 SB UNO 6-Player 6-Color Mode (Purple Amethyst + Sunset Orange + 6-Color Wild Wheel) ── */
+.uno-c-p { background: linear-gradient(145deg, #c084fc, #9333ea 55%, #581c87); color: #fff; }
+.uno-c-o { background: linear-gradient(145deg, #fb923c, #ea580c 55%, #9a3412); color: #fff; }
+.uno-wheel-6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 420px; margin: 4px auto; }
+.uno-wheel-6 .uno-wquad { height: 78px; font-size: .86rem; }
+@media (max-width: 768px) {
+  .uno-around.seat-tl { left: 20%; top: 4px; }
+  .uno-around.seat-tr { left: 80%; top: 4px; }
+}
+@media (max-height: 520px) {
+  .uno-around.seat-tl { left: 22%; top: 2px; flex-direction: row; gap: 4px; }
+  .uno-around.seat-tr { left: 78%; top: 2px; flex-direction: row-reverse; gap: 4px; }
+}
