@@ -21,7 +21,7 @@ const row = (x) => `<div class="rank-row ${x.me ? 'me' : ''}" data-person="${esc
   <span class="pts">${num(x.score)}</span></div>`;
 
 export default async function ranking(view, tab) {
-  let period = 'all', mode = ['dept', 'battle', 'streak', 'pairs', 'missions', 'news', 'mbti'].includes(tab) ? tab : 'people', dept = null, deptList = [];
+  let period = 'all', mode = ['dept', 'battle', 'streak', 'pairs', 'missions', 'news', 'mbti', 'stars'].includes(tab) ? tab : 'people', dept = null, deptList = [];
   view.innerHTML = `<div class="page gc3d-page" style="max-width:980px">
     <section class="gc3d-hero p3d-hero p3d-ranking">
       <div class="gc3d-grid-floor" aria-hidden="true"></div>
@@ -37,16 +37,15 @@ export default async function ranking(view, tab) {
     </section>
     <div class="row wrap" style="gap:10px;margin-bottom:14px">
       <div class="seg" id="per">${PERIODS().map(([v, t]) => `<button data-p="${v}" class="${v === period ? 'on' : ''}">${t}</button>`).join('')}</div>
-      <div class="seg seg-scroll" id="mode">${[['people', L('รายคน', 'People')], ['mbti', '🧠 ' + L('แดชบอร์ด MBTI', 'MBTI Board')], ['dept', L('รายแผนก', 'Departments')], ['battle', '🔥 ' + L('แผนกปะทะ', 'Dept battle')], ['streak', '⚡ Streak'], ['pairs', '💞 ' + L('คู่ไฟ', 'Fire pairs')], ['missions', '🎯 ' + L('ภารกิจ', 'Missions')], ['news', '📰 ' + L('อ่านข่าว', 'News readers')]]
+      <div class="seg seg-scroll" id="mode">${[['people', L('รายคน', 'People')], ['stars', '⭐ ' + L('ดาวเด่น', 'Stars')], ['mbti', '🧠 ' + L('แดชบอร์ด MBTI', 'MBTI Board')], ['dept', L('รายแผนก', 'Departments')], ['battle', '🔥 ' + L('แผนกปะทะ', 'Dept battle')], ['streak', '⚡ Streak'], ['pairs', '💞 ' + L('คู่ไฟ', 'Fire pairs')], ['missions', '🎯 ' + L('ภารกิจ', 'Missions')], ['news', '📰 ' + L('อ่านข่าว', 'News readers')]]
         .map(([v, t]) => `<button data-m="${v}" class="${v === mode ? 'on' : ''}">${t}</button>`).join('')}</div>
       <span class="grow"></span><select class="input" id="dsel" style="width:auto;min-width:180px;height:36px"><option value="">${L('ทุกแผนก', 'All departments')}</option></select></div>
-    <div id="stars"></div>
     <div id="body"><div class="card pad"><div class="skel" style="height:160px"></div></div></div></div>`;
-  drawStars(view);
 
   const load = async () => {
-    const extra = mode === 'battle' || mode === 'streak' || mode === 'pairs' || mode === 'mbti';
+    const extra = mode === 'battle' || mode === 'streak' || mode === 'pairs' || mode === 'mbti' || mode === 'stars';
     $('#per', view).hidden = extra; $('#dsel', view).hidden = extra || mode === 'dept' || BOARD[mode];
+    if (mode === 'stars') return drawStars(view);
     if (mode === 'mbti') return mbtiBoard(view);
     if (BOARD[mode]) return board(view, BOARD[mode], period);
     if (mode === 'battle') return battle(view);
@@ -258,19 +257,21 @@ const actBars = (act) => !act ? '' : `<div class="st-bars">${ACT_PARTS().map(([k
 }).join('')}</div>`;
 
 async function drawStars(view) {
-  const box = $('#stars', view); if (!box) return;
+  const box = $('#body', view); if (!box) return;
+  box.innerHTML = `<div class="card pad"><div class="skel" style="height:180px"></div></div>`;
   const [st, lv] = await Promise.all([rpc('monthly_stars'), rpc('stars_live')]);
   if (!view.isConnected) return;
   const mo = st.ok && st.data.months[0];
   const d = lv.ok ? lv.data : null;
+  $('#mine', view).innerHTML = d?.me ? `<span class="gc3d-bal">⭐ <b>${num(d.me.total)}</b><small>/100</small></span>` : '';
   const chip = (x, showScore) => `<span class="star-chip" data-person="${esc(x.emp_id)}">${x.rank === 1 ? '🥇' : x.rank === 2 ? '🥈' : '🥉'}
     ${avatar(x.avatar, x.name, 26)} ${esc(x.nick_th || x.name)}
     <small class="muted">${showScore && x.score != null ? `${num(x.score)}/100` : num(x.points)}</small></span>`;
-  box.innerHTML = `
+  const html = `
     ${mo ? `<div class="card pad stars-strip"><b>⭐ ${L('ดาวเด่นเดือน', 'Stars of')} ${esc(new Date(mo.month).toLocaleDateString(L('th-TH', 'en-GB'), { month: 'long', year: 'numeric' }))}</b>
       ${mo.items.map((x) => chip(x, true)).join('')}
       ${mo.items[0]?.act ? `<div class="st-why">${mo.items.map((x) => `<div class="st-row"><span class="st-nm">${x.rank === 1 ? '🥇' : x.rank === 2 ? '🥈' : '🥉'} ${esc(x.nick_th || x.name)}</span>${actBars(x.act)}</div>`).join('')}</div>` : ''}</div>` : ''}
-    ${d && d.top.length ? `<div class="card pad stars-live" style="margin-top:var(--gap)">
+    ${d && d.top.length ? `<div class="card pad stars-live" ${mo ? 'style="margin-top:var(--gap)"' : ''}>
       <p class="card-title">🌟 ${L('ดาวเด่นเดือนนี้ กำลังแข่งอยู่', 'The race this month')}<span class="spacer"></span>
         <span class="tag">${L(`เหลือ ${d.days_left} วัน`, `${d.days_left} days left`)}</span></p>
       <p class="muted small">${L('ไม่ได้วัดกันที่แต้มอย่างเดียว — คะแนนรวม 100 เต็ม มาจากแต้ม 40 · ภารกิจ 25 · อ่านข่าว 20 · แลกรางวัล 15 ใครทำครบทุกด้านจะได้เปรียบ',
@@ -280,6 +281,7 @@ async function drawStars(view) {
           <b class="st-sc">${num(x.score)}</b></span>${actBars(x.act)}</div>`).join('')}
       ${d.me ? `<div class="st-me"><b>${L('ของคุณเดือนนี้', 'You this month')} <span class="st-sc">${num(d.me.total)}/100</span></b>${actBars(d.me)}
         <small class="muted">${L('อยากขึ้นอันดับ ให้ดูแท่งที่ยังสั้นที่สุดแล้วเติมด้านนั้น', 'To climb, fill in your shortest bar')}</small></div>` : ''}</div>` : ''}`;
+  box.innerHTML = html.trim() ? html : `<div class="card pad">${empty(L('ยังไม่มีข้อมูลดาวเด่นประจำเดือนนี้', 'No monthly stars data yet'), 'star')}</div>`;
 }
 
 

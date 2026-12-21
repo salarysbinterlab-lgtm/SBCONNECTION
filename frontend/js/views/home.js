@@ -152,6 +152,10 @@ export default async function home(view) {
   homeNewsCache = allNews;
   const topPost = allNews.find((n) => n.pinned) || null;
   $('#adminPost', view).innerHTML = topPost ? adminPagePostCard(topPost) : '';
+  if (topPost) {
+    const pfSlot = $(`[data-post-form="${topPost.id}"]`, view);
+    if (pfSlot) import('../core/postform.js').then((m) => m.mountPostForm(pfSlot, topPost.id)).catch(() => {});
+  }
 
   // ── 2) บ็อก NEWS (อยู่เหนือภารกิจ · กดแล้วเปิด Pop-up นับเวลา 20 วิ · พับ/สลับ Grid-List ได้) ──
   const paintNewsBox = () => {
@@ -422,6 +426,7 @@ function adminPagePostCard(n) {
     <div class="post-body"><b class="post-title">${esc(pick(n, 'title'))}</b>${n.body ? `<div style="white-space:pre-line;line-height:1.65;margin-top:4px">${esc(pick(n, 'body'))}</div>` : ''}</div>
     ${imgs.length > 1 || (n.layout && n.layout !== 'auto') ? collageHtml(imgs, lay) : imgs[0] ? `<img class="post-img" src="${esc(imgs[0])}" data-lb="${esc(imgs[0].replace(/sz=w\d+/, 'sz=w1600'))}" alt="" loading="lazy" style="cursor:zoom-in">` : ''}
     ${n.link_url ? `<div style="padding:0 16px 12px">${linkPreviewHtml(n.link_url, n.link_preview, pick(n, 'title'))}</div>` : ''}
+    <div class="pf-slot" data-post-form="${n.id}"></div>
     ${socialBar('news', n.id, n.social)}
   </article>`;
 }
@@ -565,6 +570,7 @@ export function postCard(n) {
     <div class="post-body"><b class="post-title">${esc(pick(n, 'title'))}</b>${n.body ? `<div class="clamp">${esc(pick(n, 'body'))}</div>` : ''}</div>
     ${imgs.length > 1 || (n.layout && n.layout !== 'auto') ? collageHtml(imgs, n.layout) : imgs[0] ? `<img class="post-img" src="${esc(imgs[0])}" alt="" loading="lazy">` : ''}
     ${n.link_url ? `<div style="padding:0 16px 12px">${linkPreviewHtml(n.link_url, n.link_preview, pick(n, 'title'))}</div>` : ''}
+    <div class="pf-slot" data-post-form="${n.id}"></div>
     ${socialBar('news', n.id, n.social)}
   </article>`;
 }

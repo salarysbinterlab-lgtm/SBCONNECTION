@@ -4366,3 +4366,122 @@ article.card > .collage img { border-radius: 0; }
   .uno-around.seat-tl { left: 22%; top: 2px; flex-direction: row; gap: 4px; }
   .uno-around.seat-tr { left: 78%; top: 2px; flex-direction: row-reverse; gap: 4px; }
 }
+
+
+/* =====================================================================
+   📌 Admin Page Post: Full Uncropped Equal-Height Photos + Google-Form Vote/Rating (#0230)
+   ===================================================================== */
+/* 1) รูปในโพสแอดมินแสดงเต็มใบไม่ตัดหัว-ตัดท้าย ย่อให้สูงเท่ากันสวยงาม */
+.admin-page-post .post-img {
+  width: calc(100% - 24px); margin: 0 12px 12px; max-height: 520px; height: auto;
+  object-fit: contain !important; border-radius: 12px;
+  background: color-mix(in srgb, var(--ink, #0f172a) 6%, var(--bg)); display: block;
+}
+.admin-page-post > .collage { padding: 0 12px 12px; gap: 8px; }
+.admin-page-post .collage img {
+  object-fit: contain !important; border-radius: 12px !important;
+  background: color-mix(in srgb, var(--ink, #0f172a) 7%, var(--bg));
+  border: 1px solid var(--line);
+}
+/* ปรับจำนวนคอลัมน์อัจฉริยะให้พอดีจำนวนรูปจริง + ย่อความสูงเท่ากันทุกใบ */
+.admin-page-post .collage.n-1 { grid-template-columns: 1fr !important; }
+.admin-page-post .collage.n-1 img { aspect-ratio: auto; max-height: 520px; }
+.admin-page-post .collage.n-2 { grid-template-columns: repeat(2, 1fr) !important; }
+.admin-page-post .collage.n-2 img { aspect-ratio: 4 / 5; }
+.admin-page-post .collage.n-3 { grid-template-columns: repeat(3, 1fr) !important; }
+.admin-page-post .collage.n-3 img { aspect-ratio: 4 / 5; }
+.admin-page-post .collage.n-4 { grid-template-columns: repeat(2, 1fr) !important; }
+.admin-page-post .collage.n-4 img { aspect-ratio: 4 / 5; }
+.admin-page-post .collage.n-5,
+.admin-page-post .collage.n-6 { grid-template-columns: repeat(3, 1fr) !important; }
+.admin-page-post .collage.n-5 img,
+.admin-page-post .collage.n-6 img { aspect-ratio: 4 / 5; }
+.admin-page-post .collage.col-grid26.n-7,
+.admin-page-post .collage.col-grid26.n-8 { grid-template-columns: repeat(4, 1fr) !important; }
+.admin-page-post .collage.col-grid26 img { aspect-ratio: 4 / 5; }
+@media (max-width: 640px) {
+  .admin-page-post .collage.n-2 img,
+  .admin-page-post .collage.n-3 img,
+  .admin-page-post .collage.n-4 img { aspect-ratio: 4 / 5; }
+  .admin-page-post .collage.n-3,
+  .admin-page-post .collage.n-5,
+  .admin-page-post .collage.n-6 { grid-template-columns: repeat(2, 1fr) !important; }
+  .admin-page-post .collage.col-grid26 { grid-template-columns: repeat(3, 1fr) !important; }
+}
+
+/* 2) โหมดโหวต / ดาว Rating / Google Form ใต้โพส */
+.pf-slot:empty { display: none; }
+.pf-box {
+  margin: 0 14px 12px; padding: 14px 16px; border-radius: 16px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--brand, #00c3b3) 8%, var(--card)), var(--bg));
+  border: 1.5px solid color-mix(in srgb, var(--brand, #00c3b3) 34%, var(--line));
+  display: flex; flex-direction: column; gap: 12px;
+}
+.pf-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.pf-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 4px; }
+.pf-mode-pill {
+  font-size: 11px; font-weight: 800; padding: 2px 9px; border-radius: 999px;
+  background: color-mix(in srgb, var(--brand, #00c3b3) 18%, transparent);
+  color: var(--brand-text, #00c3b3);
+}
+.pf-title { margin: 0; font-size: 15.5px; line-height: 1.35; }
+.pf-cnt { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.pf-hint { display: block; margin-bottom: 7px; font-size: 12px; }
+
+.pf-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.pf-choice {
+  position: relative; display: flex; align-items: center; gap: 9px; padding: 10px 12px;
+  border-radius: 12px; overflow: hidden; cursor: pointer; text-align: left;
+  font: inherit; font-size: 13.5px; font-weight: 600; color: var(--ink);
+  background: var(--card); border: 1.5px solid var(--line);
+  transition: transform .14s ease, border-color .14s ease, box-shadow .14s ease;
+}
+.pf-choice:not(:disabled):hover { transform: translateY(-1px); border-color: var(--brand, #00c3b3); }
+.pf-choice.on {
+  border-color: var(--brand, #00c3b3);
+  background: color-mix(in srgb, var(--brand, #00c3b3) 14%, var(--card));
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--brand, #00c3b3) 20%, transparent);
+}
+.pf-bar {
+  position: absolute; left: 0; top: 0; bottom: 0; pointer-events: none;
+  background: color-mix(in srgb, var(--brand, #00c3b3) 20%, transparent);
+  transition: width .45s cubic-bezier(.22, 1, .36, 1);
+}
+.pf-chk {
+  position: relative; z-index: 1; width: 20px; height: 20px; border-radius: 999px; flex: none;
+  display: grid; place-items: center; font-size: 12px; font-weight: 900;
+  border: 2px solid var(--line); background: var(--bg); color: #fff;
+}
+.pf-choice.on .pf-chk { border-color: var(--brand, #00c3b3); background: var(--brand, #00c3b3); color: #052023; }
+.pf-clbl, .pf-cval { position: relative; z-index: 1; }
+.pf-cval { font-size: 12px; white-space: nowrap; }
+
+.pf-stars-list { display: flex; flex-direction: column; gap: 8px; }
+.pf-star-row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 9px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--line);
+}
+.pf-star-lbl { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.pf-avg-pill {
+  font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+  background: rgba(245, 158, 11, .16); color: #f59e0b;
+}
+.pf-star-btns { display: inline-flex; gap: 4px; }
+.pf-star {
+  width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line);
+  background: var(--bg); color: rgba(148, 163, 184, .45); font-size: 20px; line-height: 1;
+  display: grid; place-items: center; cursor: pointer; transition: transform .12s, color .12s, background .12s;
+}
+.pf-star:not(:disabled):hover { transform: scale(1.12); color: #fbbf24; }
+.pf-star.on { color: #f59e0b; background: rgba(245, 158, 11, .14); border-color: rgba(245, 158, 11, .45); }
+
+.pf-txt-f { display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px; font-size: 13px; font-weight: 600; }
+.pf-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pf-sub-btn { min-width: 170px; }
+
+/* Admin Form Builder Box */
+.pf-adm-wrap {
+  padding: 12px 14px; border-radius: 14px;
+  background: color-mix(in srgb, var(--brand, #00c3b3) 7%, var(--bg));
+  border: 1.5px dashed color-mix(in srgb, var(--brand, #00c3b3) 40%, var(--line));
+}

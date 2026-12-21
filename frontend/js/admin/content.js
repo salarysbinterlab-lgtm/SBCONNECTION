@@ -80,7 +80,7 @@ export default async function content(view, kind) {
           : r.data.items;
     const tag = (s) => `<span class="tag ${s === 'active' ? 'ok' : s === 'draft' ? 'warn' : ''}">${esc(STATUS().find((x) => x[0] === s)?.[1] || s)}</span>`;
     const img = (x) => x.image ? `<img class="thumb" src="${esc(x.image)}" alt="">` : `<span class="thumb" style="display:inline-grid;place-items:center">${icon(ic, 18)}</span>`;
-    const act = (x) => `<button class="btn sm" data-e="${x.id}">${icon('edit', 14)}</button>${x.status !== 'archived' ? ` <button class="btn sm ghost" data-x="${x.id}" title="${L('เก็บ', 'Archive')}">${icon('archive', 14)}</button>` : ''}`;
+    const act = (x) => `${kind === 'post' ? `<button class="btn sm ghost" data-pfr="${x.id}" title="${L('ดูผลโหวต / คะแนนดาว', 'Vote / rating results')}">📊</button> ` : ''}<button class="btn sm" data-e="${x.id}">${icon('edit', 14)}</button>${x.status !== 'archived' ? ` <button class="btn sm ghost" data-x="${x.id}" title="${L('เก็บ', 'Archive')}">${icon('archive', 14)}</button>` : ''}`;
     $('#list', view).innerHTML =
       kind === 'post' ? table(['', L('โพส', 'Post'), L('รูปภาพ / Layout', 'Photos / Layout'), L('เผยแพร่', 'Published'), L('สถานะ', 'Status'), ''],
         items.map((x, idx) => [img(x), `${idx === 0 && x.status === 'active' ? `<span class="tag accent">📌 ${L('กำลังแสดงบนสุด', 'Showing on top')}</span> ` : ''}<b>${esc(x.title)}</b>${x.body ? `<br><small class="muted">${esc(String(x.body).slice(0, 80))}</small>` : ''}`,
@@ -101,10 +101,54 @@ export default async function content(view, kind) {
     }
     const multiImgs = (kind === 'news' || kind === 'post') && Array.isArray(x?.images) ? [...x.images] : [];
     let linkPv = (kind === 'news' || kind === 'post' || kind === 'mission') && x?.link_preview ? { ...x.link_preview } : null;
+    // โหลดการตั้งค่าโหมดโหวต / ดาว Rating / Google Form ใต้โพส (เฉพาะเมนูโพสแอดมิน)
+    let pfCfg = { enabled: false, title: '', mode: 'vote', max_pick: 1, show_results: true, closed: false, items: [] };
+    if (kind === 'post' && x?.id) {
+      const pfr = await rpc('post_form_get', { p_news_id: x.id }, { fresh: true }).catch(() => ({ ok: false }));
+      if (pfr.ok && pfr.data?.has_form && pfr.data.form) {
+        pfCfg = { ...pfCfg, ...pfr.data.form, items: Array.isArray(pfr.data.form.items) ? pfr.data.form.items.map((it) => ({ ...it })) : [] };
+      }
+    }
+    const postFormBuilderHtml = kind === 'post' ? `<div class="f pf-adm-wrap">
+      <div class="pf-adm-head">
+        <label class="check" style="font-weight:700"><input type="checkbox" id="pfEn" ${pfCfg.enabled ? 'checked' : ''}><span>🗳️ ${L('เปิดโหมดโหวต / ดาว Rating / แบบฟอร์มสไตล์ Google Form ใต้โพส', 'Enable Vote / Star Rating / Google-Form Mode under post')}</span></label>
+      </div>
+      <div id="pfBody" ${pfCfg.enabled ? '' : 'hidden'}>
+        <div class="form-grid" style="margin-top:8px">
+          <label class="f"><span>${L('หัวข้อการโหวต / แบบฟอร์ม', 'Vote / Form Title')}</span>
+            <input class="input" id="pfTitle" value="${esc(pfCfg.title)}" placeholder="${L('เช่น โหวต MISS SB 2026 ขวัญใจมหาชน', 'e.g. MISS SB Popular Vote')}"></label>
+          <label class="f"><span>${L('รูปแบบโหมดโต้ตอบ', 'Interactive Mode')}</span>
+            <select class="input" id="pfMode">
+              <option value="vote" ${pfCfg.mode === 'vote' ? 'selected' : ''}>🗳️ ${L('แข่งโหวตปุ่มเลือก (Vote Buttons)', 'Vote Buttons (Contest)')}</option>
+              <option value="rating" ${pfCfg.mode === 'rating' ? 'selected' : ''}>⭐ ${L('ให้คะแนนดาว 1–5 (Star Rating)', 'Star Rating (1–5 Stars)')}</option>
+              <option value="form" ${pfCfg.mode === 'form' ? 'selected' : ''}>📝 ${L('แบบฟอร์มผสม Google Form (ปุ่ม+ดาว+ข้อความ)', 'Mixed Google Form (Vote+Stars+Text)')}</option>
+            </select></label>
+        </div>
+        <div class="row wrap" style="gap:14px;margin:8px 0">
+          <label class="row" style="gap:6px"><span class="small">${L('เลือกโหวตได้สูงสุด', 'Max picks')}:</span>
+            <input class="input" type="number" id="pfMax" min="1" max="10" value="${pfCfg.max_pick || 1}" style="width:68px;height:32px"></label>
+          <label class="check"><input type="checkbox" id="pfShowRes" ${pfCfg.show_results ? 'checked' : ''}><span class="small">${L('แสดงผลคะแนนสดทันทีหลังโหวต', 'Show live results after voting')}</span></label>
+          <label class="check"><input type="checkbox" id="pfClosed" ${pfCfg.closed ? 'checked' : ''}><span class="small">${L('ปิดรับโหวตแล้ว', 'Voting closed')}</span></label>
+        </div>
+        <div class="pf-adm-items" id="pfItems"></div>
+        <div class="row wrap" style="gap:8px;margin-top:8px">
+          <button type="button" class="btn sm" id="pfAddItem">+ ${L('เพิ่มตัวเลือก / หัวข้อ', 'Add option / item')}</button>
+          <button type="button" class="btn sm ghost" id="pfBulkBtn">📋 ${L('วางรายชื่อทีเดียวหลายบรรทัด', 'Bulk paste list')}</button>
+        </div>
+        <div id="pfBulkWrap" hidden style="margin-top:8px">
+          <textarea class="input" id="pfBulkIn" rows="4" placeholder="${L('วางชื่อทีละบรรทัด เช่น\nSB 001 กากี้\nSB 002 โบว์วี่\nSB 006 เจเจ', 'One option per line…')}"></textarea>
+          <div class="row" style="gap:6px;margin-top:6px">
+            <button type="button" class="btn sm primary" id="pfBulkApply">${L('เพิ่มทั้งหมดเข้าลิสต์', 'Add all lines')}</button>
+            <button type="button" class="btn sm ghost" id="pfBulkCancel">${L('ปิด', 'Cancel')}</button>
+          </div>
+        </div>
+      </div>
+    </div>` : '';
     const extraHtml = (kind === 'news' || kind === 'post' ? `<div class="f"><div class="row wrap" style="gap:8px"><button type="button" class="btn sm" id="aiDraft">✨ ${L('AI ช่วยร่างหัวข้อ+เนื้อหา (ไทย/อังกฤษ)', 'AI draft title & body (TH/EN)')}</button><small class="muted">${L('พิมพ์หัวข้อสั้นๆ ด้านบนก่อนกด', 'Type a short title above first')}</small></div></div>`
         + `<div class="f"><span>${L('รูปภาพเพิ่มเติม (สูงสุด 12 รูป · แนะนำ Layout 2×6 สำหรับโพสเพจแอดมิน)', 'Additional photos (up to 12 · use 2×6 for Admin Page Post)')}</span>
         <div class="adm-multi" id="multiList"></div>
         <div class="row" style="gap:8px;margin-top:6px"><button type="button" class="btn sm" id="addMulti">${icon('image', 15)} ${L('เพิ่มรูป', 'Add photos')}</button><small class="muted" id="multiCnt"></small></div></div>` : '')
+      + postFormBuilderHtml
       + (kind === 'news' || kind === 'post' || kind === 'mission' ? `<div class="f"><div class="row" style="gap:8px"><button type="button" class="btn sm" id="fetchOg">🔍 ${L('ดึงตัวอย่างลิงก์ (OG Preview)', 'Fetch link preview')}</button><button type="button" class="btn sm ghost" id="clearOg">${L('ล้างตัวอย่าง', 'Clear')}</button></div>
         <div id="ogPrev" style="margin-top:8px"></div></div>` : '');
     await modal({
@@ -125,6 +169,60 @@ export default async function content(view, kind) {
             : `<small class="muted">${L('ยังไม่มีตัวอย่างลิงก์ — ใส่ลิงก์แล้วกด "ดึงตัวอย่างลิงก์"', 'No preview yet — enter URL and click Fetch')}</small>`;
         };
         paintMulti(); paintOg();
+        // ── Post Form Builder (Vote / Star Rating / Google Form) ──
+        if (kind === 'post') {
+          const pfBody = box.querySelector('#pfBody');
+          const pfItemsEl = box.querySelector('#pfItems');
+          const pfModeEl = box.querySelector('#pfMode');
+          const paintPfItems = () => {
+            if (!pfItemsEl) return;
+            const isMixed = pfModeEl?.value === 'form';
+            pfItemsEl.innerHTML = pfCfg.items.length ? pfCfg.items.map((it, i) => `
+              <div class="row" style="gap:6px;margin-bottom:6px">
+                <span class="muted small" style="min-width:20px">${i + 1}.</span>
+                <input class="input grow" data-pfi-lbl="${i}" value="${esc(it.label || '')}" placeholder="${L('ชื่อตัวเลือก / ผู้เข้าประกวด / หัวข้อ', 'Option / contestant / question')}">
+                ${isMixed ? `<select class="input" data-pfi-kind="${i}" style="width:136px">
+                  <option value="choice" ${(it.kind || 'choice') === 'choice' ? 'selected' : ''}>🗳️ ${L('ปุ่มโหวต', 'Choice')}</option>
+                  <option value="stars" ${it.kind === 'stars' ? 'selected' : ''}>⭐ ${L('ดาว 1–5', '1–5 Stars')}</option>
+                  <option value="text" ${it.kind === 'text' ? 'selected' : ''}>✏️ ${L('พิมพ์ข้อความ', 'Text')}</option>
+                </select>` : ''}
+                <button type="button" class="btn sm ghost" data-pfi-rm="${i}" title="${L('ลบ', 'Remove')}">✕</button>
+              </div>`).join('')
+              : `<small class="muted">${L('ยังไม่มีตัวเลือก — กด "+ เพิ่มตัวเลือก" หรือ "วางรายชื่อทีเดียวหลายบรรทัด" ด้านล่าง', 'No options yet — click Add or Bulk paste below')}</small>`;
+          };
+          paintPfItems();
+          box.querySelector('#pfEn')?.addEventListener('change', (e) => {
+            pfCfg.enabled = e.target.checked;
+            if (pfBody) pfBody.hidden = !pfCfg.enabled;
+          });
+          pfModeEl?.addEventListener('change', () => { pfCfg.mode = pfModeEl.value; paintPfItems(); });
+          box.querySelector('#pfAddItem')?.addEventListener('click', () => {
+            pfCfg.items.push({ id: 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), label: '', kind: pfModeEl?.value === 'rating' ? 'stars' : 'choice' });
+            paintPfItems();
+          });
+          box.querySelector('#pfBulkBtn')?.addEventListener('click', () => { const w = box.querySelector('#pfBulkWrap'); if (w) w.hidden = !w.hidden; });
+          box.querySelector('#pfBulkCancel')?.addEventListener('click', () => { const w = box.querySelector('#pfBulkWrap'); if (w) w.hidden = true; });
+          box.querySelector('#pfBulkApply')?.addEventListener('click', () => {
+            const raw = box.querySelector('#pfBulkIn')?.value || '';
+            const lines = raw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+            lines.forEach((lbl, idx) => pfCfg.items.push({ id: 'o' + Date.now().toString(36) + idx, label: lbl, kind: pfModeEl?.value === 'rating' ? 'stars' : 'choice' }));
+            if (box.querySelector('#pfBulkIn')) box.querySelector('#pfBulkIn').value = '';
+            if (box.querySelector('#pfBulkWrap')) box.querySelector('#pfBulkWrap').hidden = true;
+            paintPfItems();
+          });
+          pfItemsEl?.addEventListener('input', (e) => {
+            const i = e.target.dataset.pfiLbl;
+            if (i !== undefined && pfCfg.items[Number(i)]) pfCfg.items[Number(i)].label = e.target.value;
+          });
+          pfItemsEl?.addEventListener('change', (e) => {
+            const i = e.target.dataset.pfiKind;
+            if (i !== undefined && pfCfg.items[Number(i)]) pfCfg.items[Number(i)].kind = e.target.value;
+          });
+          pfItemsEl?.addEventListener('click', (e) => {
+            const rm = e.target.closest('[data-pfi-rm]'); if (!rm) return;
+            pfCfg.items.splice(Number(rm.dataset.pfiRm), 1); paintPfItems();
+          });
+        }
         box.querySelector('#multiList')?.addEventListener('click', (e) => {
           const rm = e.target.closest('[data-rm]'); if (!rm) return;
           multiImgs.splice(Number(rm.dataset.rm), 1); paintMulti();
@@ -188,6 +286,19 @@ export default async function content(view, kind) {
             }),
           ]);
           if (!report(ex) || !report(ex2)) return false;
+          if (kind === 'post') {
+            const pfPayload = {
+              enabled: !!box.querySelector('#pfEn')?.checked,
+              title: (box.querySelector('#pfTitle')?.value || '').trim(),
+              mode: box.querySelector('#pfMode')?.value || 'vote',
+              max_pick: Math.max(1, Math.min(10, Number(box.querySelector('#pfMax')?.value || 1))),
+              show_results: !!box.querySelector('#pfShowRes')?.checked,
+              closed: !!box.querySelector('#pfClosed')?.checked,
+              items: pfCfg.items.map((it, i) => ({ id: it.id || `o${i + 1}`, label: String(it.label || '').trim(), kind: it.kind || 'choice' })).filter((it) => it.label),
+            };
+            const pfs = await rpc('adm_post_form_save', { p_news_id: r.data.id, p_form: pfPayload });
+            if (!report(pfs)) return false;
+          }
         }
         if (kind === 'mission' && r.ok) {
           const [ex, ex2] = await Promise.all([
@@ -195,6 +306,19 @@ export default async function content(view, kind) {
             rpc('adm_mission_preview', { p_id: r.data.id, p_preview: data.link_url ? linkPv : null }),
           ]);
           if (!report(ex) || !report(ex2)) return false;
+          if (kind === 'post') {
+            const pfPayload = {
+              enabled: !!box.querySelector('#pfEn')?.checked,
+              title: (box.querySelector('#pfTitle')?.value || '').trim(),
+              mode: box.querySelector('#pfMode')?.value || 'vote',
+              max_pick: Math.max(1, Math.min(10, Number(box.querySelector('#pfMax')?.value || 1))),
+              show_results: !!box.querySelector('#pfShowRes')?.checked,
+              closed: !!box.querySelector('#pfClosed')?.checked,
+              items: pfCfg.items.map((it, i) => ({ id: it.id || `o${i + 1}`, label: String(it.label || '').trim(), kind: it.kind || 'choice' })).filter((it) => it.label),
+            };
+            const pfs = await rpc('adm_post_form_save', { p_news_id: r.data.id, p_form: pfPayload });
+            if (!report(pfs)) return false;
+          }
         }
         if (!report(r, L('บันทึกแล้ว', 'Saved'))) return false;
         load(); return true;
@@ -204,6 +328,66 @@ export default async function content(view, kind) {
   view.addEventListener('change', (e) => { if (e.target.id === 'st') load(); });
   view.addEventListener('click', async (e) => {
     if (e.target.closest('#add')) return edit(null);
+    const pfrBtn = e.target.closest('[data-pfr]');
+    if (pfrBtn) {
+      const r = await rpc('adm_post_form_report', { p_news_id: Number(pfrBtn.dataset.pfr) }, { fresh: true });
+      if (!report(r)) return;
+      const sum = r.data.summary, rows = r.data.rows || [];
+      if (!sum?.has_form || !sum.form) return toast(L('โพสนี้ยังไม่ได้เปิดโหมดโหวต / แบบฟอร์ม', 'No vote/form configured for this post'), 'info');
+      const f = sum.form, st = sum.stats || { total_voters: 0, picks: {}, stars: {} };
+      const items = Array.isArray(f.items) ? f.items : [];
+      const totalVotes = Object.values(st.picks || {}).reduce((a, b) => a + Number(b || 0), 0);
+      const choiceRows = items.filter((it) => f.mode === 'vote' || (f.mode === 'form' && (it.kind || 'choice') === 'choice'))
+        .map((it) => ({ ...it, cnt: Number(st.picks?.[it.id] || 0) }))
+        .sort((a, b) => b.cnt - a.cnt);
+      const starRows = items.filter((it) => f.mode === 'rating' || (f.mode === 'form' && it.kind === 'stars'))
+        .map((it) => ({ ...it, info: st.stars?.[it.id] || { avg: 0, count: 0 } }))
+        .sort((a, b) => Number(b.info.avg) - Number(a.info.avg));
+      const labelMap = Object.fromEntries(items.map((it) => [it.id, it.label]));
+
+      return modal({
+        title: `📊 ${L('ผลโหวต & คะแนนดาว', 'Vote & Rating Report')} · ${esc(f.title || '')}`,
+        wide: true,
+        body: `<div class="stack">
+          <p class="small muted" style="margin:0">👥 ${L(`ผู้ร่วมตอบทั้งหมด ${num(st.total_voters)} คน`, `Total voters: ${num(st.total_voters)}`)} · ${f.closed ? '🔒 ' + L('ปิดรับโหวตแล้ว', 'Closed') : '🟢 ' + L('กำลังเปิดรับโหวต', 'Open')}</p>
+          ${choiceRows.length ? `<div><b class="small">🏆 ${L('อันดับผลโหวต', 'Vote Leaderboard')}</b>
+            <div class="stack" style="gap:6px;margin-top:6px">${choiceRows.map((c, i) => {
+              const pct = totalVotes ? Math.round((100 * c.cnt) / totalVotes) : 0;
+              return `<div class="poll-bar"><i style="width:${pct}%"></i><span>${i < 3 && c.cnt ? ['🥇 ', '🥈 ', '🥉 '][i] : `${i + 1}. `}${esc(c.label)}</span><b>${num(c.cnt)} (${pct}%)</b></div>`;
+            }).join('')}</div></div>` : ''}
+          ${starRows.length ? `<div><b class="small">⭐ ${L('สรุปคะแนนดาว (เฉลี่ย 1–5)', 'Star Rating Summary')}</b>
+            <div class="stack" style="gap:6px;margin-top:6px">${starRows.map((s) => `
+              <div class="row between small" style="padding:6px 10px;border-radius:10px;background:var(--bg)">
+                <b>${esc(s.label)}</b><span>⭐ <b>${Number(s.info.avg || 0).toFixed(2)}</b> / 5 (${num(s.info.count || 0)} ${L('คน', '')})</span>
+              </div>`).join('')}</div></div>` : ''}
+          <div><b class="small">📋 ${L(`รายชื่อผู้ร่วมโหวต (${rows.length} คน)`, `Respondents (${rows.length})`)}</b>
+            <div style="max-height:240px;overflow:auto;margin-top:6px">${rows.length ? rows.map((rw) => {
+              const pTxt = (rw.answers?.picks || []).map((id) => labelMap[id] || id).join(', ');
+              const sTxt = Object.entries(rw.answers?.stars || {}).map(([id, v]) => `${labelMap[id] || id}: ★${v}`).join(' · ');
+              const tTxt = Object.entries(rw.answers?.texts || {}).filter(([, v]) => v).map(([id, v]) => `${labelMap[id] || id}: "${v}"`).join(' · ');
+              return `<div class="row between small" style="padding:5px 0;border-bottom:1px solid var(--line);gap:10px">
+                <div><b>${esc(rw.name)}</b> <span class="muted">(${esc(rw.dept_th || rw.emp_id)})</span></div>
+                <div class="muted" style="text-align:right">${esc([pTxt, sTxt, tTxt].filter(Boolean).join(' | ') || '—')}</div>
+              </div>`;
+            }).join('') : `<p class="muted small">${L('ยังไม่มีคนโหวต', 'No responses yet')}</p>`}</div></div>
+        </div>`,
+        actions: [
+          { label: '📋 ' + L('คัดลอกตาราง (วาง Excel)', 'Copy TSV (Excel)'), kind: 'ghost', run: async () => {
+            const header = ['emp_id', 'name', 'dept', 'picks', 'stars', 'texts', 'at'].join('\t');
+            const lines = rows.map((rw) => [
+              rw.emp_id, rw.name, rw.dept_th || '',
+              (rw.answers?.picks || []).map((id) => labelMap[id] || id).join(', '),
+              Object.entries(rw.answers?.stars || {}).map(([id, v]) => `${labelMap[id] || id}=${v}`).join('; '),
+              Object.entries(rw.answers?.texts || {}).map(([id, v]) => `${labelMap[id] || id}: ${v}`).join('; '),
+              rw.created_at || '',
+            ].join('\t'));
+            try { await navigator.clipboard.writeText([header, ...lines].join('\n')); toast(L('คัดลอกผลโหวตแล้ว! วางใน Excel ได้ทันที', 'Copied! Paste directly into Excel')); } catch { /* */ }
+            return false;
+          } },
+          { label: L('ปิด', 'Close'), kind: 'primary' },
+        ],
+      });
+    }
     const ak = e.target.closest('[data-ack]');
     if (ak) {
       const r = await rpc('adm_news_ack_report', { p_news_id: Number(ak.dataset.ack) }); if (!report(r)) return;
