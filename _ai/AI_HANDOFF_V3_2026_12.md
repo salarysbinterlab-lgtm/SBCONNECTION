@@ -1,7 +1,7 @@
 # SB CARE (SB Connect v5.1) — Complete System Knowledge & AI Agent Master Handoff
 
 > **เอกสารความรู้ฉบับสมบูรณ์ตั้งแต่ต้นจนจบโปรแกรม (สำหรับ AI Agent ทุกตัวและทีมพัฒนา)**
-> อัปเดตล่าสุด: **2026-12-21 21:00** · สถานะล่าสุด: **Migration `001`–`098` (`94` verify checks)** · **Changelog `#0001`–`#0233`**
+> อัปเดตล่าสุด: **2026-12-21 21:16** · สถานะล่าสุด: **Migration `001`–`099` (`95` verify checks)** · **Changelog `#0001`–`#0238`**
 > **คำสั่งตรวจสอบก่อน PUSH:** `node scripts/check.mjs` · **คำสั่ง Deploy ทั้งระบบ:** `PUSH.bat`
 
 ---
@@ -13,18 +13,18 @@
 | ชั้น (Layer) | เทคโนโลยี | ไฟล์/โฟลเดอร์หลัก | บทบาทหน้าที่ |
 |---|---|---|---|
 | **1. Frontend (Web & Mobile PWA)** | Vanilla ES Modules + CSS ตัวเดียว (ไม่มี npm runtime deps) บน Cloudflare Workers Static Assets | `frontend/index.html`, `frontend/admin.html`, `frontend/css/app.css`, `frontend/js/core/`, `frontend/js/views/`, `frontend/js/admin/` | หน้าบ้านพนักงาน + หน้าหลังบ้านแอดมิน · Dark/Light theme + Custom Brand Gradient, ไทย/อังกฤษ, Bento Grid, iOS Safari Safe-Area Dock |
-| **2. Backend Database & RPC API** | Supabase PostgreSQL (`sbc` private schema + `api` PostgREST RPC schema) | `backend/supabase/migrations/001`–`098`, `backend/supabase/verify/v3_verify.sql` | Auth/Session, แต้ม/รางวัล, Season Pass, ฟีด/ข่าว/โพสโหวต/ภารกิจ/Co-op, แชท, ปฏิทิน, เกม 4D + ควิซ V2, SB MBTI 32 ไทป์ |
+| **2. Backend Database & RPC API** | Supabase PostgreSQL (`sbc` private schema + `api` PostgREST RPC schema) | `backend/supabase/migrations/001`–`099`, `backend/supabase/verify/v3_verify.sql` | Auth/Session, แต้ม/รางวัล, Season Pass, ฟีด/ข่าว/โพสโหวต/ภารกิจ/Co-op, แชท, ปฏิทิน, เกม 4D + ควิซ V2, SB MBTI 32 ไทป์, SB Buddy Q&A Clear |
 | **3. Sidecar (Files / Mail / Sync)** | Google Apps Script + Google Drive + Google Sheets | `backend/apps_script/*.gs` (`00_Config.gs`, `20_Router.gs`, `30_Drive.gs`, ฯลฯ) | อัปโหลดรูปลง Drive, OG Link Preview Scraper, AI Buddy/Draft (Gemini Key เก็บใน Script Properties เท่านั้น), อีเมล reset, Sync Sheet, Backup |
 | **4. Config & DevOps** | Single Source of Truth + Node CLI | `config/ids.json`, `scripts/gen-config.mjs`, `scripts/check.mjs`, `scripts/push.mjs`, `PUSH.bat` | สร้าง Config & CSP อัตโนมัติ, ตรวจ Secret/Syntax/Shadowing/Changelog, Backup & Deploy ครบ 3 ฝั่ง |
 
 ---
 
-## 2. แผนที่ฟีเจอร์ทั้งโปรแกรม (Complete Feature Map — `#0001`–`#0233`)
+## 2. แผนที่ฟีเจอร์ทั้งโปรแกรม (Complete Feature Map — `#0001`–`#0238`)
 
 ### 2.1 Auth, Session, Search, Navigation & Deep-Link Notifications
 - **ล็อกอินเสถียร & จำเครื่องถาวร (`064`):** ไม่ล็อก 15 นาที (`auth.max_fail_* = 0`), `session.days = 3650`, First Pass & Temp Password 1 คลิกจากแอดมิน · ไม่มี role `hr` (HR เป็น user ปกติ การจัดการใช้ผ่านสิทธิ์ `admin`/`dev`)
 - **Command Palette (`Ctrl+K` / `core/cmdk.js`):** ค้นหาเมนู เพื่อนร่วมงาน และคำสั่งด่วนทั่วแอปจาก Top Bar
-- **SB Buddy AI Drawer (`core/buddy.js` · `admin/buddy.js` · `079`):** ปุ่มน้องมาสคอตใส่แว่นดำบน Top Bar กดเปิดแชทสไลด์ด้านขวา เก็บ Q&A ให้แอดมินสอนคลังความรู้ ลบประวัติแชทฝั่งผู้ใช้ทุกวันหลัง 00:00 น. *(แผนปุ่มลบประวัติเองเก็บไว้ใน `_ai/BUDDY_CLEAR_PLAN.md`)*
+- **SB Buddy AI Drawer (`core/buddy.js` · `admin/buddy.js` · `079`, `099` · `#0238`):** ปุ่มน้องมาสคอตใส่แว่นดำบน Top Bar กดเปิดแชทสไลด์ด้านขวา · พนักงานกด **🗑️ ลบ Q&A ทีละคู่** หรือ **🗑️ ล้างแชทวันนี้ทั้งหมด** (ลบทั้ง Q และ A พร้อมกัน) · แอดมินมีปุ่มลบรายแถว / ลบเก่ากว่า 30 วัน / ล้างประวัติ Q&A ทั้งหมดถาวร (ไม่กระทบ KB ที่สอนไว้)
 - **ศูนย์แจ้งเตือนแบบ Deep-Link (`views/inbox.js` · `097` · `#0232`):** แตะแจ้งเตือนแล้วพุ่งตรงเข้าหน้ากิจกรรมจริงทันที (`news`/`post` → `#/news/<id>` พร้อมกล่องโหวตเต็ม, `mbti` → `#/mbti`, `ranking_mbti` → `#/ranking/mbti`, `stars` → `#/ranking/stars`, `uno`/`labmystery`/`golf`/`carrot` → เข้าห้อง/ล็อบบี้, `season`, `qr`, `coop`, `kudos_drop`)
 - **Mobile & iOS Safari UX (`#0209`–`#0210`, `#0225`):** ย่อสัดส่วนหลายคอลัมน์บนมือถืออย่างเหมาะสม (คงหน้า Home เดิม) + ยึด `.bottom-nav.nb` ชิดขอบล่างสนิทแบบ Native iOS พร้อม `env(safe-area-inset-bottom)` ใน padding และ `translateZ(0)` กันกระตุก
 
@@ -80,14 +80,13 @@
 3. **Security, PostgREST & `v3_verify.sql` Rules:**
    - ทุกฟังก์ชัน `api.*` ต้องเรียก `sbc.session_emp(p_token)` หรือ `sbc.admin_emp(p_token, ...)` โดยตรง (ผ่านตรวจ `security_public_api`)
    - `v3_verify.sql` ตรวจ `to_regprocedure('api.quiz_answer(text,integer)')` — ห้ามลบ signature 2-arg นี้ (ใช้ `api.quiz_submit(text, bigint, int)` สำหรับหลายข้อแทน)
-   - หากแก้ไขฟังก์ชันจาก migration ที่เคยรันไปแล้ว **ต้องสร้างไฟล์ migration เลขใหม่** (ถัดไปคือ `099_...sql`) และปิดท้ายด้วย `notify pgrst, 'reload schema';`
+   - หากแก้ไขฟังก์ชันจาก migration ที่เคยรันไปแล้ว **ต้องสร้างไฟล์ migration เลขใหม่** (ถัดไปคือ `100_...sql`) และปิดท้ายด้วย `notify pgrst, 'reload schema';`
 4. **Strict CSP (`frontend/_headers`):** ห้ามใช้ inline script หรือ `onclick=`/`onerror=` · ทุกข้อความต้องผ่าน `esc()` · Image fallback ให้ผูกผ่าน `addEventListener('error', ...)` + เช็ค `img.complete && img.naturalWidth === 0`
 5. **Variable Shadowing & Changelog:** `node scripts/check.mjs` ตรวจจับชื่อตัวแปรซ้ำ import และบังคับอัปเดต `_ai/CHANGELOG.txt` ก่อน PUSH ทุกครั้ง
 
 ---
 
 ## 4. รายการแผนงานที่ Hold ไว้สำหรับอนาคต (Next Backlog)
-1. **🗑️ น้อง SB Buddy ลบประวัติการโต้ตอบ** — พิมพ์เขียวพร้อมรันอยู่ที่ [`_ai/BUDDY_CLEAR_PLAN.md`](BUDDY_CLEAR_PLAN.md) (`099_buddy_clear_history.sql`)
-2. **🐰 SB Buddy Companion Sync** — แต่งห้องน้องกระต่ายคู่หูตาม Streak เช็กอิน
-3. **🎯 Social Games Backlog (V3.5 2.1 / 2.3)** — โพลทายใจรายวัน & ชวนเพื่อนจัดกิจกรรม
-4. **🎨 Nano Banana Art Polish (Optional)** — เจนภาพเพิ่มทดแทน 5 ไทป์ MBTI (`estj`, `istp`, `isfp`, `estp`, `esfp`) หากต้องการท่าทางเฉพาะเพิ่ม
+1. **🐰 SB Buddy Companion Sync** — แต่งห้องน้องกระต่ายคู่หูตาม Streak เช็กอิน
+2. **🎯 Social Games Backlog (V3.5 2.1 / 2.3)** — โพลทายใจรายวัน & ชวนเพื่อนจัดกิจกรรม
+3. **🎨 Nano Banana Art Polish (Optional)** — เจนภาพเพิ่มทดแทน 5 ไทป์ MBTI (`estj`, `istp`, `isfp`, `estp`, `esfp`) หากต้องการท่าทางเฉพาะเพิ่ม

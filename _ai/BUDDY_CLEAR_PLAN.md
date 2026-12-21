@@ -1,7 +1,6 @@
-# 🗑️ แผนอัปเกรด น้อง SB Buddy — ลบประวัติการโต้ตอบ (HOLD ไว้รอรัน)
+# 🗑️ น้อง SB Buddy — ระบบลบประวัติการโต้ตอบ (Q&A)
 
-> **สถานะ:** ⏸️ **HOLD (วิเคราะห์และวางแผนเรียบร้อย · ยังไม่แก้โค้ดจริง)**
-> เมื่อต้องการเริ่มทำ พิมพ์: **`รัน SB Buddy Delete`**
+> **สถานะ:** ✅ **เสร็จสมบูรณ์แล้ว (`#0238` · `099_buddy_clear_history.sql` · `buddy_clear_099`)**
 
 ---
 
@@ -22,9 +21,10 @@
   - เพิ่ม `api.buddy_clear_today(p_token text, p_id bigint default null)`:
     - ถ้าส่ง `p_id` → ซ่อนเฉพาะข้อความนั้น (`id = p_id and emp_id = v_emp`)
     - ถ้าไม่ส่ง `p_id` (null) → ซ่อนแชทของวันนี้ทั้งหมดของพนักงานคนนั้น
-- **Frontend (`frontend/js/core/buddy.js`):**
-  - เพิ่มปุ่ม **🗑️ ล้างแชท** บนหัว Drawer ข้างปุ่ม `✕` (พร้อมยืนยันสั้นๆ) → กดแล้วหน้าแชทกลับมาโล่งเป็นหน้าต้อนรับทันที แม้รีเฟรชหน้าก็ไม่กลับมา
-  - (ตัวเลือกเสริม) ปุ่มลบเฉพาะข้อความคู่ Q&A ทีละข้อข้างปุ่ม `👍 👎`
+- **Frontend (`frontend/js/core/buddy.js`, `frontend/css/app.css`):**
+  - ✅ เพิ่มปุ่ม **🗑️ ล้างแชท** บนหัว Drawer ข้างปุ่ม `✕` (พร้อม `confirmBox`) → ล้างประวัติ Q&A วันนี้ทั้งหมดกลับสู่หน้าต้อนรับทันที แม้รีเฟรชหน้าก็ไม่กลับมา
+  - ✅ เพิ่มปุ่ม **🗑️ ลบ Q&A** ท้ายทุกคู่สนทนา → ลบหายพร้อมกันทั้งบับเบิลคำถาม (Q) และคำตอบ (A)
+  - ✅ ปรับ `.buddy-bg` เป็น `z-index: 96` ให้ `confirmBox` (`100`) และ `toast` (`200`) แสดงอยู่ด้านบนไม่โดนบัง
 
 ### ฝั่งที่ 2: แอดมิน (Hard-Delete — ลบจริงออกจากฐานข้อมูล)
 - **SQL (`099_buddy_clear_history.sql`):**
@@ -39,10 +39,11 @@
 
 ---
 
-## 3. ไฟล์ที่จะแก้ไขเมื่อสั่งรัน
-1. `backend/supabase/migrations/099_buddy_clear_history.sql` *(ใหม่)*
-2. `frontend/js/core/buddy.js` *(เพิ่มปุ่มล้างแชทฝั่งพนักงาน)*
-3. `frontend/js/admin/buddy.js` *(เพิ่มปุ่มลบทีละข้อ & ล้างทั้งหมดฝั่งแอดมิน)*
-4. `_ai/CHANGELOG.txt` + ตรวจด้วย `node scripts/check.mjs`
+## 3. ไฟล์ที่ดำเนินการเรียบร้อยแล้ว (`#0238`)
+1. `backend/supabase/migrations/099_buddy_clear_history.sql` *(ใหม่ — `user_cleared`, `api.buddy_today`, `api.buddy_clear_today`, `api.adm_buddy_logs`, `api.adm_buddy_log_delete`, `api.adm_buddy_log_clear`)*
+2. `backend/supabase/verify/v3_verify.sql` *(เพิ่มด่านตรวจ `buddy_clear_099`)*
+3. `frontend/js/core/buddy.js` + `frontend/css/app.css` *(ปุ่มล้างแชท + ลบคู่ Q&A + แก้ z-index)*
+4. `frontend/js/admin/buddy.js` *(ปุ่มลบ Q&A รายแถว + ลบเก่ากว่า 30 วัน + ล้างประวัติ Q&A ทั้งหมด + ป้ายผู้ใช้ล้างแล้ว)*
+5. `_ai/CHANGELOG.txt` (`#0238`) + ผ่าน `node scripts/check.mjs` ครบทุกด่าน (295 ไฟล์)
 
 > **หมายเหตุ:** ระบบคลังความรู้ที่แอดมินสอนไว้ (`sbc.buddy_kb`) จะไม่ถูกลบไปด้วยเมื่อกดล้างประวัติการโต้ตอบ

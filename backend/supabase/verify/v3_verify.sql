@@ -597,6 +597,12 @@ with checks(name, ok) as (values
       and to_regprocedure('api.mbti_save(text,text,text,jsonb)') is not null
       and to_regprocedure('api.mbti_get(text,text)') is not null
       and to_regprocedure('api.mbti_stats(text)') is not null
-      and not has_table_privilege('anon', 'sbc.mbti_results', 'select'))
+      and not has_table_privilege('anon', 'sbc.mbti_results', 'select')),
+  -- #0238 · 099_buddy_clear_history: ลบประวัติ Q&A น้อง SB Buddy (ฝั่งผู้ใช้ + แอดมิน)
+  ('buddy_clear_099',
+      exists (select 1 from information_schema.columns where table_schema='sbc' and table_name='buddy_qa_log' and column_name='user_cleared')
+      and to_regprocedure('api.buddy_clear_today(text,bigint)') is not null
+      and to_regprocedure('api.adm_buddy_log_delete(text,bigint)') is not null
+      and to_regprocedure('api.adm_buddy_log_clear(text,integer)') is not null)
 )
 select name, case when ok then 'ok' else '_FAIL' end as result from checks order by ok, name;

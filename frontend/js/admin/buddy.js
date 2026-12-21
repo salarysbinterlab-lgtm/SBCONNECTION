@@ -21,14 +21,24 @@ export default async function buddyAdmin(view) {
   const paint = () => {
     const body = $('#bdBody', view);
     if (tab === 'logs') {
-      body.innerHTML = table(
-        [L('วัน/เวลา', 'Time'), L('พนักงาน', 'Employee'), L('คำถาม / คำตอบ', 'Question / Answer'), L('ผลประเมิน', 'Rating'), ''],
-        (data.logs || []).map((l) => [
-          `<small>${date(l.at, true)}</small>`,
+      const logs = data.logs || [];
+      const total = data.total_logs ?? logs.length;
+      const bar = `<div class="bd-admin-bar">
+        <span class="muted small">${L(`ประวัติคำถาม-คำตอบ (Q&A) ทั้งหมด ${total} รายการ`, `Total Q&A logs: ${total}`)}</span>
+        <div class="row gap8 wrap">
+          <button type="button" class="btn sm ghost" id="bdClear30" ${total ? '' : 'disabled'}>🧹 ${L('ลบที่เก่ากว่า 30 วัน', 'Clear >30 days')}</button>
+          <button type="button" class="btn sm danger-ghost" id="bdClearAll" ${total ? '' : 'disabled'}>🗑️ ${L('ล้างประวัติ Q&A ทั้งหมด', 'Clear all Q&A logs')}</button>
+        </div>
+      </div>`;
+      body.innerHTML = bar + table(
+        [L('วัน/เวลา', 'Time'), L('พนักงาน', 'Employee'), L('คำถาม / คำตอบ (Q&A)', 'Question / Answer'), L('ผลประเมิน', 'Rating'), ''],
+        logs.map((l) => [
+          `<small>${date(l.at, true)}</small>${l.user_cleared ? `<br><span class="tag muted" style="font-size:.68rem">${L('ผู้ใช้ล้างแล้ว', 'User cleared')}</span>` : ''}`,
           `<b>${esc(l.name)}</b><br><small class="muted">${esc(l.emp_id)}</small>`,
           `<b>Q:</b> ${esc(l.q)}<br><small class="muted"><b>A (${esc(l.source)}):</b> ${esc(String(l.a).slice(0, 160))}</small>`,
           l.helpful === true ? '<span class="tag ok">👍</span>' : l.helpful === false ? '<span class="tag bad">👎</span>' : '<span class="muted small">—</span>',
-          `<button class="btn sm ghost" data-teach="${l.id}" title="${L('นำเข้าคลังความรู้เพื่อสอนน้อง', 'Save to KB')}">✨ ${L('สอนน้อง', 'Teach')}</button>`,
+          `<div class="row gap4"><button class="btn sm ghost" data-teach="${l.id}" title="${L('นำเข้าคลังความรู้เพื่อสอนน้อง', 'Save to KB')}">✨ ${L('สอนน้อง', 'Teach')}</button>
+           <button class="btn sm ghost" data-del-log="${l.id}" title="${L('ลบทั้งคำถาม (Q) และคำตอบ (A) นี้ออกจากระบบ', 'Delete this Q&A log')}">${icon('trash', 14)}</button></div>`,
         ]),
         L('ยังไม่มีประวัติคำถาม', 'No Q&A logs yet')
       );
@@ -68,6 +78,23 @@ export default async function buddyAdmin(view) {
     const t = e.target.closest('[data-t]');
     if (t) { tab = t.dataset.t; view.querySelectorAll('#bdTabs button').forEach((b) => b.classList.toggle('on', b === t)); return paint(); }
     if (e.target.closest('#kbNew')) return openKb();
+    if (e.target.closest('#bdClear30')) {
+      if (!await confirmBox(L('ลบประวัติ Q&A (ทั้งคำถามและคำตอบ) ที่เก่ากว่า 30 วันออกจากระบบถาวร? (คลังความรู้ KB ไม่ถูกลบ)', 'Permanently delete Q&A logs older than 30 days? (Knowledge Base is untouched)'))) return;
+      const r = await rpc('adm_buddy_log_clear', { p_days: 30 });
+      if (report(r, L(`ลบประวัติ Q&A เก่ากว่า 30 วันแล้ว (${r.data?.deleted ?? 0} รายการ)`, `Deleted ${r.data?.deleted ?? 0} old Q&A logs`))) load();
+      return;
+    }
+    if (e.target.closest('#bdClearAll')) {
+      if (!await confirmBox(L('ล้างประวัติคำถาม-คำตอบ (Q&A) ทั้งหมดออกจากฐานข้อมูลถาวร? (คลังความรู้ KB ที่สอนไว้ยังคงอยู่ครบ)', 'Permanently delete ALL Q&A logs from database? (Knowledge Base will remain intact)'))) return;
+      const r = await rpc('adm_buddy_log_clear', { p_days: 0 });
+      if (report(r, L(`ล้างประวัติ Q&A ทั้งหมดแล้ว (${r.data?.deleted ?? 0} รายการ)`, `Cleared all ${r.data?.deleted ?? 0} Q&A logs`))) load();
+      return;
+    }
+    const delLog = e.target.closest('[data-del-log]');
+    if (delLog && await confirmBox(L('ลบประวัติคู่นี้ (ทั้งคำถาม Q และคำตอบ A) ออกจากฐานข้อมูลถาวร?', 'Permanently delete this Q&A log (both Question and Answer)?'))) {
+      if (report(await rpc('adm_buddy_log_delete', { p_id: Number(delLog.dataset.delLog) }), L('ลบประวัติ Q&A แล้ว', 'Deleted Q&A log'))) load();
+      return;
+    }
     const te = e.target.closest('[data-teach]');
     if (te) { const l = data.logs.find((x) => String(x.id) === te.dataset.teach); if (l) return openKb({ question: l.q, answer: l.a }); }
     const ed = e.target.closest('[data-ed]');

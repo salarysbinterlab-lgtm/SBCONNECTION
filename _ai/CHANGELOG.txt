@@ -4022,3 +4022,23 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0237 | 2026-12-21 21:08 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612212105 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+=== #0238 | 2026-12-21 21:16 | เพิ่ม | 🗑️ น้อง SB Buddy ลบประวัติ Q&A ทั้งคำถาม (Q) และคำตอบ (A) ได้ทั้งฝั่งพนักงานและแอดมิน ===
+โดย     : Antigravity (ผู้ใช้สั่ง)
+ไฟล์    : backend/supabase/migrations/099_buddy_clear_history.sql (ใหม่),
+          backend/supabase/verify/v3_verify.sql,
+          frontend/js/core/buddy.js, frontend/js/admin/buddy.js, frontend/css/app.css,
+          _ai/BUDDY_CLEAR_PLAN.md, _ai/AI_HANDOFF_V3_2026_12.md
+อะไร    : 1. ฝั่งพนักงาน (core/buddy.js + api.buddy_clear_today): เพิ่มปุ่ม "🗑️ ล้างแชท" บนหัว Drawer และปุ่ม "🗑️ ลบ Q&A" รายคู่ ลบหายทั้งบับเบิลคำถาม (Q) และคำตอบ (A) พร้อมกันทันที (Soft-Clear ด้วยคอลัมน์ user_cleared เพื่อคงข้อมูลวิเคราะห์ให้แอดมิน) + ปรับ z-index .buddy-bg เป็น 96 ให้ confirmBox/toast ลอยอยู่ด้านบนไม่โดนบัง
+          2. ฝั่งแอดมิน (admin/buddy.js + api.adm_buddy_log_delete / api.adm_buddy_log_clear): เพิ่มปุ่มลบ Q&A รายแถว, ลบที่เก่ากว่า 30 วัน, และล้างประวัติ Q&A ทั้งหมดออกจาก sbc.buddy_qa_log ถาวร (ไม่กระทบคลังความรู้ sbc.buddy_kb) + แสดงป้าย "ผู้ใช้ล้างแล้ว"
+ทดสอบ   : node scripts/check.mjs + ตรวจ v3_verify.sql (buddy_clear_099, security_public_api)
+กระทบ   : DB=ใช่ (099_buddy_clear_history.sql) · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
