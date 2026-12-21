@@ -3738,3 +3738,10 @@
 ทดสอบ   : node scripts/check.mjs
 กระทบ   : DB=ใช่ (091_uno_chat_invite.sql) · ต้อง deploy=ใช่
 ย้อนกลับ : ROLLBACK.bat
+=== #0222 | 2026-12-21 12:34 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612211228 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
