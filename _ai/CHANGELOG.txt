@@ -3566,3 +3566,11 @@
 ทดสอบ   : ตรวจ CSS brace balance ผ่าน 0 error
 กระทบ   : DB=ไม่ · ต้อง deploy=ใช่
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0218 | 2026-12-21 09:13 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612210910 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
