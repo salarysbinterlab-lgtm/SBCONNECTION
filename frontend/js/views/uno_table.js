@@ -4,6 +4,13 @@ import { L, esc, avatar, toast, report, modal, $ } from '../core/ui.js';
 import { gameChat } from '../core/gamechat.js';
 import { createUno4D } from './uno_fx.js';
 
+const UNO_MAPS = [
+  { img: 'img/uno/uno-table-3d.jpg', th: 'ห้องแล็บ 3D คลาสสิก',   en: 'Classic Lab 3D' },
+  { img: 'img/uno/uno-bg-1.jpg',     th: 'ไซเบอร์นีออนแล็บ',      en: 'Cyber Neon Lab' },
+  { img: 'img/uno/uno-bg-2.jpg',     th: 'อารีน่ากาแล็กซีคริสตัล', en: 'Cosmic Crystal' },
+  { img: 'img/uno/uno-bg-3.jpg',     th: 'เลานจ์ทับทิมซันเซ็ต',    en: 'Sunset Ruby Lounge' },
+];
+
 const COL_META = {
   r: { hex: '#ef4444', bg: '#7f1d1d', th: 'แดง Ruby',  en: 'Ruby Red' },
   y: { hex: '#f59e0b', bg: '#78350f', th: 'ทอง Amber', en: 'Gold Amber' },
@@ -102,9 +109,10 @@ export function startUnoMatch(host, initState, onExit, { onEvent } = {}) {
   const bubbles = new Map(); // shortName -> { text, exp }
 
   const gameId = () => st?.game?.id;
+  const arenaMap = UNO_MAPS[Math.abs((Number(gameId()) || Math.floor(Math.random() * 99)) % UNO_MAPS.length)];
 
   // สร้างโครง Stage คงที่ครั้งเดียว → แชทในเกม (#unoChatHost) จะไม่ถูกรีเซ็ตตอนโต๊ะอัปเดต!
-  host.innerHTML = `<div class="uno-stage uno-arena-4d" id="unoStage" style="--ucol:#00c3b3;--ubg:#064e3b">
+  host.innerHTML = `<div class="uno-stage uno-arena-4d" id="unoStage" style="--ucol:#00c3b3;--ubg:#064e3b;--uno-map:url('${arenaMap.img}')">
     <div class="uno-board-layer" id="unoBoard"></div>
     <div class="uno-taunt-layer" id="unoTauntLayer"></div>
     <div class="uno-debuff-dock" id="unoDebuffDock">
@@ -263,6 +271,7 @@ export function startUnoMatch(host, initState, onExit, { onEvent } = {}) {
     boardEl.innerHTML = `
       <div class="uno-top-bar">
         <span class="sp-live-pill"><i class="sp-live-dot"></i> 🃏 #${esc(g.code)}</span>
+        <span class="uno-mini-tag">🗺️ ${esc(L(arenaMap.th, arenaMap.en))}</span>
         <span class="uno-col-dot" style="--dc:${cm.hex}"><i></i><b>${esc(L(cm.th, cm.en))}</b></span>
         ${g.stack ? `<span class="uno-mini-tag">🔥 Stack</span>` : ''}
         ${g.r70 ? `<span class="uno-mini-tag">🔄 7-0</span>` : ''}

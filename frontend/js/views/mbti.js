@@ -29,7 +29,10 @@ export default async function mbti(view, sub) {
 
   let mine = myRes.ok ? myRes.data : { has_result: false };
   let stats = stRes.ok ? stRes.data : { total: 0, dist: [] };
-  let mode = sub === 'test' ? 'quiz' : 'overview';
+  let mode = (sub === 'test' && !mine.has_result) ? 'quiz' : 'overview';
+  if (sub === 'test' && mine.has_result) {
+    toast(L('คุณทำแบบทดสอบ MBTI ไปแล้ว (หากต้องการทำใหม่ กรุณาแจ้งแอดมินรีเซ็ตให้ครับ)', 'You already completed MBTI (ask an admin to reset it)'), 'info', 3400);
+  }
   let qIdx = 0;
   let answers = {};
   let saving = false;
@@ -53,7 +56,9 @@ export default async function mbti(view, sub) {
           <p class="muted small">${L('ค้นหาตัวตนฉบับมาสคอตกระต่าย 3D พร้อมเทียบความหายากระดับโลก & ชาว SB Interlab', 'Discover your 3D Mascot Bunny type with global & SB Interlab rarity stats')}</p>
         </div>
         <div class="row wrap">
-          <button class="btn primary" id="startQuizBtn">✨ ${mine.has_result ? L('ทำแบบทดสอบใหม่', 'Retake Test') : L('เริ่มทำแบบทดสอบ (2 นาที)', 'Start Test (2 mins)')}</button>
+          ${mine.has_result
+            ? `<span class="tag ok">🔒 ${L('ทำแบบทดสอบแล้ว · แจ้งแอดมินหากต้องการรีเซ็ต', 'Test completed · Ask admin to reset')}</span>`
+            : `<button class="btn primary" id="startQuizBtn">✨ ${L('เริ่มทำแบบทดสอบ (2 นาที)', 'Start Test (2 mins)')}</button>`}
           <a class="btn ghost" href="#/people/${encodeURIComponent(S.me.emp_id)}">${icon('user', 16)} ${L('โปรไฟล์ของฉัน', 'My Profile')}</a>
         </div>
       </div>

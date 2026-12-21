@@ -7,6 +7,7 @@ import { L, esc, icon, num, avatar, report, empty, modal, $, $$ } from '../core/
 import { flameSvg } from '../core/fire.js';
 import { petArt } from '../core/pet.js';
 import { loadCosmetics, styledName, titleBadge, frameClass } from '../core/cosmetic.js';
+import { MBTI_GROUPS, MBTI_TYPES } from '../core/mbti_data.js';
 
 // ตลอดกาลมาก่อน เพราะเป็นยอดรวมสะสมจริงของแต่ละคน · เดือน/ปี เป็นมุมมองย่อยถัดไป (#0128)
 const PERIODS = () => [['all', L('ตลอดกาล', 'All-time')], ['month', L('เดือนนี้', 'This month')], ['year', L('ปีนี้', 'This year')]];
@@ -20,7 +21,7 @@ const row = (x) => `<div class="rank-row ${x.me ? 'me' : ''}" data-person="${esc
   <span class="pts">${num(x.score)}</span></div>`;
 
 export default async function ranking(view, tab) {
-  let period = 'all', mode = ['dept', 'battle', 'streak', 'pairs', 'missions', 'news'].includes(tab) ? tab : 'people', dept = null, deptList = [];
+  let period = 'all', mode = ['dept', 'battle', 'streak', 'pairs', 'missions', 'news', 'mbti'].includes(tab) ? tab : 'people', dept = null, deptList = [];
   view.innerHTML = `<div class="page gc3d-page" style="max-width:980px">
     <section class="gc3d-hero p3d-hero p3d-ranking">
       <div class="gc3d-grid-floor" aria-hidden="true"></div>
@@ -36,7 +37,7 @@ export default async function ranking(view, tab) {
     </section>
     <div class="row wrap" style="gap:10px;margin-bottom:14px">
       <div class="seg" id="per">${PERIODS().map(([v, t]) => `<button data-p="${v}" class="${v === period ? 'on' : ''}">${t}</button>`).join('')}</div>
-      <div class="seg seg-scroll" id="mode">${[['people', L('รายคน', 'People')], ['dept', L('รายแผนก', 'Departments')], ['battle', '🔥 ' + L('แผนกปะทะ', 'Dept battle')], ['streak', '⚡ Streak'], ['pairs', '💞 ' + L('คู่ไฟ', 'Fire pairs')], ['missions', '🎯 ' + L('ภารกิจ', 'Missions')], ['news', '📰 ' + L('อ่านข่าว', 'News readers')]]
+      <div class="seg seg-scroll" id="mode">${[['people', L('รายคน', 'People')], ['mbti', '🧠 ' + L('แดชบอร์ด MBTI', 'MBTI Board')], ['dept', L('รายแผนก', 'Departments')], ['battle', '🔥 ' + L('แผนกปะทะ', 'Dept battle')], ['streak', '⚡ Streak'], ['pairs', '💞 ' + L('คู่ไฟ', 'Fire pairs')], ['missions', '🎯 ' + L('ภารกิจ', 'Missions')], ['news', '📰 ' + L('อ่านข่าว', 'News readers')]]
         .map(([v, t]) => `<button data-m="${v}" class="${v === mode ? 'on' : ''}">${t}</button>`).join('')}</div>
       <span class="grow"></span><select class="input" id="dsel" style="width:auto;min-width:180px;height:36px"><option value="">${L('ทุกแผนก', 'All departments')}</option></select></div>
     <div id="stars"></div>
@@ -44,8 +45,9 @@ export default async function ranking(view, tab) {
   drawStars(view);
 
   const load = async () => {
-    const extra = mode === 'battle' || mode === 'streak' || mode === 'pairs';
+    const extra = mode === 'battle' || mode === 'streak' || mode === 'pairs' || mode === 'mbti';
     $('#per', view).hidden = extra; $('#dsel', view).hidden = extra || mode === 'dept' || BOARD[mode];
+    if (mode === 'mbti') return mbtiBoard(view);
     if (BOARD[mode]) return board(view, BOARD[mode], period);
     if (mode === 'battle') return battle(view);
     if (mode === 'streak') return streaks(view);
@@ -278,4 +280,175 @@ async function drawStars(view) {
           <b class="st-sc">${num(x.score)}</b></span>${actBars(x.act)}</div>`).join('')}
       ${d.me ? `<div class="st-me"><b>${L('ของคุณเดือนนี้', 'You this month')} <span class="st-sc">${num(d.me.total)}/100</span></b>${actBars(d.me)}
         <small class="muted">${L('อยากขึ้นอันดับ ให้ดูแท่งที่ยังสั้นที่สุดแล้วเติมด้านนั้น', 'To climb, fill in your shortest bar')}</small></div>` : ''}</div>` : ''}`;
+}
+
+
+// ── แดชบอร์ดบุคลิกภาพ MBTI แบบ Interactive แยกกลุ่ม · แยก 16 ไทป์ (%) · คลิกดูการ์ดเพื่อนร่วมไทป์ (#0223) ──
+async function mbtiBoard(view) {
+  const body = $('#body', view);
+  body.innerHTML = `<div class="card pad"><div class="skel" style="height:260px"></div></div>`;
+  const r = await rpc('mbti_community', {}, { fresh: true });
+  if (!report(r) || !view.isConnected) return;
+  const d = r.data;
+  const members = d.members || [];
+  const grpMap = Object.fromEntries((d.groups || []).map((g) => [g.group, g]));
+  const typeMap = Object.fromEntries((d.types || []).map((t) => [t.type, t]));
+  const myType = d.mine?.base_type || null;
+  const myFull = d.mine?.full_type || null;
+  const myGroup = myType && MBTI_TYPES[myType] ? MBTI_TYPES[myType].group : null;
+
+  $('#mine', view).innerHTML = myFull
+    ? `<span class="gc3d-bal">🧠 <b>${esc(myFull)}</b> · ${esc(L(MBTI_TYPES[myType]?.th || '', MBTI_TYPES[myType]?.en || ''))}</span>`
+    : `<a class="btn3d sm gold" href="#/mbti/test">✨ ${L('ทำแบบทดสอบ MBTI', 'Take MBTI Test')}</a>`;
+
+  let selGroup = 'all'; // 'all' | 'analysts' | 'diplomats' | 'sentinels' | 'explorers'
+  let selType = null;   // null | 'INTJ' ...
+  let q = '';
+
+  const paintDash = () => {
+    const typeKeys = Object.keys(MBTI_TYPES).filter((k) => selGroup === 'all' || MBTI_TYPES[k].group === selGroup);
+    const filtered = members.filter((m) => {
+      const info = MBTI_TYPES[m.base_type];
+      if (selGroup !== 'all' && info?.group !== selGroup) return false;
+      if (selType && m.base_type !== selType) return false;
+      if (q) {
+        const hay = `${m.name} ${m.nick_th || ''} ${m.dept_th || ''} ${m.full_type}`.toLowerCase();
+        if (!hay.includes(q.toLowerCase())) return false;
+      }
+      return true;
+    });
+
+    const myPeersCnt = myType ? members.filter((m) => m.base_type === myType && !m.me).length : 0;
+
+    body.innerHTML = `<div class="rk-mbti-dash">
+      <div class="card pad gc3d-cab rk-mbti-banner">
+        <div class="row wrap between" style="gap:10px">
+          <div>
+            <p class="card-title" style="margin:0">🧠 ${L('แดชบอร์ดบุคลิกภาพชาว SB Interlab', 'SB Interlab MBTI Interactive Dashboard')}</p>
+            <small class="muted">${L(`มีเพื่อนร่วมงานทำแบบทดสอบแล้ว ${num(d.total_tested)} จาก ${num(d.total_emp)} คน · คลิกที่กลุ่มหรือไทป์เพื่อดูเพื่อนร่วมแก๊ง`, `${num(d.total_tested)} of ${num(d.total_emp)} teammates tested · Tap any group or type to see teammates`)}</small>
+          </div>
+          <div class="row wrap" style="gap:6px">
+            ${myType ? `<button type="button" class="btn sm primary" id="rkMyTypeBtn">🐰 ${L(`เพื่อนไทป์เดียวกับฉัน (${myType})`, `My Type (${myType})`)} · ${myPeersCnt}</button>` : `<a class="btn sm primary" href="#/mbti/test">✨ ${L('ทำแบบทดสอบเลย', 'Take Test')}</a>`}
+            <button type="button" class="btn sm ghost" id="rkAllBtn">${L('ดูทั้งหมด', 'Show All')}</button>
+          </div>
+        </div>
+
+        <div class="rk-mbti-groups">
+          ${Object.entries(MBTI_GROUPS).map(([gk, g]) => {
+            const gs = grpMap[gk] || { count: 0, pct: 0 };
+            const on = selGroup === gk && !selType;
+            return `<button type="button" class="rk-mgrp ${on ? 'on' : ''} ${myGroup === gk ? 'mine' : ''}" data-mgrp="${gk}" style="--gc:${g.color};--gbg:${g.bg}">
+              <div class="rk-mgrp-top">
+                <b>${esc(L(g.th, g.en))}</b>
+                <span class="rk-mgrp-pct">${gs.pct}%</span>
+              </div>
+              <div class="rk-mgrp-bar"><i style="width:${Math.max(gs.count ? 5 : 0, gs.pct)}%"></i></div>
+              <div class="rk-mgrp-foot">
+                <span>👥 ${num(gs.count)} ${L('คน', 'people')}</span>
+                ${myGroup === gk ? `<span class="rk-mgrp-me">⭐ ${L('กลุ่มคุณ', 'Your group')}</span>` : ''}
+              </div>
+            </button>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="card pad gc3d-cab">
+        <div class="row wrap between" style="gap:8px;margin-bottom:10px">
+          <p class="card-title" style="margin:0">🎨 ${selGroup === 'all'
+            ? L('ภาพมาสคอต & สัดส่วน % ทั้ง 16 ไทป์ (คลิกไทป์เพื่อดูเพื่อน)', 'All 16 Types & Percentages (Tap a type to filter)')
+            : `${esc(L(MBTI_GROUPS[selGroup].th, MBTI_GROUPS[selGroup].en))} · ${L('คลิกไทป์เพื่อดูเพื่อน', 'Tap a type')}`}</p>
+          ${selType ? `<button type="button" class="btn sm ghost" id="rkClrType">✕ ${L('ล้างตัวกรองไทป์', 'Clear type filter')} (${esc(selType)})</button>` : ''}
+        </div>
+        <div class="rk-mtype-grid">${typeKeys.map((code) => {
+          const info = MBTI_TYPES[code];
+          const ts = typeMap[code] || { count: 0, pct: 0 };
+          const on = selType === code;
+          return `<button type="button" class="rk-mtype ${on ? 'on' : ''} ${myType === code ? 'mine' : ''} ${ts.count === 0 ? 'zero' : ''}" data-mtype="${code}" style="--tc:${info.color}">
+            <div class="rk-mtype-img">
+              <img src="${esc(info.img)}" alt="${esc(code)}" loading="lazy">
+              <span class="rk-mtype-pct">${ts.pct}%</span>
+              ${myType === code ? `<span class="rk-mtype-star" title="${L('ไทป์ของคุณ', 'Your type')}">★</span>` : ''}
+            </div>
+            <b style="color:${info.color}">${esc(code)}</b>
+            <span class="ellipsis">${esc(L(info.th, info.en))}</span>
+            <small>${num(ts.count)} ${L('คน', 'p')}</small>
+          </button>`;
+        }).join('')}</div>
+      </div>
+
+      <div class="card pad gc3d-cab" id="rkMbtiPeople">
+        <div class="row wrap between" style="gap:10px;margin-bottom:12px">
+          <div>
+            <p class="card-title" style="margin:0">👥 ${selType
+              ? `${L('เพื่อนร่วมงานไทป์', 'Teammates with')} ${esc(selType)} · ${esc(L(MBTI_TYPES[selType].th, MBTI_TYPES[selType].en))}`
+              : selGroup !== 'all'
+                ? `${L('เพื่อนร่วมงานกลุ่ม', 'Teammates in')} ${esc(L(MBTI_GROUPS[selGroup].th, MBTI_GROUPS[selGroup].en))}`
+                : L('เพื่อนร่วมงานทุกคนที่ทำแบบทดสอบแล้ว', 'All Tested Teammates')}
+              <span class="tag accent" style="margin-left:6px">${num(filtered.length)} ${L('คน', 'people')}</span></p>
+            <small class="muted">${L('คลิกที่การ์ดเพื่อนเพื่อเปิดดูโปรไฟล์และการ์ด MBTI 3D เต็มใบ', 'Tap any card to open their profile & full 3D MBTI card')}</small>
+          </div>
+          <input class="input" id="rkMbtiQ" value="${esc(q)}" style="width:210px;height:34px" placeholder="🔍 ${L('ค้นหาชื่อ / แผนก…', 'Search name / dept…')}">
+        </div>
+        ${filtered.length ? `<div class="rk-mmem-grid">${filtered.map((m) => {
+          const info = MBTI_TYPES[m.base_type] || MBTI_TYPES.INFJ;
+          const isT = m.variant === 'T';
+          return `<a class="rk-mmem-card ${m.me ? 'me' : ''} ${isT ? 'var-t' : 'var-a'}" href="#/people/${encodeURIComponent(m.emp_id)}" style="--tc:${info.color}">
+            <div class="rk-mmem-avs">
+              ${avatar(m.avatar, m.name, 44)}
+              <img class="rk-mmem-bunny" src="${esc(info.img)}" alt="${esc(m.base_type)}" loading="lazy">
+            </div>
+            <div class="grow" style="min-width:0">
+              <div class="row" style="gap:5px">
+                <b class="ellipsis" style="font-size:13.5px">${esc(m.nick_th || m.name)}</b>
+                ${m.me ? `<span class="tag accent" style="font-size:10px;padding:1px 6px">${L('คุณ', 'You')}</span>` : ''}
+              </div>
+              <small class="muted ellipsis" style="display:block;font-size:11.5px">${esc(dname(m) || m.pos_th || '')}</small>
+              <div class="rk-mmem-badges">
+                <span class="rk-mmem-code">${esc(m.full_type)}</span>
+                <span class="rk-mmem-title ellipsis">${esc(L(info.th, info.en))}</span>
+              </div>
+            </div>
+          </a>`;
+        }).join('')}</div>`
+          : `<div class="center muted small" style="padding:26px 0">${L('ยังไม่มีเพื่อนในกลุ่มหรือไทป์นี้ — ลองเลือกดูกลุ่มอื่นได้เลย!', 'No teammates in this group/type yet — try another filter!')}</div>`}
+      </div>
+    </div>`;
+
+    $('#rkMyTypeBtn', body)?.addEventListener('click', () => {
+      selGroup = myGroup || 'all';
+      selType = myType;
+      paintDash();
+      $('#rkMbtiPeople', body)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+    $('#rkAllBtn', body)?.addEventListener('click', () => { selGroup = 'all'; selType = null; q = ''; paintDash(); });
+    $('#rkClrType', body)?.addEventListener('click', () => { selType = null; paintDash(); });
+    body.querySelectorAll('[data-mgrp]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const g = b.dataset.mgrp;
+        selGroup = (selGroup === g && !selType) ? 'all' : g;
+        selType = null;
+        paintDash();
+      });
+    });
+    body.querySelectorAll('[data-mtype]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const c = b.dataset.mtype;
+        selType = selType === c ? null : c;
+        paintDash();
+        if (selType) $('#rkMbtiPeople', body)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    });
+    const qi = $('#rkMbtiQ', body);
+    if (qi) {
+      qi.addEventListener('input', (e) => {
+        q = e.target.value;
+        const pos = e.target.selectionStart;
+        paintDash();
+        const ni = $('#rkMbtiQ', body);
+        if (ni) { ni.focus(); ni.setSelectionRange(pos, pos); }
+      });
+    }
+  };
+
+  paintDash();
 }

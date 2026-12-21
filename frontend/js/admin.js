@@ -16,6 +16,7 @@ export const SECTIONS = () => [
   { to: 'social', ic: 'sparkle', t: L('Social Engagement & Report', 'Social Engagement & Report'), perm: 'admin.view' },
   { h: L('คน', 'People') },
   { to: 'users', ic: 'users', t: L('พนักงานและบัญชี', 'Employees & accounts'), perm: 'users.view' },
+  { to: 'mbti', ic: 'sparkle', t: L('บุคลิกภาพ MBTI', 'MBTI Personality'), perm: 'users.view' },
   { to: 'suggestions', ic: 'sparkle', t: L('กล่องข้อเสนอแนะ', 'Suggestion box'), perm: 'suggestions.manage' },
   { to: 'hr', ic: 'shield', t: L('HR: วันลา สวัสดิการ เริ่มงาน', 'HR: leave, benefits, onboarding'), perm: 'hr.manage' },
   { to: 'trainings', ic: 'book', t: L('อบรมและใบเซอร์', 'Training & certificates'), perm: 'hr.manage' },
@@ -51,6 +52,7 @@ route('dashboard', () => import('./admin/dashboard.js'));
 route('social', () => import('./admin/social.js'));
 route('home', () => import('./admin/dashboard.js'));
 route('users', () => import('./admin/users.js'));
+route('mbti', () => import('./admin/mbti.js'));
 route('user', () => import('./admin/userdetail.js'));
 route('online', () => import('./admin/online.js'));
 route('homepage', () => import('./admin/homepage.js'));

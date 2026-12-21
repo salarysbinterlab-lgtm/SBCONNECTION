@@ -5,6 +5,7 @@ import { rpc } from '../core/api.js';
 import { L, esc, toast, modal, $ } from '../core/ui.js';
 import { MAP_W, MAP_H, ROOMS, CORRIDORS, VENTS, TASK_SPOTS, EMERGENCY_BTN, CCTV_SPOT, SABOTAGE_FIX, canWalk, roomAt, spawnPos } from './lab_map.js';
 import { openLabTask, openMeetingCards } from './lab_tasks.js';
+import { trigger4D } from '../core/fx4d.js';
 import { createLabVoice } from './lab_voice.js';
 import { getMascotSprites, getColoredCrewSprite, drawLayeredMascot } from './lab_avatar.js';
 
@@ -297,6 +298,7 @@ export function startLabMatch(host, state, onExit) {
     const won = me.role === winner;
     const imps = players.filter((p) => p.role === 'imp').map((p) => p.name).join(', ');
     if (gameId) rpc('lm_finish', { p_game: gameId, p_winner: winner, p_freezes: myFreezes, p_tasks: myTasks }).catch(() => {});
+    trigger4D(host, won ? 'win' : 'lose', { banner: won ? '🏆 VICTORY!' : '💀 DEFEAT!', tone: won ? 'fx-gold' : 'fx-red', shake: won ? 'sm' : 'lg', wave: true });
     if (won) import('../core/fx.js').then((f) => f.confetti({ count: 95 })).catch(() => {});
     await modal({
       title: won ? '🏆 ' + L('VICTORY! คุณชนะ!', 'VICTORY!') : '💥 ' + L('DEFEAT! แพ้ในรอบนี้', 'DEFEAT'),
@@ -365,6 +367,7 @@ export function startLabMatch(host, state, onExit) {
     toast(reportedBody
       ? `📣 ${callerName} ${L(`พบร่าง ${reportedBody.name} โดนแช่แข็ง!`, `reported ${reportedBody.name}!`)}`
       : `🔔 ${callerName} ${L('กดปุ่มประชุมฉุกเฉิน!', 'called an Emergency Meeting!')}`, 'info', 3500);
+    trigger4D(host, 'alarm', { banner: reportedBody ? '📣 BODY REPORTED!' : '🚨 EMERGENCY!', tone: 'fx-red', color: '#ef4444', shake: 'lg', wave: true });
 
     openMeetingCards({
       gameId,
@@ -406,7 +409,11 @@ export function startLabMatch(host, state, onExit) {
     inTask = true; paused = true; clickTarget = null; keys.clear();
     const ok = await openLabTask(tk.task || tk.id);
     inTask = false; paused = false;
-    if (ok) { me.doneTasks.add(tk.id); myTasks++; paintQuests(); checkWin(); }
+    if (ok) {
+      me.doneTasks.add(tk.id); myTasks++; paintQuests();
+      trigger4D(host, 'task', { banner: '✅ TASK DONE!', tone: 'fx-mint', color: '#00c3b3', wave: true });
+      checkWin();
+    }
   };
   const doFreeze = () => {
     const tgt = nearestTarget(); if (!tgt || freezeCd > 0) return;
@@ -418,6 +425,7 @@ export function startLabMatch(host, state, onExit) {
     spawnIceBurst(tgt.x, tgt.y);
     splash = { killer: me, victim: tgt, until: performance.now() + 1350 };
     paintQuests();
+    trigger4D(host, 'kill', { banner: '🧊 FROZEN!!', tone: 'fx-purple', color: '#a855f7', shake: 'lg', wave: true });
     toast(`🧊 ${L(`แช่แข็ง ${tgt.name} สำเร็จ!`, `Froze ${tgt.name}!`)}`);
     checkWin();
   };
@@ -445,6 +453,7 @@ export function startLabMatch(host, state, onExit) {
             const rm = ROOMS.find((r) => r.id === dst.room);
             me.x = dst.x; me.y = dst.y;
             spawnIceBurst(dst.x, dst.y);
+            trigger4D(host, 'vent', { color: '#38bdf8', wave: true });
             toast(`🌀 ${L(`มุดท่อแอร์ทะลุมาที่ ${rm ? L(rm.th, rm.en) : dst.room} แล้ว!`, `Vented across the lab to ${rm ? rm.en : dst.room}!`)}`);
           }
           m.closest('.modal-bg')?.remove();
@@ -455,6 +464,7 @@ export function startLabMatch(host, state, onExit) {
   const doSabotage = () => {
     if (sabCd > 0 || lightsOff) return;
     lightsOff = true; sabCd = 25000; shake = 10;
+    trigger4D(host, 'alarm', { banner: '⚡ SABOTAGE!', tone: 'fx-red', color: '#ef4444', shake: 'lg', wave: true });
     toast('⚡ ' + L('ป่วนไฟดับแล้ว! ระยะมองเห็นของนักวิจัยลดลง!', 'Sabotaged lights! Researcher vision reduced!'), 'bad');
   };
   const triggerUseAction = () => {

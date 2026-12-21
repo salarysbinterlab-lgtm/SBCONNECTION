@@ -15,6 +15,7 @@ import { sim, grid, DRAG } from './golf_sim.js';
 import { drawScene, drawAim, firstHit, fitScale, SQUASH, BALL_COLORS, prepHole } from './golf_scene.js';
 import { loadScreen, fullscreenGate, exitFullscreen } from '../core/gameshell.js';
 import { gameChat } from '../core/gamechat.js';
+import { trigger4D, play4DSfx } from '../core/fx4d.js';
 
 const reduce = () => document.documentElement.dataset.motion === 'reduce';
 const relTag = (r) => r === 0 ? L('พาร์', 'Par') : r < 0 ? String(r) : '+' + r;
@@ -502,6 +503,7 @@ async function play(view, id) {
   // ── ตีของเรา ──
   async function shoot(dx, dy) {
     busy = true;
+    play4DSfx('putt');
     const b = balls[me.emp];
     // หลุมที่มีประตูเลื่อน ผลขึ้นกับ "เวลาที่ฐานกำหนด" ซึ่งหน้าเว็บยังไม่รู้
     // จึงห้ามเดาเวลาเองแล้วเล่นภาพไปก่อน ต้องรอฐานตอบ (ราว 10 มิลลิวินาที แทบไม่รู้สึก)
@@ -527,7 +529,12 @@ async function play(view, id) {
       shownShot = `${me.emp}-${r.data.state.hole_no}-${r.data.strokes}`;
       if (r.data.state.last?.id) seenShotId = Math.max(seenShotId, r.data.state.last.id);
       apply(r.data.state);
-      if (s.water) toast(L('ตกน้ำ! ปรับเพิ่ม 1 ครั้ง กลับไปตีที่เดิม', 'In the water! +1 stroke, back to the previous spot'), 'warn');
+      if (s.water) {
+        toast(L('ตกน้ำ! ปรับเพิ่ม 1 ครั้ง กลับไปตีที่เดิม', 'In the water! +1 stroke, back to the previous spot'), 'warn');
+        trigger4D(root, 'splash', { banner: '💦 WATER +1!', tone: 'fx-blue', color: '#0ea5e9', shake: 'sm', wave: true });
+      } else if (s.warp) {
+        play4DSfx('warp');
+      }
     };
     if (anim) { anim.done = finish; return; }
     if (s.path && s.path.length >= 2) {
@@ -592,7 +599,18 @@ async function play(view, id) {
     st.players.forEach((p) => {
       if (!balls[p.emp]) balls[p.emp] = { x: p.x, y: p.y };
       else if (p.me && (!anim || anim.emp !== p.emp)) balls[p.emp] = { x: p.x, y: p.y };
-      if (p.holed && !sunk[p.emp]) sunk[p.emp] = performance.now();
+      if (p.holed && !sunk[p.emp]) {
+        sunk[p.emp] = performance.now();
+        if (p.me) {
+          const stks = Number(p.strokes || 0), par = Number(hole?.par || 3);
+          if (stks === 1) trigger4D(root, 'ace', { banner: '👑 HOLE IN ONE!!', tone: 'fx-gold', color: '#f59e0b', shake: 'lg', wave: true, confetti: 85 });
+          else if (stks > 0 && stks <= par - 2) trigger4D(root, 'ace', { banner: '🦅 EAGLE!!', tone: 'fx-gold', color: '#f59e0b', shake: 'sm', wave: true, confetti: 55 });
+          else if (stks > 0 && stks === par - 1) trigger4D(root, 'hole', { banner: '🐦 BIRDIE!', tone: 'fx-mint', color: '#00c3b3', wave: true, confetti: 35 });
+          else trigger4D(root, 'hole', { banner: '⛳ IN THE HOLE!', tone: 'fx-mint', color: '#00c3b3', wave: true });
+        } else {
+          play4DSfx('hole');
+        }
+      }
       if (!p.holed && sunk[p.emp]) delete sunk[p.emp];
     });
     if (st.now != null) tOff = st.now - Date.now() / 1000;

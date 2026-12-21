@@ -13,6 +13,7 @@ import { L, esc, icon, avatar, num, ago, report, empty, toast, confirmBox, modal
 import { go } from '../core/router.js';
 import { bunnySvg, SLOTS, slotName, itemsOf, itemName, setOf } from '../core/bunny.js';
 import { drawScene, darkScene, THEMES } from './carrot_scene.js';
+import { trigger4D, play4DSfx } from '../core/fx4d.js';
 
 const H = 520, GROUND = 452;
 // ── ขนาดสนาม (#0125) · ต้องตรงกับ sbc.cg_sim ──
@@ -570,14 +571,22 @@ async function game(view, id, eng) {
       return { path: p, endT: r.t, res: r, dmg: s.dmg, delay: i * 380 }; });
     if (eng) { shots.forEach((sh) => trails.push({ by: ls.by, path: sh.path })); if (trails.length > 12) trails = trails.slice(-12); }
     const target = ls.by === 'a' ? 'b' : 'a';
+    play4DSfx(ls.item === 'fire' || ls.item === 'double' || ls.item === 'logo' || ls.item === 'bottle' ? 'item' : 'throw');
     anim = { shots, start: performance.now(), kind, target, onEnd: () => {
       const hit = list.some((s) => s.dmg > 0);
+      const isHead = list.some((s) => s.sim?.hit === 'head');
+      if (isHead) trigger4D(view, 'headshot', { banner: '💥 HEADSHOT!!', tone: 'fx-red', color: '#ef4444', shake: 'lg', wave: true });
+      else if (hit) trigger4D(view, 'hit', { banner: '🎯 HIT!', tone: 'fx-amber', color: '#f59e0b', shake: 'sm', wave: true });
+      else play4DSfx('bounce');
       // คำพูด + สีหน้า: คนโดนพูดก่อน แล้วคนปาตอบ
       if (hit) { say(target, 'ouch'); mood(target, 'ouch', 1000); say(ls.by, 'hit', 450); mood(ls.by, 'happy', 900, 450); }
       else { say(target, 'dodge'); mood(target, 'dodge', 800); say(ls.by, 'miss', 450); mood(ls.by, 'sad', 1100, 450); }
       setTimeout(() => onEnd?.(), reduce() ? 200 : 900);
     } };
-    if (ls.heal) toast(L('💚 เติมพลัง +25', '💚 Healed +25'), 'ok');
+    if (ls.heal) {
+      toast(L('💚 เติมพลัง +25', '💚 Healed +25'), 'ok');
+      trigger4D(view, 'heal', { banner: '💚 HEAL +25!', tone: 'fx-mint', color: '#22c55e', wave: true });
+    }
   };
 
   const hud = () => {
@@ -627,6 +636,7 @@ async function game(view, id, eng) {
         <button class="btn" id="cgExit2">✕ ${L('ออก', 'Exit')}</button></div></div>`;
     if (!eng) watchRematch();
     if (win) { mood(st.me, 'happy', 2500); say(st.me, 'hit'); }
+    trigger4D(view, win ? 'win' : 'lose', { banner: win ? '🏆 VICTORY!' : '🥕 GOOD GAME!', tone: win ? 'fx-gold' : 'fx-blue', wave: win });
     if (win && !reduce()) import('../core/fx.js').then((f) => f.confetti({ count: 100 })).catch(() => {});
   };
   const apply = (s) => {

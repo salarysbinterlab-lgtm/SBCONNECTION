@@ -3861,7 +3861,8 @@ article.card > .collage img { border-radius: 0; }
   position: fixed; inset: 0; z-index: 75; height: 100dvh; width: 100vw;
   padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
   background:
-    radial-gradient(ellipse 68% 58% at 50% 48%, color-mix(in srgb, var(--ucol, #ef4444) 68%, #f59e0b 14%) 0%, color-mix(in srgb, var(--ubg, #7f1d1d) 88%, #040914) 56%, #060b16 100%);
+    radial-gradient(ellipse 68% 58% at 50% 48%, color-mix(in srgb, var(--ucol, #ef4444) 48%, transparent) 0%, color-mix(in srgb, var(--ubg, #7f1d1d) 70%, rgba(4, 9, 20, .82)) 62%, rgba(6, 11, 22, .92) 100%),
+    var(--uno-map, url(../img/uno/uno-table-3d.jpg)) center / cover no-repeat;
   box-shadow: inset 0 0 110px rgba(0, 0, 0, .62);
   display: flex; flex-direction: column; overflow: hidden;
   transition: background .5s ease;
@@ -4128,4 +4129,92 @@ article.card > .collage img { border-radius: 0; }
   .uno-debuff-dock { bottom: 54px; right: 8px; }
   .uno-chat-host { bottom: 6px; right: 8px; }
   .uno-db-toggle { width: 36px; height: 36px; font-size: 1rem; }
+}
+
+
+/* =====================================================================
+   🧠 Interactive MBTI Dashboard in Ranking (#/ranking/mbti) (#0223)
+   ===================================================================== */
+.rk-mbti-dash { display: flex; flex-direction: column; gap: 14px; }
+.rk-mbti-groups {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px;
+}
+.rk-mgrp {
+  position: relative; display: flex; flex-direction: column; gap: 7px; padding: 12px 13px;
+  border-radius: 16px; text-align: left; cursor: pointer; color: #f8fafc; font: inherit;
+  background: var(--gbg, linear-gradient(145deg, #062a28, #008f82));
+  border: 2px solid rgba(255, 255, 255, .14); box-shadow: 0 8px 22px rgba(0, 0, 0, .2);
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.rk-mgrp:hover { transform: translateY(-3px); border-color: rgba(255, 255, 255, .45); }
+.rk-mgrp.on {
+  border-color: #fde047; transform: translateY(-3px) scale(1.02);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gc, #00c3b3) 35%, transparent), 0 14px 28px rgba(0, 0, 0, .34);
+}
+.rk-mgrp-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.rk-mgrp-top b { font-size: 13px; line-height: 1.25; }
+.rk-mgrp-pct { font-size: 18px; font-weight: 900; color: #fff; }
+.rk-mgrp-bar { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, .18); overflow: hidden; }
+.rk-mgrp-bar i { display: block; height: 100%; border-radius: 999px; background: #fff; }
+.rk-mgrp-foot { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: rgba(248, 250, 252, .85); }
+.rk-mgrp-me { font-size: 10.5px; font-weight: 800; color: #fde047; }
+
+.rk-mtype-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.rk-mtype {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px;
+  padding: 9px 7px; border-radius: 16px; cursor: pointer; color: inherit; font: inherit;
+  background: var(--card-sub, rgba(148, 163, 184, .08)); border: 1.5px solid var(--line, rgba(148, 163, 184, .18));
+  transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.rk-mtype:hover { transform: translateY(-3px); border-color: var(--tc, #00c3b3); }
+.rk-mtype.on {
+  border-color: var(--tc, #00c3b3); background: color-mix(in srgb, var(--tc, #00c3b3) 14%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tc, #00c3b3) 28%, transparent);
+}
+.rk-mtype.zero { opacity: .62; }
+.rk-mtype.zero:hover, .rk-mtype.on { opacity: 1; }
+.rk-mtype-img { position: relative; width: 68px; height: 68px; border-radius: 14px; overflow: hidden; margin-bottom: 2px; border: 2px solid color-mix(in srgb, var(--tc, #00c3b3) 55%, transparent); }
+.rk-mtype-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rk-mtype-pct {
+  position: absolute; right: 3px; bottom: 3px; font-size: 10px; font-weight: 800;
+  padding: 1px 5px; border-radius: 999px; background: rgba(15, 23, 42, .82); color: #fff;
+}
+.rk-mtype-star {
+  position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%;
+  background: #f59e0b; color: #1c1917; font-size: 11px; font-weight: 900; display: grid; place-items: center;
+}
+.rk-mtype b { font-size: 13.5px; letter-spacing: .4px; }
+.rk-mtype span { font-size: 11.5px; font-weight: 600; max-width: 100%; }
+.rk-mtype small { font-size: 11px; color: var(--muted); }
+
+.rk-mmem-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.rk-mmem-card {
+  display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: 16px;
+  text-decoration: none; color: inherit;
+  background: var(--card-sub, rgba(148, 163, 184, .08));
+  border: 1.5px solid color-mix(in srgb, var(--tc, #00c3b3) 34%, transparent);
+  transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+}
+.rk-mmem-card:hover { transform: translateY(-2px); border-color: var(--tc, #00c3b3); box-shadow: 0 8px 20px rgba(0, 0, 0, .14); }
+.rk-mmem-card.me { box-shadow: 0 0 0 2px color-mix(in srgb, var(--tc, #00c3b3) 35%, transparent); }
+.rk-mmem-avs { position: relative; flex: none; width: 52px; height: 48px; }
+.rk-mmem-bunny {
+  position: absolute; right: -2px; bottom: -2px; width: 24px; height: 24px; border-radius: 8px;
+  object-fit: cover; border: 2px solid var(--card, #0f172a); box-shadow: 0 2px 6px rgba(0, 0, 0, .35);
+}
+.rk-mmem-badges { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.rk-mmem-code {
+  font-size: 11px; font-weight: 900; padding: 1px 7px; border-radius: 999px;
+  background: var(--tc, #00c3b3); color: #fff; letter-spacing: .3px;
+}
+.rk-mmem-card.var-a .rk-mmem-code { box-shadow: 0 0 0 1.5px rgba(250, 204, 21, .75); }
+.rk-mmem-card.var-t .rk-mmem-code { box-shadow: 0 0 0 1.5px rgba(232, 121, 249, .85); }
+.rk-mmem-title { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+
+@media (max-width: 720px) {
+  .rk-mbti-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rk-mtype-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .rk-mtype-img { width: 52px; height: 52px; }
+  .rk-mtype b { font-size: 12px; }
+  .rk-mtype span { font-size: 10.5px; }
 }

@@ -4,6 +4,7 @@ import { can } from '../core/state.js';
 import { L, esc, icon, num, avatar, report, $ } from '../core/ui.js';
 import { head } from './common.js';
 import { areaChart, pointsChart, donut, hbarList, wireCharts } from './charts.js';
+import { MBTI_GROUPS, MBTI_TYPES } from '../core/mbti_data.js';
 
 let days = 30;
 
@@ -78,8 +79,12 @@ async function load(view) {
     <div class="card pad" style="margin-top:var(--gap)"><p class="card-title">${icon('layout', 14)} ${L('สัดส่วนคนเข้าใช้ตามแผนก', 'Usage rate by department')}
       <span class="muted small" style="font-weight:500"> · ${L('แผนกที่มี 2 คนขึ้นไป', 'departments with 2+ people')}</span></p>
       <div class="dash-depts">${hbarList(d.depts.map((x) => ({ k: x.name, n: Number(x.rate), sub: `${x.active}/${x.members} ${L('คน', 'people')}` })), (v) => v + '%')}</div></div>
-    <div class="card pad" style="margin-top:var(--gap)" id="moodTrend"><p class="card-title">${icon('heart', 14)} ${L('อารมณ์ทีมรายวัน (เฉลี่ย 1–5 · ไม่ระบุตัวตน)', 'Daily team mood (avg 1–5 · anonymous)')}</p><div class="skel" style="height:120px"></div></div>`;
-  const mt = await rpc('adm_mood_trend', { p_days: Math.max(d.days, 14) });
+    <div class="card pad" style="margin-top:var(--gap)" id="moodTrend"><p class="card-title">${icon('heart', 14)} ${L('อารมณ์ทีมรายวัน (เฉลี่ย 1–5 · ไม่ระบุตัวตน)', 'Daily team mood (avg 1–5 · anonymous)')}</p><div class="skel" style="height:120px"></div></div>
+    <div class="card pad" style="margin-top:var(--gap)" id="mbtiInsight"><p class="card-title">🧠 ${L('แนวโน้มบุคลิกภาพบุคลากรในบริษัท (SB MBTI Insights)', 'Company Personality Trends (SB MBTI Insights)')}</p><div class="skel" style="height:140px"></div></div>`;
+  const [mt, mb] = await Promise.all([
+    rpc('adm_mood_trend', { p_days: Math.max(d.days, 14) }),
+    rpc('adm_mbti_overview'),
+  ]);
   const moodBox = $('#moodTrend', view);
   if (moodBox && mt.ok) {
     const pts = mt.data.items.filter((x) => x.avg != null).map((x) => ({ t: x.t, v: Number(x.avg) }));
@@ -88,4 +93,107 @@ async function load(view) {
         <span class="muted small" style="font-weight:500"> · ${L(`วันนี้ตอบ ${num(td.n)} คน`, `${num(td.n)} answers today`)}${td.n >= 5 ? ` · ${L('เฉลี่ย', 'avg')} ${td.avg}` : ''}</span></p>
       ${pts.length ? areaChart(pts, L('คะแนน', 'score')) : `<div class="ch-empty">${L('ยังไม่มีวันที่ตอบครบ 5 คน (วันที่ตอบน้อยกว่า 5 คนไม่แสดง เพื่อไม่ให้เดาตัวคนได้)', 'No day with 5+ answers yet (smaller days are hidden to protect anonymity)')}</div>`}`;
   }
+  const mbBox = $('#mbtiInsight', view);
+  if (mbBox && mb.ok) paintMbtiDashboard(mbBox, mb.data);
+}
+
+function paintMbtiDashboard(box, d) {
+  const hd = `<div class="row wrap between" style="gap:8px;margin-bottom:12px">
+    <p class="card-title" style="margin:0">🧠 ${L('แนวโน้มบุคลิกภาพบุคลากรในบริษัท (SB MBTI Insights)', 'Company Personality Trends (SB MBTI Insights)')}
+      <span class="muted small" style="font-weight:500"> · ${L(`ทำแล้ว ${num(d.tested)}/${num(d.total_emp)} คน (${d.coverage_pct}%)`, `${num(d.tested)}/${num(d.total_emp)} tested (${d.coverage_pct}%)`)}</span></p>
+    ${can('users.view') ? `<a class="btn sm ghost" href="#/mbti">${L('จัดการ / รีเซ็ต MBTI', 'Manage / Reset MBTI')} ›</a>` : ''}
+  </div>`;
+
+  if (!d.tested) {
+    box.innerHTML = hd + `<div class="ch-empty">${L('ยังไม่มีพนักงานทำแบบทดสอบ MBTI — เมื่อเริ่มมีคนทำ แนวโน้มองค์กรจะขึ้นอัตโนมัติที่นี่', 'No MBTI results yet — company trends will appear here automatically.')}</div>`;
+    return;
+  }
+
+  const ax = d.axes || { e: 50, s: 50, t: 50, j: 50, a: 50 };
+  const topGrp = (d.groups || [])[0];
+  const topGrpInfo = topGrp ? MBTI_GROUPS[topGrp.group] : null;
+  const trendSummary = L(
+    `ภาพรวมบุคลากรโน้มเอียงไปทางกลุ่ม <b>${esc(topGrpInfo ? topGrpInfo.th : '')}</b> (${topGrp?.pct || 0}%) · `
+    + `สไตล์งานหลัก: <b>${ax.e >= 50 ? 'เปิดเผยสื่อสารเก่ง (E)' : 'โฟกัสลึกทำงานนิ่ง (I)'}</b> · `
+    + `<b>${ax.s >= 50 ? 'เน้นข้อมูลจริงปฏิบัติเป๊ะ (S)' : 'เน้นไอเดียและภาพอนาคต (N)'}</b> · `
+    + `<b>${ax.t >= 50 ? 'ตัดสินใจด้วยเหตุผล (T)' : 'ใส่ใจทีมและความรู้สึก (F)'}</b> · `
+    + `<b>${ax.j >= 50 ? 'วางแผนเป็นระบบ (J)' : 'ยืดหยุ่นปรับตัวไว (P)'}</b> · `
+    + `<b>${ax.a >= 50 ? 'มั่นใจนิ่งรับแรงกดดันดี (-A)' : 'ละเอียดเป๊ะพัฒนาตัวเองตลอด (-T)'}</b>`,
+    `Workforce leans <b>${esc(topGrpInfo ? topGrpInfo.en : '')}</b> (${topGrp?.pct || 0}%) · `
+    + `${ax.e >= 50 ? 'Extraverted (E)' : 'Introverted (I)'}, ${ax.s >= 50 ? 'Observant (S)' : 'Intuitive (N)'}, `
+    + `${ax.t >= 50 ? 'Thinking (T)' : 'Feeling (F)'}, ${ax.j >= 50 ? 'Judging (J)' : 'Prospecting (P)'}, ${ax.a >= 50 ? 'Assertive (-A)' : 'Turbulent (-T)'}.`
+  );
+
+  const grpMap = Object.fromEntries((d.groups || []).map((g) => [g.group, g]));
+  const grpRows = Object.entries(MBTI_GROUPS).map(([k, g]) => {
+    const it = grpMap[k] || { count: 0, pct: 0 };
+    return `<div style="margin-bottom:9px">
+      <div class="row between small" style="margin-bottom:3px">
+        <b style="color:${g.color}">${esc(L(g.th, g.en))}</b>
+        <span><b>${num(it.count)}</b> ${L('คน', '')} (${it.pct}%)</span>
+      </div>
+      <div style="height:8px;border-radius:999px;background:rgba(148,163,184,.2);overflow:hidden">
+        <i style="display:block;height:100%;width:${Math.max(it.count ? 4 : 0, it.pct)}%;background:${g.color};border-radius:999px"></i>
+      </div>
+    </div>`;
+  }).join('');
+
+  const axDefs = [
+    ['E', 'I', L('เปิดเผย (E)', 'E'), L('เก็บตัว (I)', 'I'), Number(ax.e), '#00c3b3'],
+    ['S', 'N', L('ปฏิบัติจริง (S)', 'S'), L('ไอเดีย (N)', 'N'), Number(ax.s), '#0ea5e9'],
+    ['T', 'F', L('เหตุผล (T)', 'T'), L('ความรู้สึก (F)', 'F'), Number(ax.t), '#8b5cf6'],
+    ['J', 'P', L('วางแผน (J)', 'J'), L('ยืดหยุ่น (P)', 'P'), Number(ax.j), '#f59e0b'],
+    ['-A', '-T', L('มั่นใจ (-A)', '-A'), L('เป๊ะพัฒนาตัว (-T)', '-T'), Number(ax.a), '#ec4899'],
+  ];
+  const axHtml = axDefs.map(([lc, rc, ll, rl, p, col]) => {
+    const lp = Math.round(p), rp = 100 - lp;
+    const lw = lp >= 50;
+    return `<div style="margin-bottom:8px">
+      <div class="row between small" style="margin-bottom:3px">
+        <span style="${lw ? 'font-weight:700' : 'opacity:.7'}">${esc(ll)} ${lp}%</span>
+        <span style="${!lw ? 'font-weight:700' : 'opacity:.7'}">${rp}% ${esc(rl)}</span>
+      </div>
+      <div style="position:relative;height:8px;border-radius:999px;background:rgba(148,163,184,.2)">
+        <i style="position:absolute;top:0;bottom:0;${lw ? 'left:0' : 'right:0'};width:${lw ? lp : rp}%;background:${col};border-radius:999px"></i>
+      </div>
+    </div>`;
+  }).join('');
+
+  const typesHtml = (d.top_types || []).map((t) => {
+    const info = MBTI_TYPES[t.type];
+    if (!info) return '';
+    return `<div class="row" style="gap:8px;padding:6px 9px;border-radius:11px;background:var(--card-sub,rgba(148,163,184,.08));border:1px solid var(--line)">
+      <img src="${esc(info.img)}" alt="" style="width:30px;height:30px;border-radius:8px;object-fit:cover;border:1.5px solid ${info.color}">
+      <div class="grow" style="min-width:0">
+        <b style="font-size:12.5px;color:${info.color}">${esc(t.type)}</b>
+        <small class="muted ellipsis" style="display:block;font-size:11px">${esc(L(info.th, info.en))}</small>
+      </div>
+      <span class="tag" style="font-size:11px"><b>${num(t.count)}</b> (${t.pct}%)</span>
+    </div>`;
+  }).join('');
+
+  const deptHtml = (d.by_dept || []).length
+    ? `<div style="margin-top:14px"><b class="small" style="display:block;margin-bottom:8px">🏢 ${L('ไทป์เด่นประจำแต่ละแผนก', 'Dominant type by department')}</b>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px">${d.by_dept.map((dp) => {
+          const info = MBTI_TYPES[dp.top_type];
+          return `<div class="row between" style="padding:7px 10px;border-radius:11px;background:var(--card-sub,rgba(148,163,184,.08));border:1px solid var(--line);gap:8px">
+            <div style="min-width:0"><b class="ellipsis small" style="display:block">${esc(dp.dept)}</b><small class="muted">${L(`ทำแล้ว ${dp.tested} คน`, `${dp.tested} tested`)}</small></div>
+            <span class="tag" style="${info ? `border-color:${info.color};color:${info.color}` : ''}"><b>${esc(dp.top_type)}</b> (${dp.top_cnt})</span>
+          </div>`;
+        }).join('')}</div></div>`
+    : '';
+
+  box.innerHTML = `${hd}
+    <div style="padding:10px 13px;border-radius:12px;background:rgba(0,195,179,.1);border:1px solid rgba(0,195,179,.28);font-size:13px;line-height:1.55;margin-bottom:14px">
+      💡 ${trendSummary}
+    </div>
+    <div class="ud-grid2" style="gap:14px">
+      <div><b class="small" style="display:block;margin-bottom:8px">🎨 ${L('สัดส่วน 4 กลุ่มบุคลิกภาพ', '4 Personality Groups')}</b>${grpRows}</div>
+      <div><b class="small" style="display:block;margin-bottom:8px">🧭 ${L('แนวโน้ม 5 มิติขององค์กร', '5-Axis Workforce Direction')}</b>${axHtml}</div>
+    </div>
+    <div style="margin-top:14px">
+      <b class="small" style="display:block;margin-bottom:8px">🐰 ${L('ไทป์ทั้งหมดที่พบในบริษัท', 'All MBTI Types in Company')}</b>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:8px">${typesHtml}</div>
+    </div>
+    ${deptHtml}`;
 }

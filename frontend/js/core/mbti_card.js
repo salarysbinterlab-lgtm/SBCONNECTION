@@ -154,7 +154,7 @@ export function mbtiCardHtml(data, { compact = false, isMe = false, showAxes = t
     </div>
 
     ${isMe ? `<div class="mbti-card-actions">
-      <a class="btn sm" href="#/mbti/test">🔄 ${L('ทำแบบทดสอบใหม่', 'Retake test')}</a>
+      <span class="tag">🔒 ${L('ทำแบบทดสอบแล้ว (แจ้งแอดมินหากต้องการรีเซ็ต)', 'Completed (ask admin to reset)')}</span>
       <a class="btn sm ghost" href="#/mbti">📊 ${L('ดูสถิติทั้งบริษัท', 'Company stats')}</a>
     </div>` : ''}
   </div>`;

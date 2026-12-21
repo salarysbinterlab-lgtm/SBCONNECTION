@@ -3772,3 +3772,53 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0225 | 2026-12-21 13:47 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612211344 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0222 | 2026-12-21 13:52 | เพิ่ม/แก้ไข | 🧠 SB MBTI: ล็อกเล่นครั้งเดียว + เมนูแอดมินรีเซ็ต + แนวโน้มบุคลากรบนแดชบอร์ด ===
+โดย     : Antigravity (ผู้ใช้สั่ง)
+ไฟล์    : backend/supabase/migrations/092_mbti_admin_lock.sql (ใหม่),
+          frontend/js/admin/mbti.js (ใหม่), frontend/js/admin.js, frontend/js/admin/dashboard.js,
+          frontend/js/views/mbti.js, frontend/js/core/mbti_card.js
+อะไร    : 1. ล็อกทำแบบทดสอบ MBTI ได้คนละ 1 ครั้ง (api.mbti_save คืน E_MBTI_LOCKED หากเคยทำแล้ว + ซ่อนปุ่มทำใหม่ฝั่งพนักงาน)
+          2. เพิ่มเมนูแอดมิน "บุคลิกภาพ MBTI" (#/mbti ใน admin.html): ดึงรายชื่อพนักงานทั้งหมด + แสดงสถานะทำแล้ว/ยังไม่ทำ + ไทป์ที่ได้
+             + ช่องกรองชื่อ/รหัส/แผนก/ไทป์ + ปุ่ม "รีเซ็ต" พร้อมหน้าต่างยืนยัน ตกลง/ยกเลิก (api.adm_mbti_list, api.adm_mbti_reset)
+          3. เพิ่มการ์ดวิเคราะห์ "แนวโน้มบุคลิกภาพบุคลากรในบริษัท (SB MBTI Insights)" บนหน้าแดชบอร์ดแอดมิน (api.adm_mbti_overview):
+             สรุปทิศทางองค์กรอัตโนมัติ, สัดส่วน 4 กลุ่ม, แนวโน้ม 5 มิติ (E/I·S/N·T/F·J/P·A/T), ไทป์ทั้งหมด และไทป์เด่นประจำแผนก
+ทดสอบ   : node scripts/check.mjs
+กระทบ   : DB=ใช่ (092_mbti_admin_lock.sql) · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0223 | 2026-12-21 13:59 | เพิ่ม | 🧠 แดชบอร์ด MBTI แบบ Interactive ในหน้าอันดับ (#/ranking/mbti) ===
+โดย     : Antigravity (ผู้ใช้สั่ง)
+ไฟล์    : backend/supabase/migrations/093_mbti_community_board.sql (ใหม่),
+          frontend/js/views/ranking.js, frontend/css/app.css
+อะไร    : 1. เพิ่ม RPC api.mbti_community ส่งสัดส่วน % แยก 4 กลุ่ม, แยก 16 ไทป์ และรายชื่อเพื่อนทุกคนที่ทำแบบทดสอบแล้ว
+          2. เพิ่มแท็บ "🧠 แดชบอร์ด MBTI" ในหน้าอันดับ (ranking.js): การ์ด 4 กลุ่มแบบ Interactive กดกรองได้ + กริด 16 ไทป์พร้อมภาพมาสคอต 3D และ %
+             + การ์ดเล็กของเพื่อนแต่ละคน (รูปโปรไฟล์ + มาสคอตมุมล่าง + ไทป์ -A/-T + แผนก) กดดูเพื่อนไทป์เดียวกันหรือคลิกเข้าโปรไฟล์เพื่อนได้ทันที
+ทดสอบ   : node scripts/check.mjs
+กระทบ   : DB=ใช่ (093_mbti_community_board.sql) · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0224 | 2026-12-21 14:09 | เพิ่ม | ⚡ ระบบ 4D ครบทุกเกม (แครอท · กอล์ฟ · Lab Mystery) + สุ่มแมพโต๊ะ UNO 4 แบบ ===
+โดย     : Antigravity (ผู้ใช้สั่ง)
+ไฟล์    : frontend/js/core/fx4d.js (ใหม่), frontend/img/uno/uno-bg-{1,2,3}.jpg (ใหม่ 3 แมพ),
+          frontend/js/views/{carrot,golf,lab_engine,uno_table}.js, frontend/css/app.css
+อะไร    : 1. เพิ่มแมพพื้นหลังโต๊ะ SB UNO 4D ใหม่ 3 แบบ (Cyber Neon Lab, Cosmic Crystal, Sunset Ruby Lounge) รวมกับ Classic เป็น 4 แมพสุ่มตามรอบการเล่น
+          2. สร้าง Shared 4D Sensory Engine (core/fx4d.js): เสียงสังเคราะห์ Web Audio 17 แบบ + สั่นมือถือ Haptic + จอสั่น + คลื่นกระแทก + ป้าย Callout กลางจอ + พลุ
+          3. ติดตั้งระบบ 4D ครบทั้ง 3 เกมเก่า:
+             - กระต่ายปาแครอท: เสียงปา/ไอเทม, HEADSHOT!! (จอสั่นแรง+คลื่นแดง), HIT!, HEAL +25!, ชนะ/แพ้
+             - มินิกอล์ฟ SB: เสียงพัตต์, ตกน้ำ SPLASH +1, วาร์ป, HOLE IN ONE!! / EAGLE!! / BIRDIE! (พลุ+เสียง+สั่น)
+             - Lab Mystery: ทำภารกิจเสร็จ TASK DONE!, แช่แข็ง FROZEN!!, มุดท่อ VENT, ป่วนไฟดับ SABOTAGE!, กดประชุม/แจ้งศพ EMERGENCY!, ชนะ/แพ้
+ทดสอบ   : node scripts/check.mjs
+กระทบ   : DB=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
