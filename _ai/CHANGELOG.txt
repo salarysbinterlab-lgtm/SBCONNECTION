@@ -3518,3 +3518,25 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0215 | 2026-12-19 23:37 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612192334 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0209 | 2026-12-21 08:25 | ปรับ | 📱 ย่อสัดส่วน Layout มือถือทั้งแอป (คงโครงหลายคอลัมน์สวยเหมือนคอม ไม่ยืดเป็นการ์ดยักษ์) ===
+โดย     : Antigravity
+ไฟล์    : frontend/css/app.css
+อะไร    : เพิ่มระบบ Mobile Proportional Scaling (@media <=760px และ <=440px):
+          1. ย่อสเกลฟอนต์ฐาน (13.5px / 12.8px), ระยะห่าง, padding การ์ด, ปุ่ม 3D (.btn3d) และแบนเนอร์ 3D ทุกหน้าให้พอดีจอมือถือ
+          2. Game Center 3D (.gc3d-cards) คงเรียง 3 คอลัมน์ข้างกันเหมือนบนคอม (ไม่ตกบรรทัดเป็น 1 การ์ดใหญ่) + Game Picker (.gp3d-grid) 3 คอลัมน์
+          3. ย่อสัดส่วนและคงหลายคอลัมน์ในหน้าอื่นๆ: Bento Home (2 คอลัมน์ + การ์ด 3 เต็มแถว), ของรางวัล/ภารกิจ/ข่าว (.grid-cards 2 คอลัมน์),
+             Lab Mystery (.lm-roles-grid / .lm-rooms-grid 2 คอลัมน์), เหรียญ (.medal-grid 4 คอลัมน์), ทีม (.team-leads 3 คอลัมน์),
+             Season Pass (.sp-track 4 คอลัมน์, .sp-locker 2 คอลัมน์), ปฏิทิน & KPI (2 คอลัมน์) และวงล้อเสี่ยงโชค
+ทดสอบ   : node scripts/check.mjs (ผ่านทุกข้อ)
+กระทบ   : DB=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat

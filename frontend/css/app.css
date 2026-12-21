@@ -3278,3 +3278,103 @@ article.card > .collage img { border-radius: 0; }
 .g3d-cover { position: relative; margin: 12px 0 14px; border-radius: 16px; overflow: hidden; aspect-ratio: 16 / 9; border: 1px solid rgba(255, 255, 255, .18); box-shadow: 0 12px 26px rgba(0, 0, 0, .38); background: rgba(0, 0, 0, .25); }
 .g3d-cover img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s cubic-bezier(.22, 1, .36, 1); }
 .g3d-card:hover .g3d-cover img { transform: scale(1.06); }
+
+
+/* ── #0209 Mobile Proportional Scaling & Compact Multi-Column Layouts (ย่อสัดส่วนตามจอมือถือ เรียงสวยเหมือนคอม!) ── */
+@media (max-width: 760px) {
+  html { font-size: 13.5px; }
+  :root { --gap: 10px; }
+  .page { padding: 10px; }
+  .card.pad { padding: 11px 12px; }
+  .card-title { font-size: .92rem; margin-bottom: 8px; }
+  .btn3d { height: 34px; padding: 0 11px; font-size: .78rem; border-radius: 10px;
+    box-shadow: 0 3px 0 color-mix(in srgb, var(--brand) 52%, #000), 0 6px 14px rgba(0, 0, 0, .2); }
+  .btn3d.sm { height: 29px; padding: 0 9px; font-size: .72rem; border-radius: 8px; }
+
+  /* แบนเนอร์ 3D ทุกหน้าย่อความสูงและฟอนต์พอดีจอ ไม่กินพื้นที่แนวตั้ง */
+  .gc3d-hero, .p3d-hero, .lm-hero-3d { min-height: 132px; padding: 14px 14px 13px !important; border-radius: 18px; margin-bottom: 12px; }
+  .gc3d-hero-top { margin-bottom: 8px; gap: 6px; }
+  .gc3d-title { font-size: 1.12rem; margin-bottom: 4px; }
+  .gc3d-sub { font-size: .76rem; margin-bottom: 10px; line-height: 1.4; }
+  .gc3d-quick-bar { gap: 6px; }
+  .gc3d-bal { padding: 4px 10px; font-size: .76rem; }
+  .gc3d-radar { padding: 10px 12px; border-radius: 16px; margin-bottom: 12px; }
+  .gc3d-room { padding: 8px 10px; gap: 8px; }
+  .gc3d-ric { width: 32px; height: 32px; font-size: 1.1rem; border-radius: 9px; }
+
+  /* 🎮 Game Center 3D: คงเรียง 3 คอลัมน์เหมือนบนคอม แค่ย่อขนาดให้พอดีจอมือถือ! */
+  .gc3d-cards { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px; }
+  .g3d-card { padding: 10px 8px; border-radius: 15px; gap: 5px;
+    box-shadow: 0 6px 0 rgba(5, 12, 24, .55), 0 10px 20px rgba(4, 12, 24, .3); }
+  .g3d-top { flex-wrap: wrap; gap: 3px; }
+  .g3d-badge { font-size: .58rem; padding: 2px 6px; }
+  .g3d-meta { display: none; }
+  .g3d-cover { margin: 4px 0 5px; border-radius: 10px; }
+  .g3d-card h3 { font-size: .82rem; line-height: 1.22; }
+  .g3d-card p { font-size: .66rem; line-height: 1.32; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .g3d-acts { gap: 4px; margin-top: 3px; }
+  .g3d-acts .btn3d { height: 28px; padding: 0 6px; font-size: .66rem; border-radius: 8px; min-width: 0; }
+
+  /* หน้าต่างเลือกเกมในแชท (3 คอลัมน์กระชับ) */
+  .gp3d-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  .gp3d-card { padding: 10px 6px; border-radius: 13px; gap: 4px; }
+  .gp3d-ic { font-size: 1.65rem; }
+  .gp3d-card b { font-size: .74rem; line-height: 1.2; }
+  .gp3d-card small { font-size: .62rem; line-height: 1.25; }
+  .gp3d-tag { top: 4px; right: 4px; font-size: .54rem; padding: 1px 5px; }
+
+  /* หน้า Lab Mystery: คง 2 คอลัมน์สวยๆ สำหรับการ์ดตัวละคร / ห้อง / โหวต */
+  .lm-roles-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px; }
+  .lm-role-card { border-radius: 14px; }
+  .lm-role-body { padding: 8px 9px 10px; gap: 3px; }
+  .lm-role-body b { font-size: .8rem; }
+  .lm-role-body p { font-size: .68rem; line-height: 1.35; }
+  .lm-rooms-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 7px; }
+  .lm-meet-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .lm-wait-stage { padding: 12px !important; border-radius: 18px; }
+
+  /* การ์ดของรางวัล / ภารกิจ / ข่าว / เอกสาร / อบรม: เรียง 2–3 คอลัมน์ย่อส่วน ไม่ใหญ่ล้นจอ */
+  .grid-cards { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 9px; }
+  .grid-cards .card { border-radius: 14px; }
+  .grid-cards .card.pad, .grid-cards .pad { padding: 9px 10px; }
+  .rw3d-tile { border-radius: 14px !important; }
+
+  /* หน้าแรก Bento Grid: คงเรียง 2 คอลัมน์ย่อส่วน + การ์ดที่ 3 เต็มแถวสวยลงตัว */
+  .bento-wrap { padding: 10px 10px 0; gap: 10px; }
+  .bento-hero { min-height: 132px; padding: 14px !important; border-radius: 16px; }
+  .bento-hero .hero-in h1 { font-size: 1.32rem; }
+  .bento-hero .hero-in p { font-size: .78rem; margin-top: 4px; }
+  .bento-r2, .bento-r3 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 9px; }
+  .bento-r2 > :nth-child(3), .bento-r3 > :nth-child(3) { grid-column: 1 / -1; }
+  .bento-launcher .apps { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+  .bento-launcher .app { padding: 6px 2px !important; border-radius: 10px !important; }
+  .bento-launcher .app span { font-size: .64rem; }
+  .bento-launcher .app .ic { width: 20px !important; height: 20px !important; }
+  .home-grid.bento-split { padding: 0 10px; margin-top: 10px !important; }
+
+  /* เหรียญ · ทีม · อันดับ · Season Pass · ปฏิทิน · KPI: ย่อสัดส่วนคงหลายคอลัมน์ */
+  .medal-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 8px 6px; }
+  .team-leads { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  .cal-up { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .kpis, .soc-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .sp-track { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .sp-locker { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .podium { gap: 6px; }
+  .wheel-wrap { max-width: 248px; margin: 0 auto; }
+  .w3d-podiums { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+}
+
+@media (max-width: 440px) {
+  html { font-size: 12.8px; }
+  .gc3d-cards { gap: 6px; }
+  .g3d-card { padding: 8px 6px; border-radius: 12px; }
+  .g3d-card h3 { font-size: .74rem; }
+  .g3d-card p { display: none; }
+  .g3d-acts .btn3d { height: 26px; font-size: .62rem; padding: 0 4px; }
+  .g3d-acts > :nth-child(2) { display: none; }
+  .gp3d-grid { gap: 5px; }
+  .gp3d-card { padding: 8px 4px; }
+  .gp3d-card small { display: none; }
+  .bento-r2, .bento-r3 { gap: 7px; }
+  .sp-track { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
