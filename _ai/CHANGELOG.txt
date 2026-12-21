@@ -4042,3 +4042,11 @@
 ทดสอบ   : node scripts/check.mjs + ตรวจ v3_verify.sql (buddy_clear_099, security_public_api)
 กระทบ   : DB=ใช่ (099_buddy_clear_history.sql) · ต้อง deploy=ใช่
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0239 | 2026-12-21 21:26 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612212119 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
