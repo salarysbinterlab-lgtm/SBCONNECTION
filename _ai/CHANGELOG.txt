@@ -3985,3 +3985,10 @@
 ทดสอบ   : node scripts/check.mjs
 กระทบ   : DB=ใช่ (097_notify_new_activities.sql) · ต้อง deploy=ใช่
 ย้อนกลับ : ROLLBACK.bat
+=== #0234 | 2026-12-21 20:27 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612212020 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
