@@ -3992,3 +3992,26 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0235 | 2026-12-21 20:32 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612212028 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0233 | 2026-12-21 20:54 | เพิ่ม/ปรับปรุง | 🧠 ควิซรายวัน V2 3D: ตั้งเวลาเปิด-ปิดล่วงหน้า · แต้มรายข้อ · ตอบครั้งเดียว · เฉลยสีเขียว/แดง + ภาพมาสคอต Nano Banana ===
+โดย     : Antigravity (ผู้ใช้สั่ง)
+ไฟล์    : backend/supabase/migrations/098_quiz_v2_schedule.sql (ใหม่),
+          frontend/img/ui/{quiz-3d-hero,quiz-mascot-win}.jpg (ใหม่ Nano Banana 3D),
+          frontend/js/admin/games.js, frontend/js/views/games.js, frontend/css/app.css
+อะไร    : 1. ตอบได้ครั้งเดียวต่อข้อ 100% (เปลี่ยน PK sbc.quiz_answers เป็น emp_id+question_id) + ตั้งแต้มแยกแต่ละคำถามได้ (points 0–1000)
+          2. ระบบตั้งวัน-เวลาทำงานล่วงหน้า (starts_at / ends_at) + เปิด/ปิดรายข้อ 1 คลิก (enabled) + ตั้งหลายข้อพร้อมกันได้ในวันเดียว
+             (มีปุ่มลัด "วันจันทร์หน้า 09:00–18:00" และ "เปิดวันนี้ทั้งวัน" ในหน้าแอดมิน admin/games.js)
+          3. ตอบครบทุกข้อในชุดถึงจะขึ้น "ทำควิซสำเร็จแล้ว!" พร้อมเฉลยตอนท้ายครบทุกข้อ: 🟢 สีเขียว = ข้อที่ถูก · 🔴 สีแดง = ข้อที่เราตอบผิด + เสียง/พลุ 4D
+          4. เจนภาพมาสคอต SB 3D ใหม่ด้วย Nano Banana (quiz-3d-hero.jpg & quiz-mascot-win.jpg) ตกแต่งการ์ดควิซหน้าเกม
+ทดสอบ   : node scripts/check.mjs + ตรวจความเข้ากันได้ v3_verify.sql (games_ready, security_public_api)
+กระทบ   : DB=ใช่ (098_quiz_v2_schedule.sql) · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat

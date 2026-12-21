@@ -4485,3 +4485,69 @@ article.card > .collage img { border-radius: 0; }
   background: color-mix(in srgb, var(--brand, #00c3b3) 7%, var(--bg));
   border: 1.5px dashed color-mix(in srgb, var(--brand, #00c3b3) 40%, var(--line));
 }
+
+
+/* =====================================================================
+   🧠 SB Daily Quiz V2 3D: Nano Banana Mascot Banner + Completion Review (🟢 Green / 🔴 Red) (#0233)
+   ===================================================================== */
+.qz3d-hero {
+  position: relative; border-radius: 16px; overflow: hidden; padding: 14px 16px; margin-bottom: 12px;
+  min-height: 112px; display: flex; align-items: center; color: #f8fafc;
+  background:
+    linear-gradient(96deg, rgba(6, 15, 30, .92) 0%, rgba(10, 32, 46, .76) 56%, rgba(6, 15, 30, .2) 100%),
+    url(../img/ui/quiz-3d-hero.jpg) right center / cover no-repeat;
+  border: 1.5px solid rgba(0, 245, 212, .38); box-shadow: 0 10px 26px rgba(4, 10, 24, .28);
+}
+.qz3d-hero.done { border-color: rgba(16, 185, 129, .62); }
+.qz3d-hero-in { max-width: 72%; display: flex; flex-direction: column; gap: 4px; }
+.qz3d-hero-in h4 { margin: 2px 0 0; font-size: 16px; color: #fff; line-height: 1.3; text-shadow: 0 2px 10px rgba(0, 0, 0, .45); }
+.qz3d-hero-in small { color: rgba(226, 232, 240, .88); font-size: 11.5px; line-height: 1.4; }
+
+.qz3d-prog-wrap { margin-bottom: 10px; }
+.qz3d-prog { height: 8px; border-radius: 999px; background: rgba(148, 163, 184, .2); overflow: hidden; }
+.qz3d-prog i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #00c3b3, #0ea5e9, #f59e0b); transition: width .3s ease; }
+
+.qz3d-done-card {
+  display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 16px; margin-bottom: 12px;
+  background: linear-gradient(135deg, rgba(16, 185, 129, .12), rgba(0, 195, 179, .1));
+  border: 1.5px solid rgba(16, 185, 129, .38);
+}
+.qz3d-win-img {
+  width: 76px; height: 76px; border-radius: 16px; object-fit: cover; flex: none;
+  border: 2px solid rgba(16, 185, 129, .55); box-shadow: 0 8px 18px rgba(0, 0, 0, .25);
+}
+
+.qz-rev-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.qz-rev-list[hidden] { display: none; }
+.qz-rev-item {
+  padding: 12px 14px; border-radius: 14px; background: var(--bg);
+  border: 1.5px solid var(--line); display: flex; flex-direction: column; gap: 8px;
+}
+.qz-rev-item.ok  { border-color: rgba(16, 185, 129, .45); }
+.qz-rev-item.bad { border-color: rgba(239, 68, 68, .42); }
+.qz-rev-hd { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; font-size: 13.5px; line-height: 1.4; }
+.qz-rev-opts { display: flex; flex-direction: column; gap: 6px; }
+.qz-rev-opt {
+  display: flex; align-items: center; gap: 8px; padding: 8px 11px; border-radius: 10px;
+  font-size: 13px; font-weight: 600; border: 1.5px solid var(--line); background: var(--card);
+}
+.qz-rev-opt.right {
+  background: rgba(16, 185, 129, .16); border-color: #10b981; color: var(--ink);
+}
+.qz-rev-opt.right .quiz-k { background: #10b981; color: #fff; }
+.qz-rev-opt.wrong {
+  background: rgba(239, 68, 68, .16); border-color: #ef4444; color: var(--ink);
+}
+.qz-rev-opt.wrong .quiz-k { background: #ef4444; color: #fff; }
+.qz-rev-opt.dim { opacity: .52; }
+.qz-mark { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.qz-mark.ok  { background: #10b981; color: #fff; }
+.qz-mark.bad { background: #ef4444; color: #fff; }
+.qz-rev-why {
+  margin: 0; padding: 7px 10px; border-radius: 9px; font-size: 12.5px; line-height: 1.45;
+  background: rgba(0, 195, 179, .1); border-left: 3px solid #00c3b3;
+}
+@media (max-width: 640px) {
+  .qz3d-hero-in { max-width: 100%; }
+  .qz3d-done-card { flex-direction: column; text-align: center; }
+}

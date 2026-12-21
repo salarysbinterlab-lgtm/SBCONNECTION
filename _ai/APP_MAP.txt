@@ -47,7 +47,7 @@
 
 
 ### AUTO START (scripts/build-map.mjs — อย่าแก้ส่วนนี้ด้วยมือ)
-อัปเดต: 2026-12-21 20:27
+อัปเดต: 2026-12-21 20:56
 
 [ID ที่ระบบใช้ — ค่าจริงอยู่ใน config/ids.json เท่านั้น]
   app.name
@@ -82,7 +82,7 @@
 [ตารางฐานข้อมูล sbc — 123 ตาราง]
   migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes, features, reactions, comments, medal_kinds, medals, medal_awards, kudos, visits, wishlist, notify_batches, notify_templates, monthly_stars, news_bookmarks, polls, poll_votes, news_acks, documents, document_opens, suggestions, suggestion_limits, hr_policies, trainings, certificates, onboarding_steps, onboarding_done, festivals, festival_dates, moods, dept_champs, wheel_slots, wheel_bank, wheel_spins, quiz_questions, quiz_answers, fire_tiers, chat_fires, chat_fire_days, fire_points, chat_shares, bunnies, pair_pets, fire_restores, perm_patches, feed_seen, rank_top, rank_events, job_state, feed_broadcasts, email_codes, cg_lobby, cg_invites, cg_games, cg_stats, cg_qwins, cg_seasons, chat_typing, chat_themes, mg_courses, mg_games, mg_players, mg_scores, mg_shots, mg_stats, mg_best, stars, news_opens, qr_events, qr_claims, seasons, season_items, season_claims, emp_cosmetics, buddy_qa_log, buddy_kb, social_metrics_daily, social_posts, social_sync_log, coop_quests, coop_entries, lm_games, lm_players, lm_stats, lm_chat, lm_voice_sig, uno_games, uno_players, uno_stats, mbti_results, post_forms, post_form_responses
 
-[ฟังก์ชันที่เรียกได้ api.* — 470 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
+[ฟังก์ชันที่เรียกได้ api.* — 476 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
   api.app_info()  [003]
   api.auth_login(p_emp_id , p_password , p_user_agent ?)  [003]
   api.auth_logout(p_token)  [003]
@@ -553,6 +553,12 @@
   api.adm_post_form_save(p_token , p_news_id , p_form)  [096]
   api.adm_post_form_report(p_token , p_news_id)  [096]
   api.adm_post_form_save(p_token , p_news_id , p_form)  [097]
+  api.quiz_today(p_token)  [098]
+  api.quiz_submit(p_token , p_question_id , p_choice)  [098]
+  api.quiz_answer(p_token , p_choice)  [098]
+  api.adm_quiz_question_save(p_token , p_data)  [098]
+  api.adm_games(p_token)  [098]
+  api.adm_quiz_question_toggle(p_token , p_id , p_enabled)  [098]
 
 [Apps Script]
   00_Config.gs: 
@@ -728,6 +734,7 @@
         095_uno_6p_6colors.sql
         096_post_forms.sql
         097_notify_new_activities.sql
+        098_quiz_v2_schedule.sql
       verify/
         v3_verify.sql
     tests/
@@ -762,7 +769,7 @@
     i18n/
       en.json
       th.json
-    img/  (230 รูป)
+    img/  (232 รูป)
     index.html
     js/
       admin/

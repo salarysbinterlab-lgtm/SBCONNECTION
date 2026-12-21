@@ -3,6 +3,7 @@ import { rpc, requestId } from '../core/api.js';
 import { S, emit } from '../core/state.js';
 import { go } from '../core/router.js';
 import { L, esc, icon, avatar, num, ago, report, empty, toast, modal, $, $$ } from '../core/ui.js';
+import { play4DSfx, trigger4D } from '../core/fx4d.js';
 
 const lbl = (s) => (S.prefs.lang === 'en' && s.label_en) || s.label_th;
 const calm = () => document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -318,36 +319,143 @@ export default async function games(view) {
     }, calm() ? 650 : 4300);
   };
 
-  // ── ควิซ 3D + Streak + แชร์ผลแบบ Wordle ─────────────────────────────────────────
-  let QData = null, QStreak = null;
+  // ── ควิซ 3D V2 + Nano Banana Mascot + ชุดหลายข้อ + ตอบได้ครั้งเดียว + เฉลยสีเขียว/แดงตอนท้าย ──
+  let QData = null, QStreak = null, QShowRev = true;
   const quizShareText = () => {
-    if (!QData?.answered) return '';
+    if (!QData?.all_done) return '';
     const d = new Date(Date.now() + 7 * 3600e3);
     const dd = `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
-    const ok = QData.mine?.correct, st = QStreak?.streak || 1;
-    const rec = (QStreak?.recent || []).map((x) => (x.correct ? '🟩' : '🟥')).join('') || (ok ? '🟩' : '🟥');
-    return `🧪 SB Daily Quiz (${dd})\n${ok ? `🟩 ${L(`ตอบถูก! (+${num(QData.points)} แต้ม)`, `Correct! (+${num(QData.points)} pts)`)}` : `🟥 ${L('ไว้แก้มือพรุ่งนี้!', 'Try again tomorrow!')}`} · 🔥 Streak ${st} ${L('วัน', 'd')}\n${L('7 วันล่าสุด', 'Last 7d')}: ${rec}\n#SBCARE #DailyQuiz`;
+    const items = QData.items || [];
+    const st = QStreak?.streak || 1;
+    const grid = items.map((x) => (x.correct ? '🟩' : '🟥')).join('');
+    return `🧪 SB Daily Quiz (${dd})\n${grid} ${L(`ถูก ${QData.total_correct}/${QData.total} ข้อ (+${num(QData.earned_pts || 0)} แต้ม)`, `${QData.total_correct}/${QData.total} correct (+${num(QData.earned_pts || 0)} pts)`)} · 🔥 Streak ${st} ${L('วัน', 'd')}\n#SBCARE #DailyQuiz`;
   };
   const paintQuiz = (Q) => {
     QData = Q;
     const box = $('#quiz', view);
-    if (!Q.enabled) { box.innerHTML = `<div class="card pad gc3d-cab">${empty(L('ควิซรายวันยังไม่เปิด', 'The daily quiz is not open yet'), 'book')}</div>`; return; }
-    if (!Q.question) { box.innerHTML = `<div class="card pad gc3d-cab">${empty(L('วันนี้ยังไม่มีคำถาม — พรุ่งนี้มาลองใหม่นะ', 'No question today — try tomorrow'), 'book')}</div>`; return; }
-    const q = Q.question, done = Q.answered, st = QStreak?.streak || 0;
+    if (!Q.enabled) {
+      box.innerHTML = `<div class="card pad gc3d-cab"><div class="qz3d-hero">
+        <div class="qz3d-hero-in"><span class="sp-live-pill">🧠 SB DAILY QUIZ 3D</span>
+        <h4>${L('ควิซรายวันยังไม่เปิดในขณะนี้', 'Daily Quiz is currently closed')}</h4>
+        <small>${L('รอแอดมินเปิดรอบคำถามใหม่เร็วๆ นี้นะครับ', 'Check back soon for the next quiz round')}</small></div></div></div>`;
+      return;
+    }
+    const items = Array.isArray(Q.items) ? Q.items : [];
+    const st = QStreak?.streak || 0;
     const strip = (QStreak?.recent || []).map((x) => `<span title="${esc(x.day)}">${x.correct ? '🟩' : '🟥'}</span>`).join('');
-    box.innerHTML = `<div class="card pad quiz-card gc3d-cab"><p class="card-title">🧠 ${L('ควิซประจำวัน', 'Daily quiz')}${st ? ` <span class="tag warn qz-streak">🔥 ${st} ${L('วันติด', 'd streak')}</span>` : ''}<span class="tag accent" style="margin-left:auto">+${num(Q.points)} ${L('แต้ม', 'pts')}</span></p>
+
+    if (!items.length) {
+      const nextTxt = Q.next_at
+        ? L(`รอบถัดไปเปิดอัตโนมัติ: ${new Date(Q.next_at).toLocaleString('th-TH', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`,
+            `Next round opens: ${new Date(Q.next_at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`)
+        : L('ยังไม่มีคำถามในรอบนี้ — แวะมาเช็กใหม่พรุ่งนี้นะครับ', 'No quiz questions right now — check back tomorrow');
+      box.innerHTML = `<div class="card pad gc3d-cab quiz-card">
+        <div class="qz3d-hero">
+          <div class="qz3d-hero-in">
+            <span class="sp-live-pill">🧠 SB DAILY QUIZ 3D</span>
+            <h4>${L('พักยกควิซชั่วคราว 🐰', 'Quiz Standby 🐰')}</h4>
+            <small>⏰ ${esc(nextTxt)}</small>
+          </div>
+        </div>
+        <div id="qhist" class="gh-wrap"></div></div>`;
+      return;
+    }
+
+    const total = items.length;
+    const ansCnt = Number(Q.answered_count || 0);
+    const allDone = !!Q.all_done;
+    const pct = Math.round((ansCnt / Math.max(1, total)) * 100);
+
+    // ── โหมด A: ตอบครบทุกข้อแล้ว → ขึ้น "ทำสำเร็จแล้ว!" + การ์ดมาสคอต 3D + เฉลยสีเขียว (ถูก) / สีแดง (ที่ตอบผิด) ──
+    if (allDone) {
+      const okCnt = Number(Q.total_correct || 0);
+      const earned = Number(Q.earned_pts || 0);
+      box.innerHTML = `<div class="card pad quiz-card gc3d-cab">
+        <div class="qz3d-hero done">
+          <div class="qz3d-hero-in">
+            <div class="row wrap" style="gap:6px">
+              <span class="sp-live-pill">✅ ${L('ทำควิซสำเร็จแล้ว!', 'QUIZ COMPLETED!')}</span>
+              ${st ? `<span class="tag warn">🔥 ${st} ${L('วันติด', 'd')}</span>` : ''}
+            </div>
+            <h4>${L(`ตอบถูก ${okCnt} / ${total} ข้อ · รับ +${num(earned)} แต้ม!`, `${okCnt}/${total} Correct · +${num(earned)} pts!`)}</h4>
+            <small>${L('🔒 ตอบครบทุกข้อแล้ว (1 สิทธิ์ต่อข้อ) · ดูเฉลยด้านล่างได้เลย', '🔒 Completed (1 try per question) · Full answer key below')}</small>
+          </div>
+        </div>
+
+        <div class="qz3d-done-card">
+          <img class="qz3d-win-img" src="img/ui/quiz-mascot-win.jpg" alt="SB Quiz Mascot">
+          <div class="grow">
+            <b>${okCnt === total ? L('🏆 เยี่ยมยอด! ตอบถูกครบทุกข้อเลย!', '🏆 Perfect Score!') : okCnt > 0 ? L('🎉 เก่งมาก! ทำควิซรอบนี้สำเร็จแล้ว', '🎉 Great job! Quiz completed') : L('🐰 ทำควิซครบแล้ว! ดูเฉลยไว้แก้มือรอบหน้านะ', '🐰 Completed! Check the answers below')}</b>
+            <small class="muted" style="display:block;margin-top:2px">${L('🟢 สีเขียว = คำตอบที่ถูกต้อง · 🔴 สีแดง = ข้อที่คุณตอบผิด', '🟢 Green = Correct answer · 🔴 Red = Your wrong pick')}</small>
+            <div class="row wrap qz-share" style="margin-top:8px">
+              <button type="button" class="btn3d sm primary" id="qShare">🟩 ${L('แชร์ผลลงแชททีม', 'Share to team')}</button>
+              <button type="button" class="btn3d sm glass" id="qCopy">📋 ${L('คัดลอกผล', 'Copy')}</button>
+              <button type="button" class="btn3d sm glass" id="qTogRev">${QShowRev ? '🔼 ' + L('ซ่อนเฉลย', 'Hide key') : '🔽 ' + L('ดูเฉลยทั้งหมด', 'Show answers')}</button>
+            </div>
+          </div>
+        </div>
+
+        ${strip ? `<div class="qz-strip"><small class="muted">${L('สถิติล่าสุด:', 'Recent:')}</small> ${strip}</div>` : ''}
+
+        <div class="qz-rev-list" id="qRevList" ${QShowRev ? '' : 'hidden'}>
+          ${items.map((it, idx) => `
+            <div class="qz-rev-item ${it.correct ? 'ok' : 'bad'}">
+              <div class="qz-rev-hd">
+                <b>${L(`ข้อที่ ${idx + 1}`, `Q${idx + 1}`)}: ${esc((S.prefs.lang === 'en' && it.question_en) || it.question)}</b>
+                <span class="tag ${it.correct ? 'ok' : 'bad'}">${it.correct ? `✓ +${num(it.points)} ${L('แต้ม', 'pts')}` : `✗ 0 ${L('แต้ม', 'pts')}`}</span>
+              </div>
+              <div class="qz-rev-opts">
+                ${(it.choices || []).map((c, ci) => {
+                  const isRight = ci === it.answer;
+                  const isMyWrong = ci === it.my_choice && !isRight;
+                  const cls = isRight ? 'right' : isMyWrong ? 'wrong' : 'dim';
+                  return `<div class="qz-rev-opt ${cls}">
+                    <span class="quiz-k">${'ABCD'[ci]}</span>
+                    <span class="grow">${esc(c)}</span>
+                    ${isRight ? `<span class="qz-mark ok">✓ ${ci === it.my_choice ? L('ถูก (ที่คุณตอบ)', 'Correct (Your pick)') : L('เฉลยที่ถูก', 'Correct')}</span>` : ''}
+                    ${isMyWrong ? `<span class="qz-mark bad">✗ ${L('ที่คุณตอบผิด', 'Your wrong pick')}</span>` : ''}
+                  </div>`;
+                }).join('')}
+              </div>
+              ${it.reason ? `<p class="qz-rev-why">💡 ${esc(it.reason)}</p>` : ''}
+              ${it.stats ? `<small class="muted">${L(`ตอบแล้ว ${num(it.stats.n)} คน · ตอบถูก ${num(it.stats.correct)} คน`, `${num(it.stats.n)} answered · ${num(it.stats.correct)} correct`)}</small>` : ''}
+            </div>`).join('')}
+        </div>
+        <div id="qhist" class="gh-wrap"></div></div>`;
+      return;
+    }
+
+    // ── โหมด B: กำลังทำควิซ (แสดงข้อถัดไปที่ยังไม่ตอบ · ปิดเฉลยไว้จนกว่าจะตอบครบ!) ──
+    const curIdx = items.findIndex((it) => !it.answered);
+    const cur = items[curIdx >= 0 ? curIdx : 0];
+    box.innerHTML = `<div class="card pad quiz-card gc3d-cab">
+      <div class="qz3d-hero">
+        <div class="qz3d-hero-in">
+          <div class="row wrap" style="gap:6px">
+            <span class="sp-live-pill"><i class="sp-live-dot"></i> 🧠 SB DAILY QUIZ 3D</span>
+            ${st ? `<span class="tag warn">🔥 ${st} ${L('วันติด', 'd')}</span>` : ''}
+          </div>
+          <h4>${L(`ควิซประจำรอบ (${total} ข้อ · สูงสุด +${num(Q.points)} แต้ม)`, `Quiz Round (${total} Qs · up to +${num(Q.points)} pts)`)}</h4>
+          <small>${L('🔒 ตอบได้ข้อละ 1 ครั้งเท่านั้น · เฉลยสีเขียว/แดงพร้อมกันเมื่อตอบครบ!', '🔒 1 try per question · Answers revealed when all done!')}</small>
+        </div>
+      </div>
+
+      <div class="qz3d-prog-wrap">
+        <div class="row between small" style="margin-bottom:4px">
+          <b>${L(`คำถามข้อที่ ${curIdx + 1} / ${total}`, `Question ${curIdx + 1} / ${total}`)}</b>
+          <span class="tag accent">+${num(cur.points)} ${L('แต้ม', 'pts')}</span>
+        </div>
+        <div class="qz3d-prog"><i style="width:${Math.max(8, pct)}%"></i></div>
+      </div>
+
       ${strip ? `<div class="qz-strip"><small class="muted">${L('สถิติล่าสุด:', 'Recent:')}</small> ${strip}</div>` : ''}
-      <p class="quiz-q">${esc((S.prefs.lang === 'en' && q.question_en) || q.question)}</p>
-      <div class="quiz-ch">${q.choices.map((c, i) => {
-        const cls = !done ? '' : i === Q.answer ? 'right' : (Q.mine.choice === i ? 'wrong' : 'dim');
-        return `<button class="quiz-opt gc3d-qopt ${cls}" data-qc="${i}" ${done ? 'disabled' : ''}><span class="quiz-k">${'ABCD'[i]}</span><span class="grow">${esc(c)}</span>${done && i === Q.answer ? '✓' : done && Q.mine.choice === i ? '✗' : ''}</button>`;
-      }).join('')}</div>
-      ${done ? `<div class="quiz-res ${Q.mine.correct ? 'yes' : ''}">${Q.mine.correct ? L(`ถูกต้อง! ได้ +${num(Q.points)} แต้ม 🎉`, `Correct! +${num(Q.points)} points 🎉`) : L('ยังไม่ถูก ไม่เป็นไร พรุ่งนี้มีข้อใหม่', 'Not this time — new question tomorrow')}
-        ${Q.reason ? `<p class="small" style="margin:6px 0 0">${esc(Q.reason)}</p>` : ''}
-        ${Q.stats ? `<p class="muted small" style="margin:6px 0 0">${L(`วันนี้ตอบแล้ว ${num(Q.stats.n)} คน · ถูก ${num(Q.stats.correct)} คน`, `${num(Q.stats.n)} answered today · ${num(Q.stats.correct)} correct`)}</p>` : ''}
-        <div class="row wrap qz-share"><button type="button" class="btn3d sm primary" id="qShare">🟩 ${L('แชร์ผลลงแชททีม', 'Share to team chat')}</button>
-          <button type="button" class="btn3d sm glass" id="qCopy">📋 ${L('คัดลอกผล', 'Copy result')}</button></div></div>`
-        : `<p class="muted small" style="margin:10px 0 0">${L('ตอบได้ครั้งเดียว เลือกให้ดีนะ', 'One try only — choose wisely')}</p>`}
+      <p class="quiz-q">${esc((S.prefs.lang === 'en' && cur.question_en) || cur.question)}</p>
+      <div class="quiz-ch">${(cur.choices || []).map((c, i) => `
+        <button class="quiz-opt gc3d-qopt" data-qc="${i}" data-qid="${cur.id}">
+          <span class="quiz-k">${'ABCD'[i]}</span>
+          <span class="grow">${esc(c)}</span>
+        </button>`).join('')}</div>
+      <p class="muted small" style="margin:10px 0 0">${L('แตะคำตอบที่มั่นใจที่สุด — ตอบแล้วจะไม่สามารถย้อนกลับมาแก้ไขได้ครับ', 'Tap your final answer — once submitted it cannot be changed')}</p>
       <div id="qhist" class="gh-wrap"></div></div>`;
   };
   const loadQuiz = async () => {
@@ -419,14 +527,31 @@ export default async function games(view) {
       report(rr, L('แชร์ผลควิซลงแชททีมแล้ว!', 'Shared quiz result to team chat!'));
       return;
     }
+    if (e.target.closest('#qTogRev')) {
+      QShowRev = !QShowRev;
+      if (QData) paintQuiz(QData);
+      return;
+    }
     const o = e.target.closest('[data-qc]');
     if (o && !o.disabled) {
       view.querySelectorAll('[data-qc]').forEach((b) => { b.disabled = true; });
-      const r = await rpc('quiz_answer', { p_choice: Number(o.dataset.qc) });
+      play4DSfx('putt');
+      const r = await rpc('quiz_submit', { p_question_id: Number(o.dataset.qid) || null, p_choice: Number(o.dataset.qc) });
       if (!r.ok) { report(r); return loadQuiz(); }
       const st = await rpc('quiz_streak'); if (st.ok) QStreak = st.data;
+      QShowRev = true;
       paintQuiz(r.data); setBal(r.data.balance); loadQuizHist();
-      if (r.data.mine?.correct) { toast(L('ตอบถูก!', 'Correct!')); if (!calm()) import('../core/fx.js').then((f) => f.confetti({ count: 60 })).catch(() => {}); }
+      if (r.data.all_done) {
+        const okCnt = Number(r.data.total_correct || 0);
+        trigger4D(view, okCnt > 0 ? 'win' : 'task', {
+          banner: okCnt === r.data.total ? '🏆 PERFECT QUIZ!' : '✅ QUIZ COMPLETED!',
+          tone: okCnt > 0 ? 'fx-gold' : 'fx-mint',
+          wave: true,
+          confetti: !calm() && okCnt > 0 ? 75 : false,
+        });
+      } else {
+        toast(L(`บันทึกคำตอบแล้ว (${r.data.answered_count}/${r.data.total}) — ลุยข้อถัดไป!`, `Saved (${r.data.answered_count}/${r.data.total}) — next!`), 'ok', 1400);
+      }
     }
   });
 

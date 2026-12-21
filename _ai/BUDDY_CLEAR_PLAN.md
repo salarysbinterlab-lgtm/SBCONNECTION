@@ -16,7 +16,7 @@
 
 ### ฝั่งที่ 1: พนักงาน (Soft-Clear — ล้างหน้าจอแชททันที แต่ไม่ทำลายข้อมูลวิเคราะห์)
 - **เหตุผล:** ตามเจตนารมณ์เดิมของระบบ ("เก็บข้อมูลไว้ให้แอดมินวิเคราะห์พัฒนา AI แต่ฝั่งแชท user ล้างสะอาดได้")
-- **SQL (`097_buddy_clear_history.sql`):**
+- **SQL (`099_buddy_clear_history.sql`):**
   - เพิ่มคอลัมน์ `user_cleared boolean not null default false` ใน `sbc.buddy_qa_log`
   - อัปเดต `api.buddy_today` ให้กรองเพิ่ม `and not l.user_cleared`
   - เพิ่ม `api.buddy_clear_today(p_token text, p_id bigint default null)`:
@@ -27,7 +27,7 @@
   - (ตัวเลือกเสริม) ปุ่มลบเฉพาะข้อความคู่ Q&A ทีละข้อข้างปุ่ม `👍 👎`
 
 ### ฝั่งที่ 2: แอดมิน (Hard-Delete — ลบจริงออกจากฐานข้อมูล)
-- **SQL (`097_buddy_clear_history.sql`):**
+- **SQL (`099_buddy_clear_history.sql`):**
   - `api.adm_buddy_log_delete(p_token text, p_id bigint)`: ลบประวัติ Q&A รายบรรทัด (เช็กสิทธิ์ `news.manage` / `admin.view`)
   - `api.adm_buddy_log_clear(p_token text, p_days int default 0)`:
     - `p_days = 0` → ล้างประวัติ Q&A ทั้งหมด (เหมาะสำหรับเคลียร์ช่วงทดสอบ)
@@ -40,7 +40,7 @@
 ---
 
 ## 3. ไฟล์ที่จะแก้ไขเมื่อสั่งรัน
-1. `backend/supabase/migrations/097_buddy_clear_history.sql` *(ใหม่)*
+1. `backend/supabase/migrations/099_buddy_clear_history.sql` *(ใหม่)*
 2. `frontend/js/core/buddy.js` *(เพิ่มปุ่มล้างแชทฝั่งพนักงาน)*
 3. `frontend/js/admin/buddy.js` *(เพิ่มปุ่มลบทีละข้อ & ล้างทั้งหมดฝั่งแอดมิน)*
 4. `_ai/CHANGELOG.txt` + ตรวจด้วย `node scripts/check.mjs`

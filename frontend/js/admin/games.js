@@ -122,33 +122,99 @@ export default async function gamesAdmin(view) {
       </tbody></table></div></div>` : '';
   };
 
-  // ── ควิซ ────────────────────────────────────────────────────────────────────
+  // ── ควิซ V2 (ตั้งเวลาเปิด-ปิดล่วงหน้า · แต้มรายข้อ · เปิด/ปิดรายข้อ · ตอบได้ครั้งเดียว) ──
+  const toLocalInput = (iso) => {
+    if (!iso) return '';
+    const d = new Date(new Date(iso).getTime() + 7 * 3600e3);
+    return d.toISOString().slice(0, 16);
+  };
+  const fromLocalInput = (v) => (v ? `${v}:00+07:00` : '');
+  const fmtDt = (iso) => {
+    if (!iso) return '';
+    return new Date(iso).toLocaleString(L('th-TH', 'en-GB'), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  };
+  const qStatusTag = (x) => {
+    if (x.enabled === false) return `<span class="tag">⏸️ ${L('ปิดอยู่', 'Off')}</span>`;
+    if (x.is_live) return `<span class="tag ok">🟢 ${L('กำลังทำงาน', 'Live now')}</span>`;
+    const now = Date.now();
+    if (x.starts_at && new Date(x.starts_at).getTime() > now) return `<span class="tag warn">⏰ ${L('รอถึงเวลา', 'Scheduled')}</span>`;
+    if (x.ends_at && new Date(x.ends_at).getTime() < now) return `<span class="tag">⌛ ${L('จบแล้ว', 'Ended')}</span>`;
+    return `<span class="tag accent">🎲 ${L('คลังสุ่ม', 'Pool')}</span>`;
+  };
   const paintQuiz = () => {
-    const q = D.quiz || {}, today = D.today_question;
-    $('#quiz', view).innerHTML = `<div class="card pad"><p class="card-title">🧠 ${L('ควิซรายวัน', 'Daily quiz')}</p>
+    const q = D.quiz || {};
+    const liveCnt = (D.questions || []).filter((x) => x.is_live).length;
+    $('#quiz', view).innerHTML = `<div class="card pad"><p class="card-title">🧠 ${L('ควิซรายวัน V2 (ตั้งเวลาทำงานล่วงหน้า & แต้มรายข้อ)', 'Daily Quiz V2 (Scheduler & Per-Question Points)')}
+        <span class="tag accent" style="margin-left:8px">🟢 ${L(`กำลังเปิดอยู่ ${liveCnt} ข้อ`, `${liveCnt} live now`)}</span></p>
       <div class="row wrap" style="gap:16px;align-items:end;margin-bottom:12px">
-        <label class="row" style="gap:8px"><label class="switch"><input type="checkbox" id="qOn" ${q.enabled ? 'checked' : ''}><span></span></label><b>${L('เปิดให้เล่น', 'Open to play')}</b></label>
-        <label class="f" style="width:160px"><span>${L('แต้มเมื่อตอบถูก', 'Points if correct')}</span><input class="input" type="number" min="0" max="1000" id="qPts" value="${q.points ?? 5}"></label>
+        <label class="row" style="gap:8px"><label class="switch"><input type="checkbox" id="qOn" ${q.enabled ? 'checked' : ''}><span></span></label><b>${L('เปิดระบบควิซ', 'Enable quiz system')}</b></label>
+        <label class="f" style="width:170px"><span>${L('แต้มเริ่มต้นต่อข้อ', 'Default pts/question')}</span><input class="input" type="number" min="0" max="1000" id="qPts" value="${q.points ?? 5}"></label>
         <button class="btn primary" id="qSave">${icon('check', 16)} ${L('บันทึก', 'Save')}</button><span class="spacer"></span>
-        <button class="btn" id="qAdd">${icon('plus', 16)} ${L('เพิ่มคำถาม', 'Add question')}</button></div>
-      <p class="muted small" style="margin:0 2px 8px">${L('คำถามที่ตั้งวันไว้จะขึ้นวันนั้น · ไม่ตั้งวัน = อยู่ในคลัง ระบบสุ่มให้ทั้งบริษัทได้ข้อเดียวกันในแต่ละวัน · ทุกคนตอบได้วันละครั้ง',
-        'Dated questions show on that day · undated ones form a pool picked daily (same for everyone) · one answer per person per day')}</p>
-      ${D.questions.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>${L('คำถาม', 'Question')}</th><th>${L('คำตอบ', 'Answer')}</th><th>${L('วัน', 'Day')}</th><th>${L('ตอบ/ถูก', 'Answers/correct')}</th><th></th></tr></thead><tbody>
-        ${D.questions.map((x) => `<tr><td>${x.id === today ? `<span class="tag accent">${L('วันนี้', 'Today')}</span> ` : ''}${esc(x.question)}</td><td class="small">${esc(x.choices[x.answer])}</td>
-          <td class="small">${x.day ? date(x.day) : `<span class="muted">${L('คลังสุ่ม', 'Pool')}</span>`}</td><td class="small">${num(x.answers)} / ${num(x.correct)}</td>
-          <td style="white-space:nowrap"><button class="btn sm" data-qe="${x.id}">${icon('edit', 14)}</button> <button class="btn sm ghost" data-qx="${x.id}" title="${L('เก็บเข้าคลัง (ไม่ใช้แล้ว)', 'Archive')}">${icon('archive', 14)}</button></td></tr>`).join('')}
+        <button class="btn primary" id="qAdd">${icon('plus', 16)} ${L('เพิ่มคำถามใหม่', 'Add question')}</button></div>
+      <p class="muted small" style="margin:0 2px 10px">${L('ตั้ง ว/ด/ป + เวลาเปิด-ปิดล่วงหน้าได้หลายคำถามพร้อมกัน (เช่น ตั้งชุดวันจันทร์ 5 ข้อ 09:00–18:00) · แต่ละข้อกำหนดแต้มและเปิด/ปิดแยกได้ · พนักงานตอบได้ข้อละ 1 ครั้งแล้วเฉลยสีเขียว/แดงตอนตอบครบทุกข้อ',
+        'Schedule multiple questions ahead with start/end date & time, custom points, and per-question toggle · One-time answer per question with green/red review at completion')}</p>
+      ${D.questions.length ? `<div class="table-wrap"><table class="t"><thead><tr>
+        <th>${L('เปิด/ปิด', 'On')}</th><th>${L('สถานะ', 'Status')}</th><th>${L('คำถาม & ข้อที่ถูก', 'Question & Answer')}</th>
+        <th>${L('แต้ม', 'Pts')}</th><th>${L('กำหนดเวลาทำงาน', 'Schedule')}</th><th>${L('ตอบ/ถูก', 'Ans/OK')}</th><th></th></tr></thead><tbody>
+        ${D.questions.map((x) => `<tr class="${x.enabled === false ? 'muted' : ''}">
+          <td><label class="switch"><input type="checkbox" data-qtog="${x.id}" ${x.enabled !== false ? 'checked' : ''}><span></span></label></td>
+          <td style="white-space:nowrap">${qStatusTag(x)}</td>
+          <td><b>${esc(x.question)}</b><br><small style="color:#10b981;font-weight:700">✓ ${'ABCD'[x.answer]}: ${esc(x.choices?.[x.answer] || '')}</small></td>
+          <td><span class="tag accent">+${num(x.points ?? q.points ?? 5)}</span></td>
+          <td class="small" style="white-space:nowrap">${x.starts_at || x.ends_at
+            ? `${x.starts_at ? `▶ ${esc(fmtDt(x.starts_at))}` : L('เปิดทันที', 'Now')}<br>${x.ends_at ? `⏹ ${esc(fmtDt(x.ends_at))}` : L('ไม่กำหนดปิด', 'No end')}`
+            : x.day ? `📅 ${date(x.day)}` : `<span class="muted">${L('คลังสุ่มรายวัน', 'Daily pool')}</span>`}</td>
+          <td class="small">${num(x.answers)} / ${num(x.correct)}</td>
+          <td style="white-space:nowrap"><button class="btn sm" data-qe="${x.id}">${icon('edit', 14)}</button> <button class="btn sm ghost" data-qx="${x.id}" title="${L('เก็บเข้าคลัง', 'Archive')}">${icon('archive', 14)}</button></td></tr>`).join('')}
       </tbody></table></div>` : `<p class="muted small">${L('ยังไม่มีคำถาม — เพิ่มอย่างน้อย 1 ข้อก่อนเปิด', 'No questions yet — add at least one before opening')}</p>`}</div>`;
   };
   const saveQ = (x) => rpc('adm_quiz_question_save', { p_data: x });
-  const editQ = (x) => modal({ title: x ? L('แก้ไขคำถาม', 'Edit question') : L('เพิ่มคำถาม', 'Add question'), wide: true,
-    body: `<form id="qf">
-      <label class="f"><span>${L('คำถาม', 'Question')} *</span><textarea class="input" name="question" rows="2" maxlength="300">${esc(x?.question || '')}</textarea></label>
-      <label class="f"><span>${L('คำถาม (อังกฤษ)', 'Question (English)')}</span><input class="input" name="question_en" maxlength="300" value="${esc(x?.question_en || '')}"></label>
-      <p class="card-title" style="margin:8px 0 4px">${L('ตัวเลือก (2–4 ข้อ) · กดวงกลมหน้าข้อที่ถูก', 'Choices (2–4) · tick the correct one')}</p>
+  const editQ = (x) => modal({ title: x ? L('แก้ไขคำถามควิซ', 'Edit quiz question') : L('เพิ่มคำถามควิซใหม่', 'Add quiz question'), wide: true,
+    body: `<form id="qf" class="stack">
+      <label class="f"><span>${L('คำถาม (ไทย)', 'Question (Thai)')} *</span><textarea class="input" name="question" rows="2" maxlength="300">${esc(x?.question || '')}</textarea></label>
+      <label class="f"><span>${L('คำถาม (อังกฤษ · ไม่บังคับ)', 'Question (English · optional)')}</span><input class="input" name="question_en" maxlength="300" value="${esc(x?.question_en || '')}"></label>
+      <div><p class="card-title" style="margin:4px 0 6px">${L('ตัวเลือก (2–4 ข้อ) · ติ๊กวงกลมหน้าข้อที่ถูกต้องเพื่อคำนวณคะแนน', 'Choices (2–4) · tick the correct answer')}</p>
       ${[0, 1, 2, 3].map((i) => `<div class="row" style="gap:8px;margin-bottom:6px"><input type="radio" name="answer" value="${i}" ${(x?.answer ?? 0) === i ? 'checked' : ''} aria-label="${L('ข้อถูก', 'Correct')} ${'ABCD'[i]}">
-        <b>${'ABCD'[i]}</b><input class="input grow" name="c${i}" maxlength="120" value="${esc(x?.choices?.[i] || '')}" placeholder="${i < 2 ? L('จำเป็น', 'Required') : L('ไม่ใส่ก็ได้', 'Optional')}"></div>`).join('')}
-      <label class="f"><span>${L('เฉลย/อธิบายสั้นๆ (โชว์หลังตอบ)', 'Explanation (shown after answering)')}</span><input class="input" name="reason" maxlength="300" value="${esc(x?.reason || '')}"></label>
-      <label class="f" style="width:220px"><span>${L('ขึ้นวันที่ (ว่าง = คลังสุ่ม)', 'Show on (blank = pool)')}</span><input class="input" type="date" name="day" value="${esc(x?.day || '')}"></label></form>`,
+        <b>${'ABCD'[i]}</b><input class="input grow" name="c${i}" maxlength="120" value="${esc(x?.choices?.[i] || '')}" placeholder="${i < 2 ? L('จำเป็น', 'Required') : L('ไม่ใส่ก็ได้', 'Optional')}"></div>`).join('')}</div>
+      <div class="form-grid">
+        <label class="f"><span>🪙 ${L('คะแนนเมื่อตอบถูก (รายข้อ)', 'Points for correct answer')}</span><input class="input" type="number" name="points" min="0" max="1000" value="${x?.points ?? D?.quiz?.points ?? 5}"></label>
+        <label class="f"><span>🔢 ${L('ลำดับข้อ (น้อยขึ้นก่อน)', 'Sort order')}</span><input class="input" type="number" name="sort_order" min="0" max="999" value="${x?.sort_order ?? 0}"></label>
+      </div>
+      <div class="f" style="padding:10px 12px;border-radius:12px;background:rgba(0,195,179,.08);border:1px solid rgba(0,195,179,.28)">
+        <div class="row wrap between" style="gap:6px;margin-bottom:8px">
+          <b class="small">⏰ ${L('ตั้งวัน-เวลาทำงานอัตโนมัติล่วงหน้า (ว่าง = คลังสุ่ม)', 'Schedule Auto Start/End Date & Time (blank = pool)')}</b>
+          <div class="row wrap" style="gap:5px">
+            <button type="button" class="btn sm ghost" id="qPreMon">📅 ${L('วันจันทร์หน้า 09:00–18:00', 'Next Mon 09–18')}</button>
+            <button type="button" class="btn sm ghost" id="qPreNow">⚡ ${L('เปิดวันนี้ทั้งวัน', 'Today all day')}</button>
+            <button type="button" class="btn sm ghost" id="qPreClr">${L('ล้างเวลา', 'Clear')}</button>
+          </div>
+        </div>
+        <div class="form-grid">
+          <label class="f"><span>▶ ${L('เริ่มเปิดให้ตอบ (ว/ด/ป เวลา)', 'Starts at')}</span><input class="input" type="datetime-local" name="starts_at" value="${esc(toLocalInput(x?.starts_at))}"></label>
+          <label class="f"><span>⏹ ${L('ปิดรับคำตอบ (ว/ด/ป เวลา)', 'Ends at')}</span><input class="input" type="datetime-local" name="ends_at" value="${esc(toLocalInput(x?.ends_at))}"></label>
+        </div>
+        <label class="check" style="margin-top:8px"><input type="checkbox" name="enabled" ${x?.enabled !== false ? 'checked' : ''}><span class="small">${L('เปิดใช้งานคำถามข้อนี้ (ปิดพักไว้ชั่วคราวได้)', 'Question enabled (uncheck to pause)')}</span></label>
+      </div>
+      <label class="f"><span>💡 ${L('คำอธิบายเฉลยสั้นๆ (แสดงตอนเฉลยท้ายสุด)', 'Explanation (shown in final review)')}</span><input class="input" name="reason" maxlength="300" value="${esc(x?.reason || '')}"></label></form>`,
+    onOpen: (m) => {
+      const f = $('#qf', m);
+      const pad = (n) => String(n).padStart(2, '0');
+      const fmtYmd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      m.querySelector('#qPreMon')?.addEventListener('click', () => {
+        const d = new Date();
+        const add = ((8 - d.getDay()) % 7) || 7;
+        d.setDate(d.getDate() + add);
+        const ymd = fmtYmd(d);
+        f.starts_at.value = `${ymd}T09:00`;
+        f.ends_at.value = `${ymd}T18:00`;
+      });
+      m.querySelector('#qPreNow')?.addEventListener('click', () => {
+        const ymd = fmtYmd(new Date());
+        f.starts_at.value = `${ymd}T00:00`;
+        f.ends_at.value = `${ymd}T23:59`;
+      });
+      m.querySelector('#qPreClr')?.addEventListener('click', () => { f.starts_at.value = ''; f.ends_at.value = ''; });
+    },
     actions: [{ label: L('ยกเลิก', 'Cancel') }, { label: L('บันทึก', 'Save'), kind: 'primary', run: async (m) => {
       const f = $('#qf', m);
       const ch = [0, 1, 2, 3].map((i) => f[`c${i}`].value.trim());
@@ -156,14 +222,25 @@ export default async function gamesAdmin(view) {
       if (!ch[ans]) return toast(L('ข้อที่ติ๊กว่าถูกต้องมีข้อความ', 'The ticked choice needs text'), 'err'), false;
       const kept = ch.map((c, i) => [c, i]).filter(([c]) => c);
       ans = kept.findIndex(([, i]) => i === ans);
-      const r = await saveQ({ id: x?.id, question: f.question.value, question_en: f.question_en.value, choices: kept.map(([c]) => c), answer: ans, reason: f.reason.value, day: f.day.value });
-      if (!report(r, L('บันทึกแล้ว', 'Saved'))) return false; load();
+      const r = await saveQ({
+        id: x?.id, question: f.question.value, question_en: f.question_en.value,
+        choices: kept.map(([c]) => c), answer: ans, reason: f.reason.value,
+        points: Number(f.points.value) || 0, sort_order: Number(f.sort_order.value) || 0,
+        starts_at: fromLocalInput(f.starts_at.value), ends_at: fromLocalInput(f.ends_at.value),
+        enabled: !!f.enabled.checked, day: '',
+      });
+      if (!report(r, L('บันทึกคำถามเรียบร้อยแล้ว', 'Saved'))) return false; load();
     } }] });
 
   view.addEventListener('input', (e) => { if (e.target.name === 'weight') pct(); });
-  view.addEventListener('change', (e) => {
+  view.addEventListener('change', async (e) => {
     if (e.target.name === 'kind') kindUi(e.target.closest('tr'));
     if (e.target.id === 'wMode') $('#wMaxBox', view).hidden = e.target.value !== 'accumulate';
+    const qt = e.target.closest('[data-qtog]');
+    if (qt) {
+      const r = await rpc('adm_quiz_question_toggle', { p_id: Number(qt.dataset.qtog), p_enabled: qt.checked });
+      if (report(r, qt.checked ? L('เปิดใช้งานคำถามแล้ว', 'Question enabled') : L('ปิดพักคำถามแล้ว', 'Question paused'))) load();
+    }
   });
   view.addEventListener('click', async (e) => {
     const t = e.target;

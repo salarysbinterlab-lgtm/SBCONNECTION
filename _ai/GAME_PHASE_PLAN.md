@@ -25,19 +25,19 @@
 - [x] **มินิกอล์ฟจากแชท:** เลือกสนาม (สุ่ม/เจาะจง), จำนวนผู้เล่น, เวลาต่อตา → `mg_create` + `mg_chat_invite` → เข้าหน้าห้องรอ **`Waiting player join with me…`** ทันที
 - [x] เพิ่มด่านตรวจ `game_phase1_chat_hub_072` และอัปเดต `carrot_chat_ready` ใน `v3_verify.sql` (`#0166`)
 
-### ⬜ Game Phase 2 — Random Course (No Difficulty) & Rebalance Courses 1–2 (`073_golf_random_rebalance.sql`)
+### ✅ Game Phase 2 — Random Course (No Difficulty) & Rebalance Courses 1–2 (`073_golf_random_and_5holes.sql`)
 - เอาป้าย/ระบบความยาก-ง่าย (`diff` ง่าย/ยาก) ออกจาก `frontend/js/views/golf.js`
 - ปรับ `api.mg_create` ให้รองรับ `p_course = 0` (Random สนามจากคลังสนามทั้งหมดที่ active, ตีอย่างน้อย 5 หลุม) และให้หน้าสร้างห้องใช้ระบบ Random สนามเป็นหลัก
 - วิเคราะห์หลุมที่ยากเกินไปใน **Course 1** (`048`) และ **Course 2** (`050`) เช่น ช่องแคบเกิน, มุมประตูเลื่อน, สโลปแรงเกิน → ปรับให้สมดุล เล่นสนุก และผ่านได้จริงทุกหลุม (ยืนยันด้วย Node physics parity test)
 
-### ⬜ Game Phase 3 — New Mini-Golf Courses #3, #4, #5 (`074_golf_courses_3_5.sql`)
+### ✅ Game Phase 3 — New Mini-Golf Courses #4–5 (`074_golf_courses_4_5.sql`)
 - สร้างสนามใหม่ 3 สนาม (สนามละ 5 หลุม = 15 หลุม):
   - **ด่าน 3 (สวนแล็บชิ่งสนุก / Bounce Garden):** เน้นชิ่งกำแพง + บ่อทราย + สโลปนุ่ม
   - **ด่าน 4 (ท่อวาร์ปมหัศจรรย์ / Warp Pipes):** เน้นท่อวาร์ป + แทรมโพลีน + ทางลัด
   - **ด่าน 5 (สายพานโรงงาน / Conveyor Lab):** เน้นสายพาน + ทางโค้ง + บูสต์
 - สร้าง grid index (`gs/gw/gh/goff/gidx`) ด้วยสคริปต์คำนวณแม่นยำ + ทดสอบยิงจำลองผ่านได้จริงทุกหลุม
 
-### ⬜ Game Phase 4 — New Mini-Golf Courses #6, #7 (`075_golf_courses_6_7.sql`)
+### ✅ Game Phase 4 — New Mini-Golf Courses #6–7 (`075_golf_courses_6_7.sql`)
 - สร้างสนามใหม่อีก 2 สนาม (สนามละ 5 หลุม = 10 หลุม — ครบ **5 ด่านใหม่** รวมเป็น **7 สนาม 35 หลุม**):
   - **ด่าน 6 (ประตูกลแสนซน / Moving Gates):** ประตูเลื่อนจังหวะพอดี + แทรมโพลีน + ท่อวาร์ป
   - **ด่าน 7 (แกรนด์ทัวร์ SB / SB Grand Tour):** รวมทุกกลไกแบบสนุกและยุติธรรม
