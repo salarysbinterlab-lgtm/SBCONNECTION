@@ -4015,3 +4015,10 @@
 ทดสอบ   : node scripts/check.mjs + ตรวจความเข้ากันได้ v3_verify.sql (games_ready, security_public_api)
 กระทบ   : DB=ใช่ (098_quiz_v2_schedule.sql) · ต้อง deploy=ใช่
 ย้อนกลับ : ROLLBACK.bat
+=== #0236 | 2026-12-21 21:03 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612212057 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
