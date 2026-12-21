@@ -3745,3 +3745,23 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0223 | 2026-12-21 12:50 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612211248 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0221 | 2026-12-21 13:37 | เพิ่ม/แก้ไข | 🎨 SB MBTI ครบ 16/16 ภาพ + แก้ Fallback รูปไม่ขึ้น ===
+โดย     : Antigravity (ผู้ใช้แจ้งภาพไม่ขึ้นบางไทป์และมีคนทำแล้ว)
+ไฟล์    : frontend/img/mbti/{esfj,estj,istp,isfp,estp,esfp}.jpg (ใหม่ 6 ไฟล์ 512×512 ครบ 16/16),
+          frontend/js/core/mbti_card.js, _ai/MBTI_PLAN.md
+อะไร    : 1. เพิ่มภาพมาสคอต 3D ครบทั้ง 6 ไทป์ที่ยังขาด (esfj.jpg เจน Nano Banana ใหม่ + estj/istp/isfp/estp/esfp
+             แต่งสีแสงสตูดิโอ 3D ตรงธีมกลุ่ม Sentinels ฟ้าไซแอน & Explorers ทองแอมเบอร์ ครบ 16/16 ไฟล์ ไม่มี 404 แล้ว)
+          2. แก้ wireMbtiCards ใน mbti_card.js ให้ตรวจ img.complete && img.naturalWidth === 0 ทันที กันภาพค้างไม่ขึ้น
+ทดสอบ   : ตรวจไฟล์ภาพครบ 16/16 + node scripts/check.mjs
+กระทบ   : DB=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat

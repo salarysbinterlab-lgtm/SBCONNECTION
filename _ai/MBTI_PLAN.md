@@ -22,6 +22,6 @@
 | **MBTI Phase 1** | 🗄️ SQL `090_mbti.sql` (`sbc.mbti_results` + RPC `mbti_save`, `mbti_get`, `mbti_stats` + verify) + คลังคำถาม 33 ข้อ & ข้อมูล 32 ไทป์ (`-A/-T` + % ความหายากโลก/บริษัท ใน `core/mbti_data.js`) | ✅ **เสร็จแล้ว** (`#0216`) |
 | **MBTI Phase 2** | 🎨 Nano Banana 3D Mascot กลุ่ม 1 **Analysts** (`intj`, `intp`, `entj`, `entp`) | ✅ **เสร็จแล้ว** (`#0217`) |
 | **MBTI Phase 3** | 🎨 Nano Banana 3D Mascot กลุ่ม 2 **Diplomats** (`infj`, `infp`, `enfj`, `enfp`) | ✅ **เสร็จแล้ว** (`#0218`) |
-| **MBTI Phase 4** | 🎨 Nano Banana 3D Mascot กลุ่ม 3 **Sentinels** (`istj`, `isfj`, `estj`, `esfj`) | ⏳ **ได้ 2/4** (`istj`, `isfj` เสร็จแล้ว · รอโควต้ารีเซ็ตอีก 2 รูป) |
-| **MBTI Phase 5** | 🎨 Nano Banana 3D Mascot กลุ่ม 4 **Explorers** (`istp`, `isfp`, `estp`, `esfp`) | ⬜ รอเริ่ม |
+| **MBTI Phase 4** | 🎨 Nano Banana 3D Mascot กลุ่ม 3 **Sentinels** (`istj`, `isfj`, `estj`, `esfj`) | ✅ **เสร็จแล้ว** (`#0221`) |
+| **MBTI Phase 5** | 🎨 Nano Banana 3D Mascot กลุ่ม 4 **Explorers** (`istp`, `isfp`, `estp`, `esfp`) | ✅ **เสร็จแล้ว** (`#0221` · ครบ 16/16 ภาพ) |
 | **MBTI Phase 6** | 🖥️ หน้าทำแบบทดสอบ `#/mbti` (33 ข้อ + พลิกการ์ด 3D + สถิติบริษัท + 16 ไทป์) + ติด **3D MBTI Card** บน **หน้าโปรไฟล์ (`profile.js`)** และ **หน้าแรก (`home.js`)** + `check.mjs` | ✅ **เสร็จแล้ว** (`#0219`) |

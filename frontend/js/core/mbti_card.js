@@ -176,15 +176,17 @@ export function openMbtiDetailModal(data, isMe = false) {
 /** ผูก 3D Tilt + Fallback รูปภาพ (ปลอดภัยตาม CSP) + คลิกเปิด Modal */
 export function wireMbtiCards(root, data = null, isMe = false) {
   if (!root) return;
-  // 1) รูปสำรองสำหรับไทป์ที่ยังรอเจนภาพ (ไม่ใช้ inline onerror เพื่อผ่าน CSP)
+  // 1) รูปสำรอง (ไม่ใช้ inline onerror เพื่อผ่าน CSP + กันกรณีรูปโหลดพลาดก่อนผูก listener)
   root.querySelectorAll('img.mbti-art').forEach((img) => {
     if (img.dataset.mbtiFb) return;
     img.dataset.mbtiFb = '1';
-    img.addEventListener('error', () => {
+    const useFb = () => {
       if (img.src.includes(FALLBACK_IMG)) return;
       img.src = FALLBACK_IMG;
       img.classList.add('is-fallback');
-    });
+    };
+    img.addEventListener('error', useFb);
+    if (img.complete && img.naturalWidth === 0) useFb();
   });
 
   // 2) กดการ์ดย่อหน้า Home → เปิด Modal การ์ดเต็ม
