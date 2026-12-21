@@ -134,6 +134,22 @@ export default async function games(view) {
           <a class="btn3d purple grow" href="#/labmystery">🕵️ ${L('เข้าเล่น Lab Mystery 3D', 'Play Lab Mystery 3D')}</a>
         </div>
       </article>
+
+      <article class="g3d-card g3d-gold" data-tilt>
+        <span class="g3d-glare" aria-hidden="true"></span>
+        <div class="g3d-top">
+          <span class="g3d-badge">🃏 4D LIVE</span>
+          <span class="g3d-meta">${L('2–6 คน + บอท · 0 แต้ม', '2–6 Players + Bots · 0 pts')}</span>
+        </div>
+        <div class="g3d-cover">
+          <img src="img/uno/uno-cover-3d.jpg" alt="SB UNO 4D" loading="lazy">
+        </div>
+        <h3>SB UNO 4D</h3>
+        <p>${L('ไพ่สี 108 ใบ + การ์ดพิเศษ SB · ทับ +2/+4 สะสม, กฎ 7-0, เสียง+สั่น 4D และทำเนียบแชมป์', '108-card UNO + SB Wild · +2/+4 Stack, 7-0 Swap, 4D SFX & Haptics')}</p>
+        <div class="g3d-acts">
+          <a class="btn3d gold grow" href="#/uno">🃏 ${L('เข้าเล่น SB UNO 4D', 'Play SB UNO 4D')}</a>
+        </div>
+      </article>
     </section>
 
     <div class="gc3d-sec-head" style="margin-top:22px">
@@ -153,9 +169,18 @@ export default async function games(view) {
   const loadRadar = async () => {
     const body = $('#gRadarBody', view);
     if (!body) return;
-    const [mg, cg, lm] = await Promise.all([rpc('mg_lobby', {}, { fresh: true }), rpc('cg_lobby', {}, { fresh: true }), rpc('lm_lobby', {}, { fresh: true })]);
+    const [mg, cg, lm, un] = await Promise.all([
+      rpc('mg_lobby', {}, { fresh: true }),
+      rpc('cg_lobby', {}, { fresh: true }),
+      rpc('lm_lobby', {}, { fresh: true }),
+      rpc('uno_lobby', {}, { fresh: true }),
+    ]);
     if (!view.isConnected) return;
     const chips = [];
+    if (un.ok && un.data.mine) {
+      chips.push(`<div class="gc3d-room mine"><span class="gc3d-ric">🃏</span><div class="grow"><b>${L('ห้อง SB UNO 4D ของคุณเปิดอยู่', 'Your SB UNO 4D room is live')}</b><small>${L('กดเพื่อกลับเข้าห้องรอหรือโต๊ะไพ่', 'Tap to rejoin table')}</small></div>
+        <button type="button" class="btn3d sm gold" data-go-uno="${un.data.mine}">▶ ${L('กลับเข้าห้อง', 'Rejoin')}</button></div>`);
+    }
     if (lm.ok && lm.data.mine) {
       chips.push(`<div class="gc3d-room mine"><span class="gc3d-ric">🕵️</span><div class="grow"><b>${L('ห้อง Lab Mystery ของคุณเปิดอยู่', 'Your Lab Mystery room is live')}</b><small>${L('กดเพื่อกลับเข้าห้องรอหรือสนามเล่น', 'Tap to rejoin room')}</small></div>
         <button type="button" class="btn3d sm purple" data-go-lm="${lm.data.mine}">▶ ${L('กลับเข้าห้อง', 'Rejoin')}</button></div>`);
@@ -168,6 +193,11 @@ export default async function games(view) {
       chips.push(`<div class="gc3d-room mine"><span class="gc3d-ric">🥕</span><div class="grow"><b>${L('เกมปาแครอทของคุณกำลังแข่งอยู่', 'Your Carrot match is active')}</b><small>${L('กดเพื่อกลับเข้าสนามทันที', 'Tap to return to match')}</small></div>
         <button type="button" class="btn3d sm orange" data-go-carrot="${cg.data.active}">▶ ${L('กลับเข้าเกม', 'Rejoin')}</button></div>`);
     }
+    const unoRooms = un.ok ? (un.data.rooms || []).filter((r) => r.id !== un.data.mine) : [];
+    unoRooms.forEach((r) => {
+      chips.push(`<div class="gc3d-room"><span class="gc3d-ric">🃏</span><div class="grow"><b>SB UNO #${esc(r.code)}</b><small>${esc(r.host)} · ${r.n}/${r.maxp} ${L('คน', 'players')}${r.stack ? ' · 🔥Stack' : ''}</small></div>
+        <button type="button" class="btn3d sm gold" data-join-uno="${esc(r.code)}">⚡ ${L('เข้าร่วม', 'Join')}</button></div>`);
+    });
     const lmRooms = lm.ok ? (lm.data.rooms || []).filter((r) => r.id !== lm.data.mine) : [];
     lmRooms.forEach((r) => {
       chips.push(`<div class="gc3d-room"><span class="gc3d-ric">🕵️</span><div class="grow"><b>Lab Mystery #${esc(r.code)}</b><small>${esc(r.host)} · ${r.n}/${r.maxp} ${L('คน', 'players')}</small></div>
@@ -188,6 +218,7 @@ export default async function games(view) {
       body.innerHTML = `<div class="gc3d-radar-empty">
         <span>📡 ${L('ยังไม่มีห้องเปิดรออยู่ตอนนี้', 'No open rooms right now')}${onlineCnt ? ` · <b>${onlineCnt}</b> ${L('คนออนไลน์พร้อมเล่น', 'friends online')}` : ''}</span>
         <div class="row wrap" style="gap:8px">
+          <a class="btn3d sm gold" href="#/uno">+ ${L('สร้างห้อง SB UNO', 'Create SB UNO')}</a>
           <a class="btn3d sm purple" href="#/labmystery">+ ${L('สร้างห้อง Lab Mystery', 'Create Lab Mystery')}</a>
           <a class="btn3d sm emerald" href="#/golf">+ ${L('สร้างห้องกอล์ฟ', 'Create Golf Room')}</a>
           <a class="btn3d sm orange" href="#/carrot">+ ${L('ท้าปาแครอท', 'Challenge Carrot')}</a>
@@ -338,6 +369,16 @@ export default async function games(view) {
   view.addEventListener('click', async (e) => {
     if (e.target.closest('#qGolfSolo') || e.target.closest('#cGolfSolo')) return quickGolfSolo(e.target.closest('button'));
     if (e.target.closest('#gRadarRef')) return loadRadar();
+    const uId = e.target.closest('[data-go-uno]')?.dataset.goUno;
+    if (uId) return go('uno/' + uId);
+    const jUno = e.target.closest('[data-join-uno]')?.dataset.joinUno;
+    if (jUno) {
+      const b = e.target.closest('button'); b.disabled = true;
+      const r = await rpc('uno_join', { p_code: jUno });
+      b.disabled = false;
+      if (!r.ok) return toast(r.th || r.code, 'err');
+      return go('uno/' + r.data.id);
+    }
     const lmId = e.target.closest('[data-go-lm]')?.dataset.goLm;
     if (lmId) return go('labmystery/' + lmId);
     const jLm = e.target.closest('[data-join-lm]')?.dataset.joinLm;

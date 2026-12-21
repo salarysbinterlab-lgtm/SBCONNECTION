@@ -572,6 +572,24 @@ with checks(name, ok) as (values
       and to_regprocedure('api.lm_voice_poll(text,bigint,bigint)') is not null
       and to_regprocedure('api.lm_customize(text,bigint,text,text,text)') is not null
       and to_regprocedure('api.lm_set_test_role(text,bigint,text)') is not null
-      and not has_table_privilege('anon', 'sbc.lm_voice_sig', 'select'))
+      and not has_table_privilege('anon', 'sbc.lm_voice_sig', 'select')),
+  -- #0211 · 088_sb_uno: เกมไพ่ SB UNO 3D/4D (Phase 1: ห้อง 1 คน 1 ห้อง + ทำเนียบแชมป์ 0 แต้ม)
+  ('sb_uno_088',
+      to_regclass('sbc.uno_games') is not null
+      and to_regclass('sbc.uno_players') is not null
+      and to_regclass('sbc.uno_stats') is not null
+      and to_regprocedure('api.uno_lobby(text)') is not null
+      and to_regprocedure('api.uno_create(text,integer,boolean,boolean,boolean,boolean,integer)') is not null
+      and to_regprocedure('api.uno_join(text,text)') is not null
+      and to_regprocedure('api.uno_quit(text,bigint)') is not null
+      and to_regprocedure('api.uno_state(text,bigint)') is not null
+      and to_regprocedure('api.uno_begin(text,bigint)') is not null
+      and to_regprocedure('api.uno_play(text,bigint,integer,text,integer)') is not null
+      and to_regprocedure('api.uno_draw(text,bigint)') is not null
+      and to_regprocedure('api.uno_call(text,bigint)') is not null
+      and to_regprocedure('api.uno_catch(text,bigint,integer)') is not null
+      and to_regprocedure('api.uno_challenge(text,bigint,boolean)') is not null
+      and to_regprocedure('api.uno_tick(text,bigint)') is not null
+      and not has_table_privilege('anon', 'sbc.uno_games', 'select'))
 )
 select name, case when ok then 'ok' else '_FAIL' end as result from checks order by ok, name;

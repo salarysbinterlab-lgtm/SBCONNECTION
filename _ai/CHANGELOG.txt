@@ -3574,3 +3574,84 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0219 | 2026-12-21 09:19 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612210916 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0211 | 2026-12-21 11:02 | เพิ่ม | 🃏 SB UNO 3D/4D Phase 1: Nano Banana 3D Art + ฐานข้อมูลห้องเสถียร (088) + หน้าเมนูและห้องรอ 3D ===
+โดย     : Antigravity (UNO Phase 1)
+ไฟล์    : frontend/img/uno/uno-cover-3d.jpg (ใหม่), frontend/img/uno/uno-table-3d.jpg (ใหม่),
+         frontend/img/uno/uno-card-back.jpg (ใหม่), backend/supabase/migrations/088_sb_uno.sql (ใหม่),
+         backend/supabase/verify/v3_verify.sql, frontend/js/views/uno.js (ใหม่),
+         frontend/js/app.js, frontend/css/app.css, _ai/SB_UNO_3D4D_BLUEPRINT.md
+อะไร    : 1. เจนภาพ 3D SB UNO ด้วย Nano Banana ครบ 3 ชุด: ปกเกมน้องกระต่าย Mascot ถือไพ่เรืองแสง (uno-cover-3d.jpg),
+            พื้นโต๊ะไพ่ Sci-Fi 3D (uno-table-3d.jpg) และลายหลังไพ่โฮโลแกรม Mascot (uno-card-back.jpg)
+         2. สร้าง migration 088_sb_uno.sql: ตาราง sbc.uno_games / sbc.uno_players / sbc.uno_stats (0 แต้มบริษัท + ทำเนียบแชมป์ในเกม)
+            + sbc.uno_leave_all บังคับ 1 คน 1 ห้องและยุบห้องทันทีเมื่อออก + 5 RPCs (uno_lobby, uno_create, uno_join, uno_quit, uno_state ซ่อนไพ่เพื่อน 100%)
+            + verify ข้อ 93 (sb_uno_088)
+         3. สร้างหน้าเมนู SB UNO 3D (views/uno.js + route #/uno): ตั้งกติกา (2–6 คน, บอท, Stacking +2/+4, กฎ 7-0, SB Wild, Timer),
+            กรอกรหัสเข้าห้อง, ห้องเปิดรอ, ทำเนียบแชมป์ 3 แท็บ (ชนะสูงสุด / จอมโยน +4 / เจ้าแห่ง UNO!), พรีวิวพัดไพ่ 3D และห้องรอ 3D โพลสดทุก 2 วิ
+ทดสอบ   : node scripts/check.mjs (ผ่านทุกข้อ)
+กระทบ   : DB=ใช่ (088_sb_uno.sql) · verify=93 ข้อ · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0212 | 2026-12-21 11:22 | เพิ่ม | ⚙️ SB UNO 3D/4D Phase 2: Server-Authoritative UNO Deck & Bot Engine (089_sb_uno_engine.sql) ===
+โดย     : Antigravity (UNO Phase 2)
+ไฟล์    : backend/supabase/migrations/089_sb_uno_engine.sql (ใหม่), backend/supabase/verify/v3_verify.sql,
+         _ai/SB_UNO_3D4D_BLUEPRINT.md
+อะไร    : สร้างเอนจินเกมไพ่ UNO ฝั่งเซิร์ฟเวอร์ครบทุกกติกา (0 แต้มบริษัท · บันทึกเฉพาะ sbc.uno_stats):
+          - สำรับ 108 ใบมาตรฐาน (+ 4 การ์ดพิเศษ SB Wild = 112 ใบ), รีชัฟเฟิลกองจั่วอัตโนมัติเมื่อไพ่หมด, 2 คน Reverse = Skip
+          - รองรับ Stacking (+2/+4 สะสม), กฎ 7-0 (เลข 7 สลับมือ / เลข 0 วนมือ), SB Wild (สะท้อน Stack / สลับมือ),
+            ตะโกน SB UNO! (uno_call) & จับผิด Catch +2 (uno_catch), ท้าพิสูจน์ Wild +4 Challenge (uno_challenge),
+            และบอทอัจฉริยะ + ตรวจหมดเวลาอัตโนมัติ (uno_tick) · 7 RPCs ใหม่ตรวจ session_emp ครบทุกตัว
+ทดสอบ   : Audit session_emp + node scripts/check.mjs (ผ่านทุกข้อ)
+กระทบ   : DB=ใช่ (089_sb_uno_engine.sql) · verify=93 ข้อ · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0213 | 2026-12-21 11:28 | เพิ่ม | 🃏 SB UNO 3D Phase 3: โต๊ะไพ่ 3D Interactive + พัดไพ่ 3D Fan Hand + วงล้อสี + ที่นั่ง Mascot เล่นจริงได้แล้ว ===
+โดย     : Antigravity (UNO Phase 3)
+ไฟล์    : frontend/js/views/uno_table.js (ใหม่), frontend/js/views/uno.js, frontend/css/app.css,
+         _ai/SB_UNO_3D4D_BLUEPRINT.md
+อะไร    : สร้างโต๊ะไพ่ 3D Interactive เต็มรูปแบบ (views/uno_table.js) เชื่อมต่อครบทุก RPC ของ 088+089:
+          - โต๊ะไพ่ 3D พื้น Nano Banana ที่แสงรอบโต๊ะเปลี่ยนสีตามสีไพ่ปัจจุบัน + วงแหวนโฮโลแกรมหมุนตาม/ทวนเข็มนาฬิกา
+          - ที่นั่งคู่แข่ง Pixar 3D Mascot + พัดไพ่จิ๋วบอกจำนวนใบ + ปุ่ม 🚨 จับผิด (+2) เมื่อเพื่อนลืมกด UNO
+          - พัดไพ่ 3D Fan Hand ในมือเรา (เรืองแสงใบที่ลงได้ + โฮเวอร์ยกตัว) + ปุ่ม 🔥 SB UNO! + วงล้อเลือก 4 สี 3D (Wild Color Wheel)
+          - หน้าต่างเลือกเพื่อนสลับมือ (กฎ 7 / SB Wild) + แถบท้าพิสูจน์ Wild +4 Challenge + ฉากฉลองชัยชนะ + โพลบอท/ผู้เล่นสดทุก 1.35 วิ
+          - ปุ่ม "🤖 ดวลบอท 4 คนทันที!" และ "🃏 เริ่มแจกไพ่เลย!" ใน views/uno.js
+ทดสอบ   : node --check + CSS brace balance + node scripts/check.mjs (ผ่านทุกข้อ)
+กระทบ   : DB=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0214 | 2026-12-21 11:39 | เพิ่ม | ⚡ SB UNO 4D Phase 4: 4D Sensory Engine (เสียง Web Audio + สั่น Haptic + Shockwave + Screen Shake + Banner) ===
+โดย     : Antigravity (UNO Phase 4)
+ไฟล์    : frontend/js/views/uno_fx.js (ใหม่), frontend/js/views/uno_table.js, frontend/css/app.css,
+         _ai/SB_UNO_3D4D_BLUEPRINT.md
+อะไร    : สร้างระบบ 4D Sensory เต็มรูปแบบให้โต๊ะไพ่ SB UNO (ไม่ต้องโหลดไฟล์เสียงหนัก):
+          - Procedural Web Audio 4D SFX แยกเสียงทุกเหตุการณ์ (ลงไพ่, จั่ว, Skip, Reverse, +2/+4 Thunder, Wild Arpeggio, SB UNO! Fanfare, ชนะ) + ปุ่ม 🔊 4D เปิด/ปิดเสียงบนโต๊ะ
+          - Mobile Haptic Vibration (navigator.vibrate) สั่นตามจังหวะความแรงของไพ่ (+2/+4/UNO!/Victory)
+          - เอฟเฟกต์ภาพ 4D: ไพ่พลิกตัว 3D ตกกระแทกกองทิ้ง (.uno-card-drop), วงคลื่นช็อกเวฟเปลี่ยนสี (.uno-fx-wave),
+            กล้องสั่น Camera Screen Shake (.uno-shake-sm / .uno-shake-lg), แบนเนอร์ 4D พุ่งกลางจอ (⚡ STACK +6!, 🔥 SB UNO!!, 🚫 SKIP!, 🔄 REVERSE!) และ Confetti
+ทดสอบ   : node --check + CSS balance + node scripts/check.mjs (ผ่านทุกข้อ)
+กระทบ   : DB=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0215 | 2026-12-21 11:44 | เพิ่ม | 🔗 SB UNO 4D Phase 5: เชื่อมเข้า Game Center 3D, Live Rooms Radar & Chat Game Picker ครบทุกจุด ===
+โดย     : Antigravity (UNO Phase 5 — ปิดจบครบทั้ง 5 เฟส!)
+ไฟล์    : frontend/js/views/games.js, frontend/js/core/gamepick.js, frontend/js/views/chat.js,
+         frontend/css/app.css, _ai/SB_UNO_3D4D_BLUEPRINT.md
+อะไร    : 1. เพิ่มการ์ดเกมที่ 4 "🃏 SB UNO 4D" (ปก Nano Banana uno-cover-3d.jpg + ธีมทอง .g3d-gold) ใน Game Center 3D (views/games.js)
+            จัดเรียง 4 คอลัมน์บนคอม และ 2×2 ย่อสัดส่วนลงตัวบนมือถือ + ดึงห้อง SB UNO ขึ้น Live Rooms Radar (กดกลับเข้าห้อง/เข้าร่วมได้ทันที)
+         2. ปลดล็อกปุ่ม "🃏 SB UNO 4D" ใน Chat Game Picker (gamepick.js + chat.js) กดชวนจากแชทแล้วสร้างห้อง + ส่งรหัสห้องลงแชทอัตโนมัติ
+ทดสอบ   : node scripts/check.mjs (ผ่านทุกข้อ)
+กระทบ   : DB=ไม่ (ใช้ 088+089) · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat

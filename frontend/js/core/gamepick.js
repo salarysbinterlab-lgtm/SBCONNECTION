@@ -5,6 +5,7 @@ const GAMES = () => [
   { key: 'carrot', ic: '🥕', theme: 'g3d-orange', tag: L('1v1 สด', 'Live 1v1'), name: L('กระต่ายปาแครอท', 'Bunny carrot toss'), desc: L('เลือกขนาดสนาม ดูลม ใช้ไอเทม · 2 คน', 'Pick field size, read wind, use items · 2 players'), ready: true },
   { key: 'golf', ic: '⛳', theme: 'g3d-emerald', tag: L('สุ่ม 5 ด่าน', 'Random 5'), name: L('มินิกอล์ฟ SB', 'Mini Golf SB'), desc: L('สร้างห้องชวนเพื่อน ตี 5 หลุมสุดมันส์ · 2–4 คน', 'Create room, 5-hole course · 2–4 players'), ready: true },
   { key: 'mystery', ic: '🕵️', theme: 'g3d-purple', tag: L('3D ปาร์ตี้', '3D Party'), name: L('Lab Mystery', 'Lab Mystery'), desc: L('หาสายลับในห้องแล็บ + Meeting Cards · 1–10 คน + บอท', 'Find the lab saboteur + Meeting Cards · 1–10p + Bots'), ready: true },
+  { key: 'uno', ic: '🃏', theme: 'g3d-gold', tag: L('4D ใหม่!', '4D NEW!'), name: 'SB UNO 4D', desc: L('ไพ่สี 108 ใบ + ทับ +2/+4 · 2–6 คน + บอท', '108-card UNO + Stacking · 2–6p + Bots'), ready: true },
   { key: 'xo', ic: '❌⭕', theme: 'g3d-cyan', name: L('XO กระต่าย', 'Bunny XO'), desc: L('เรียงให้ได้ 3 ก่อนชนะ', 'Three in a row wins') },
   { key: 'memory', ic: '🧠', theme: 'g3d-pink', name: L('จับคู่ภาพ', 'Memory match'), desc: L('จำตำแหน่ง จับคู่ให้ไว', 'Remember and match fast') },
   { key: 'tap', ic: '⚡', theme: 'g3d-gold', name: L('กดเร็ววัดใจ', 'Quick tap'), desc: L('ใครกดเร็วกว่าชนะ', 'Fastest finger wins') },

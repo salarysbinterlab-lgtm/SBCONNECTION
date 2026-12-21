@@ -64,6 +64,7 @@ route('season', () => import('./views/season.js'));
 route('ranking', () => import('./views/ranking.js'));
 route('games', () => import('./views/games.js'));
 route('labmystery', () => import('./views/labmystery.js'));
+route('uno', () => import('./views/uno.js'));           // 🃏 SB UNO 3D/4D (#0211)
 route('carrot', () => import('./views/carrot.js'));   // มินิเกมกระต่ายปาแครอท (#0102)
 route('golf', () => import('./views/golf.js'));       // มินิกอล์ฟ SB (#0130 เฟส G3)
 route('bunny', () => import('./views/bunny.js'));   // ลิงก์เก่า → แชท (น้องย้ายไปอยู่ในแชทแต่ละคู่ รอบ 7)

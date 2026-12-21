@@ -330,6 +330,15 @@ export default async function chat(view, a, b) {
       await rpc('chat_send', { p_room: room, p_body: msg, p_request_id: requestId() });
       toast(L(`สร้างห้อง Lab Mystery #${cr.data.code} และส่งรหัสเข้าแชทแล้ว!`, `Lab Mystery #${cr.data.code} created & shared!`));
       go('labmystery/' + cr.data.id);
+      return;
+    }
+    if (g === 'uno') {
+      const cr = await rpc('uno_create', { p_max: room.startsWith('dm:') ? 2 : 4, p_bots: true, p_stack: true, p_r70: false, p_sb_wild: true, p_sec: 20 });
+      if (!report(cr)) return;
+      const msg = `🃏 ชวนเล่น SB UNO 4D! รหัสห้อง: ${cr.data.code} (เข้าเกมที่ Game Center → SB UNO 4D แล้วกรอกรหัส ${cr.data.code})`;
+      await rpc('chat_send', { p_room: room, p_body: msg, p_request_id: requestId() });
+      toast(L(`สร้างห้อง SB UNO #${cr.data.code} และส่งรหัสเข้าแชทแล้ว!`, `SB UNO #${cr.data.code} created & shared!`));
+      go('uno/' + cr.data.id);
     }
   };
 
