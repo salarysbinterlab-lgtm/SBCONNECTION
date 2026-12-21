@@ -3912,3 +3912,10 @@
 ทดสอบ   : node scripts/check.mjs
 กระทบ   : DB=ใช่ (095_uno_6p_6colors.sql) · ต้อง deploy=ใช่
 ย้อนกลับ : ROLLBACK.bat
+=== #0230 | 2026-12-21 15:57 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612211550 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
