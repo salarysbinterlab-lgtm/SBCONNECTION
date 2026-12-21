@@ -129,6 +129,7 @@ export default async function content(view, kind) {
             <input class="input" type="number" id="pfMax" min="1" max="10" value="${pfCfg.max_pick || 1}" style="width:68px;height:32px"></label>
           <label class="check"><input type="checkbox" id="pfShowRes" ${pfCfg.show_results ? 'checked' : ''}><span class="small">${L('แสดงผลคะแนนสดทันทีหลังโหวต', 'Show live results after voting')}</span></label>
           <label class="check"><input type="checkbox" id="pfClosed" ${pfCfg.closed ? 'checked' : ''}><span class="small">${L('ปิดรับโหวตแล้ว', 'Voting closed')}</span></label>
+          <label class="check"><input type="checkbox" id="pfNotify"><span class="small">🔔 ${L('ส่งแจ้งเตือนชวนโหวตถึงพนักงานทุกคนทันที', 'Notify all employees now')}</span></label>
         </div>
         <div class="pf-adm-items" id="pfItems"></div>
         <div class="row wrap" style="gap:8px;margin-top:8px">
@@ -294,6 +295,7 @@ export default async function content(view, kind) {
               max_pick: Math.max(1, Math.min(10, Number(box.querySelector('#pfMax')?.value || 1))),
               show_results: !!box.querySelector('#pfShowRes')?.checked,
               closed: !!box.querySelector('#pfClosed')?.checked,
+              notify_all: !!box.querySelector('#pfNotify')?.checked,
               items: pfCfg.items.map((it, i) => ({ id: it.id || `o${i + 1}`, label: String(it.label || '').trim(), kind: it.kind || 'choice' })).filter((it) => it.label),
             };
             const pfs = await rpc('adm_post_form_save', { p_news_id: r.data.id, p_form: pfPayload });
@@ -314,6 +316,7 @@ export default async function content(view, kind) {
               max_pick: Math.max(1, Math.min(10, Number(box.querySelector('#pfMax')?.value || 1))),
               show_results: !!box.querySelector('#pfShowRes')?.checked,
               closed: !!box.querySelector('#pfClosed')?.checked,
+              notify_all: !!box.querySelector('#pfNotify')?.checked,
               items: pfCfg.items.map((it, i) => ({ id: it.id || `o${i + 1}`, label: String(it.label || '').trim(), kind: it.kind || 'choice' })).filter((it) => it.label),
             };
             const pfs = await rpc('adm_post_form_save', { p_news_id: r.data.id, p_form: pfPayload });

@@ -78,15 +78,15 @@ async function detail(view, id) {
   const readSec = Number(n.read_sec ?? 20);
   const mediaHtml = imgs.length > 1 || (n.layout && n.layout !== 'auto')
     ? collageHtml(imgs, n.layout)
-    : imgs[0] ? `<img src="${esc(imgs[0].replace(/sz=w\d+/, 'sz=w1600'))}" alt="" data-lb="${esc(imgs[0].replace(/sz=w\d+/, 'sz=w1600'))}" style="width:100%;max-height:460px;object-fit:cover;cursor:zoom-in">` : '';
+    : imgs[0] ? `<img class="post-img" src="${esc(imgs[0].replace(/sz=w\d+/, 'sz=w1600'))}" alt="" data-lb="${esc(imgs[0].replace(/sz=w\d+/, 'sz=w1600'))}" style="width:100%;max-height:520px;object-fit:contain;background:color-mix(in srgb,var(--ink,#0f172a) 6%,var(--bg));cursor:zoom-in">` : '';
   view.innerHTML = `<div class="read-prog" aria-hidden="true"><i></i></div><div class="page" style="max-width:760px">
     <div class="row wrap" style="gap:8px"><a href="#/news" class="btn ghost sm">${icon('left', 16)} ${L('ข่าวทั้งหมด', 'All news')}</a><span class="grow"></span>
       <button class="btn sm ${isSaved ? 'primary' : ''}" id="save" aria-pressed="${isSaved}">${icon('archive', 14)} <span>${isSaved ? L('บันทึกแล้ว', 'Saved') : L('บันทึก', 'Save')}</span></button>
       <button class="btn sm" id="shareTeam">${icon('chat', 14)} ${L('แชร์ในแชททีม', 'Share to team chat')}</button></div>
-    <article class="card" style="margin-top:12px;overflow:hidden">
+    <article class="card ${n.pinned ? 'admin-page-post' : ''}" style="margin-top:12px;overflow:hidden">
       ${mediaHtml}
       <div class="pad">
-        <div class="row wrap">${n.pinned ? `<span class="tag accent">${icon('pin', 12)} ${L('ปักหมุด', 'Pinned')}</span>` : ''}<span class="muted small">${date(n.publish_at, true)} · ${L(`อ่าน ${mins} นาที`, `${mins} min read`)}</span>
+        <div class="row wrap">${n.pinned ? `<span class="tag accent">${icon('pin', 12)} ${L('โพสแอดมิน', 'Admin Post')}</span>` : ''}<span class="muted small">${date(n.publish_at, true)} · ${L(`อ่าน ${mins} นาที`, `${mins} min read`)}</span>
           <span class="grow"></span><span id="pts">${n.points ? `<span class="tag ${n.read ? 'ok' : 'warn'}">${n.read ? L('รับแต้มแล้ว', 'Points received') : `+${num(n.points)} ${L('แต้ม', 'pts')}`}</span>` : ''}</span></div>
         ${!n.read && n.points > 0 ? `<div class="read-timer" id="readTimer"></div>` : ''}
         <h2 style="margin-top:10px">${esc(pick(n, 'title'))}</h2>
@@ -95,11 +95,16 @@ async function detail(view, id) {
         ${needAck ? `<div class="ack-box ${acked ? 'done' : ''}" id="ackBox">${acked ? `${icon('check', 18)} <b>${L('คุณรับทราบประกาศนี้แล้ว', 'You have acknowledged this')}</b>`
           : `<div class="grow"><b>${L('ประกาศนี้ต้องกดรับทราบ', 'This announcement needs acknowledgement')}</b><br><small class="muted">${L('อ่านจนจบแล้วกดปุ่มเพื่อยืนยันว่าคุณรับทราบ', 'Read it through, then confirm below')}</small></div>
             <button class="btn primary" id="ack">${icon('check', 16)} ${L('รับทราบ', 'Acknowledge')}</button>`}</div>` : ''}
-      </div>${socialBar('news', n.id, n.social, true)}</article>
+      </div>
+      <div class="pf-slot" data-post-form="${n.id}"></div>
+      ${socialBar('news', n.id, n.social, true)}</article>
     ${related.length ? `<p class="card-title" style="margin:22px 4px 10px">${icon('news', 14)} ${L('ข่าวอื่นที่น่าอ่าน', 'More to read')}</p>
       <div class="related-grid">${related.map((x) => `<a class="card related" href="#/news/${x.id}">${x.image ? `<img src="${esc(x.image)}" alt="" loading="lazy">` : `<span class="related-ic">${icon('news', 28)}</span>`}
         <div class="pad-s"><b>${esc(pick(x, 'title'))}</b>${x.read ? '' : `<br><span class="tag warn">${L('ยังไม่อ่าน', 'Unread')}</span>`}</div></a>`).join('')}</div>` : ''}</div>`;
   openMarked(view);
+  // ติดโหมดโหวต / ดาว Rating / Google Form ใต้โพสให้เหมือนหน้าแรก 100% (กดจากแจ้งเตือนเจอหน้าโหวตทันที!)
+  const pfSlot = $(`[data-post-form="${n.id}"]`, view);
+  if (pfSlot) import('../core/postform.js').then((m) => m.mountPostForm(pfSlot, n.id)).catch(() => {});
   // Lightbox สำหรับกดดูภาพขยาย
   view.addEventListener('click', (e) => {
     const lb = e.target.closest('[data-lb]');

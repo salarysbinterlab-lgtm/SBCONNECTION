@@ -9,8 +9,16 @@ const KIND_IC = { mission: 'target', redeem: 'gift', admin: 'bell', news: 'news'
 const KIND_NAME = () => ({ admin: L('จากบริษัท', 'Company'), mission: L('ภารกิจ', 'Missions'), redeem: L('ของรางวัล', 'Rewards'), news: L('ข่าว', 'News'),
   medal: L('เหรียญ', 'Medals'), kudos: L('คำชื่นชม', 'Kudos'), system: L('ระบบ', 'System'), rank: L('อันดับ', 'Ranking') });
 const MUTABLE = ['mission', 'redeem', 'news', 'medal', 'kudos'];
-const TARGET = { mission: 'missions', redemption: 'rewards/mine', reward: 'rewards/wish', news: 'news', medal: 'medals', profile: 'people', poll: 'polls', suggestion: 'suggest', training: 'training', battle: 'ranking/battle', games: 'games', bunny: 'chat',
-  rank: 'ranking', reward_new: 'rewards', calendar: 'calendar' };
+const TARGET = {
+  mission: 'missions', redemption: 'rewards/mine', reward: 'rewards/wish', news: 'news', post: 'news',
+  medal: 'medals', profile: 'people', poll: 'polls', suggestion: 'suggest', training: 'training',
+  battle: 'ranking/battle', games: 'games', bunny: 'chat', rank: 'ranking', reward_new: 'rewards',
+  calendar: 'calendar',
+  // กิจกรรม & เกมใหม่ทั้งหมด — กดแจ้งเตือนแล้วพุ่งตรงเข้าหน้ากิจกรรมทันที (#0232)
+  mbti: 'mbti', ranking_mbti: 'ranking/mbti', stars: 'ranking/stars',
+  uno: 'uno', labmystery: 'labmystery', golf: 'golf', carrot: 'carrot',
+  season: 'season', coop: 'home', kudos_drop: 'home', qr: 'qr', home: 'home',
+};
 
 /** กลุ่มวัน (เวลาไทย) */
 function dayGroup(at) {
@@ -140,7 +148,14 @@ export default async function inbox(view) {
     if (n.ref_type === 'suggestion_admin') { location.href = 'admin.html#/suggestions'; return; }
     if (n.ref_type === 'wheel_admin') { location.href = 'admin.html#/games'; return; }
     if (n.ref_type === 'chat_fire' && n.ref_id) { go('chat/' + encodeURIComponent(n.ref_id)); return; }
-    if (TARGET[n.ref_type]) go(n.ref_type === 'news' ? 'news/' + n.ref_id : n.ref_type === 'profile' ? 'people/' + encodeURIComponent(n.ref_id) : TARGET[n.ref_type]); else paint();
+    if ((n.ref_type === 'news' || n.ref_type === 'post') && n.ref_id) { go('news/' + encodeURIComponent(n.ref_id)); return; }
+    if (n.ref_type === 'profile' && n.ref_id) { go('people/' + encodeURIComponent(n.ref_id)); return; }
+    if (['uno', 'labmystery', 'golf', 'carrot'].includes(n.ref_type)) {
+      go(n.ref_id && /^\d+$/.test(String(n.ref_id)) ? `${n.ref_type}/${n.ref_id}` : n.ref_type);
+      return;
+    }
+    if (n.ref_type === 'qr' && n.ref_id) { go('qr/' + encodeURIComponent(n.ref_id)); return; }
+    if (TARGET[n.ref_type]) go(TARGET[n.ref_type]); else paint();
   });
   load();
 }

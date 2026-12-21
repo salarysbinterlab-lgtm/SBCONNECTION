@@ -1,0 +1,48 @@
+# 🗑️ แผนอัปเกรด น้อง SB Buddy — ลบประวัติการโต้ตอบ (HOLD ไว้รอรัน)
+
+> **สถานะ:** ⏸️ **HOLD (วิเคราะห์และวางแผนเรียบร้อย · ยังไม่แก้โค้ดจริง)**
+> เมื่อต้องการเริ่มทำ พิมพ์: **`รัน SB Buddy Delete`**
+
+---
+
+## 1. วิเคราะห์ระบบปัจจุบัน (`079_sb_buddy_ai.sql`, `core/buddy.js`, `admin/buddy.js`)
+- ประวัติการถาม-ตอบทั้งหมดเก็บอยู่ในตาราง **`sbc.buddy_qa_log`** (`id, emp_id, question, answer, source, helpful, day_th, created_at`)
+- ฝั่งพนักงาน (`api.buddy_today`) ดึงเฉพาะ `day_th = sbc.today_th()` (ล้างอัตโนมัติหลัง 00:00 น.) แต่ยังไม่มีปุ่มกดล้างเองระหว่างวัน
+- ฝั่งแอดมิน (`admin/buddy.js`) ดูประวัติผ่าน `api.adm_buddy_logs` และมีเฉพาะปุ่ม `✨ สอนน้อง` — ยังไม่มีปุ่มลบประวัติ Q&A รายบรรทัด หรือล้างทั้งหมด
+
+---
+
+## 2. แนวทางออกแบบที่เหมาะสมที่สุด (แยก 2 ฝั่งชัดเจน)
+
+### ฝั่งที่ 1: พนักงาน (Soft-Clear — ล้างหน้าจอแชททันที แต่ไม่ทำลายข้อมูลวิเคราะห์)
+- **เหตุผล:** ตามเจตนารมณ์เดิมของระบบ ("เก็บข้อมูลไว้ให้แอดมินวิเคราะห์พัฒนา AI แต่ฝั่งแชท user ล้างสะอาดได้")
+- **SQL (`097_buddy_clear_history.sql`):**
+  - เพิ่มคอลัมน์ `user_cleared boolean not null default false` ใน `sbc.buddy_qa_log`
+  - อัปเดต `api.buddy_today` ให้กรองเพิ่ม `and not l.user_cleared`
+  - เพิ่ม `api.buddy_clear_today(p_token text, p_id bigint default null)`:
+    - ถ้าส่ง `p_id` → ซ่อนเฉพาะข้อความนั้น (`id = p_id and emp_id = v_emp`)
+    - ถ้าไม่ส่ง `p_id` (null) → ซ่อนแชทของวันนี้ทั้งหมดของพนักงานคนนั้น
+- **Frontend (`frontend/js/core/buddy.js`):**
+  - เพิ่มปุ่ม **🗑️ ล้างแชท** บนหัว Drawer ข้างปุ่ม `✕` (พร้อมยืนยันสั้นๆ) → กดแล้วหน้าแชทกลับมาโล่งเป็นหน้าต้อนรับทันที แม้รีเฟรชหน้าก็ไม่กลับมา
+  - (ตัวเลือกเสริม) ปุ่มลบเฉพาะข้อความคู่ Q&A ทีละข้อข้างปุ่ม `👍 👎`
+
+### ฝั่งที่ 2: แอดมิน (Hard-Delete — ลบจริงออกจากฐานข้อมูล)
+- **SQL (`097_buddy_clear_history.sql`):**
+  - `api.adm_buddy_log_delete(p_token text, p_id bigint)`: ลบประวัติ Q&A รายบรรทัด (เช็กสิทธิ์ `news.manage` / `admin.view`)
+  - `api.adm_buddy_log_clear(p_token text, p_days int default 0)`:
+    - `p_days = 0` → ล้างประวัติ Q&A ทั้งหมด (เหมาะสำหรับเคลียร์ช่วงทดสอบ)
+    - `p_days > 0` → ลบเฉพาะประวัติที่เก่ากว่า `p_days` วัน (เช่น เก่ากว่า 30 วัน)
+  - บันทึก event `BUDDY_LOG_DELETE` และปิดท้ายด้วย `notify pgrst, 'reload schema';`
+- **Frontend (`frontend/js/admin/buddy.js`):**
+  - เพิ่มปุ่ม **🗑️ ลบ** ท้ายแต่ละแถวในแท็บ "ประวัติการถาม-ตอบทั้งหมด" พร้อม `confirmBox`
+  - เพิ่มปุ่ม **🗑️ ล้างประวัติ Q&A** ด้านบนของแท็บ Logs (เลือกได้ว่าจะลบทั้งหมด หรือลบที่เก่ากว่า 30 วัน)
+
+---
+
+## 3. ไฟล์ที่จะแก้ไขเมื่อสั่งรัน
+1. `backend/supabase/migrations/097_buddy_clear_history.sql` *(ใหม่)*
+2. `frontend/js/core/buddy.js` *(เพิ่มปุ่มล้างแชทฝั่งพนักงาน)*
+3. `frontend/js/admin/buddy.js` *(เพิ่มปุ่มลบทีละข้อ & ล้างทั้งหมดฝั่งแอดมิน)*
+4. `_ai/CHANGELOG.txt` + ตรวจด้วย `node scripts/check.mjs`
+
+> **หมายเหตุ:** ระบบคลังความรู้ที่แอดมินสอนไว้ (`sbc.buddy_kb`) จะไม่ถูกลบไปด้วยเมื่อกดล้างประวัติการโต้ตอบ
