@@ -608,6 +608,10 @@ with checks(name, ok) as (values
   ('global_notifications_100',
       exists (select 1 from sbc.migrations where name = '100_global_notifications')
       and exists (select 1 from sbc.notifications where emp_id is null and ref_type = 'quiz' and ref_id = 'launch_v51')
-      and exists (select 1 from sbc.notifications where emp_id is null and ref_type = 'buddy' and ref_id = 'launch_v51'))
+      and exists (select 1 from sbc.notifications where emp_id is null and ref_type = 'buddy' and ref_id = 'launch_v51')),
+  -- #0243 · 101_buddy_delete_fix: ลงทะเบียน event_type BUDDY_LOG_DELETE กัน FK 409 เวลาแอดมินลบ Q&A
+  ('buddy_delete_fix_101',
+      exists (select 1 from sbc.event_types where code = 'BUDDY_LOG_DELETE')
+      and to_regprocedure('api.buddy_clear_today(text,bigint)') is not null)
 )
 select name, case when ok then 'ok' else '_FAIL' end as result from checks order by ok, name;

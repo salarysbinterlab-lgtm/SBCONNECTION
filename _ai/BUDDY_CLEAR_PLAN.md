@@ -1,6 +1,6 @@
 # 🗑️ น้อง SB Buddy — ระบบลบประวัติการโต้ตอบ (Q&A)
 
-> **สถานะ:** ✅ **เสร็จสมบูรณ์แล้ว (`#0238` · `099_buddy_clear_history.sql` · `buddy_clear_099`)**
+> **สถานะ:** ✅ **เสร็จสมบูรณ์แล้ว (`#0238`, `#0243` · `099_buddy_clear_history.sql` + `101_buddy_delete_fix.sql` · `buddy_clear_099`, `buddy_delete_fix_101`)**
 
 ---
 

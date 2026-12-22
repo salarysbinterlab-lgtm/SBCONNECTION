@@ -4079,3 +4079,24 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0242 | 2026-12-22 09:31 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612220928 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+=== #0243 | 2026-12-22 11:18 | แก้ไข | 🗑️ แก้บั๊ก SB Buddy กดลบขึ้น "เชื่อมต่อไม่ได้" (ขาด event_type BUDDY_LOG_DELETE) + ล้างประวัติหน้าบ้านสะอาด 100% ===
+โดย     : Antigravity (ผู้ใช้แจ้งบั๊ก)
+ไฟล์    : backend/supabase/migrations/101_buddy_delete_fix.sql (ใหม่),
+          backend/supabase/verify/v3_verify.sql,
+          frontend/js/core/buddy.js, frontend/css/app.css,
+          _ai/BUDDY_CLEAR_PLAN.md, _ai/AI_HANDOFF_V3_2026_12.md, README.md
+อะไร    : 1. เพิ่ม event_code 'BUDDY_LOG_DELETE' ลงใน sbc.event_types (แก้ต้นเหตุ FK violation HTTP 409 ที่ทำให้กดลบ/ล้างประวัติ Q&A ฝั่งแอดมินแล้วขึ้น "เชื่อมต่อไม่ได้ กรุณาลองใหม่" และไม่ลบข้อมูลออก)
+          2. อัปเกรด api.buddy_clear_today (ฝั่งหน้าบ้าน) เมื่อกด "ล้างแชท" ให้เคลียร์ทุกแถวของพนักงานคนนั้น (ไม่ติดเงื่อนไขวันข้ามเที่ยงคืน) + ยืนยันสิทธิ์ execute + reload PostgREST schema
+          3. ปรับ core/buddy.js ให้ล็อกปุ่มกันกดซ้ำระหว่างลบ + ใช้ report(r) แสดง toast แดงเมื่อ error + เพิ่ม .bd-clear-btn[hidden] กันปุ่มเพี้ยน
+ทดสอบ   : node --check + node scripts/check.mjs + ด่านตรวจ buddy_delete_fix_101 ใน v3_verify.sql
+กระทบ   : DB=ใช่ (101_buddy_delete_fix.sql) · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat

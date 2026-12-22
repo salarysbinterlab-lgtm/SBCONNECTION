@@ -2662,8 +2662,9 @@ article.card > .collage img { border-radius: 0; }
 .buddy-drawer { width: min(410px, 100vw); height: 100%; background: var(--card); border-left: 1px solid var(--line);
   display: flex; flex-direction: column; box-shadow: -16px 0 48px rgba(0, 0, 0, .32); }
 .buddy-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
-.bd-clear-btn { border: 1px solid var(--line); background: var(--bg); color: var(--ink-2); border-radius: 10px; padding: 5px 9px; font-size: .76rem; font-weight: 600; cursor: pointer; white-space: nowrap; transition: .15s; }
-.bd-clear-btn:hover { border-color: #ef4444; color: #ef4444; background: rgba(239, 68, 68, .08); }
+.bd-clear-btn { border: 1px solid var(--line); background: var(--bg); color: var(--ink-2); border-radius: 10px; padding: 5px 9px; font-size: .76rem; font-weight: 600; cursor: pointer; white-space: nowrap; transition: .15s; flex: none; }
+.bd-clear-btn[hidden] { display: none !important; }
+.bd-clear-btn:hover:not(:disabled) { border-color: #ef4444; color: #ef4444; background: rgba(239, 68, 68, .08); }
 .buddy-av { width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, var(--brand), #0ea5e9);
   overflow: hidden; border: 2px solid var(--brand); flex: none; }
 .buddy-av img { width: 100%; height: 100%; object-fit: cover; display: block; }

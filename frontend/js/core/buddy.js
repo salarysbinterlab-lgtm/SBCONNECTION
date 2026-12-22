@@ -1,6 +1,6 @@
 // js/core/buddy.js — 🐰 น้อง SB Buddy (ปุ่มบน Top Nav Bar → สไลด์ Drawer ด้านขวา · รีเซ็ตแชททุก 00:00 น. + ลบประวัติ Q&A ได้ทั้งคู่และล้างทั้งหมด)
 import { rpc, gas } from './api.js';
-import { L, esc, toast, confirmBox } from './ui.js';
+import { L, esc, toast, report, confirmBox } from './ui.js';
 
 let drawerEl = null;
 
@@ -75,15 +75,18 @@ export async function toggleBuddy() {
   };
 
   bg.querySelector('#bdClose').onclick = closeBuddy;
-  clearBtn.onclick = async () => {
+  clearBtn.onclick = async (e) => {
+    e.stopPropagation();
     if (busy || !items.length) return;
     if (!await confirmBox(L('ล้างประวัติแชทวันนี้ทั้งหมด (ลบทั้งคำถาม Q และคำตอบ A)?', 'Clear all chat history today (both Questions & Answers)?'))) return;
+    clearBtn.disabled = true;
     const r = await rpc('buddy_clear_today', { p_id: null });
     if (!drawerEl) return;
-    if (!r.ok) return toast(L('ล้างประวัติไม่สำเร็จ ลองใหม่อีกครั้ง', 'Failed to clear history'), 'err');
+    clearBtn.disabled = false;
+    if (!report(r)) return;
     items = [];
     paint();
-    toast(L('ล้างประวัติ Q&A วันนี้เรียบร้อยแล้ว', 'Cleared today’s Q&A history'));
+    toast(L('ล้างประวัติ Q&A เรียบร้อยแล้ว', 'Cleared Q&A history'));
   };
 
   bg.addEventListener('click', async (e) => {
@@ -92,14 +95,15 @@ export async function toggleBuddy() {
     if (bq) return ask(bq.dataset.bq);
     const dp = e.target.closest('[data-del-pair]');
     if (dp) {
-      if (busy) return;
+      if (busy || dp.disabled) return;
       const idx = Number(dp.dataset.delPair);
       const hit = items[idx];
       if (!hit) return;
       if (hit.id) {
-        const r = await rpc('buddy_clear_today', { p_id: hit.id });
+        dp.disabled = true;
+        const r = await rpc('buddy_clear_today', { p_id: Number(hit.id) });
         if (!drawerEl) return;
-        if (!r.ok) return toast(L('ลบรายการไม่สำเร็จ', 'Delete failed'), 'err');
+        if (!report(r)) { dp.disabled = false; return; }
       }
       items.splice(idx, 1);
       paint();
