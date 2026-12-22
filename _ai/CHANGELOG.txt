@@ -4261,3 +4261,11 @@
 ทำไม    : แก้ปัญหาระบบเชิญเกมเดิมที่แยกส่วน ไม่เสถียร บางเกมไม่มีการ์ด/ไม่มีแจ้งเตือน/ไม่มี Pop-up และให้ผู้เล่นกดรับคำเชิญแล้วเข้าห้องได้ทันทีไม่ติด PIN
 กระทบ   : DB=ใช่ (migration 108_unified_game_invites) · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
 ย้อนกลับ : ลบปุ่มเชิญใน 4 เกม, ลบการเรียก startGameInvitePoll ใน app.js และลบฟังก์ชัน api.game_invite_* ใน Supabase
+
+=== #0251 | 2026-12-22 16:07 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612221601 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
