@@ -4328,3 +4328,11 @@
 ทำไม    : บนคอมพิวเตอร์ไม่มีการปัดนิ้วเหมือนมือถือ ทำให้แถบแท็บโหมดที่ล้นขวาเลื่อนดูยาก
 กระทบ   : DB=ไม่ · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
 ย้อนกลับ : ถอด .seg-nav-wrap และปุ่ม #modePrev/#modeNext ใน frontend/js/views/ranking.js
+
+=== #0256 | 2026-12-22 17:42 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612221739 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
