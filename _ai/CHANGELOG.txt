@@ -4158,3 +4158,11 @@
 ทดสอบ   : node --check inbox.js + node scripts/check.mjs + ด่านตรวจ daily_routine_notify_103 ใน v3_verify.sql
 กระทบ   : DB=ใช่ (103_daily_routine_notify.sql) · ต้อง deploy=ใช่
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0247 | 2026-12-22 12:17 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612221211 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
