@@ -603,6 +603,11 @@ with checks(name, ok) as (values
       exists (select 1 from information_schema.columns where table_schema='sbc' and table_name='buddy_qa_log' and column_name='user_cleared')
       and to_regprocedure('api.buddy_clear_today(text,bigint)') is not null
       and to_regprocedure('api.adm_buddy_log_delete(text,bigint)') is not null
-      and to_regprocedure('api.adm_buddy_log_clear(text,integer)') is not null)
+      and to_regprocedure('api.adm_buddy_log_clear(text,integer)') is not null),
+  -- #0239 · 100_global_notifications: แจ้งเตือน Global ให้คนเข้าใหม่เห็นอัปเดตทั้งหมดครบ 100%
+  ('global_notifications_100',
+      exists (select 1 from sbc.migrations where name = '100_global_notifications')
+      and exists (select 1 from sbc.notifications where emp_id is null and ref_type = 'quiz' and ref_id = 'launch_v51')
+      and exists (select 1 from sbc.notifications where emp_id is null and ref_type = 'buddy' and ref_id = 'launch_v51'))
 )
 select name, case when ok then 'ok' else '_FAIL' end as result from checks order by ok, name;

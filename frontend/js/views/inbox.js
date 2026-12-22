@@ -4,6 +4,7 @@ import { rpc } from '../core/api.js';
 import { S, emit, savePrefs } from '../core/state.js';
 import { L, esc, icon, ago, pick, report, empty, modal, $, $$ } from '../core/ui.js';
 import { go } from '../core/router.js';
+import { toggleBuddy } from '../core/buddy.js';
 
 const KIND_IC = { mission: 'target', redeem: 'gift', admin: 'bell', news: 'news', system: 'info', medal: 'trophy', kudos: 'heart', rank: 'trophy' };
 const KIND_NAME = () => ({ admin: L('จากบริษัท', 'Company'), mission: L('ภารกิจ', 'Missions'), redeem: L('ของรางวัล', 'Rewards'), news: L('ข่าว', 'News'),
@@ -14,8 +15,8 @@ const TARGET = {
   medal: 'medals', profile: 'people', poll: 'polls', suggestion: 'suggest', training: 'training',
   battle: 'ranking/battle', games: 'games', bunny: 'chat', rank: 'ranking', reward_new: 'rewards',
   calendar: 'calendar',
-  // กิจกรรม & เกมใหม่ทั้งหมด — กดแจ้งเตือนแล้วพุ่งตรงเข้าหน้ากิจกรรมทันที (#0232)
-  mbti: 'mbti', ranking_mbti: 'ranking/mbti', stars: 'ranking/stars',
+  // กิจกรรม & เกมใหม่ทั้งหมด — กดแจ้งเตือนแล้วพุ่งตรงเข้าหน้ากิจกรรมทันที (#0232, #0239)
+  mbti: 'mbti', ranking_mbti: 'ranking/mbti', stars: 'ranking/stars', quiz: 'games',
   uno: 'uno', labmystery: 'labmystery', golf: 'golf', carrot: 'carrot',
   season: 'season', coop: 'home', kudos_drop: 'home', qr: 'qr', home: 'home',
 };
@@ -108,7 +109,7 @@ export default async function inbox(view) {
         ${n.unread ? '<span class="pdot online" title="new"></span>' : ''}</div>`).join('')).join('');
   };
   const load = async () => {
-    const r = await rpc('notifications', { p_limit: 100 });
+    const r = await rpc('notifications', { p_limit: 200 });
     if (!report(r) || !view.isConnected) return;
     items = r.data.items;
     if (tab === 'unread' && !items.some((n) => !n.read) && items.length) tab = 'all', $$('#tabs button', view).forEach((b) => b.classList.toggle('on', b.dataset.t === 'all'));
@@ -154,6 +155,7 @@ export default async function inbox(view) {
       go(n.ref_id && /^\d+$/.test(String(n.ref_id)) ? `${n.ref_type}/${n.ref_id}` : n.ref_type);
       return;
     }
+    if (n.ref_type === 'buddy') { paint(); toggleBuddy(); return; }
     if (n.ref_type === 'qr' && n.ref_id) { go('qr/' + encodeURIComponent(n.ref_id)); return; }
     if (TARGET[n.ref_type]) go(TARGET[n.ref_type]); else paint();
   });

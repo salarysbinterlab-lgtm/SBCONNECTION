@@ -3,7 +3,7 @@
 พอร์ทัลพนักงาน SB Interlab (สะสมแต้ม · เกม 3D/4D · บุคลิกภาพ SB MBTI · Bento Home · Admin Engagement Suite)
 
 - เริ่มอ่าน (กติกาหลัก): `_ai/00_READ_FIRST.txt`
-- สรุประบบทั้งหมด & จุดส่งต่องานล่าสุด (V5.1 · `#0238` · Migration `099`): `_ai/AI_HANDOFF_V3_2026_12.md`
+- สรุประบบทั้งหมด & จุดส่งต่องานล่าสุด (V5.1 · `#0239` · Migration `100`): `_ai/AI_HANDOFF_V3_2026_12.md`
 - คู่มือระบบเฉพาะทาง:
   - SB UNO 3D/4D (6 คน 6 สี): `_ai/SB_UNO_3D4D_BLUEPRINT.md`
   - SB MBTI 32 ไทป์ & Dashboard: `_ai/MBTI_PLAN.md`

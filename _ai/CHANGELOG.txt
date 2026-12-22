@@ -4050,3 +4050,24 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0240 | 2026-12-21 21:33 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612212129 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+=== #0239 | 2026-12-22 08:58 | ปรับปรุง | 🔔 แจ้งเตือน Global (emp_id IS NULL) — พนักงานใหม่/ยังไม่อ่านเห็นแจ้งเตือนอัปเดตที่ผ่านมาทั้งหมดครบ 100% ===
+โดย     : Antigravity (ผู้ใช้สั่ง)
+ไฟล์    : backend/supabase/migrations/100_global_notifications.sql (ใหม่),
+          backend/supabase/verify/v3_verify.sql,
+          frontend/js/views/inbox.js, _ai/AI_HANDOFF_V3_2026_12.md, README.md
+อะไร    : 1. ปรับ sbc.badges เอาเงื่อนไขตัดย้อนหลัง 30 วันออก เพื่อให้เลขแดงบนกระดิ่งนับตรงกับแจ้งเตือนที่ยังไม่อ่านทุกอัน (รวมพนักงานใหม่ที่เพิ่งเข้าครั้งแรก)
+          2. ปรับ api.notifications และ inbox.js ให้โหลดได้สูงสุด 200 รายการ + เพิ่ม Deep-Link สำหรับ quiz (→ #/games) และ buddy (→ เปิด Drawer น้อง SB Buddy)
+          3. ปรับ api.adm_post_form_save (notify_all=true) ให้บันทึกเป็น Global (emp_id IS NULL) 1 แถวแทนการแยกรายคน เพื่อให้คนเข้าใหม่เห็นโพสโหวตอัตโนมัติ
+          4. แปลงแจ้งเตือนอัปเดตชุด 097 (โพสโหวต / MBTI / แดชบอร์ด MBTI / UNO 4D) เป็น Global พร้อมโอน notification_reads ของคนที่อ่านไปแล้ว (ไม่เด้งซ้ำคนเก่า) และเพิ่มแจ้งเตือน Global ของอัปเดต v5.1 (ควิซรายวัน V2 3D + น้อง SB Buddy ลบประวัติ Q&A)
+ทดสอบ   : node scripts/check.mjs + ตรวจ v3_verify.sql (global_notifications_100, security_public_api)
+กระทบ   : DB=ใช่ (100_global_notifications.sql) · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
