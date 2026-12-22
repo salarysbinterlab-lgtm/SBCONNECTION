@@ -3,6 +3,14 @@ import { rpc } from '../core/api.js';
 import { L, esc, icon, num, date, report, modal, $ } from '../core/ui.js';
 import { head, table } from './common.js';
 
+const safeUrl = (u) => (typeof u === 'string' && /^https?:\/\//i.test(u.trim()) ? u.trim() : '');
+const extractProofUrl = (s) => {
+  const direct = safeUrl(s.proof_url);
+  if (direct) return direct;
+  const m = String(s.note || '').match(/https?:\/\/[^\s<>"']+/i);
+  return m ? safeUrl(m[0]) : '';
+};
+
 export async function submissions(view) {
   view.innerHTML = head('check', L('ตรวจภารกิจ', 'Review submissions')) + `
     <div class="toolbar"><select class="input" id="st"><option value="pending">${L('รอตรวจ', 'Pending')}</option><option value="approved">${L('อนุมัติแล้ว', 'Approved')}</option><option value="rejected">${L('ไม่อนุมัติ', 'Rejected')}</option><option value="">${L('ทั้งหมด', 'All')}</option></select></div>
@@ -12,18 +20,31 @@ export async function submissions(view) {
     const r = await rpc('adm_submissions', { p_status: $('#st', view).value || null });
     if (!report(r) || !view.isConnected) return;
     items = r.data.items;
-    $('#list', view).innerHTML = table([L('หลักฐาน', 'Evidence'), L('ภารกิจ', 'Mission'), L('พนักงาน', 'Employee'), L('หมายเหตุ', 'Note'), L('ส่งเมื่อ', 'Submitted'), ''],
-      items.map((s) => [s.evidence ? `<a href="#" data-img="${esc(s.evidence)}"><img class="thumb" src="${esc(s.evidence.replace(/sz=w\d+/, 'sz=w200'))}" alt=""></a>` : '-',
-        `<b>${esc(s.mission)}</b><br><small class="muted">+${num(s.points)}</small>`, `${esc(s.name)}<br><small class="muted">${esc(s.emp_id)}</small>`,
-        esc(s.note || ''), date(s.created_at, true),
-        s.status === 'pending' ? `<button class="btn sm primary" data-ok="${s.id}">${icon('check', 14)} ${L('อนุมัติ', 'Approve')}</button> <button class="btn sm" data-no="${s.id}">${L('ไม่อนุมัติ', 'Reject')}</button>`
-          : `<span class="tag ${s.status === 'approved' ? 'ok' : 'bad'}">${s.status}</span><br><small class="muted">${esc(s.reviewed_by || '')} ${esc(s.review_note || '')}</small>`]),
+    $('#list', view).innerHTML = table([L('หลักฐาน / ลิงก์แชร์', 'Evidence / Link'), L('ภารกิจ', 'Mission'), L('พนักงาน', 'Employee'), L('หมายเหตุ', 'Note'), L('ส่งเมื่อ', 'Submitted'), ''],
+      items.map((s) => {
+        const url = extractProofUrl(s);
+        const evHtml = [
+          s.evidence ? `<a href="#" data-img="${esc(s.evidence)}" data-url="${esc(url)}"><img class="thumb" src="${esc(s.evidence.replace(/sz=w\d+/, 'sz=w200'))}" alt=""></a>` : '',
+          url ? `<a class="mis-proof-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(url)}">🔗 ${L('เปิดลิงก์แชร์ ↗', 'Open link ↗')}</a>` : '',
+        ].filter(Boolean).join('<br>') || '-';
+        return [evHtml,
+          `<b>${esc(s.mission)}</b><br><small class="muted">+${num(s.points)}</small>`, `${esc(s.name)}<br><small class="muted">${esc(s.emp_id)}</small>`,
+          `${esc(s.note || '')}${url && !s.proof_url ? '' : (url ? `<br><small class="muted" style="word-break:break-all">${esc(url.slice(0, 64))}${url.length > 64 ? '…' : ''}</small>` : '')}`, date(s.created_at, true),
+          s.status === 'pending' ? `<button class="btn sm primary" data-ok="${s.id}">${icon('check', 14)} ${L('อนุมัติ', 'Approve')}</button> <button class="btn sm" data-no="${s.id}">${L('ไม่อนุมัติ', 'Reject')}</button>`
+            : `<span class="tag ${s.status === 'approved' ? 'ok' : 'bad'}">${s.status}</span><br><small class="muted">${esc(s.reviewed_by || '')} ${esc(s.review_note || '')}</small>`];
+      }),
       L('ไม่มีรายการ', 'Nothing here'));
   };
   view.addEventListener('change', (e) => { if (e.target.id === 'st') load(); });
   view.addEventListener('click', async (e) => {
     const img = e.target.closest('[data-img]');
-    if (img) { e.preventDefault(); return modal({ title: L('หลักฐาน', 'Evidence'), wide: true, body: `<img src="${esc(img.dataset.img)}" alt="" style="width:100%;border-radius:12px">` }); }
+    if (img) {
+      e.preventDefault();
+      const u = safeUrl(img.dataset.url);
+      return modal({ title: L('หลักฐานภารกิจ', 'Mission evidence'), wide: true,
+        body: `${u ? `<p style="margin:0 0 10px"><a class="btn sm primary" href="${esc(u)}" target="_blank" rel="noopener noreferrer">🔗 ${L('เปิดลิงก์โพสที่แชร์ (แท็บใหม่) ↗', 'Open shared post link ↗')}</a><br><small class="muted" style="word-break:break-all">${esc(u)}</small></p>` : ''}
+          <img src="${esc(img.dataset.img)}" alt="" style="width:100%;border-radius:12px">` });
+    }
     const ok = e.target.closest('[data-ok]'), no = e.target.closest('[data-no]');
     if (!ok && !no) return;
     const id = Number((ok || no).dataset.ok || (ok || no).dataset.no);

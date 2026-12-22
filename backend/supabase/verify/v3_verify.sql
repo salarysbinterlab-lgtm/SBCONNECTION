@@ -612,6 +612,11 @@ with checks(name, ok) as (values
   -- #0243 · 101_buddy_delete_fix: ลงทะเบียน event_type BUDDY_LOG_DELETE กัน FK 409 เวลาแอดมินลบ Q&A
   ('buddy_delete_fix_101',
       exists (select 1 from sbc.event_types where code = 'BUDDY_LOG_DELETE')
-      and to_regprocedure('api.buddy_clear_today(text,bigint)') is not null)
+      and to_regprocedure('api.buddy_clear_today(text,bigint)') is not null),
+  -- #0244 · 102_mission_proof_link_and_hardening: ลิงก์หลักฐานภารกิจแชร์ + อุดช่องโหว่กันปั้มแต้ม
+  ('mission_proof_hardening_102',
+      exists (select 1 from information_schema.columns where table_schema='sbc' and table_name='mission_submissions' and column_name='proof_url')
+      and to_regprocedure('api.mission_submit(text,bigint,text,text,uuid,text)') is not null
+      and to_regprocedure('api.mission_submit(text,bigint,text,text,uuid)') is null)
 )
 select name, case when ok then 'ok' else '_FAIL' end as result from checks order by ok, name;

@@ -4108,3 +4108,29 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0245 | 2026-12-22 11:44 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612221141 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+=== #0244 | 2026-12-22 12:04 | เพิ่ม/ปรับปรุง | 🎯 ช่องแนบลิงก์โพสแชร์ภารกิจ + คู่มือคัดลอกลิงก์ + อุดช่องโหว่กันปั้มแต้ม (Audit ครบทุกระบบ) ===
+โดย     : Antigravity (ผู้ใช้สั่ง recheck & อัปเกรด)
+ไฟล์    : backend/supabase/migrations/102_mission_proof_link_and_hardening.sql (ใหม่),
+          backend/supabase/verify/v3_verify.sql,
+          frontend/js/views/missions.js, frontend/js/admin/review.js, frontend/js/admin/content.js, frontend/css/app.css,
+          _ai/AI_HANDOFF_V3_2026_12.md, README.md
+อะไร    : 1. ระบบภารกิจแชร์ (102 + views/missions.js + admin/review.js):
+             - เพิ่มคอลัมน์ sbc.mission_submissions.proof_url + พารามิเตอร์ p_proof_url ใน api.mission_submit (ตรวจรูปแบบ https:// กัน XSS)
+             - หน้าส่งภารกิจเพิ่มช่อง "🔗 ลิงก์โพสที่แชร์ / ลิงก์หลักฐาน *" (ติด * แนะนำให้แนบ ไม่บังคับกรอก) + กล่องคู่มือ 4 ขั้นตอนอธิบายวิธีคัดลอกลิงก์โพสที่เราแชร์เองบนโปรไฟล์ (ไม่ใช่ลิงก์เพจเดิม) และแนะนำตั้งสาธารณะ 🌍
+             - หน้าแอดมินตรวจภารกิจ (admin/review.js) เพิ่มปุ่ม "🔗 เปิดลิงก์แชร์ ↗" คลิกเปิดตรวจโพสจริงได้ทันทีทั้งในตารางและใน Modal รูปหลักฐาน
+             - หน้าจัดการภารกิจแอดมิน (admin/content.js) แสดงสรุปโควตา (จำกัดกี่ครั้ง/คน, แนบรูป, แอดมินอนุมัติ) ชัดเจนในตาราง
+          2. อุดช่องโหว่กันปั้มแต้มจากการ Audit ครบทุกระบบ:
+             - api.news_open & api.news_read: เพิ่มตรวจ (expire_at is null or expire_at > now()) กันยิง API รับแต้มจากข่าวที่หมดอายุแล้ว
+             - api.reward_redeem: เพิ่มตรวจ rw.cost <= 0 กันของรางวัลที่ตั้งแต้มผิดพลาดกลายเป็นบวกแต้ม
+ทดสอบ   : node --check (3 ไฟล์) + node scripts/check.mjs + ด่านตรวจ mission_proof_hardening_102 ใน v3_verify.sql
+กระทบ   : DB=ใช่ (102_mission_proof_link_and_hardening.sql) · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat

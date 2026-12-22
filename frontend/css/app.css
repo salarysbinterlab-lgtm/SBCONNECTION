@@ -2688,6 +2688,15 @@ article.card > .collage img { border-radius: 0; }
 .bd-admin-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
 .btn.danger-ghost { border: 1px solid rgba(239, 68, 68, .35); color: #ef4444; background: rgba(239, 68, 68, .06); }
 .btn.danger-ghost:hover:not(:disabled) { background: rgba(239, 68, 68, .14); border-color: #ef4444; }
+/* ── #0244 Mission Share Proof Link & Guide ── */
+.mis-star { color: #ef4444; font-weight: 800; }
+.mis-guide { margin: 8px 0 12px; padding: 10px 14px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--brand) 45%, var(--line)); background: color-mix(in srgb, var(--brand) 7%, var(--bg)); font-size: .84rem; line-height: 1.55; }
+.mis-guide summary { cursor: pointer; font-weight: 700; color: var(--brand); list-style: none; }
+.mis-guide summary::-webkit-details-marker { display: none; }
+.mis-guide ol { margin: 8px 0 6px; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.mis-guide-tip { margin: 6px 0 0; font-size: .78rem; color: var(--ink-2); background: var(--card); padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); }
+.mis-proof-link { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; padding: 4px 9px; border-radius: 8px; font-size: .76rem; font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--brand), #0ea5e9); text-decoration: none; white-space: nowrap; box-shadow: 0 2px 8px color-mix(in srgb, var(--brand) 28%, transparent); }
+.mis-proof-link:hover { filter: brightness(1.08); }
 .buddy-chips { display: flex; gap: 6px; padding: 8px 12px; overflow-x: auto; border-top: 1px solid var(--line); flex: none; }
 .buddy-chips .chip { white-space: nowrap; font-size: .78rem; padding: 5px 10px; }
 .buddy-form { display: flex; gap: 8px; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg); }

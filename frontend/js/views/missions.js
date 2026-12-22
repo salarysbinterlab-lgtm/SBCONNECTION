@@ -68,15 +68,30 @@ function tile(m) {
 async function submit(m, reload) {
   if (!m) return;
   let fileId = null;
+  const txt = `${m.title || ''} ${m.detail || ''} ${m.title_en || ''} ${m.detail_en || ''}`;
+  const isShare = !!m.link_url || /แชร์|share|facebook|fb\.|tiktok|instagram|ig|โพส|เพจ|ลิงก์|ลิ้ง/i.test(txt);
+  const shareGuide = `<details class="mis-guide" ${isShare ? 'open' : ''}>
+    <summary>📌 ${L('วิธีคัดลอก "ลิงก์โพสที่แชร์ของตัวเอง" (ไม่ใช่ลิงก์เพจเดิม)', 'How to copy YOUR shared post link (not the original page link)')}</summary>
+    <ol>
+      <li>${L('กดแชร์โพสจากเพจบริษัทไปยัง<b>หน้าโปรไฟล์ของคุณเอง</b> (แนะนำตั้งค่าเป็น <b>สาธารณะ 🌍</b> เพื่อให้แอดมินเปิดตรวจได้)', 'Share the company post to <b>your own profile</b> (set visibility to <b>Public 🌍</b> so admin can verify).')}</li>
+      <li>${L('เข้าไปที่<b>หน้าโปรไฟล์ของคุณ</b> แล้วเลื่อนหา<b>โพสที่เราเพิ่งแชร์</b> (จะเป็นโพสแชร์ในชื่อของเราเอง)', 'Go to <b>your own profile</b> and locate <b>your newly shared post</b>.')}</li>
+      <li>${L('กดปุ่ม <b>⋯</b> มุมขวาบนของโพสที่เราแชร์ (หรือปุ่ม <b>แชร์</b>) → เลือก <b>คัดลอกลิงก์ (Copy Link)</b>', 'Tap <b>⋯</b> at the top-right of your shared post (or <b>Share</b>) → select <b>Copy Link</b>.')}</li>
+      <li>${L('นำลิงก์นั้นมาวางในช่อง <b>🔗 ลิงก์โพสที่แชร์ *</b> ด้านล่าง (พร้อมแนบภาพแคปหน้าจอเป็นหลักฐาน)', 'Paste that link into <b>🔗 Shared Post Link *</b> below (along with your screenshot evidence).')}</li>
+    </ol>
+    <p class="mis-guide-tip">💡 ${L('หากตั้งโพสเป็น "เฉพาะเพื่อน" แอดมินอาจมองไม่เห็นเนื้อหาโพส แต่ขอให้แนบลิงก์โพสแชร์มาด้วยทุกครั้งเพื่อยืนยันหลักฐานการแชร์จริงครับ', 'If set to "Friends only", admin may not see full content — please still attach your shared post link as proof.')}</p>
+  </details>`;
   await modal({
     title: pick(m, 'title'), wide: true,
     body: `${m.image ? `<img src="${esc(m.image)}" alt="" style="width:100%;max-height:240px;object-fit:cover;border-radius:12px;margin-bottom:12px">` : ''}
       <div style="margin-bottom:12px">${nl2br(pick(m, 'detail'))}</div>
       ${m.link_url ? `<div style="margin-bottom:12px">${linkPreviewHtml(m.link_url, m.link_preview, pick(m, 'title'))}</div>` : ''}
-      ${m.needs_evidence ? `<label class="f"><span>${L('หลักฐาน (รูป)', 'Evidence (photo)')} *</span>
+      ${m.needs_evidence ? `<label class="f"><span>${L('หลักฐาน (รูปแคปหน้าจอ)', 'Evidence (screenshot)')} <b class="mis-star">*</b></span>
         <div class="row"><button type="button" class="btn" id="pick">${icon('image', 18)} ${L('เลือกรูป', 'Choose photo')}</button><span id="fname" class="muted small"></span></div>
         <img id="prev" alt="" style="display:none;max-height:200px;border-radius:10px;margin-top:10px"></label>` : ''}
-      <label class="f"><span>${L('หมายเหตุ (ไม่บังคับ)', 'Note (optional)')}</span><textarea class="input" id="note" maxlength="1000"></textarea></label>
+      <label class="f"><span>🔗 ${L('ลิงก์โพสที่แชร์ / ลิงก์หลักฐาน', 'Shared post link / proof URL')} <b class="mis-star">*</b> <small class="muted">(${L('แนะนำแนบสำหรับภารกิจแชร์ เพื่อให้แอดมินกดตรวจว่าแชร์สาธารณะจริง · ไม่บังคับกรอก', 'Recommended for share missions so admin can verify · optional')})</small></span>
+        <input class="input" type="url" id="proofUrl" maxlength="1000" placeholder="https://www.facebook.com/..."></label>
+      ${shareGuide}
+      <label class="f"><span>${L('หมายเหตุเพิ่มเติม (ไม่บังคับ)', 'Additional note (optional)')}</span><textarea class="input" id="note" maxlength="1000"></textarea></label>
       <p class="muted small">${m.needs_approval ? L('ส่งแล้วรอแอดมินตรวจ ได้แต้มเมื่ออนุมัติ', 'Admin will review before points are given') : L('⚡ ส่งแล้วได้แต้มทันที (กดเปิดลิงก์ด้านบนแล้วกดยืนยัน)', '⚡ Instant points (open the link above, then confirm)')}</p>`,
     onOpen: (box) => {
       const pickBtn = box.querySelector('#pick');
@@ -101,7 +116,21 @@ async function submit(m, reload) {
       { label: L('ยกเลิก', 'Cancel'), value: false },
       { label: !m.needs_evidence && !m.needs_approval ? L('ยืนยันรับแต้ม', 'Confirm & claim') : L('ส่งภารกิจ', 'Submit'), kind: 'primary', run: async (box) => {
         if (m.needs_evidence && !fileId) { report({ ok: false, code: 'E_EVIDENCE', th: 'กรุณาแนบหลักฐาน', en: 'Please attach evidence' }); return false; }
-        const r = await rpc('mission_submit', { p_mission_id: m.id, p_evidence_file: fileId, p_note: box.querySelector('#note').value.trim() || null, p_request_id: requestId() });
+        let proofUrl = (box.querySelector('#proofUrl')?.value || '').trim();
+        if (proofUrl && !/^https?:\/\//i.test(proofUrl) && /^(www\.|m\.|fb\.|facebook\.|tiktok\.|vt\.|instagram\.|youtu\.?be|line\.me)/i.test(proofUrl)) {
+          proofUrl = 'https://' + proofUrl;
+        }
+        if (proofUrl && !/^https?:\/\/\S+\.\S+/i.test(proofUrl)) {
+          report({ ok: false, code: 'E_INVALID', th: 'รูปแบบลิงก์ไม่ถูกต้อง กรุณาวางลิงก์ที่ขึ้นต้นด้วย https://', en: 'Invalid URL format — please paste a valid https:// link' });
+          return false;
+        }
+        const r = await rpc('mission_submit', {
+          p_mission_id: m.id,
+          p_evidence_file: fileId,
+          p_note: box.querySelector('#note').value.trim() || null,
+          p_request_id: requestId(),
+          p_proof_url: proofUrl || null,
+        });
         if (!report(r, r.ok && r.data.status === 'approved' ? L(`สำเร็จ +${r.data.points} แต้ม`, `Done +${r.data.points} pts`) : L('ส่งแล้ว รอตรวจ', 'Submitted for review'))) return false;
         if (r.ok && r.data.balance != null) { S.balance = r.data.balance; emit('balance'); }
         reload();
