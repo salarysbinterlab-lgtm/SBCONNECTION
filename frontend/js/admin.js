@@ -91,7 +91,7 @@ async function boot() {
   const me = S.me;
   root.innerHTML = `
   <header class="topbar admin">
-    <a class="brand" href="admin.html#/dashboard"><span class="logo"><img src="img/brand/sb-icon-en.png" alt=""></span><span>${esc(CONFIG.appName)}<small>Admin console</small></span><span class="admin-tag">ADMIN</span></a>
+    <a class="brand" href="admin.html#/dashboard"><span class="logo"><img src="img/brand/sb-icon-en.png" alt=""></span><span>${esc(CONFIG.appName)}<small>Admin console</small></span><span class="admin-tag" id="admTotalTag">ADMIN</span></a>
     <span style="flex:1"></span>
     <a class="btn sm" href="./#/home" style="background:transparent;color:#fff;border-color:#3a3550">${icon('home', 16)} ${L('กลับหน้าแอป', 'Back to app')}</a>
     <div class="menu-wrap" id="meMenu"><button class="me-btn">${avatar(me.avatar, me.name, 34)}</button>
@@ -103,9 +103,33 @@ async function boot() {
   </header>
   <div class="admin-layout">
     <nav class="admin-side">${SECTIONS().filter((s) => s.h || can(s.perm)).map((s, i, arr) =>
-      s.h ? (arr[i + 1] && !arr[i + 1].h ? `<h5>${esc(s.h)}</h5>` : '') : `<a href="#/${s.to}" data-r="${s.to}">${icon(s.ic, 18)} ${esc(s.t)}</a>`).join('')}</nav>
+      s.h ? (arr[i + 1] && !arr[i + 1].h ? `<h5>${esc(s.h)}</h5>` : '') : `<a href="#/${s.to}" data-r="${s.to}"><span class="adm-ic-w">${icon(s.ic, 18)}<i class="adm-ic-dot" data-dot="${s.to}" hidden></i></span><span class="grow">${esc(s.t)}</span><span class="adm-nb" data-badge="${s.to}" hidden></span></a>`).join('')}</nav>
     <main id="view" class="admin-main"></main>
   </div>`;
+  const BADGE_WARN = new Set(['rewards', 'buddy']);
+  const refreshBadges = async () => {
+    const r = await rpc('adm_badges');
+    if (!r.ok || !r.data) return;
+    const d = r.data;
+    $$('[data-badge]').forEach((el) => {
+      const k = el.dataset.badge;
+      const n = Number(d[k] || 0);
+      el.hidden = n <= 0;
+      el.textContent = n > 99 ? '99+' : String(n);
+      el.classList.toggle('warn', BADGE_WARN.has(k));
+    });
+    $$('[data-dot]').forEach((el) => {
+      const k = el.dataset.dot;
+      const n = Number(d[k] || 0);
+      el.hidden = n <= 0;
+      el.textContent = n > 9 ? '9+' : String(n);
+      el.classList.toggle('warn', BADGE_WARN.has(k));
+    });
+    const tot = Number(d.total || 0);
+    const tag = $('#admTotalTag');
+    if (tag) tag.textContent = tot > 0 ? `ADMIN · ${tot}` : 'ADMIN';
+    document.title = tot > 0 ? `(${tot}) ${CONFIG.appName} · Admin` : `${CONFIG.appName} · Admin`;
+  };
   if (!booted) {
     booted = true;
     document.addEventListener('click', async (e) => {
@@ -117,10 +141,16 @@ async function boot() {
       if (a.dataset.act === 'theme') { await savePrefs({ theme: S.prefs.theme === 'dark' ? 'light' : 'dark' }); boot(); }
       if (a.dataset.act === 'lang') { await savePrefs({ lang: lang() === 'th' ? 'en' : 'th' }); boot(); }
     });
-    afterRender((name) => $$('.admin-side a').forEach((x) => x.classList.toggle('on', x.dataset.r === (name === 'home' ? 'dashboard' : name))));
+    afterRender((name) => {
+      $$('.admin-side a').forEach((x) => x.classList.toggle('on', x.dataset.r === (name === 'home' ? 'dashboard' : name)));
+      refreshBadges();
+    });
+    setInterval(() => { if (!document.hidden) refreshBadges(); }, 30000);
+    window.addEventListener('adm:badges', () => refreshBadges());
   }
   document.title = `${CONFIG.appName} · Admin`;
   startRouter();
+  refreshBadges();
 }
 let booted = false;
 // ปิดแคช (#0074): ไม่ลงทะเบียน sw.js แล้ว · ถอดตัวที่ค้างในเครื่อง + ลบแคชเก่า

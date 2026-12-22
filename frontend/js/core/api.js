@@ -4,18 +4,31 @@ import { CONFIG } from './config.js';
 import { busyStart, busyEnd } from './fx.js';
 
 // เรียกเบื้องหลังเป็นระยะ — ไม่ต้องโชว์แถบกำลังโหลด
-const QUIET = new Set(['ping', 'visit', 'people_search', 'cmdk_search', 'quiz_streak', 'cosmetic_map', 'buddy_today', 'chat_poll', 'chat_rooms', 'badges', 'notes_feed']);
+const QUIET = new Set(['ping', 'visit', 'people_search', 'cmdk_search', 'quiz_streak', 'cosmetic_map', 'buddy_today', 'adm_badges', 'chat_poll', 'chat_rooms', 'badges', 'notes_feed']);
 
 const TOKEN_KEY = 'sbc_token';
+let memToken = '';   // #0247 สำรองในหน่วยความจำ กัน LINE/FB in-app browser หรือ Private mode ที่บล็อก localStorage ทำ token หาย
 
 // จดจำฉัน (#0099): ติ๊ก = localStorage (อยู่ในระบบตามอายุ session) · ไม่ติ๊ก = sessionStorage (ปิดเบราว์เซอร์แล้วออก)
-export function getToken() { try { return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } }
-export function setToken(t, remember = true) {
-  if ((getToken() || '') !== (t || '')) clearCache(true);   // เปลี่ยนคน/ออกจากระบบ → ล้างข้อมูลที่จำไว้
+export function getToken() {
+  if (memToken) return memToken;
   try {
-    localStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(TOKEN_KEY);
-    if (t) (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, t);
-  } catch { /* private mode */ }
+    memToken = localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || '';
+    return memToken;
+  } catch { return memToken; }
+}
+export function setToken(t, remember = true) {
+  const next = t || '';
+  if (getToken() !== next) clearCache(true);   // เปลี่ยนคน/ออกจากระบบ → ล้างข้อมูลที่จำไว้
+  memToken = next;
+  try { localStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ }
+  try { sessionStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ }
+  if (!next) return;
+  try {
+    (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, next);
+  } catch {
+    try { sessionStorage.setItem(TOKEN_KEY, next); } catch { /* fallback memToken */ }
+  }
 }
 
 // ── แคชข้อมูล (รอบ 10 #0087: ในหน่วยความจำเท่านั้น) ──────────────────────────────────────

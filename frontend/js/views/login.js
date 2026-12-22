@@ -7,10 +7,11 @@ import { S } from '../core/state.js';
 import { mascotSvg, wireMascot } from '../core/mascot.js';
 import { loadLocalPrefs, saveLocalPrefs, applyTheme } from '../core/theme.js';
 
-const PW_RULES = [
-  { test: (p) => p.length >= 6 && p.length <= 32, th: 'ยาว 6–32 ตัว', en: '6–32 characters' },
-  { test: (p) => /^[A-Za-z0-9]*$/.test(p) && p.length > 0, th: 'ใช้ได้เฉพาะ A–Z a–z 0–9', en: 'Only A–Z a–z 0–9' },
-  { test: (p) => p.length > 0 && !/^(.)\1+$/.test(p) && !/^(123456|1234567|12345678|123456789|654321|111111|abc123|password|qwerty)/i.test(p), th: 'ไม่ใช่รหัสที่เดาง่าย', en: 'Not easy to guess' },
+export const PW_RULES = [
+  { test: (p) => p.length >= 6 && p.length <= 32, th: 'ยาว 6 ตัวขึ้นไป (6–32 ตัว)', en: '6–32 characters' },
+  { test: (p) => /[A-Za-z]/.test(p) && /\d/.test(p), th: 'มีทั้งภาษาอังกฤษ (A–Z / a–z) และตัวเลข (0–9)', en: 'Contains both English letters (A–Z/a–z) and digits (0–9)' },
+  { test: (p) => /^[A-Za-z0-9]+$/.test(p), th: 'ใช้เฉพาะภาษาอังกฤษและตัวเลขเท่านั้น (ไม่มีอักขระพิเศษ)', en: 'English letters & digits only (no symbols/spaces)' },
+  { test: (p) => p.length > 0 && !/^(.)\1+$/.test(p) && !/^(abc123|abcd1234|qwerty123|password1|admin123)$/i.test(p), th: 'ไม่ใช่รหัสที่เดาง่าย', en: 'Not easy to guess' },
 ];
 
 // ── ฉากซ้าย: เกลียว DNA แก้ว + ลายหกเหลี่ยม + เส้นแสง (วาดเอง SVG · หมุนช้า · หยุดเมื่อปิดการเคลื่อนไหว) ──
@@ -105,6 +106,12 @@ function pwField(id, label, auto, extra = '') {
 }
 
 function wireCommon(root, rerender) {
+  // #0247 ยกเลิก listener เก่าก่อนผูกใหม่เสมอ — แก้บั๊กกดปุ่มเปิด/ปิดตา (eye) หักล้างกันเองเมื่อเปลี่ยนหน้า Login → ตั้งรหัสใหม่
+  root._lgAbort?.abort();
+  const ac = new AbortController();
+  root._lgAbort = ac;
+  const sig = { signal: ac.signal };
+
   root.addEventListener('click', (e) => {
     const l = e.target.closest('[data-lang]');
     if (l) { setLang(l.dataset.lang); rerender(); return; }
@@ -114,13 +121,24 @@ function wireCommon(root, rerender) {
     }
     if (e.target.closest('[data-help]')) { help(); return; }
     const eye = e.target.closest('[data-eye]');
-    if (eye) { const i = $('#' + eye.dataset.eye, root); i.type = i.type === 'password' ? 'text' : 'password'; i.focus(); root._mascot?.refresh(i); }
-  });
+    if (eye) {
+      e.preventDefault();
+      const i = $('#' + eye.dataset.eye, root);
+      if (!i) return;
+      const show = i.type === 'password';
+      i.type = show ? 'text' : 'password';
+      eye.classList.toggle('on', show);
+      eye.setAttribute('aria-pressed', show ? 'true' : 'false');
+      eye.setAttribute('aria-label', show ? L('ซ่อนรหัส', 'Hide password') : L('แสดงรหัส', 'Show password'));
+      i.focus();
+      root._mascot?.refresh(i);
+    }
+  }, sig);
   root.addEventListener('keyup', (e) => {
     if (e.target.type !== 'password' && !e.target.dataset?.pw) return;
     const c = $(`[data-caps="${e.target.id}"]`, root);
     if (c && e.getModifierState) c.classList.toggle('show', e.getModifierState('CapsLock'));
-  });
+  }, sig);
 }
 
 const REM_KEY = 'sbc_remember';   // #0128 เลิกใช้ sbc_login_mode: หน้าเข้าสู่ระบบเหลือหน้าต่างเดียว
@@ -268,7 +286,7 @@ export function renderSetPassword(root, onDone, onCancel) {
         ${pwField('n1', L('รหัสผ่านใหม่', 'New password'), 'new-password', `<button type="button" class="lg-gen" id="gen">${icon('refresh', 13)} ${L('สุ่มรหัสให้', 'Generate')}</button>`)}
         <div class="lg-meter" id="meter"><i></i><i></i><i></i><i></i><i></i><span></span></div>
         <ul class="rules" id="rules">${PW_RULES.map((r) => `<li>${icon('check', 14)} ${L(r.th, r.en)}</li>`).join('')}
-          <li class="tip">${icon('info', 14)} ${L('แนะนำ: 8 ตัวขึ้นไป ผสมพิมพ์ใหญ่ พิมพ์เล็ก และตัวเลข', 'Tip: 8+ characters mixing upper, lower case and digits')}</li></ul>
+          <li class="tip">${icon('info', 14)} ${L('คำแนะนำ (ไม่บังคับ): 8 ตัวขึ้นไป ผสมพิมพ์ใหญ่ พิมพ์เล็ก และตัวเลข', 'Optional tip: 8+ characters mixing upper, lower case and digits')}</li></ul>
         ${pwField('n2', L('ยืนยันรหัสผ่านใหม่', 'Confirm new password'), 'new-password')}
         <button class="btn block lg-go" id="go" type="submit">${L('บันทึกและเริ่มใช้งาน', 'Save and continue')} <span aria-hidden="true">→</span></button>
       </form>
@@ -286,18 +304,26 @@ export function renderSetPassword(root, onDone, onCancel) {
     $('#gen', root).addEventListener('click', () => {
       const p = genPassword();
       n1.value = p; n2.value = p; n1.type = 'text'; n2.type = 'text';
+      root.querySelectorAll('[data-eye]').forEach((b) => { b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); });
       root._mascot.refresh(n1); paint();
       navigator.clipboard?.writeText(p).then(() => toast(L('สุ่มรหัสแล้ว และคัดลอกไว้ให้ — จดเก็บไว้ด้วยนะ', 'Generated and copied — keep it somewhere safe'), 'ok', 5000)).catch(() => {});
     });
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const a = n1.value, b = n2.value;
-      if (!PW_RULES.every((r) => r.test(a))) { root._mascot.sad(); return showErr(root, L('รหัสผ่านยังไม่ตรงเงื่อนไข', 'Password does not meet the rules')); }
+      if (!PW_RULES.every((r) => r.test(a))) { root._mascot.sad(); return showErr(root, L('รหัสผ่านต้องยาว 6 ตัวขึ้นไป และมีทั้งภาษาอังกฤษ + ตัวเลข', 'Password must be 6+ chars with both English letters & digits')); }
       if (a !== b) { root._mascot.sad(); return showErr(root, L('ยืนยันรหัสผ่านไม่ตรงกัน', 'Passwords do not match')); }
       const btn = $('#go', root); btn.disabled = true;
       const r = await rpc('auth_change_password', { p_old: null, p_new: a });
       btn.disabled = false;
-      if (!r.ok) { root._mascot.sad(); return showErr(root, errText(r, lang())); }
+      if (!r.ok) {
+        root._mascot.sad();
+        if (r.code === 'E_SESSION') {
+          toast(L('เซสชันหมดอายุหรือถูกออกรหัสชั่วคราวใหม่ กรุณาเข้าสู่ระบบด้วยรหัสล่าสุดอีกครั้ง', 'Session expired — please sign in again with your latest temporary password'), 'bad', 5000);
+          return onCancel();
+        }
+        return showErr(root, errText(r, lang()));
+      }
       root._mascot.happy();
       toast(L('ตั้งรหัสผ่านแล้ว', 'Password saved'));
       onDone();

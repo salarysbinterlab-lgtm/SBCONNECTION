@@ -623,6 +623,20 @@ with checks(name, ok) as (values
       to_regclass('sbc.daily_routine_runs') is not null
       and to_regprocedure('sbc.daily_routine_notify()') is not null
       and exists (select 1 from sbc.settings where key = 'notify.daily_routine')
-      and exists (select 1 from sbc.daily_routine_runs where day = sbc.today_th()))
+      and exists (select 1 from sbc.daily_routine_runs where day = sbc.today_th())),
+  -- #0246 · 104_complete_notifications: แจ้งเตือนครบ 100% (สต็อก/แอดมิน/Co-op/วันเกิด/Kudos Drop) + เลขแดงเมนูแอดมิน
+  ('complete_notifications_104',
+      to_regprocedure('api.adm_badges(text)') is not null
+      and to_regprocedure('sbc.kudos_drop_notify()') is not null
+      and exists (select 1 from pg_trigger where tgname = 'reward_stock_notify_trg')
+      and exists (select 1 from pg_trigger where tgname = 'submission_admin_notify_trg')
+      and exists (select 1 from pg_trigger where tgname = 'redemption_admin_notify_trg')
+      and exists (select 1 from pg_trigger where tgname = 'coop_quest_notify_trg')),
+  -- #0247 · 105_auth_pw_fix: กฎรหัสผ่าน อังกฤษ+ตัวเลข 6-32 ตัว + limited session 24 ชม.
+  ('auth_pw_fix_105',
+      sbc.pw_valid('abc124')
+      and not sbc.pw_valid('123459')
+      and not sbc.pw_valid('abcdefg')
+      and exists (select 1 from sbc.migrations where name = '105_auth_pw_fix'))
 )
 select name, case when ok then 'ok' else '_FAIL' end as result from checks order by ok, name;

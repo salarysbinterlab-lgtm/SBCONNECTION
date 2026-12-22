@@ -53,7 +53,7 @@ export async function submissions(view) {
       actions: [{ label: L('ยกเลิก', 'Cancel'), value: null }, { label: L('ยืนยัน', 'Confirm'), kind: ok ? 'primary' : 'danger', run: (m) => {
         const v = m.querySelector('#n').value.trim(); if (!ok && !v) return false; return v || ''; } }] });
     if (note === null) return;
-    if (report(await rpc('adm_submission_review', { p_id: id, p_approve: !!ok, p_note: note || null }), L('บันทึกแล้ว', 'Saved'))) load();
+    if (report(await rpc('adm_submission_review', { p_id: id, p_approve: !!ok, p_note: note || null }), L('บันทึกแล้ว', 'Saved'))) { load(); window.dispatchEvent(new Event('adm:badges')); }
   });
   load();
 }
@@ -85,7 +85,7 @@ export async function redemptions(view) {
       actions: [{ label: L('ยกเลิก', 'Cancel'), value: null }, { label: L('ยืนยัน', 'Confirm'), kind: refund ? 'danger' : 'primary', run: (m) => {
         const v = m.querySelector('#n').value.trim(); if (refund && !v) return false; return v || ''; } }] });
     if (note === null) return;
-    if (report(await rpc('adm_redemption_update', { p_id: Number(b.dataset.id), p_status: b.dataset.s, p_note: note || null }), L('บันทึกแล้ว', 'Saved'))) load();
+    if (report(await rpc('adm_redemption_update', { p_id: Number(b.dataset.id), p_status: b.dataset.s, p_note: note || null }), L('บันทึกแล้ว', 'Saved'))) { load(); window.dispatchEvent(new Event('adm:badges')); }
   });
   load();
 }

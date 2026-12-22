@@ -149,6 +149,16 @@ export default async function inbox(view) {
     }
     if (n.ref_type === 'suggestion_admin') { location.href = 'admin.html#/suggestions'; return; }
     if (n.ref_type === 'wheel_admin') { location.href = 'admin.html#/games'; return; }
+    if (n.ref_type === 'submission_admin') { location.href = 'admin.html#/submissions'; return; }
+    if (n.ref_type === 'redemption_admin') { location.href = 'admin.html#/redemptions'; return; }
+    if (n.ref_type === 'reward_admin') { location.href = 'admin.html#/rewards'; return; }
+    if (n.ref_type === 'training_admin') { location.href = 'admin.html#/trainings'; return; }
+    if (n.ref_type === 'coop_admin') { location.href = 'admin.html#/coop'; return; }
+    if (n.ref_type === 'routine_birthday') {
+      const emp = n.ref_id && String(n.ref_id).includes(':') ? String(n.ref_id).split(':').slice(1).join(':') : '';
+      go(emp ? 'people/' + encodeURIComponent(emp) : 'people');
+      return;
+    }
     if (n.ref_type === 'chat_fire' && n.ref_id) { go('chat/' + encodeURIComponent(n.ref_id)); return; }
     if ((n.ref_type === 'news' || n.ref_type === 'post') && n.ref_id) { go('news/' + encodeURIComponent(n.ref_id)); return; }
     if (n.ref_type === 'profile' && n.ref_id) { go('people/' + encodeURIComponent(n.ref_id)); return; }

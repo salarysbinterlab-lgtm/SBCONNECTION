@@ -6,6 +6,7 @@ import { S, savePrefs, isAdmin } from '../core/state.js';
 import { ACCENTS, resolvedColors, applyTheme } from '../core/theme.js';
 import { L, esc, icon, avatar, pick, report, toast, modal, shrinkImage, lang, $, $$ } from '../core/ui.js';
 import { go } from '../core/router.js';
+import { PW_RULES } from './login.js';
 
 const SECTIONS = () => [
   ['profile', 'user', L('โปรไฟล์', 'Profile')],
@@ -90,22 +91,45 @@ function profile(box) {
 }
 
 function security(box) {
+  const pwIn = (id, label, auto, max = 32) => `<label class="f"><span>${label}</span>
+    <div class="pw-wrap"><input class="input" type="password" id="${id}" autocomplete="${auto}" maxlength="${max}" required>
+    <button type="button" class="icon-btn eye" data-seye="${id}" aria-label="${L('แสดงรหัส', 'Show password')}">${icon('eye', 18)}</button></div></label>`;
   box.innerHTML = `<h3>${L('รหัสผ่านและความปลอดภัย', 'Password & security')}</h3>
-    <form id="pw" style="max-width:420px" novalidate>
-      <label class="f"><span>${L('รหัสผ่านปัจจุบัน', 'Current password')}</span><input class="input" type="password" id="o" autocomplete="current-password" maxlength="72" required></label>
-      <label class="f"><span>${L('รหัสผ่านใหม่', 'New password')}</span><input class="input" type="password" id="n1" autocomplete="new-password" maxlength="32" required></label>
-      <label class="f"><span>${L('ยืนยันรหัสผ่านใหม่', 'Confirm new password')}</span><input class="input" type="password" id="n2" autocomplete="new-password" maxlength="32" required></label>
-      <p class="muted small">${L('6–32 ตัว ใช้ A–Z a–z 0–9 ห้ามเดาง่าย ห้ามเท่ารหัสพนักงาน', '6–32 chars of A–Z a–z 0–9, not easy to guess, not your employee ID')}</p>
+    <form id="pw" style="max-width:440px" novalidate>
+      ${pwIn('o', L('รหัสผ่านปัจจุบัน', 'Current password'), 'current-password', 72)}
+      ${pwIn('n1', L('รหัสผ่านใหม่', 'New password'), 'new-password', 32)}
+      <ul class="rules" id="sRules" style="margin:6px 0 12px">${PW_RULES.map((r) => `<li>${icon('check', 14)} ${L(r.th, r.en)}</li>`).join('')}
+        <li class="tip">${icon('info', 14)} ${L('คำแนะนำ (ไม่บังคับ): 8 ตัวขึ้นไป ผสมพิมพ์ใหญ่ พิมพ์เล็ก และตัวเลข', 'Optional tip: 8+ characters mixing upper, lower case and digits')}</li></ul>
+      ${pwIn('n2', L('ยืนยันรหัสผ่านใหม่', 'Confirm new password'), 'new-password', 32)}
       <button class="btn primary">${L('เปลี่ยนรหัสผ่าน', 'Change password')}</button></form>
     <div class="set-row" style="margin-top:24px"><div class="grow"><h4>${L('ออกจากระบบทุกเครื่อง', 'Sign out everywhere')}</h4>
       <p>${L('ใช้เมื่อลืมออกจากระบบที่เครื่องอื่น หรือสงสัยว่ามีคนใช้บัญชี', 'Use if you forgot to sign out somewhere or suspect misuse')}</p></div>
       <button class="btn danger" id="all">${icon('logout', 18)} ${L('ออกทุกเครื่อง', 'Sign out all')}</button></div>`;
-  $('#pw', box).addEventListener('submit', async (e) => {
+  const form = $('#pw', box), n1 = $('#n1', box);
+  const paintRules = () => [...$('#sRules', box).children].forEach((li, i) => { if (PW_RULES[i]) li.classList.toggle('ok', PW_RULES[i].test(n1.value)); });
+  n1.addEventListener('input', paintRules);
+  form.addEventListener('click', (e) => {
+    const eye = e.target.closest('[data-seye]');
+    if (!eye) return;
     e.preventDefault();
-    const o = $('#o', box).value, a = $('#n1', box).value, b = $('#n2', box).value;
+    const i = $('#' + eye.dataset.seye, box);
+    if (!i) return;
+    const show = i.type === 'password';
+    i.type = show ? 'text' : 'password';
+    eye.classList.toggle('on', show);
+    eye.setAttribute('aria-pressed', show ? 'true' : 'false');
+    i.focus();
+  });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const o = $('#o', box).value, a = n1.value, b = $('#n2', box).value;
+    if (!PW_RULES.every((r) => r.test(a))) return toast(L('รหัสผ่านต้องยาว 6 ตัวขึ้นไป และมีทั้งภาษาอังกฤษ + ตัวเลข', 'Password must be 6+ chars with both English letters & digits'), 'bad');
     if (a !== b) return toast(L('ยืนยันรหัสผ่านไม่ตรงกัน', 'Passwords do not match'), 'bad');
     const r = await rpc('auth_change_password', { p_old: o, p_new: a });
-    if (report(r, L('เปลี่ยนรหัสผ่านแล้ว เครื่องอื่นจะถูกออกจากระบบ', 'Password changed. Other devices were signed out.'))) e.target.reset();
+    if (report(r, L('เปลี่ยนรหัสผ่านแล้ว เครื่องอื่นจะถูกออกจากระบบ', 'Password changed. Other devices were signed out.'))) {
+      e.target.reset();
+      paintRules();
+    }
   });
   $('#all', box).onclick = async () => {
     const ok = await modal({ title: L('ออกจากระบบทุกเครื่อง?', 'Sign out everywhere?'), body: `<p>${L('รวมเครื่องนี้ด้วย ต้องเข้าสู่ระบบใหม่', 'Including this device. You will need to sign in again.')}</p>`,

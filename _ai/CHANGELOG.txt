@@ -4166,3 +4166,46 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0248 | 2026-12-22 12:26 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612221223 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+=== #0246 | 2026-12-22 12:35 | เพิ่ม | 🔔 ปิดจ๊อบระบบแจ้งเตือนครบ 100% ทุกการเคลื่อนไหว + 🔴 ตัวเลขแจ้งเตือนงานค้างบนไอคอนเมนูฝั่ง Admin ===
+โดย     : Antigravity (ผู้ใช้สั่ง)
+ไฟล์    : backend/supabase/migrations/104_complete_notifications.sql (ใหม่),
+          backend/supabase/verify/v3_verify.sql,
+          frontend/js/admin.js, frontend/js/admin/review.js, frontend/js/views/inbox.js,
+          frontend/js/core/api.js, frontend/css/app.css,
+          _ai/AI_HANDOFF_V3_2026_12.md, README.md
+อะไร    : 1. สต็อกของรางวัล (reward_stock_notify_trg): แจ้งเตือนอัตโนมัติเมื่อสินค้าใกล้หมด (1..3 ชิ้น → แอดมิน + คน Wishlist), สินค้าหมดสต็อก (0 ชิ้น → แอดมิน + คน Wishlist), และเติมสต็อกกลับมาใหม่ (0 → >0 → Global ทุกคน)
+          2. แจ้งเตือนแอดมินเรียลไทม์ (Triggers): ภารกิจใหม่รอตรวจ (missions.review), แลกของรางวัลใหม่ (redemptions.manage), ใบเซอร์อบรมใหม่ (hr.manage), หลักฐาน Co-op รอตรวจ (missions.manage) พร้อม Deep-Link กดเข้าหน้าตรวจฝั่งแอดมินทันที
+          3. ภารกิจทีม Co-op (coop_quest_notify_trg): แจ้งเตือน Global เมื่อเปิดเควสต์ทีมใหม่ และเมื่อช่วยกันทำครบเป้าปลดล็อกโบนัสแล้ว
+          4. วันเกิดเพื่อนร่วมงานวันนี้ (ใน sbc.daily_routine_notify รอบ 00:00 น.) + Kudos Drop เปิดกล่อง 16:30 น. (sbc.kudos_drop_notify ผูกใน notify_flush)
+          5. ตัวเลขแจ้งเตือนบนไอคอนและป้ายเมนูฝั่ง Admin (api.adm_badges + admin.js): แสดงเลขแดง/ส้มบนเมนู ตรวจภารกิจ, การแลกรางวัล, ของรางวัลใกล้หมด/หมดสต็อก, Co-op, ข้อเสนอแนะ, อบรม/ใบเซอร์, รางวัลวงล้อ, และ SB Buddy 👎 + อัปเดตบนหัว ADMIN และ title อัตโนมัติทุก 30 วิและหลังกดอนุมัติ
+ทดสอบ   : node --check (4 ไฟล์) + node scripts/check.mjs + ด่านตรวจ complete_notifications_104 ใน v3_verify.sql
+กระทบ   : DB=ใช่ (104_complete_notifications.sql) · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
+
+=== #0247 | 2026-12-22 13:55 | แก้ไข | 🔐 แก้บั๊กตั้งรหัสผ่านใหม่ขึ้น "หมดเวลาการใช้งาน", แก้ปุ่มเปิด/ปิดตารหัสผ่าน (👁️) และปรับกฎรหัสผ่านอังกฤษ+ตัวเลข 6 ตัวขึ้นไป ===
+โดย     : Antigravity (ผู้ใช้แจ้งบั๊ก + แนบภาพหน้าจอ)
+ไฟล์    : backend/supabase/migrations/105_auth_pw_fix.sql (ใหม่),
+          backend/supabase/verify/v3_verify.sql,
+          frontend/js/core/api.js, frontend/js/views/login.js, frontend/js/views/settings.js, frontend/css/app.css,
+          _ai/AI_HANDOFF_V3_2026_12.md, README.md
+อะไร    : 1. แก้บั๊กตั้งรหัสผ่านใหม่ขึ้น E_SESSION ("หมดเวลาการใช้งาน กรุณาเข้าสู่ระบบใหม่"):
+             - เพิ่ม memToken ใน core/api.js สำรอง token ในหน่วยความจำ (กัน LINE/FB in-app browser หรือ Private mode ที่บล็อก localStorage ทำ token หายหลังล็อกอินรหัสชั่วคราว)
+             - ขยายอายุ limited session จาก 2 ชม. → 24 ชม. + ปรับ auth_change_password ปลดล็อกเป็น session ถาวร (3650 วัน)
+             - หากเจอ E_SESSION บนหน้าตั้งรหัสใหม่ ให้พากลับหน้า Login ทันทีพร้อมแจ้งเตือน ไม่ค้างลูป
+          2. แก้บั๊กปุ่ม hide/unhide password (👁️) กดไม่ได้ตอนตั้งรหัสใหม่:
+             - ต้นเหตุคือ wireCommon() ใน login.js ผูก click listener ซ้อนบน #root ซ้ำ 2 รอบ (จาก renderLogin + renderSetPassword) ทำให้คลิก 1 ครั้งสลับ password→text→password กลับทันที! แก้ด้วย AbortController ยกเลิก listener เก่าทุกครั้งก่อนผูกใหม่ + เพิ่มปุ่ม 👁️ ให้หน้าตั้งค่าเปลี่ยนรหัสผ่าน (settings.js) ครบทั้ง 3 ช่องด้วย
+          3. ปรับกฎรหัสผ่าน (ทั้ง Frontend checklist ติ๊กถูก ✅ และ SQL sbc.pw_valid):
+             - บังคับ: ยาว 6–32 ตัว + มีทั้งภาษาอังกฤษ (A–Z/a–z) และตัวเลข (0–9) + เฉพาะอังกฤษ/ตัวเลข + ไม่ใช่รหัสเดาง่าย
+             - คำแนะนำ (ไม่บังคับ): 8 ตัวขึ้นไป ผสมพิมพ์ใหญ่ พิมพ์เล็ก และตัวเลข
+ทดสอบ   : node --check (3 ไฟล์) + node scripts/check.mjs + ด่านตรวจ auth_pw_fix_105 ใน v3_verify.sql
+กระทบ   : DB=ใช่ (105_auth_pw_fix.sql) · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
