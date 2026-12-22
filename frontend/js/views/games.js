@@ -98,8 +98,8 @@ export default async function games(view) {
     </section>
 
     <div class="gc3d-sec-head">
-      <h3>🕹️ ${L('เลือกเกม Multiplayer 3D', '3D Multiplayer Arena')}</h3>
-      <small class="muted">${L('เอียงการ์ดได้ · กดปุ่มเพื่อเข้าคลับเฮาส์หรือสร้างห้องรอเพื่อน', 'Hover cards for 3D tilt · Jump straight into lobby or create room')}</small>
+      <h3>✨ ${L('แนะนำเกม Multiplayer 3D', '3D Multiplayer Game Guide')}</h3>
+      <small class="muted">${L('เอียงการ์ดได้ · กด "+ สร้างห้อง" ที่ตารางห้องรวมด้านบน แล้วปรับเล่นกับเพื่อนหรือบอทได้ในห้องเลย', 'Hover cards for 3D tilt · Create or join any room from the Lobby above & customize friends/bots inside')}</small>
     </div>
     <section class="gc3d-cards">
       <article class="g3d-card g3d-orange" data-tilt>
@@ -113,9 +113,10 @@ export default async function games(view) {
         </div>
         <h3>${L('กระต่ายปาแครอท', 'Bunny Carrot Toss')}</h3>
         <p>${L('วัดลม วัดแรง ปาแครอทสู้เพื่อนสด 1v1 ใช้ไอเทมดับเบิ้ล/ลูกไฟ/เติมพลัง พร้อมใส่ชุดน้องกระต่าย', 'Read the wind, throw carrots 1v1 with items & wear your chat bunny outfit')}</p>
-        <div class="g3d-acts">
-          <a class="btn3d orange grow" href="#/carrot">🎮 ${L('เข้าล็อบบี้ & ท้าเพื่อน', 'Enter Lobby')}</a>
-          <a class="btn3d glass" href="#/carrot/train" title="${L('ซ้อมกับบอท', 'Practice vs Bot')}">🤖</a>
+        <div class="g3d-specs">
+          <div class="g3d-sp-row"><span>👥 ${L('ผู้เล่น', 'Players')}</span><b>${L('1–2 คน (1v1 / บอท)', '1–2 (1v1 / Bot)')}</b></div>
+          <div class="g3d-sp-row"><span>✨ ${L('ความสนุก', 'Fun')}</span><span class="g3d-stars fun" aria-label="5/5">${'<i class="g3d-st on">✦</i>'.repeat(5)}</span></div>
+          <div class="g3d-sp-row"><span>🎯 ${L('ความยาก', 'Difficulty')}</span><span class="g3d-stars diff" aria-label="3/5">${'<i class="g3d-st on">★</i>'.repeat(3)}${'<i class="g3d-st">★</i>'.repeat(2)}</span></div>
         </div>
       </article>
 
@@ -130,9 +131,10 @@ export default async function games(view) {
         </div>
         <h3>${L('มินิกอล์ฟ SB', 'Mini Golf SB')}</h3>
         <p>${L('ตีลงหลุมให้น้อยครั้งที่สุด สุ่ม 5 ด่านใหม่ทุกตา มีท่อวาร์ป แทรมโพลีน สายพาน และประตูกล', 'Lowest strokes wins · 5 random holes every game with warps, springs & gates')}</p>
-        <div class="g3d-acts">
-          <a class="btn3d emerald grow" href="#/golf">⛳ ${L('เข้าคลับเฮาส์ & สร้างห้อง', 'Enter Clubhouse')}</a>
-          <button type="button" class="btn3d glass" id="cGolfSolo" title="${L('เล่นคนเดียวทันที', 'Quick Solo')}">🎲</button>
+        <div class="g3d-specs">
+          <div class="g3d-sp-row"><span>👥 ${L('ผู้เล่น', 'Players')}</span><b>${L('1–4 คน (เดี่ยว / ห้อง)', '1–4 (Solo / Room)')}</b></div>
+          <div class="g3d-sp-row"><span>✨ ${L('ความสนุก', 'Fun')}</span><span class="g3d-stars fun" aria-label="5/5">${'<i class="g3d-st on">✦</i>'.repeat(5)}</span></div>
+          <div class="g3d-sp-row"><span>🎯 ${L('ความยาก', 'Difficulty')}</span><span class="g3d-stars diff" aria-label="3/5">${'<i class="g3d-st on">★</i>'.repeat(3)}${'<i class="g3d-st">★</i>'.repeat(2)}</span></div>
         </div>
       </article>
 
@@ -147,8 +149,10 @@ export default async function games(view) {
         </div>
         <h3>Lab Mystery</h3>
         <p>${L('เกมหาสายลับป่วนห้องแล็บ SB 3D สไตล์ Among Us + การ์ดประชุมโหวต พร้อมทำเนียบสายลับจอมป่วน', '3D Social deduction in SB Lab with Meeting Cards & Top Saboteur Leaderboard')}</p>
-        <div class="g3d-acts">
-          <a class="btn3d purple grow" href="#/labmystery">🕵️ ${L('เข้าเล่น Lab Mystery 3D', 'Play Lab Mystery 3D')}</a>
+        <div class="g3d-specs">
+          <div class="g3d-sp-row"><span>👥 ${L('ผู้เล่น', 'Players')}</span><b>${L('1–10 คน + บอท', '1–10 + Bots')}</b></div>
+          <div class="g3d-sp-row"><span>✨ ${L('ความสนุก', 'Fun')}</span><span class="g3d-stars fun" aria-label="5/5">${'<i class="g3d-st on">✦</i>'.repeat(5)}</span></div>
+          <div class="g3d-sp-row"><span>🎯 ${L('ความยาก', 'Difficulty')}</span><span class="g3d-stars diff" aria-label="4/5">${'<i class="g3d-st on">★</i>'.repeat(4)}${'<i class="g3d-st">★</i>'.repeat(1)}</span></div>
         </div>
       </article>
 
@@ -162,9 +166,11 @@ export default async function games(view) {
           <img src="img/uno/uno-cover-3d.jpg" alt="SB UNO 4D" loading="lazy">
         </div>
         <h3>SB UNO 4D</h3>
-        <p>${L('ไพ่สี 108 ใบ + การ์ดพิเศษ SB · ทับ +2/+4 สะสม, กฎ 7-0, เสียง+สั่น 4D และทำเนียบแชมป์', '108-card UNO + SB Wild · +2/+4 Stack, 7-0 Swap, 4D SFX & Haptics')}</p>
-        <div class="g3d-acts">
-          <a class="btn3d gold grow" href="#/uno">🃏 ${L('เข้าเล่น SB UNO 4D', 'Play SB UNO 4D')}</a>
+        <p>${L('ไพ่สี 108 ใบ + โหมด 6 สี + การ์ดพิเศษ SB · ทับ +2/+4 สะสม, กฎ 7-0, เสียง+สั่น 4D และทำเนียบแชมป์', '108/168-card UNO + SB Wild · +2/+4 Stack, 7-0 Swap, 4D SFX & Haptics')}</p>
+        <div class="g3d-specs">
+          <div class="g3d-sp-row"><span>👥 ${L('ผู้เล่น', 'Players')}</span><b>${L('2–6 คน + บอท', '2–6 + Bots')}</b></div>
+          <div class="g3d-sp-row"><span>✨ ${L('ความสนุก', 'Fun')}</span><span class="g3d-stars fun" aria-label="5/5">${'<i class="g3d-st on">✦</i>'.repeat(5)}</span></div>
+          <div class="g3d-sp-row"><span>🎯 ${L('ความยาก', 'Difficulty')}</span><span class="g3d-stars diff" aria-label="2/5">${'<i class="g3d-st on">★</i>'.repeat(2)}${'<i class="g3d-st">★</i>'.repeat(3)}</span></div>
         </div>
       </article>
     </section>

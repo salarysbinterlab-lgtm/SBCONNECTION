@@ -4706,3 +4706,41 @@ article.card > .collage img { border-radius: 0; }
 }
 .gi-cinv-in small { display: block; margin-top: 2px; }
 .gi-cinv-st { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+
+
+/* ═══════════════════ Game Showcase 3D Info Specs & Twinkling Stars (#0251) ═══════════════════ */
+.g3d-specs {
+  margin-top: auto; padding: 10px 12px; border-radius: 14px;
+  background: rgba(0, 0, 0, .28);
+  border: 1px solid rgba(255, 255, 255, .14);
+  backdrop-filter: blur(8px);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.g3d-sp-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 12px; color: rgba(255, 255, 255, .82);
+}
+.g3d-sp-row b { color: #fff; font-weight: 700; font-size: 12px; }
+.g3d-stars { display: inline-flex; align-items: center; gap: 3px; line-height: 1; }
+.g3d-st {
+  font-style: normal; font-size: 14px; color: rgba(255, 255, 255, .22);
+  display: inline-block; transition: transform .2s;
+}
+.g3d-stars.fun .g3d-st.on {
+  color: #fde047;
+  text-shadow: 0 0 8px rgba(250, 204, 21, .95), 0 0 16px rgba(251, 146, 60, .65);
+  animation: g3dTwinkle 2.2s ease-in-out infinite;
+}
+.g3d-stars.diff .g3d-st.on {
+  color: #67e8f9;
+  text-shadow: 0 0 8px rgba(56, 189, 248, .9), 0 0 14px rgba(168, 85, 247, .55);
+  animation: g3dTwinkle 2.6s ease-in-out infinite;
+}
+.g3d-st:nth-child(2) { animation-delay: .22s !important; }
+.g3d-st:nth-child(3) { animation-delay: .44s !important; }
+.g3d-st:nth-child(4) { animation-delay: .66s !important; }
+.g3d-st:nth-child(5) { animation-delay: .88s !important; }
+@keyframes g3dTwinkle {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; filter: brightness(1); }
+  50% { transform: scale(1.22) rotate(8deg); opacity: .88; filter: brightness(1.35); }
+}
