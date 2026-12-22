@@ -37,8 +37,12 @@ export default async function ranking(view, tab) {
     </section>
     <div class="row wrap" style="gap:10px;margin-bottom:14px">
       <div class="seg" id="per">${PERIODS().map(([v, t]) => `<button data-p="${v}" class="${v === period ? 'on' : ''}">${t}</button>`).join('')}</div>
-      <div class="seg seg-scroll" id="mode">${[['people', L('รายคน', 'People')], ['stars', '⭐ ' + L('ดาวเด่น', 'Stars')], ['mbti', '🧠 ' + L('แดชบอร์ด MBTI', 'MBTI Board')], ['dept', L('รายแผนก', 'Departments')], ['battle', '🔥 ' + L('แผนกปะทะ', 'Dept battle')], ['streak', '⚡ Streak'], ['pairs', '💞 ' + L('คู่ไฟ', 'Fire pairs')], ['missions', '🎯 ' + L('ภารกิจ', 'Missions')], ['news', '📰 ' + L('อ่านข่าว', 'News readers')]]
-        .map(([v, t]) => `<button data-m="${v}" class="${v === mode ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <div class="seg-nav-wrap" id="modeWrap">
+        <button type="button" class="seg-arrow left" id="modePrev" aria-label="${L('เลื่อนซ้าย', 'Scroll left')}" hidden>‹</button>
+        <div class="seg seg-scroll" id="mode">${[['people', L('รายคน', 'People')], ['stars', '⭐ ' + L('ดาวเด่น', 'Stars')], ['mbti', '🧠 ' + L('แดชบอร์ด MBTI', 'MBTI Board')], ['dept', L('รายแผนก', 'Departments')], ['battle', '🔥 ' + L('แผนกปะทะ', 'Dept battle')], ['streak', '⚡ Streak'], ['pairs', '💞 ' + L('คู่ไฟ', 'Fire pairs')], ['missions', '🎯 ' + L('ภารกิจ', 'Missions')], ['news', '📰 ' + L('อ่านข่าว', 'News readers')]]
+          .map(([v, t]) => `<button data-m="${v}" class="${v === mode ? 'on' : ''}">${t}</button>`).join('')}</div>
+        <button type="button" class="seg-arrow right" id="modeNext" aria-label="${L('เลื่อนขวา', 'Scroll right')}" hidden>›</button>
+      </div>
       <span class="grow"></span><select class="input" id="dsel" style="width:auto;min-width:180px;height:36px"><option value="">${L('ทุกแผนก', 'All departments')}</option></select></div>
     <div id="body"><div class="card pad"><div class="skel" style="height:160px"></div></div></div></div>`;
 
@@ -89,14 +93,51 @@ export default async function ranking(view, tab) {
       : `<div class="card pad">${empty(L('ยังไม่มีใครได้แต้มในช่วงนี้ — มาเป็นคนแรกกัน!', 'Nobody has earned points yet — be the first!'), 'trophy')}</div>`;
   };
 
+  // ── แถบแท็บโหมด: ปุ่มลูกศรซ้าย/ขวา + ลากเมาส์ + ล้อเมาส์เลื่อนแนวนอนบน PC (#0253) ──
+  const modeEl = $('#mode', view), prevBtn = $('#modePrev', view), nextBtn = $('#modeNext', view);
+  const syncArrows = () => {
+    if (!modeEl || !prevBtn || !nextBtn) return;
+    const maxScroll = modeEl.scrollWidth - modeEl.clientWidth;
+    prevBtn.hidden = modeEl.scrollLeft <= 4;
+    nextBtn.hidden = maxScroll <= 4 || modeEl.scrollLeft >= maxScroll - 4;
+  };
+  prevBtn?.addEventListener('click', () => modeEl.scrollBy({ left: -240, behavior: 'smooth' }));
+  nextBtn?.addEventListener('click', () => modeEl.scrollBy({ left: 240, behavior: 'smooth' }));
+  modeEl?.addEventListener('scroll', syncArrows, { passive: true });
+  modeEl?.addEventListener('wheel', (e) => {
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && modeEl.scrollWidth > modeEl.clientWidth) {
+      e.preventDefault();
+      modeEl.scrollLeft += e.deltaY;
+    }
+  }, { passive: false });
+  let dragX = 0, dragStart = 0, dragged = false, down = false;
+  const onMove = (e) => {
+    if (!down || !view.isConnected) return;
+    const dx = e.pageX - dragX;
+    if (Math.abs(dx) > 5) dragged = true;
+    modeEl.scrollLeft = dragStart - dx;
+  };
+  const onUp = () => { if (down) { down = false; modeEl?.classList.remove('dragging'); } };
+  modeEl?.addEventListener('mousedown', (e) => { down = true; dragged = false; dragX = e.pageX; dragStart = modeEl.scrollLeft; modeEl.classList.add('dragging'); });
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', onUp);
+  const ro = new ResizeObserver(syncArrows);
+  if (modeEl) ro.observe(modeEl);
+  requestAnimationFrame(() => {
+    modeEl?.querySelector('button.on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+    syncArrows();
+  });
+
   view.addEventListener('click', (e) => {
+    if (dragged && e.target.closest('#mode')) { dragged = false; return; }
     const b = e.target.closest('#per [data-p]');
     if (b) { period = b.dataset.p; $$('#per button', view).forEach((x) => x.classList.toggle('on', x === b)); return load(); }
     const m = e.target.closest('#mode [data-m]');
-    if (m) { mode = m.dataset.m; dept = null; $$('#mode button', view).forEach((x) => x.classList.toggle('on', x === m)); return load(); }
+    if (m) { mode = m.dataset.m; dept = null; $$('#mode button', view).forEach((x) => x.classList.toggle('on', x === m)); m.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }); return load(); }
   });
   view.addEventListener('change', (e) => { if (e.target.id === 'dsel') { dept = e.target.value ? Number(e.target.value) : null; load(); } });
   load();
+  return () => { ro.disconnect(); window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); };
 }
 
 // ข้อความสถานะแผนกของฉัน: ต้นเดือนยังไม่มีแต้ม · นำ · เสมอ · ตามหลัง

@@ -88,6 +88,7 @@
 ---
 
 ## 4. รายการแผนงานที่ Hold ไว้สำหรับอนาคต (Next Backlog)
-1. **🐰 SB Buddy Companion Sync** — แต่งห้องน้องกระต่ายคู่หูตาม Streak เช็กอิน
-2. **🎯 Social Games Backlog (V3.5 2.1 / 2.3)** — โพลทายใจรายวัน & ชวนเพื่อนจัดกิจกรรม
-3. **🎨 Nano Banana Art Polish (Optional)** — เจนภาพเพิ่มทดแทน 5 ไทป์ MBTI (`estj`, `istp`, `isfp`, `estp`, `esfp`) หากต้องการท่าทางเฉพาะเพิ่ม
+1. **🏡 SB My Room (SB House 4D) & Bunny Bucks Economy (`_ai/MY_ROOM_BLUEPRINT.md` · Progress Log: `_ai/logHouse.md`)** — แผนฉบับเต็ม 8 Phases (Migration `109`–`112`) พร้อมเริ่มทำทีละ Phase: ห้อง Stardew Valley 2.5D/4D ตกแต่งย้าย/หมุนได้, ตู้เสื้อผ้าแต่งตัว 8 ส่วน + สูง/เตี้ย, Real-time 15 คน/ห้อง + เสียงเคาะประตู "ก๊อกๆ!" + สติ๊กเกอร์กระต่าย + ไมค์สด + จอยเกมในบ้าน (`game_return.js`), สกุลเงินธนบัตรกระต่าย 💵 แยกจากแต้มบริษัท + Admin ปรับเรททุกเกม + ร้านค้า SB House Shop
+2. **🐰 SB Buddy Companion Sync** — แต่งห้องน้องกระต่ายคู่หูตาม Streak เช็กอิน
+3. **🎯 Social Games Backlog (V3.5 2.1 / 2.3)** — โพลทายใจรายวัน & ชวนเพื่อนจัดกิจกรรม
+4. **🎨 Nano Banana Art Polish (Optional)** — เจนภาพเพิ่มทดแทน 5 ไทป์ MBTI (`estj`, `istp`, `isfp`, `estp`, `esfp`) หากต้องการท่าทางเฉพาะเพิ่ม

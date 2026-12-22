@@ -4744,3 +4744,32 @@ article.card > .collage img { border-radius: 0; }
   0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; filter: brightness(1); }
   50% { transform: scale(1.22) rotate(8deg); opacity: .88; filter: brightness(1.35); }
 }
+
+
+/* ═══════════════════ Ranking Tabs Horizontal Scroll Arrows & PC Drag (#0253) ═══════════════════ */
+.seg-nav-wrap {
+  position: relative; display: flex; align-items: center;
+  max-width: 100%; min-width: 0;
+}
+.seg-nav-wrap .seg-scroll {
+  cursor: grab; scroll-behavior: auto;
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+.seg-nav-wrap .seg-scroll::-webkit-scrollbar { display: none; }
+.seg-nav-wrap .seg-scroll.dragging { cursor: grabbing; user-select: none; }
+.seg-arrow {
+  position: absolute; top: 50%; transform: translateY(-50%); z-index: 4;
+  width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line);
+  background: var(--card); color: var(--ink);
+  font-size: 19px; line-height: 1; font-weight: 800;
+  display: grid; place-items: center; cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .16);
+  transition: transform .15s ease, background .15s ease, color .15s ease;
+}
+.seg-arrow:hover { background: var(--brand); color: #fff; border-color: var(--brand); transform: translateY(-50%) scale(1.08); }
+.seg-arrow.left { left: 4px; }
+.seg-arrow.right { right: 4px; }
+.seg-arrow[hidden] { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .seg-arrow { width: 26px; height: 26px; font-size: 16px; opacity: .9; }
+}
