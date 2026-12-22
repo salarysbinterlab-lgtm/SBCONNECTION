@@ -3,6 +3,7 @@
 //   · เดิน 60fps: PC (WASD/Arrows/คลิกพื้น) + มือถือ/Tablet (Virtual Joystick/แตะพื้น/Pinch Zoom)
 //   · 4D Atmosphere: ลำแสงแดดตามเวลาจริง + ฝุ่นละอองวิบวับ + เสียงฝีเท้าตามชนิดพื้น (Web Audio)
 import { drawFloor, drawWall, drawWindow, drawFurniture } from '../core/room_art.js';
+import { drawRoomCharacter } from './room_avatar.js';
 
 const TILE = 44;
 const WALL_H = 92;
@@ -44,6 +45,27 @@ function playPlacePop(ok = true) {
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
     osc.connect(g); g.connect(audioCtx.destination);
     osc.start(now); osc.stop(now + 0.1);
+  } catch { /* ignore */ }
+}
+
+function playDoorKnock() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    const now = audioCtx.currentTime;
+    // เสียงเคาะประตูไม้ "ก๊อก-ก๊อก-ก๊อก!" 3 จังหวะ
+    [0, 0.16, 0.32].forEach((off) => {
+      const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(195, now + off);
+      osc.frequency.exponentialRampToValueAtTime(85, now + off + 0.08);
+      g.gain.setValueAtTime(0.14, now + off);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + off + 0.09);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(now + off); osc.stop(now + off + 0.1);
+    });
   } catch { /* ignore */ }
 }
 
@@ -167,7 +189,7 @@ export function createRoomEngine(canvas, data, callbacks = {}) {
     walk: 0,
     stepDist: 0,
     nick: data.me?.nick || data.me?.name || 'Me',
-    scale: Number(data.my_avatar?.height_scale || 1),
+    avatar: { ...(data.my_avatar || { mode: 'bunny', height_scale: 1 }) },
   };
 
   // ฝุ่นละอองวิบวับในลำแสงแดด 4D
@@ -178,6 +200,41 @@ export function createRoomEngine(canvas, data, callbacks = {}) {
     vy: -6 - Math.random() * 10,
     phase: Math.random() * Math.PI * 2,
   }));
+
+  const myEmp = data.me?.emp_id || '';
+  const remotes = new Map(); // emp_id -> { x, y, tx, ty, facing, pose, walk, nick, avatar, micOn, liveGame }
+  const bubbles = new Map(); // emp_id -> { text, sticker, until }
+  let myMicOn = false;
+  let doorFlash = 0;
+
+  const drawBubble = (ctx2, text, until) => {
+    if (!text || performance.now() > until) return;
+    ctx2.save();
+    ctx2.font = '700 12px "Noto Sans Thai", system-ui, sans-serif';
+    const show = text.length > 28 ? text.slice(0, 27) + '…' : text;
+    const tw = Math.min(200, Math.max(46, ctx2.measureText(show).width + 18));
+    const by = -86;
+    ctx2.fillStyle = 'rgba(255, 255, 255, .96)';
+    ctx2.beginPath(); ctx2.roundRect(-tw / 2, by - 14, tw, 26, 12); ctx2.fill();
+    ctx2.strokeStyle = 'rgba(15, 118, 110, .45)'; ctx2.lineWidth = 1.5; ctx2.stroke();
+    ctx2.fillStyle = '#0f172a'; ctx2.textAlign = 'center'; ctx2.textBaseline = 'middle';
+    ctx2.fillText(show, 0, by - 1);
+    ctx2.restore();
+  };
+
+  const drawGameTag = (ctx2, lg) => {
+    if (!lg || !['wait', 'live'].includes(lg.status)) return;
+    const txt = lg.status === 'live' ? `🎮 กำลังเล่น` : `🎮 ชวนเล่น #${lg.code || ''}`;
+    ctx2.save();
+    ctx2.font = '700 10.5px "Noto Sans Thai", system-ui, sans-serif';
+    const tw = Math.max(66, ctx2.measureText(txt).width + 14);
+    const by = -72;
+    ctx2.fillStyle = lg.status === 'live' ? 'rgba(220, 38, 38, .92)' : 'rgba(245, 158, 11, .94)';
+    ctx2.beginPath(); ctx2.roundRect(-tw / 2, by - 9, tw, 18, 9); ctx2.fill();
+    ctx2.fillStyle = '#fff'; ctx2.textAlign = 'center'; ctx2.textBaseline = 'middle';
+    ctx2.fillText(txt, 0, by);
+    ctx2.restore();
+  };
 
   const keys = new Set();
   const joy = { x: 0, y: 0 };
@@ -466,6 +523,21 @@ export function createRoomEngine(canvas, data, callbacks = {}) {
     const tgtTilt = cam.tilt5D ? 0.76 : 1.0;
     cam.tiltFactor += (tgtTilt - cam.tiltFactor) * Math.min(1, dt * 9);
 
+    // Lerp เพื่อนในห้อง (สูงสุด 14 คน) ให้เดินลื่น 60fps
+    for (const p of remotes.values()) {
+      const dx = p.tx - p.x, dy = p.ty - p.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 2) {
+        p.x += dx * Math.min(1, dt * 8);
+        p.y += dy * Math.min(1, dt * 8);
+        p.pose = 'walk';
+        p.walk += dt;
+      } else {
+        p.pose = 'idle';
+      }
+    }
+    if (doorFlash > 0) doorFlash = Math.max(0, doorFlash - dt);
+
     // ฝุ่นละอองวิบวับ 4D
     for (const m of motes) {
       m.y += m.vy * dt;
@@ -530,11 +602,11 @@ export function createRoomEngine(canvas, data, callbacks = {}) {
       ctx.restore();
     }
 
-    // ประตูทางเข้า (กลางผนังด้านล่าง)
+    // ประตูทางเข้า (กลางผนังด้านล่าง · สว่างวาบเมื่อเพื่อนเคาะประตูเดินเข้ามา!)
     const doorX = (cols / 2 - 1) * TILE;
-    ctx.fillStyle = '#78350f';
+    ctx.fillStyle = doorFlash > 0 ? '#f59e0b' : '#78350f';
     ctx.fillRect(doorX, worldH - 6, TILE * 2, 12);
-    ctx.fillStyle = '#fde68a';
+    ctx.fillStyle = doorFlash > 0 ? '#fef08a' : '#fde68a';
     ctx.fillRect(doorX + 6, worldH - 3, TILE * 2 - 12, 5);
 
     // กรอบขอบห้องไม้ Stardew
@@ -565,7 +637,7 @@ export function createRoomEngine(canvas, data, callbacks = {}) {
       const gh = (p.rot % 2 === 1 ? p.cat.grid_w : p.cat.grid_h) * TILE;
       drawList.push({ sortY: p.gy * TILE + gh, fn: () => drawFurniture(ctx, p.cat, p.gx * TILE, p.gy * TILE, gw, gh, p.rot, { lit: p.lit }) });
     }
-    // ตัวละคร (Billboard Upright — หมุนกลับมุมกล้องเพื่อให้ตัวละครตั้งตรงเสมอ!)
+    // ตัวละครตัวเอง (Billboard Upright)
     drawList.push({
       sortY: me.y,
       fn: () => {
@@ -573,10 +645,29 @@ export function createRoomEngine(canvas, data, callbacks = {}) {
         ctx.translate(me.x, me.y);
         ctx.rotate((-cam.angle * Math.PI) / 180);
         ctx.scale(1, 1 / cam.tiltFactor);
-        drawBunnyChar(ctx, 0, 0, me.nick, { walk: me.walk, facing: me.facing, pose: me.pose, scale: me.scale, isMe: true });
+        drawRoomCharacter(ctx, 0, 0, me.nick, me.avatar, { walk: me.walk, facing: me.facing, pose: me.pose, isMe: true, micOn: myMicOn });
+        const b = bubbles.get(myEmp);
+        if (b) drawBubble(ctx, b.text, b.until);
         ctx.restore();
       },
     });
+    // เพื่อนร่วมห้อง (สูงสุด 14 คน Real-time Lerp 60fps)
+    for (const [eid, p] of remotes.entries()) {
+      drawList.push({
+        sortY: p.y,
+        fn: () => {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((-cam.angle * Math.PI) / 180);
+          ctx.scale(1, 1 / cam.tiltFactor);
+          drawRoomCharacter(ctx, 0, 0, p.nick, p.avatar, { walk: p.walk, facing: p.facing, pose: p.pose, isMe: false, micOn: p.micOn });
+          if (p.liveGame) drawGameTag(ctx, p.liveGame);
+          const b = bubbles.get(eid);
+          if (b) drawBubble(ctx, b.text, b.until);
+          ctx.restore();
+        },
+      });
+    }
     drawList.sort((a, b) => a.sortY - b.sortY);
     for (const d of drawList) d.fn();
 
@@ -657,6 +748,36 @@ export function createRoomEngine(canvas, data, callbacks = {}) {
     getCam: () => ({ zoom: cam.targetZoom, angle: ((cam.targetAngle % 360) + 360) % 360, tilt5D: cam.tilt5D }),
     setJoy: (x, y) => { joy.x = x; joy.y = y; if (Math.hypot(x, y) > 0.1) { me.tx = null; me.ty = null; } },
     togglePlacementLit: (id) => { const p = placements.find((x) => x.id === id); if (p) p.lit = !p.lit; },
+    setMyAvatar: (av) => { me.avatar = { ...me.avatar, ...(av || {}) }; playPlacePop(true); },
+    // ── Real-time 15-Player Sync APIs (Phase 6) ──
+    getMePos: () => ({ x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, facing: me.facing, pose: me.pose }),
+    setMyMic: (on) => { myMicOn = !!on; },
+    triggerDoorKnock: () => { doorFlash = 1.6; playDoorKnock(); },
+    pushBubble: (empId, text) => { bubbles.set(empId, { text, until: performance.now() + 5500 }); },
+    setRemotePlayers: (list) => {
+      const seen = new Set();
+      for (const p of list || []) {
+        if (!p.emp_id || p.emp_id === myEmp) continue;
+        seen.add(p.emp_id);
+        const ex = remotes.get(p.emp_id);
+        if (ex) {
+          ex.tx = Number(p.x ?? ex.tx); ex.ty = Number(p.y ?? ex.ty);
+          ex.facing = Number(p.facing || 1); ex.nick = p.nick || ex.nick;
+          ex.avatar = p.avatar || ex.avatar; ex.micOn = !!p.mic_on;
+          ex.liveGame = p.live_game || null;
+        } else {
+          // เพื่อนเพิ่งเดินเข้าจากหน้าประตู!
+          remotes.set(p.emp_id, {
+            x: (cols / 2) * TILE, y: (rows - 0.8) * TILE,
+            tx: Number(p.x ?? (cols / 2) * TILE), ty: Number(p.y ?? (rows - 1.5) * TILE),
+            facing: Number(p.facing || 1), pose: 'walk', walk: 0,
+            nick: p.nick || p.emp_id, avatar: p.avatar || { mode: 'bunny', height_scale: 1 },
+            micOn: !!p.mic_on, liveGame: p.live_game || null,
+          });
+        }
+      }
+      for (const k of [...remotes.keys()]) if (!seen.has(k)) remotes.delete(k);
+    },
     // ── Build Mode APIs (Phase 4) ──
     setBuildMode: (on) => {
       buildMode = !!on;

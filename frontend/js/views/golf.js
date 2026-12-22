@@ -11,6 +11,7 @@
 import { rpc } from '../core/api.js';
 import { L, esc, icon, toast, confirmBox, $, $$ } from '../core/ui.js';
 import { go } from '../core/router.js';
+import { returnFromGame } from '../core/game_return.js';
 import { openRoomSettingsModal } from '../core/roomcfg.js';
 import { showGameBucksReward } from '../core/bucks.js';
 import { sim, grid, DRAG } from './golf_sim.js';
@@ -723,7 +724,7 @@ async function play(view, id) {
         if (rr.ok) { apply(rr.data); showWait(); }
       });
     });
-    $('#gLeave', view).addEventListener('click', async () => { await rpc('mg_quit', { p_game: st.id }); go('games'); });
+    $('#gLeave', view).addEventListener('click', async () => { await rpc('mg_quit', { p_game: st.id }); returnFromGame(); });
   }
 
   // ── จบหลุม / จบคอร์ส ──
@@ -753,7 +754,7 @@ async function play(view, id) {
         <table class="g-score"><thead><tr><th>${L('หลุม', 'Hole')}</th>${Array.from({ length: st.holes }, (_, i) => `<th>${i + 1}</th>`).join('')}<th>${L('รวม', 'Total')}</th></tr>
         <tr class="g-parrow"><th>${L('พาร์', 'Par')}</th>${pars.join('')}<td>${st.course_par}</td></tr></thead><tbody>${rows}</tbody></table>
         <div class="g-btns"><button class="btn primary" id="gHome">🏟️ ${L('กลับ Game Center', 'Back to Game Center')}</button></div></div>`;
-      $('#gHome', view).addEventListener('click', () => go('games'));
+      $('#gHome', view).addEventListener('click', () => returnFromGame());
       return;
     }
     const c = st.card.find((x) => x.emp === me.emp && x.hole === st.hole_no);
@@ -827,7 +828,7 @@ async function play(view, id) {
                : L('รอบนี้จะไม่ถูกบันทึกสกอร์', 'This round will not be scored'),
       L('ออก', 'Leave'))) return;
     if (live) await rpc('mg_quit', { p_game: st.id });
-    go('games');
+    returnFromGame();
   });
 
   const ro = new ResizeObserver(() => resize());

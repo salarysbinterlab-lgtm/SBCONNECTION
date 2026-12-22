@@ -4380,3 +4380,29 @@
 ทำไม    : ให้เจ้าของบ้านตกแต่งและจัดวางห้อง My Room ของตัวเองได้อย่างอิสระทั้งบน PC และมือถือ
 กระทบ   : DB=ไม่ (ใช้ api.room_save_layout จาก 111) · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
 ย้อนกลับ : ลบ room_builder.js และถอดปุ่ม #mrBuild ใน myroom.js
+
+=== #0258 | 2026-12-22 19:59 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612221952 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0258 | 2026-12-22 20:06 | เพิ่ม | games ===
+โดย     : Antigravity (อนุมัติโดยผู้ใช้)
+ไฟล์    : frontend/js/views/room_avatar.js, frontend/js/views/room_engine.js, frontend/js/views/myroom.js, frontend/css/app.css, _ai/logHouse.md
+อะไร    : My Room Phase 5 — ตู้เสื้อผ้าหลัก & Avatar Studio 8 ส่วน: สร้าง room_avatar.js (Layered Paper-Doll 2.5D Renderer รองรับทั้งร่าง 🐰 น้องกระต่าย SB และร่าง 🧑 ตัวละครคน ชาย/หญิง/อิสระ ปรับความสูง เตี้ย 0.88× / ปกติ 1.00× / สูง 1.12×, สีผิว 5 เฉด, ใบหน้า 4 แบบ, ทรงผม+สีผม, เสื้อ+สี, กางเกง/กระโปรง+สี, รองเท้า, หมวก/เครื่องประดับ + ป้ายชื่อเล่นบนหัว + Live Animated Preview) เชื่อมกับตู้เสื้อผ้าหลักในห้องและบันทึกผ่าน api.room_avatar_save
+ทำไม    : ให้ทุกคนเริ่มต้นเป็นน้องกระต่ายแล้วเดินไปกดตู้เสื้อผ้าในห้องเพื่อแปลงร่างและแต่งตัวได้อย่างอิสระ
+กระทบ   : DB=ไม่ (ใช้ api.room_avatar_save จาก 111) · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ลบ room_avatar.js และคืน drawBunnyChar เดิมใน room_engine.js
+
+
+=== #0259 | 2026-12-22 20:16 | เพิ่ม | games ===
+โดย     : Antigravity (อนุมัติโดยผู้ใช้)
+ไฟล์    : backend/supabase/migrations/112_my_room_realtime.sql, frontend/js/core/game_return.js, frontend/js/core/api.js, frontend/js/views/room_voice.js, frontend/js/views/room_sync.js, frontend/js/views/room_engine.js, frontend/js/views/myroom.js, frontend/js/views/uno.js, frontend/js/views/golf.js, frontend/js/views/labmystery.js, frontend/js/views/carrot.js, frontend/css/app.css, backend/supabase/verify/v3_verify.sql, _ai/logHouse.md
+อะไร    : My Room Phase 6 — Real-time 15 คน/ห้อง · เสียงเคาะประตู "ก๊อกๆ!" · แชท+สติ๊กเกอร์กระต่าย · เปิดไมค์สด WebRTC · ตั้งวงจอยเกมในบ้าน & แยกชั้น Return-Context: สร้าง 112_my_room_realtime.sql (room_presence 15 คน, room_chat, room_voice_signals + 7 RPCs) · สร้าง core/game_return.js แยกเส้นทางจบเกม (จาก Game Center กลับ #/games · จากในบ้านกลับ #/myroom/<owner> ไม่ชนของเดิม) · สร้าง room_voice.js (เปิดไมค์คุยสดในบ้านฟรี) + room_sync.js (Lerp 15 คน, เสียงเคาะประตู, ฟองคำพูด+สติ๊กเกอร์กระต่าย, กล่องจอยเกมในบ้าน & Badge กำลังเล่น, สมุดเยี่ยมบ้านเพื่อน)
+ทำไม    : ทำให้ My Room เป็นคอมมูนิตี้ Real-time เต็มรูปแบบที่เพื่อนเข้ามาเดินคุย เปิดไมค์ ส่งสติ๊กเกอร์ และตั้งวงเล่นเกมร่วมกันได้จริง
+กระทบ   : DB=ใช่ (migration 112_my_room_realtime) · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ลบ room_sync.js, room_voice.js, game_return.js และตาราง sbc.room_presence / room_chat / room_voice_signals

@@ -686,6 +686,16 @@ with checks(name, ok) as (values
       and to_regclass('sbc.room_avatars') is not null
       and to_regprocedure('api.room_enter(text,text)') is not null
       and to_regprocedure('api.room_save_layout(text,text,text,text,text,text,jsonb)') is not null
-      and to_regprocedure('api.room_avatar_save(text,jsonb)') is not null)
+      and to_regprocedure('api.room_avatar_save(text,jsonb)') is not null),
+  -- #0259 · 112_my_room_realtime: My Room Phase 6 Real-time 15 คน · แชท+สติ๊กเกอร์ · ไมค์ · จอยเกมในบ้าน
+  ('my_room_phase6_112',
+      to_regclass('sbc.room_presence') is not null
+      and to_regclass('sbc.room_chat') is not null
+      and to_regclass('sbc.room_voice_signals') is not null
+      and to_regprocedure('api.room_sync(text,text,numeric,numeric,smallint,text,boolean,bigint)') is not null
+      and to_regprocedure('api.room_chat_send(text,text,text,text,jsonb)') is not null
+      and to_regprocedure('api.room_game_create(text,text,text)') is not null
+      and to_regprocedure('api.room_leave(text,text)') is not null
+      and to_regprocedure('api.room_directory(text,text)') is not null)
 )
 select name, case when ok then 'ok' else '_FAIL' end as result from checks order by ok, name;

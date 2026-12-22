@@ -2,6 +2,7 @@
 import { rpc } from '../core/api.js';
 import { S } from '../core/state.js';
 import { go } from '../core/router.js';
+import { returnFromGame } from '../core/game_return.js';
 import { openRoomSettingsModal } from '../core/roomcfg.js';
 import { openInviteFriendsModal } from '../core/gameinvite.js';
 import { L, esc, avatar, num, toast, report, modal, empty, $ } from '../core/ui.js';
@@ -380,7 +381,7 @@ export default async function labmystery(view, gameParam) {
     matchCleanup = startLabMatch(view, st, () => {
       stopMatch();
       activeId = null;
-      go('games');
+      returnFromGame();
     });
   };
 
@@ -548,7 +549,7 @@ export default async function labmystery(view, gameParam) {
       busy = false;
       activeId = null;
       if (r.ok && r.data?.dissolved) toast(L('ออกจากห้องและยุบห้องเรียบร้อยแล้ว', 'Left & dissolved the room cleanly'), 'info', 2200);
-      return go('games');
+      return returnFromGame();
     }
   });
 

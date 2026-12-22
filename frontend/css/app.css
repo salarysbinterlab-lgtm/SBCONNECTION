@@ -4949,3 +4949,68 @@ body.mr-full .layout, body.mr-full #view { padding: 0 !important; margin: 0 !imp
 .mrb-item:disabled { opacity: .45; cursor: not-allowed; }
 .mrb-info { display: flex; flex-wrap: wrap; gap: 10px; padding: 4px 2px; }
 .mrb-info span { color: #cbd5e1; font-size: 12px; }
+
+
+/* ═══════════════════ My Room Phase 5: Wardrobe Avatar Studio (#0258) ═══════════════════ */
+.wd-layout { display: grid; grid-template-columns: 210px 1fr; gap: 14px; align-items: start; }
+.wd-prev-box {
+  display: flex; flex-direction: column; align-items: center; padding: 10px;
+  border-radius: 16px; background: var(--surface-2, rgba(127,127,127,.08)); border: 1px solid var(--line);
+}
+.wd-prev-box canvas { border-radius: 12px; display: block; }
+.wd-opts { max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
+.wd-sec label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+.wd-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+.wd-sw { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.wd-dot {
+  width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(127,127,127,.35);
+  cursor: pointer; transition: transform .12s;
+}
+.wd-dot.on { border-color: #fde047; transform: scale(1.18); box-shadow: 0 0 0 2px #0f766e; }
+@media (max-width: 640px) {
+  .wd-layout { grid-template-columns: 1fr; }
+  .wd-opts { max-height: 260px; }
+}
+
+
+/* ═══════════════════ My Room Phase 6: Chat, Stickers, Live Game Box & Voice (#0259) ═══════════════════ */
+.mr-live-games {
+  position: absolute; top: 68px; left: 12px; z-index: 10;
+  display: flex; flex-direction: column; gap: 6px; max-width: min(300px, calc(100vw - 150px));
+}
+.mr-gbox {
+  display: flex; align-items: center; gap: 9px; padding: 8px 11px; border-radius: 14px;
+  background: rgba(15, 23, 42, .84); color: #fff; backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(250, 204, 21, .55); box-shadow: 0 10px 24px rgba(0,0,0,.4);
+}
+.mr-gbox.live { border-color: rgba(248, 113, 113, .6); }
+.mr-gbox > span { font-size: 20px; }
+.mr-gbox b { display: block; font-size: 12px; line-height: 1.2; }
+.mr-gbox small { display: block; font-size: 10.5px; color: #cbd5e1; }
+
+.mr-chat-panel {
+  position: absolute; bottom: calc(92px + env(safe-area-inset-bottom)); right: 12px; z-index: 14;
+  width: min(330px, calc(100vw - 24px)); border-radius: 18px; overflow: hidden;
+  background: rgba(15, 23, 42, .9); color: #fff; backdrop-filter: blur(14px);
+  border: 1px solid rgba(255,255,255,.18); box-shadow: 0 16px 40px rgba(0,0,0,.5);
+}
+.mr-chat-panel[hidden] { display: none; }
+.mr-chat-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,.1); font-size: 13px; }
+.mr-chat-log { max-height: 190px; overflow-y: auto; padding: 8px 10px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; }
+.mr-cm.sys { color: #fde68a; font-size: 11.5px; }
+.mr-cm-st svg { width: 52px; height: 52px; vertical-align: middle; }
+.mr-chat-form { display: flex; gap: 6px; padding: 8px; border-top: 1px solid rgba(255,255,255,.1); }
+.mr-chat-form .input { flex: 1; background: rgba(255,255,255,.1); color: #fff; border-color: rgba(255,255,255,.18); }
+.mr-st-pop { padding: 8px; max-height: 165px; overflow-y: auto; border-top: 1px solid rgba(255,255,255,.1); background: rgba(0,0,0,.22); }
+.mr-st-pop[hidden] { display: none; }
+.mr-st-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.mr-st-btn {
+  padding: 4px; border-radius: 10px; border: 1px solid rgba(255,255,255,.12);
+  background: rgba(255,255,255,.06); cursor: pointer; display: grid; place-items: center;
+}
+.mr-st-btn:hover { background: rgba(20, 184, 166, .35); }
+.mr-st-btn svg { width: 48px; height: 48px; }
+
+.mr-game-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.mr-gpick { flex-direction: column; padding: 14px 10px; gap: 4px; }
+.mr-gpick span { font-size: 28px; }

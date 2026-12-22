@@ -11,6 +11,7 @@ import { gameChat } from '../core/gamechat.js';
 import { S } from '../core/state.js';
 import { L, esc, icon, avatar, num, ago, report, empty, toast, confirmBox, modal, $, $$ } from '../core/ui.js';
 import { go } from '../core/router.js';
+import { getGameOrigin, returnFromGame } from '../core/game_return.js';
 import { openRoomSettingsModal } from '../core/roomcfg.js';
 import { openInviteFriendsModal } from '../core/gameinvite.js';
 import { showGameBucksReward } from '../core/bucks.js';
@@ -116,9 +117,12 @@ function windFx(ctx, t, w, GY, W) {
 function circle(c, x, y, r, col) { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); }
 const RES = () => ({ head: L('โดนหัว!', 'Headshot!'), body: L('โดนตัว', 'Body hit'), wall: L('โดนกำแพง', 'Hit the wall'), long: L('เลยไป', 'Too far'), short: L('ขาดไป', 'Too short') });
 
-// ออกจากเกมหรือจบเกม = กลับหน้า Game Center เสมอ (#0252)
+// ออกจากเกมหรือจบเกม = กลับตามต้นทาง (ในบ้านกลับบ้านเดิม · นอกบ้านกลับ Game Center · #0259)
 export const cgFrom = (h) => { try { sessionStorage.setItem('cg_from', h); } catch { /* */ } };
-const cgBack = () => 'games';
+const cgBack = () => {
+  const o = getGameOrigin();
+  return o.type === 'myroom' && o.owner ? 'myroom/' + encodeURIComponent(o.owner) : 'games';
+};
 
 export default async function carrot(view, gameId, subId) {
   if (gameId === 'train') return practice(view);
@@ -204,7 +208,7 @@ async function openWaitRoom(view, roomId) {
       stop();
       await rpc('cg_room_quit', { p_room_id: roomId });
       toast(L('ยุบห้องรอแล้ว', 'Room dissolved'));
-      go('games');
+      returnFromGame();
     }
   });
 

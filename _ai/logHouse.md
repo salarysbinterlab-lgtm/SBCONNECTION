@@ -2,7 +2,7 @@
 
 > **เอกสารติดตามสถานะงานแบบเรียลไทม์สำหรับทุก AI Agent**
 > **พิมพ์เขียวฉบับเต็ม:** `_ai/MY_ROOM_BLUEPRINT.md` · **คู่มือระบบหลัก:** `_ai/AI_HANDOFF_V3_2026_12.md`
-> **อัปเดตล่าสุด:** `2026-12-22 19:56` · **โดย:** `Antigravity`
+> **อัปเดตล่าสุด:** `2026-12-22 20:16` · **โดย:** `Antigravity`
 
 ---
 
@@ -16,12 +16,12 @@
 
 ## 📊 ภาพรวมความคืบหน้า (Overall Progress)
 
-- **ความคืบหน้ารวมทั้งโปรเจกต์:** **`50%`** (`4 / 8 Phases เสร็จสมบูรณ์`)
-- **Phase ปัจจุบัน:** **`Phase 5 — พร้อมเริ่มทำงาน (0%)`** *(Phase 1–4 เสร็จสมบูรณ์ 100%!)*
-- **Migration ล่าสุดของโปรเจกต์:** `111_my_room_core.sql` *(Phase 5 ใช้ `api.room_avatar_save` จาก 111 ได้เลย · Migration ถัดไปคือ `112_my_room_realtime.sql` ใน Phase 6)*
-- **CHANGELOG ล่าสุด:** `#0257` *(รายการถัดไปคือ `#0258`)*
+- **ความคืบหน้ารวมทั้งโปรเจกต์:** **`75%`** (`6 / 8 Phases เสร็จสมบูรณ์`)
+- **Phase ปัจจุบัน:** **`Phase 7 — พร้อมเริ่มทำงาน (0%)`** *(Phase 1–6 เสร็จสมบูรณ์ 100%!)*
+- **Migration ล่าสุดของโปรเจกต์:** `112_my_room_realtime.sql` *(Migration ถัดไปสำหรับ Phase 7 คือ `113_season_pass_house_rewards.sql`)*
+- **CHANGELOG ล่าสุด:** `#0259` *(รายการถัดไปคือ `#0260`)*
 - **Next Exact Action (จุดที่ต้องทำต่อทันที):**
-  > เริ่ม **Phase 5**: สร้าง `frontend/js/views/room_avatar.js` (Layered Paper-Doll Canvas 2.5D: น้องกระต่าย SB ↔ ตัวละครคน 8 ส่วน + ปรับความสูง เตี้ย/ปกติ/สูง + ชื่อเล่นบนหัว) และเชื่อมการเดินไปกด **ตู้เสื้อผ้าหลัก** เพื่อเปิด Avatar Studio + บันทึกผ่าน `api.room_avatar_save`
+  > เริ่ม **Phase 7**: สร้าง `frontend/js/views/room_shop.js` (ร้านค้า SB House Shop ซื้อด้วยธนบัตรกระต่าย 💵) + `frontend/js/admin/myroom.js` (แอดมินจัดการสินค้า/ราคา) + `backend/supabase/migrations/113_season_pass_house_rewards.sql` & Admin Season Pass Reward Editor (แจกธนบัตรกระต่าย & ไอเทมแต่งบ้าน/แต่งตัวใน Lv.1–100)
 
 | Phase | ชื่อเฟส | สถานะ | ความคืบหน้า | Migration |
 |---|---|---|---:|---|
@@ -29,9 +29,9 @@
 | **Phase 2** | Nano Banana Asset Pack & แคตตาล็อกร้านค้า (40+ ไอเทม) | ✅ เสร็จแล้ว | `100%` | `110_my_room_catalog.sql` |
 | **Phase 3** | ห้อง My Room ใหญ่ `24×16` 4D/5D + 360° + Zoom + Controls & HUD | ✅ เสร็จแล้ว | `100%` | `111_my_room_core.sql` |
 | **Phase 4** | โหมดตกแต่งห้อง (Build Mode: ย้าย / หมุน / พื้น-ผนัง-หน้าต่าง) | ✅ เสร็จแล้ว | `100%` | — |
-| **Phase 5** | ตู้เสื้อผ้าหลัก & Avatar Studio 8 ส่วน (กระต่าย ↔ คน + สูง/เตี้ย) | ⏳ รอเริ่ม | `0%` | — |
-| **Phase 6** | Real-time 15 คน + เสียงเคาะประตู + สติ๊กเกอร์ + ไมค์ + จอยเกมในบ้าน | ⬜ ยังไม่เริ่ม | `0%` | `112_my_room_realtime.sql` |
-| **Phase 7** | ร้านค้า SB House Shop + Admin Shop & Season Pass Reward Editor (💵/ไอเทม) | ⬜ ยังไม่เริ่ม | `0%` | `113_season_pass_house_rewards.sql` |
+| **Phase 5** | ตู้เสื้อผ้าหลัก & Avatar Studio 8 ส่วน (กระต่าย ↔ คน + สูง/เตี้ย) | ✅ เสร็จแล้ว | `100%` | — |
+| **Phase 6** | Real-time 15 คน + เสียงเคาะประตู + สติ๊กเกอร์ + ไมค์ + จอยเกมในบ้าน | ✅ เสร็จแล้ว | `100%` | `112_my_room_realtime.sql` |
+| **Phase 7** | ร้านค้า SB House Shop + Admin Shop & Season Pass Reward Editor (💵/ไอเทม) | ⏳ รอเริ่ม | `0%` | `113_season_pass_house_rewards.sql` |
 | **Phase 8** | Polish 4D, Interactive Furniture, Mobile UX & Full Verification | ⬜ ยังไม่เริ่ม | `0%` | — |
 
 ---
@@ -62,17 +62,17 @@
 - [x] `4.2` สลับพื้น / ผนัง / หน้าต่าง / ชื่อบ้าน / เปิด-ปิดรับแขก แบบสด + บันทึกผ่าน `api.room_save_layout` + เสียง 4D SFX
 - [x] `4.3` อัปเดต `_ai/CHANGELOG.txt` (`#0257`) + รัน `node scripts/check.mjs` ผ่าน 100%
 
-### Phase 5 — ตู้เสื้อผ้าหลัก & Avatar Studio (`0%`)
-- [ ] `5.1` สร้าง `frontend/js/views/room_avatar.js` (Layered Paper-Doll Canvas 2.5D: น้องกระต่าย SB ↔ ตัวละครคน 8 ส่วน + ปรับความสูง เตี้ย/ปกติ/สูง + ชื่อเล่น `nick_th` บนหัว)
-- [ ] `5.2` เชื่อมการเดินไปกด **ตู้เสื้อผ้าหลัก** เพื่อเปิด Avatar Studio + บันทึกผ่าน `api.room_avatar_save`
-- [ ] `5.3` อัปเดต `_ai/CHANGELOG.txt` + รัน `node scripts/check.mjs`
+### Phase 5 — ตู้เสื้อผ้าหลัก & Avatar Studio (`100%` ✅)
+- [x] `5.1` สร้าง `frontend/js/views/room_avatar.js` (Layered Paper-Doll Canvas 2.5D: น้องกระต่าย SB ↔ ตัวละครคน 8 ส่วน + ปรับความสูง เตี้ย/ปกติ/สูง + ชื่อเล่น `nick_th` บนหัว + Live Animated Preview)
+- [x] `5.2` เชื่อมการเดินไปกด **ตู้เสื้อผ้าหลัก** ใน `myroom.js` + `room_engine.js` เพื่อเปิด Avatar Studio + บันทึกผ่าน `api.room_avatar_save`
+- [x] `5.3` อัปเดต `_ai/CHANGELOG.txt` (`#0258`) + รัน `node scripts/check.mjs` ผ่าน 100%
 
-### Phase 6 — Real-time 15 คน, เสียงเคาะประตู, สติ๊กเกอร์, ไมค์ & จอยเกมในบ้าน (`0%`)
-- [ ] `6.1` สร้าง `backend/supabase/migrations/112_my_room_realtime.sql` (`room_presence`, `room_chat`, `room_voice_signals`, `room_sync`, `room_chat_send`, `room_game_create`, `room_leave`, `room_directory`)
-- [ ] `6.2` สร้าง Return-Context Layer `frontend/js/core/game_return.js` และเชื่อม 4 เกม (จาก Game Center กลับ `#/games` · จากในบ้านกลับ `#/myroom/<owner>`)
-- [ ] `6.3` สร้าง `room_sync.js` (15 คน Lerp 60fps + เสียงเคาะประตู "ก๊อกๆ!" + ฟองคำพูดแชท + สติ๊กเกอร์ชุดเดียวกับแชทกระต่าย + กล่องจอยเกมในบ้าน + Badge `🎮 กำลังเล่น`)
-- [ ] `6.4` สร้าง `room_voice.js` (เปิด/ปิดไมค์ WebRTC P2P ฟรีในบ้าน + วงแสงตอนพูด) + สมุดเยี่ยมบ้านเพื่อน (`🏡 บ้านเพื่อน`)
-- [ ] `6.5` อัปเดต `v3_verify.sql`, `_ai/CHANGELOG.txt`, รัน `node scripts/check.mjs` ผ่าน 100%
+### Phase 6 — Real-time 15 คน, เสียงเคาะประตู, สติ๊กเกอร์, ไมค์ & จอยเกมในบ้าน (`100%` ✅)
+- [x] `6.1` สร้าง `backend/supabase/migrations/112_my_room_realtime.sql` (`room_presence`, `room_chat`, `room_voice_signals`, `room_sync`, `room_chat_send`, `room_game_create`, `room_leave`, `room_directory`, `room_voice_send/poll`)
+- [x] `6.2` สร้าง Return-Context Layer `frontend/js/core/game_return.js` และเชื่อม 4 เกม (จาก Game Center กลับ `#/games` · จากในบ้านกลับ `#/myroom/<owner>`)
+- [x] `6.3` สร้าง `room_sync.js` + อัปเกรด `room_engine.js` (15 คน Lerp 60fps + เสียงเคาะประตู "ก๊อกๆ!" + ฟองคำพูดแชท + สติ๊กเกอร์ชุดเดียวกับแชทกระต่าย + กล่องจอยเกมในบ้าน + Badge `🎮 กำลังเล่น`)
+- [x] `6.4` สร้าง `room_voice.js` (เปิด/ปิดไมค์ WebRTC P2P ฟรีในบ้าน + วงแสงตอนพูด) + สมุดเยี่ยมบ้านเพื่อน (`🏡 บ้านเพื่อน`)
+- [x] `6.5` อัปเดต `v3_verify.sql` (`my_room_phase6_112`, 108 checks), `_ai/CHANGELOG.txt` (`#0259`), รัน `node scripts/check.mjs` ผ่าน 100%
 
 ### Phase 7 — ร้านค้า SB House Shop, Admin Shop & Season Pass Reward Editor (`0%`)
 - [ ] `7.1` สร้าง `frontend/js/views/room_shop.js` (ซื้อเฟอร์นิเจอร์/พื้น/ผนัง/หน้าต่าง/แฟชั่นด้วยธนบัตรกระต่าย 💵 เท่านั้น)
@@ -96,3 +96,5 @@
 | `2026-12-22 18:56` | Antigravity | Phase 2 | `100%` | เสร็จสมบูรณ์ Phase 2 (`#0255`, Nano Banana `myhouse-hero-3d.jpg`, `core/room_art.js`, `110_my_room_catalog.sql` 58 รายการ + Starter Pack + Shop RPCs, `v3_verify.sql`) |
 | `2026-12-22 19:18` | Antigravity | Phase 3 | `100%` | เสร็จสมบูรณ์ Phase 3 (`#0256`, `111_my_room_core.sql` ห้องใหญ่ 24×16, `room_engine.js` 4D/5D + 360° + Zoom + Pinch/Twist, `myroom.js` House HUD + Joystick, Route `#/myroom`, `v3_verify.sql`) |
 | `2026-12-22 19:56` | Antigravity | Phase 4 | `100%` | เสร็จสมบูรณ์ Phase 4 (`#0257`, `room_builder.js` + Build Mode Grid เขียว/แดงใน `room_engine.js` ย้าย/หมุน 4 ทิศ/เก็บเข้าคลัง/ล็อกตู้หลัก/สลับพื้น-ผนัง-หน้าต่างสด + บันทึก `room_save_layout`) |
+| `2026-12-22 20:06` | Antigravity | Phase 5 | `100%` | เสร็จสมบูรณ์ Phase 5 (`#0258`, `room_avatar.js` Layered 2.5D น้องกระต่าย ↔ คน 8 ส่วน + สูง/เตี้ย + Live Preview Studio เชื่อมตู้เสื้อผ้าหลัก) |
+| `2026-12-22 20:16` | Antigravity | Phase 6 | `100%` | เสร็จสมบูรณ์ Phase 6 (`#0259`, `112_my_room_realtime.sql`, `core/game_return.js`, `room_voice.js`, `room_sync.js`, Real-time 15 คน + ก๊อกๆ + แชท/สติ๊กเกอร์ + ไมค์ + จอยเกมในบ้าน + สมุดเยี่ยมบ้านเพื่อน) |

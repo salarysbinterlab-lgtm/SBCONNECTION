@@ -5,6 +5,10 @@ import { go } from '../core/router.js';
 import { BILL_IMG, openBucksWalletModal } from '../core/bucks.js';
 import { createRoomEngine } from './room_engine.js';
 import { createRoomBuilder } from './room_builder.js';
+import { openWardrobeStudio } from './room_avatar.js';
+import { createRoomVoice } from './room_voice.js';
+import { createRoomSync, openHouseGameModal, joinHouseGame, renderStickerPickerHtml, openVisitFriendsModal } from './room_sync.js';
+import { stickerSvg } from '../core/stickers.js';
 
 export default async function myroom(view, ownerParam) {
   view.innerHTML = `<div class="mr-stage"><div class="mr-loading"><div class="skel" style="width:260px;height:140px;border-radius:18px"></div></div></div>`;
@@ -56,6 +60,21 @@ export default async function myroom(view, ownerParam) {
           <button type="button" class="mr-cbtn wide" id="mrResetCam" title="${L('รีเซ็ตมุมกล้อง', 'Reset Camera')}">⌖</button>
         </div>
       </aside>
+
+      <!-- วงเกมที่กำลังเปิดรอ / กำลังเล่นในบ้านนี้ -->
+      <div class="mr-live-games" id="mrLiveGames"></div>
+
+      <!-- แผงแชท & สติ๊กเกอร์กระต่ายในห้อง -->
+      <section class="mr-chat-panel" id="mrChatPanel" hidden>
+        <div class="mr-chat-head"><b>💬 ${L('แชทในบ้าน', 'House Chat')}</b><button type="button" class="mr-cbtn" id="mrChatClose">✕</button></div>
+        <div class="mr-chat-log" id="mrChatLog"></div>
+        <div class="mr-st-pop" id="mrStPop" hidden>${renderStickerPickerHtml()}</div>
+        <form class="mr-chat-form" id="mrChatForm">
+          <button type="button" class="mr-cbtn" id="mrStToggle" title="${L('สติ๊กเกอร์กระต่าย', 'Stickers')}">🐰</button>
+          <input class="input sm" id="mrChatIn" placeholder="${L('พิมพ์คุยกับเพื่อนในบ้าน…', 'Say something…')}" maxlength="200" autocomplete="off">
+          <button type="submit" class="btn sm primary">➤</button>
+        </form>
+      </section>
 
       <!-- ปุ่มโต้ตอบอัตโนมัติเมื่อเดินใกล้ตู้เสื้อผ้า / เฟอร์นิเจอร์ -->
       <button type="button" class="mr-interact" id="mrInteract" hidden>✨ <span id="mrIntTxt"></span></button>
@@ -132,6 +151,60 @@ export default async function myroom(view, ownerParam) {
   joyEl.addEventListener('pointerup', (e) => { if (e.pointerId === joyPid) resetJoy(); });
   joyEl.addEventListener('pointercancel', resetJoy);
 
+  const voice = createRoomVoice(rm.owner_emp, d.me?.emp_id || '');
+  const chatPanel = $('#mrChatPanel', view);
+  const chatLog = $('#mrChatLog', view);
+  const stPop = $('#mrStPop', view);
+  const liveGamesEl = $('#mrLiveGames', view);
+  const popEl = $('#mrPop', view);
+  const micBtn = $('#mrMic', view);
+
+  const GAME_IC = { uno: '🃏', golf: '⛳', labmystery: '🕵️', carrot: '🥕' };
+  const GAME_NM = { uno: 'SB UNO 4D', golf: 'มินิกอล์ฟ SB', labmystery: 'Lab Mystery', carrot: 'ปาแครอท' };
+
+  const sync = createRoomSync(rm.owner_emp, d.me?.emp_id || '', eng, voice, {
+    onPopChange: (n) => { if (popEl) popEl.textContent = String(n); },
+    onGamesChange: (games) => {
+      if (!liveGamesEl) return;
+      liveGamesEl.innerHTML = (games || []).map((g) => {
+        const pr = g.probe || {};
+        const isLive = pr.status === 'live';
+        return `<div class="mr-gbox ${isLive ? 'live' : ''}">
+          <span>${GAME_IC[g.game] || '🎮'}</span>
+          <div class="grow">
+            <b>${esc(GAME_NM[g.game] || g.game)} · #${esc(g.code || '')}</b>
+            <small>${esc(g.host_nick)} · ${isLive ? L('🎮 กำลังเล่นอยู่', '🎮 Playing now') : `${pr.n || 1}/${pr.maxp || 4} ${L('คน', 'p')}`}</small>
+          </div>
+          ${isLive
+            ? `<span class="tag warn">${L('กำลังเล่น', 'Playing')}</span>`
+            : `<button type="button" class="btn sm primary" data-mr-join="${esc(g.code)}">🚀 ${L('เข้าร่วม', 'Join')}</button>`}
+        </div>`;
+      }).join('');
+    },
+    onMessages: (msgs) => {
+      if (!chatLog) return;
+      const html = msgs.map((m) => {
+        if (m.kind === 'knock') return `<div class="mr-cm sys">🚪 ${esc(m.body)}</div>`;
+        if (m.kind === 'game_open') return `<div class="mr-cm sys">🎮 ${esc(m.body)}</div>`;
+        if (m.kind === 'sticker' && m.meta?.sticker) {
+          return `<div class="mr-cm"><b>${esc(m.nick)}:</b> <span class="mr-cm-st">${stickerSvg(m.meta.sticker, '#14b8a6')}</span></div>`;
+        }
+        return `<div class="mr-cm"><b>${esc(m.nick)}:</b> ${esc(m.body)}</div>`;
+      }).join('');
+      chatLog.insertAdjacentHTML('beforeend', html);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    },
+  });
+
+  $('#mrChatForm', view)?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const inp = $('#mrChatIn', view);
+    const val = inp?.value.trim();
+    if (!val) return;
+    inp.value = '';
+    sync.sendChat(val);
+  });
+
   // ── Camera & HUD Clicks ──
   rotSlider.addEventListener('input', (e) => eng.setAngle(Number(e.target.value)));
   view.addEventListener('click', (e) => {
@@ -149,7 +222,10 @@ export default async function myroom(view, ownerParam) {
         eng.togglePlacementLit(nearbyItem.id);
         toast(`✨ ${L('สลับเปิด/ปิดแล้ว!', 'Toggled!')}`, 'ok', 1500);
       } else if (act === 'wardrobe') {
-        toast(`🚪 ${L('ตู้เสื้อผ้าหลักพร้อมแต่งตัว 8 ส่วนใน Phase 5!', 'Avatar Studio unlocks in Phase 5!')}`, 'info');
+        openWardrobeStudio(d, d.my_avatar, (nextAv) => {
+          d.my_avatar = nextAv;
+          eng.setMyAvatar(nextAv);
+        });
       } else {
         toast(`🛋️ ${L('กำลังพักผ่อนในบ้านแสนอบอุ่น~', 'Relaxing in your cozy house~')}`, 'ok', 1800);
       }
@@ -173,13 +249,44 @@ export default async function myroom(view, ownerParam) {
       return;
     }
     if (e.target.closest('#mrShop')) return toast(`🛒 ${L('ร้านค้า SB House Shop (ซื้อด้วยธนบัตรกระต่าย) จะเปิดใน Phase 7!', 'SB House Shop unlocks in Phase 7!')}`, 'info');
-    if (e.target.closest('#mrMic') || e.target.closest('#mrChat') || e.target.closest('#mrSticker') || e.target.closest('#mrGame') || e.target.closest('#mrFriends')) {
-      return toast(`✨ ${L('ระบบ Real-time 15 คน · ไมค์ · แชท+สติ๊กเกอร์ · จอยเกมในบ้าน จะเปิดใน Phase 6!', 'Multiplayer 15p, Voice, Stickers & In-House Games unlock in Phase 6!')}`, 'info');
+    if (e.target.closest('#mrMic')) {
+      voice.toggleMic().then((state) => {
+        if (state === null) return toast(L('ไม่สามารถเข้าถึงไมโครโฟนได้ (ตรวจสิทธิ์เบราว์เซอร์)', 'Microphone permission denied'), 'bad');
+        eng.setMyMic(state);
+        micBtn?.classList.toggle('accent', state);
+        toast(state ? `🎤 ${L('เปิดไมค์คุยสดในบ้านแล้ว!', 'Mic ON in house!')}` : `🔇 ${L('ปิดไมค์แล้ว', 'Mic OFF')}`, 'info', 1800);
+        sync.kick();
+      });
+      return;
     }
+    if (e.target.closest('#mrChat')) {
+      chatPanel.hidden = !chatPanel.hidden;
+      if (!chatPanel.hidden) { stPop.hidden = true; $('#mrChatIn', view)?.focus(); }
+      return;
+    }
+    if (e.target.closest('#mrChatClose')) { chatPanel.hidden = true; return; }
+    if (e.target.closest('#mrSticker')) {
+      chatPanel.hidden = false;
+      stPop.hidden = !stPop.hidden;
+      return;
+    }
+    if (e.target.closest('#mrStToggle')) { stPop.hidden = !stPop.hidden; return; }
+    const stb = e.target.closest('[data-mrst]');
+    if (stb) {
+      stPop.hidden = true;
+      sync.sendSticker(stb.dataset.mrst, stb.dataset.mrstl || '');
+      return;
+    }
+    if (e.target.closest('#mrGame')) return openHouseGameModal(rm.owner_emp);
+    const jg = e.target.closest('[data-mr-join]');
+    if (jg) return joinHouseGame(rm.owner_emp, jg.dataset.mrJoin);
+    if (e.target.closest('#mrFriends')) return openVisitFriendsModal(rm.owner_emp);
   });
 
   document.body.classList.add('mr-full');
   return () => {
+    sync.destroy();
+    voice.destroy();
     builder?.destroy();
     document.body.classList.remove('mr-full');
     eng.destroy();
