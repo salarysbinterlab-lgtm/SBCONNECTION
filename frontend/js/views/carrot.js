@@ -115,9 +115,9 @@ function windFx(ctx, t, w, GY, W) {
 function circle(c, x, y, r, col) { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); }
 const RES = () => ({ head: L('โดนหัว!', 'Headshot!'), body: L('โดนตัว', 'Body hit'), wall: L('โดนกำแพง', 'Hit the wall'), long: L('เลยไป', 'Too far'), short: L('ขาดไป', 'Too short') });
 
-// ออกจากเกม = กลับหน้าที่เปิดเกมมา (แชทห้องนั้น / หน้าแรก) · #0124
+// ออกจากเกมหรือจบเกม = กลับหน้า Game Center เสมอ (#0252)
 export const cgFrom = (h) => { try { sessionStorage.setItem('cg_from', h); } catch { /* */ } };
-const cgBack = () => { let h = ''; try { h = sessionStorage.getItem('cg_from') || ''; } catch { /* */ } return h && !h.startsWith('#/carrot') ? h.replace(/^#\//, '') : 'home'; };
+const cgBack = () => 'games';
 
 export default async function carrot(view, gameId, subId) {
   if (gameId === 'train') return practice(view);
@@ -750,7 +750,7 @@ async function game(view, id, eng) {
     if (busy || document.hidden) return;
     const r = eng ? eng.state() : await rpc('cg_state', { p_id: id });
     if (!cv.isConnected) return;
-    if (!r.ok) { toast(r.th || r.code, 'bad'); stop(); go('carrot'); return; }
+    if (!r.ok) { toast(r.th || r.code, 'bad'); stop(); go('games'); return; }
     if (r.data.seq !== lastSeq || !st) apply(r.data);
     else { st.turn_left = r.data.turn_left; const c = $('#cgClock', view); if (c) c.textContent = r.data.turn_left; }
   };

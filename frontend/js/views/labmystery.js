@@ -380,8 +380,7 @@ export default async function labmystery(view, gameParam) {
     matchCleanup = startLabMatch(view, st, () => {
       stopMatch();
       activeId = null;
-      go('labmystery');
-      loadLobby();
+      go('games');
     });
   };
 
@@ -394,7 +393,7 @@ export default async function labmystery(view, gameParam) {
       stopPoll();
       toast(r.th || r.code || L('ไม่พบห้องนี้แล้ว', 'Room not found'), 'bad');
       activeId = null;
-      return loadLobby();
+      return go('games');
     }
     const st = r.data;
     if (st.game.status === 'play') return enterMatch(st);
@@ -403,7 +402,7 @@ export default async function labmystery(view, gameParam) {
       stopWaitCanvas();
       toast(L('ห้องนี้ถูกยุบหรือจบเกมแล้ว', 'This room was dissolved or ended'), 'info');
       activeId = null;
-      return loadLobby();
+      return go('games');
     }
     paintWaiting(st);
     if (startPolling && !pollTimer) {
@@ -549,7 +548,7 @@ export default async function labmystery(view, gameParam) {
       busy = false;
       activeId = null;
       if (r.ok && r.data?.dissolved) toast(L('ออกจากห้องและยุบห้องเรียบร้อยแล้ว', 'Left & dissolved the room cleanly'), 'info', 2200);
-      return loadLobby();
+      return go('games');
     }
   });
 

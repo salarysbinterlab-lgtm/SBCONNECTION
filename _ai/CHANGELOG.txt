@@ -4294,3 +4294,20 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0254 | 2026-12-22 16:32 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612221628 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0252 | 2026-12-22 16:41 | ปรับ | games ===
+โดย     : Antigravity (อนุมัติโดยผู้ใช้)
+ไฟล์    : frontend/js/views/uno.js, frontend/js/views/golf.js, frontend/js/views/labmystery.js, frontend/js/views/carrot.js
+อะไร    : ปรับเส้นทางเมื่อเล่นเกมจบ กดออกจากเกม กดออกจากห้องรอ หรือห้องปิดไปแล้ว ให้กลับไปหน้า Game Center (#/games) เสมอครบทั้ง 4 เกม (SB UNO 4D, มินิกอล์ฟ SB, Lab Mystery 3.5D, กระต่ายปาแครอท)
+ทำไม    : ให้ flow การเข้า-ออกเกมทุกเกมรวมศูนย์อยู่ที่ Game Center ที่เดียว ไม่เด้งกลับไปหน้าล็อบบี้ย่อยของแต่ละเกม
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : เปลี่ยน go('games') กลับเป็น go('<game>') / loadLobby() ในทั้ง 4 ไฟล์

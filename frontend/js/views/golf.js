@@ -208,7 +208,7 @@ async function play(view, id) {
   ]);
   if (!first.ok) {
     view.innerHTML = `<div class="card pad"><p>${esc(first.th || first.code)}</p><button class="btn" id="gBack2">${L('กลับ', 'Back')}</button></div>`;
-    $('#gBack2', view)?.addEventListener('click', () => go('golf')); return;
+    $('#gBack2', view)?.addEventListener('click', () => go('games')); return;
   }
 
   view.innerHTML = `<div class="g-game" id="gGame">
@@ -722,7 +722,7 @@ async function play(view, id) {
         if (rr.ok) { apply(rr.data); showWait(); }
       });
     });
-    $('#gLeave', view).addEventListener('click', async () => { await rpc('mg_quit', { p_game: st.id }); go('golf'); });
+    $('#gLeave', view).addEventListener('click', async () => { await rpc('mg_quit', { p_game: st.id }); go('games'); });
   }
 
   // ── จบหลุม / จบคอร์ส ──
@@ -750,8 +750,8 @@ async function play(view, id) {
             : `🏆 ${esc(win.name)} ${L('ชนะ', 'wins')} (${totTag(win.total)})`}</p>` : ''}
         <table class="g-score"><thead><tr><th>${L('หลุม', 'Hole')}</th>${Array.from({ length: st.holes }, (_, i) => `<th>${i + 1}</th>`).join('')}<th>${L('รวม', 'Total')}</th></tr>
         <tr class="g-parrow"><th>${L('พาร์', 'Par')}</th>${pars.join('')}<td>${st.course_par}</td></tr></thead><tbody>${rows}</tbody></table>
-        <div class="g-btns"><button class="btn ghost" id="gHome">${L('กลับหน้าคอร์ส', 'Back to courses')}</button></div></div>`;
-      $('#gHome', view).addEventListener('click', () => go('golf'));
+        <div class="g-btns"><button class="btn primary" id="gHome">🏟️ ${L('กลับ Game Center', 'Back to Game Center')}</button></div></div>`;
+      $('#gHome', view).addEventListener('click', () => go('games'));
       return;
     }
     const c = st.card.find((x) => x.emp === me.emp && x.hole === st.hole_no);
@@ -825,7 +825,7 @@ async function play(view, id) {
                : L('รอบนี้จะไม่ถูกบันทึกสกอร์', 'This round will not be scored'),
       L('ออก', 'Leave'))) return;
     if (live) await rpc('mg_quit', { p_game: st.id });
-    go('golf');
+    go('games');
   });
 
   const ro = new ResizeObserver(() => resize());

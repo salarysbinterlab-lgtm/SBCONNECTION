@@ -238,8 +238,7 @@ export default async function uno(view, gameParam) {
     matchCleanup = startUnoMatch(view, st, () => {
       stopMatch();
       activeId = null;
-      go('uno');
-      loadLobby();
+      go('games');
     });
   };
 
@@ -251,7 +250,7 @@ export default async function uno(view, gameParam) {
       stopPoll();
       toast(r.th || r.code || L('ไม่พบห้องนี้แล้ว', 'Room not found'), 'bad');
       activeId = null;
-      return loadLobby();
+      return go('games');
     }
     const st = r.data;
     if (st.game.status === 'play') return enterMatch(st);
@@ -259,7 +258,7 @@ export default async function uno(view, gameParam) {
       stopPoll();
       toast(L('ห้องนี้ถูกยุบหรือจบเกมแล้ว', 'Room dissolved or finished'), 'info');
       activeId = null;
-      return loadLobby();
+      return go('games');
     }
     paintWaiting(st);
     if (startPolling) {
@@ -387,7 +386,7 @@ export default async function uno(view, gameParam) {
       busy = false;
       activeId = null;
       if (r.ok && r.data?.dissolved) toast(L('ออกจากห้องและยุบห้องเรียบร้อยแล้ว', 'Left & dissolved room cleanly'), 'info', 2200);
-      return loadLobby();
+      return go('games');
     }
 
     if (e.target.closest('#unoStartBtn') && activeId) {
