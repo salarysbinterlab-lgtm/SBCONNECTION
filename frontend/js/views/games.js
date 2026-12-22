@@ -64,21 +64,37 @@ export default async function games(view) {
         <h2 class="gc3d-title">${L('ศูนย์รวมเกม 3D · เล่นสดกับเพื่อนร่วมงาน', '3D Game Center · Play Live with Teammates')}</h2>
         <p class="gc3d-sub">${L('สร้างห้องรอเพื่อน ท้าดวลสด 1v1 ตีกอล์ฟสุ่ม 5 ด่าน หรือหมุนวงล้อ/ตอบควิซสะสมแต้มทุกวัน', 'Create live rooms, challenge friends 1v1, play 5 random golf holes, or spin & quiz daily')}</p>
         <div class="gc3d-quick-bar">
-          <button type="button" class="btn3d primary" id="qGolfSolo">⛳ ${L('สุ่มตีกอล์ฟ 5 ด่านทันที', 'Quick Random 5 Golf')}</button>
-          <a class="btn3d orange" href="#/carrot/train">🤖 ${L('ซ้อมปาแครอทกับบอท', 'Practice Carrot vs Bot')}</a>
-          <a class="btn3d glass" href="#/season">🎁 ${L('SB Season Pass', 'SB Season Pass')}</a>
+          <button type="button" class="btn3d primary" id="gbCreateTop">➕ ${L('สร้างห้องเล่นเกม', 'Create Game Room')}</button>
+          <button type="button" class="btn3d orange" id="gbCodeTop">🔑 ${L('เข้าด้วยรหัสห้อง', 'Join by Code')}</button>
+          <button type="button" class="btn3d glass" id="qGolfSolo">⛳ ${L('สุ่มตีกอล์ฟคนเดียว', 'Solo Golf 5 Holes')}</button>
+          <a class="btn3d glass" href="#/carrot/train">🤖 ${L('ซ้อมปาแครอท', 'Practice Carrot')}</a>
         </div>
       </div>
     </section>
 
-    <section class="gc3d-radar" id="gRadar">
-      <div class="gc3d-radar-head">
-        <span class="gc3d-ping" aria-hidden="true"></span>
-        <b>${L('ห้องรอเล่นสดตอนนี้ (Live Lobby)', 'Live Open Rooms')}</b>
-        <span class="spacer"></span>
-        <button type="button" class="btn3d sm glass" id="gRadarRef">↻ ${L('รีเฟรช', 'Refresh')}</button>
+    <section class="gc3d-radar gb-hub" id="gRadar">
+      <div class="gb-head">
+        <div class="gb-head-l">
+          <span class="gc3d-ping" aria-hidden="true"></span>
+          <div>
+            <b>🏟️ ${L('ตารางห้องรวมทุกเกม (Game Lobby)', 'Live Game Room Browser')}</b>
+            <small class="muted" id="gbSub">${L('เห็นห้องเปิดทั้งหมดในที่เดียว · กดเข้าร่วมหรือสร้างห้องแล้วไปปรับกติกาในห้องได้เลย', 'See all open rooms in one place · Join or create a room & customize settings inside')}</small>
+          </div>
+        </div>
+        <div class="gb-actions">
+          <button type="button" class="btn3d sm primary" id="gbCreate">➕ ${L('สร้างห้อง', 'Create Room')}</button>
+          <button type="button" class="btn3d sm glass" id="gbCodeBtn">🔑 ${L('กรอกรหัส', 'Join Code')}</button>
+          <button type="button" class="btn3d sm glass" id="gRadarRef" title="${L('รีเฟรชตารางห้อง', 'Refresh rooms')}">↻ ${L('รีเฟรช', 'Refresh')}</button>
+        </div>
       </div>
-      <div id="gRadarBody" class="gc3d-radar-list"><div class="skel" style="height:56px;margin:0"></div></div>
+      <div class="gb-tabs" id="gbTabs">
+        <button type="button" class="on" data-gbf="">${L('ทั้งหมด', 'All')} <span class="gb-cnt" id="gbc-all">0</span></button>
+        <button type="button" data-gbf="uno">🃏 SB UNO <span class="gb-cnt" id="gbc-uno">0</span></button>
+        <button type="button" data-gbf="golf">⛳ ${L('มินิกอล์ฟ', 'Mini Golf')} <span class="gb-cnt" id="gbc-golf">0</span></button>
+        <button type="button" data-gbf="labmystery">🕵️ Lab Mystery <span class="gb-cnt" id="gbc-labmystery">0</span></button>
+        <button type="button" data-gbf="carrot">🥕 ${L('ปาแครอท', 'Carrot')} <span class="gb-cnt" id="gbc-carrot">0</span></button>
+      </div>
+      <div id="gRadarBody" class="gb-list"><div class="skel" style="height:86px;margin:0"></div></div>
     </section>
 
     <div class="gc3d-sec-head">
@@ -166,68 +182,182 @@ export default async function games(view) {
   wireTilt(view);
   const setBal = (b) => { if (b == null) return; S.balance = b; emit('balance'); const el = $('#gbal', view); if (el) el.innerHTML = `🪙 <b>${num(b)}</b> <small>${L('แต้ม', 'pts')}</small>`; };
 
-  // ── Live Rooms Radar (ห้องมินิกอล์ฟ + คำท้าปาแครอทที่รออยู่สดๆ) ──────────────────
-  const loadRadar = async () => {
+  // ── Unified Game Room Browser (ตารางห้องรวมทั้ง 4 เกมใน 1 RPC + Auto-Refresh 10 วิ) ──
+  const GAME_META = {
+    uno:        { ic: '🃏', name: 'SB UNO 4D',    img: 'img/uno/uno-cover-3d.jpg',  cls: 'gold' },
+    golf:       { ic: '⛳', name: L('มินิกอล์ฟ SB', 'Mini Golf SB'), img: 'img/game/gc-golf-3d.jpg', cls: 'emerald' },
+    labmystery: { ic: '🕵️', name: 'Lab Mystery',  img: 'img/lm/lm-hero-3d.jpg',     cls: 'purple' },
+    carrot:     { ic: '🥕', name: L('ปาแครอท', 'Carrot Toss'), img: 'img/game/gc-carrot-3d.jpg', cls: 'orange' },
+  };
+  let gbFilter = '';
+  let gbData = { rooms: [], counts: { all: 0, uno: 0, golf: 0, labmystery: 0, carrot: 0 }, online: 0, carrot_on: true };
+
+  const paintRooms = () => {
     const body = $('#gRadarBody', view);
     if (!body) return;
-    const [mg, cg, lm, un] = await Promise.all([
-      rpc('mg_lobby', {}, { fresh: true }),
-      rpc('cg_lobby', {}, { fresh: true }),
-      rpc('lm_lobby', {}, { fresh: true }),
-      rpc('uno_lobby', {}, { fresh: true }),
-    ]);
-    if (!view.isConnected) return;
-    const chips = [];
-    if (un.ok && un.data.mine) {
-      chips.push(`<div class="gc3d-room mine"><span class="gc3d-ric">🃏</span><div class="grow"><b>${L('ห้อง SB UNO 4D ของคุณเปิดอยู่', 'Your SB UNO 4D room is live')}</b><small>${L('กดเพื่อกลับเข้าห้องรอหรือโต๊ะไพ่', 'Tap to rejoin table')}</small></div>
-        <button type="button" class="btn3d sm gold" data-go-uno="${un.data.mine}">▶ ${L('กลับเข้าห้อง', 'Rejoin')}</button></div>`);
-    }
-    if (lm.ok && lm.data.mine) {
-      chips.push(`<div class="gc3d-room mine"><span class="gc3d-ric">🕵️</span><div class="grow"><b>${L('ห้อง Lab Mystery ของคุณเปิดอยู่', 'Your Lab Mystery room is live')}</b><small>${L('กดเพื่อกลับเข้าห้องรอหรือสนามเล่น', 'Tap to rejoin room')}</small></div>
-        <button type="button" class="btn3d sm purple" data-go-lm="${lm.data.mine}">▶ ${L('กลับเข้าห้อง', 'Rejoin')}</button></div>`);
-    }
-    if (mg.ok && mg.data.mine) {
-      chips.push(`<div class="gc3d-room mine"><span class="gc3d-ric">⛳</span><div class="grow"><b>${L('มินิกอล์ฟของคุณยังค้างอยู่', 'Your Mini-Golf match is live')}</b><small>${L('กดเพื่อกลับเข้าห้องต่อทันที', 'Tap to jump back in')}</small></div>
-        <button type="button" class="btn3d sm emerald" data-go-golf="${mg.data.mine}">▶ ${L('กลับเข้าเกม', 'Rejoin')}</button></div>`);
-    }
-    if (cg.ok && cg.data.active) {
-      chips.push(`<div class="gc3d-room mine"><span class="gc3d-ric">🥕</span><div class="grow"><b>${L('เกมปาแครอทของคุณกำลังแข่งอยู่', 'Your Carrot match is active')}</b><small>${L('กดเพื่อกลับเข้าสนามทันที', 'Tap to return to match')}</small></div>
-        <button type="button" class="btn3d sm orange" data-go-carrot="${cg.data.active}">▶ ${L('กลับเข้าเกม', 'Rejoin')}</button></div>`);
-    }
-    const unoRooms = un.ok ? (un.data.rooms || []).filter((r) => r.id !== un.data.mine) : [];
-    unoRooms.forEach((r) => {
-      chips.push(`<div class="gc3d-room"><span class="gc3d-ric">🃏</span><div class="grow"><b>SB UNO #${esc(r.code)}</b><small>${esc(r.host)} · ${r.n}/${r.maxp} ${L('คน', 'players')}${r.stack ? ' · 🔥Stack' : ''}</small></div>
-        <button type="button" class="btn3d sm gold" data-join-uno="${esc(r.code)}">⚡ ${L('เข้าร่วม', 'Join')}</button></div>`);
+    const c = gbData.counts || {};
+    ['all', 'uno', 'golf', 'labmystery', 'carrot'].forEach((k) => {
+      const el = $(`#gbc-${k}`, view);
+      if (el) el.textContent = String(c[k] || 0);
     });
-    const lmRooms = lm.ok ? (lm.data.rooms || []).filter((r) => r.id !== lm.data.mine) : [];
-    lmRooms.forEach((r) => {
-      chips.push(`<div class="gc3d-room"><span class="gc3d-ric">🕵️</span><div class="grow"><b>Lab Mystery #${esc(r.code)}</b><small>${esc(r.host)} · ${r.n}/${r.maxp} ${L('คน', 'players')}</small></div>
-        <button type="button" class="btn3d sm purple" data-join-lm="${esc(r.code)}">⚡ ${L('เข้าร่วม', 'Join')}</button></div>`);
-    });
-    const gRooms = mg.ok ? (mg.data.rooms || []).filter((r) => r.id !== mg.data.mine) : [];
-    gRooms.forEach((r) => {
-      chips.push(`<div class="gc3d-room"><span class="gc3d-ric">⛳</span><div class="grow"><b>${L('ห้องกอล์ฟ', 'Golf Room')} #${esc(r.code)}</b><small>${esc(r.host)} · ${r.n}/${r.maxp} ${L('คน', 'players')}</small></div>
-        <button type="button" class="btn3d sm emerald" data-join-golf="${esc(r.code)}">⚡ ${L('เข้าร่วม', 'Join')}</button></div>`);
-    });
-    const cIn = cg.ok ? (cg.data.incoming || []) : [];
-    cIn.forEach((c) => {
-      chips.push(`<div class="gc3d-room"><span class="gc3d-ric">🥕</span><div class="grow"><b>${esc(c.from_name || L('เพื่อน', 'Friend'))} ${L('ท้าปาแครอท!', 'challenged you!')}</b><small>${L('รอตอบรับคำท้า', 'Waiting for your reply')}</small></div>
-        <a class="btn3d sm orange" href="#/carrot">🎯 ${L('ดูคำท้า', 'View')}</a></div>`);
-    });
-    const onlineCnt = cg.ok ? (cg.data.online || []).length : 0;
-    if (!chips.length) {
-      body.innerHTML = `<div class="gc3d-radar-empty">
-        <span>📡 ${L('ยังไม่มีห้องเปิดรออยู่ตอนนี้', 'No open rooms right now')}${onlineCnt ? ` · <b>${onlineCnt}</b> ${L('คนออนไลน์พร้อมเล่น', 'friends online')}` : ''}</span>
-        <div class="row wrap" style="gap:8px">
-          <a class="btn3d sm gold" href="#/uno">+ ${L('สร้างห้อง SB UNO', 'Create SB UNO')}</a>
-          <a class="btn3d sm purple" href="#/labmystery">+ ${L('สร้างห้อง Lab Mystery', 'Create Lab Mystery')}</a>
-          <a class="btn3d sm emerald" href="#/golf">+ ${L('สร้างห้องกอล์ฟ', 'Create Golf Room')}</a>
-          <a class="btn3d sm orange" href="#/carrot">+ ${L('ท้าปาแครอท', 'Challenge Carrot')}</a>
+    const sub = $('#gbSub', view);
+    if (sub) {
+      sub.innerHTML = `${L('เห็นห้องเปิดทั้งหมดในที่เดียว', 'All live rooms in one place')} · <b>${gbData.online || 0}</b> ${L('เพื่อนออนไลน์พร้อมเล่น', 'friends online')}`;
+    }
+    const list = (gbData.rooms || []).filter((r) => !gbFilter || r.game === gbFilter);
+    if (!list.length) {
+      body.innerHTML = `<div class="gb-empty">
+        <div class="gb-empty-ic">🏟️</div>
+        <b>${gbFilter ? L('ยังไม่มีห้องเปิดในเกมนี้ตอนนี้', 'No open rooms for this game yet') : L('ยังไม่มีห้องเปิดรออยู่ตอนนี้', 'No open rooms right now')}</b>
+        <small class="muted">${L('กด "+ สร้างห้อง" เพื่อเปิดห้องใหม่ให้เพื่อนๆ เห็นในตารางและกดเข้าร่วมได้เลย!', 'Click "+ Create Room" to open a lobby for teammates to join!')}</small>
+        <div class="row wrap" style="gap:8px;justify-content:center;margin-top:8px">
+          <button type="button" class="btn3d sm primary" id="gbCreateEmpty">➕ ${L('สร้างห้องใหม่เลย', 'Create Room Now')}</button>
         </div>
       </div>`;
-    } else {
-      body.innerHTML = chips.join('');
+      return;
     }
+    body.innerHTML = `<div class="gb-table">
+      ${list.map((r) => {
+        const gm = GAME_META[r.game] || GAME_META.uno;
+        const full = !r.mine && r.n >= r.maxp;
+        const pct = Math.min(100, Math.round((r.n / Math.max(1, r.maxp)) * 100));
+        return `<div class="gb-row ${r.mine ? 'mine' : ''}">
+          <div class="gb-thumb">
+            <img src="${esc(gm.img)}" alt="${esc(gm.name)}" loading="lazy">
+            <span class="gb-gbadge ${gm.cls}">${gm.ic}</span>
+          </div>
+          <div class="gb-info">
+            <div class="gb-title-line">
+              <span class="gb-code">#${esc(r.code)}</span>
+              <b class="ellipsis">${esc(r.title || gm.name)}</b>
+              ${r.locked ? `<span class="gb-lock" title="${L('ต้องใส่รหัสผ่านห้อง', 'Password protected')}">🔒 ${L('ล็อกรหัส', 'PIN')}</span>` : `<span class="gb-open">🌐 ${L('เปิด', 'Open')}</span>`}
+              ${r.mine ? `<span class="tag ok">${L('ห้องของฉัน', 'My Room')}</span>` : ''}
+            </div>
+            <div class="gb-meta-line">
+              <span class="gb-host">${avatar(r.host_avatar, r.host_name, 20)} <span>${esc(r.host_name)}</span></span>
+              <span class="gb-sep">·</span>
+              <span class="gb-gm-name">${esc(gm.name)}</span>
+              ${r.meta ? `<span class="gb-sep">·</span><span class="muted">${esc(r.meta)}</span>` : ''}
+            </div>
+          </div>
+          <div class="gb-slots">
+            <div class="gb-cnt-line"><b>${r.n}/${r.maxp}</b> <small class="muted">${L('คน', 'pl')}</small></div>
+            <div class="gb-bar-mini"><i style="width:${pct}%"></i></div>
+            <small class="gb-st ${r.status === 'live' ? 'live' : full ? 'full' : 'wait'}">${r.status === 'live' ? '🔥 ' + L('กำลังเล่น', 'Playing') : full ? '🔴 ' + L('เต็ม', 'Full') : '🟢 ' + L('รอคนเข้า', 'Waiting')}</small>
+          </div>
+          <div class="gb-act">
+            ${r.mine
+              ? `<button type="button" class="btn3d sm ${gm.cls}" data-gb-route="${esc(r.route)}">▶ ${L('เข้าห้อง', 'Enter')}</button>`
+              : `<button type="button" class="btn3d sm ${gm.cls}" data-gb-join="${esc(r.code)}" data-gb-locked="${r.locked ? '1' : '0'}" data-gb-title="${esc(r.title || gm.name)}" ${full ? 'disabled' : ''}>${r.locked ? '🔒 ' : '⚡ '}${full ? L('เต็ม', 'Full') : L('เข้าร่วม', 'Join')}</button>`}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  };
+
+  const loadRadar = async () => {
+    const r = await rpc('gc_room_browser', {}, { fresh: true });
+    if (!view.isConnected || !r.ok) return;
+    gbData = r.data;
+    paintRooms();
+  };
+
+  const openCreateModal = async (preGame = '') => {
+    let picked = preGame || 'uno';
+    const picks = [
+      ['uno', '🃏', 'SB UNO 4D', L('2–6 คน · 6 สี · มีบอท', '2–6P · 6 Colors · Bots'), 'img/uno/uno-cover-3d.jpg'],
+      ['golf', '⛳', L('มินิกอล์ฟ SB', 'Mini Golf SB'), L('2–4 คน · สุ่ม 5 ด่าน', '2–4P · Random 5 Holes'), 'img/game/gc-golf-3d.jpg'],
+      ['labmystery', '🕵️', 'Lab Mystery 3D', L('4–10 คน · หาสายลับ', '4–10P · Deduction'), 'img/lm/lm-hero-3d.jpg'],
+      ...(gbData.carrot_on !== false ? [['carrot', '🥕', L('กระต่ายปาแครอท', 'Carrot Toss'), L('1v1 สด · วัดลมวัดแรง', '1v1 Live · Wind & Aim'), 'img/game/gc-carrot-3d.jpg']] : []),
+    ];
+    await modal({
+      title: '➕ ' + L('สร้างห้องเล่นเกมใหม่', 'Create New Game Room'),
+      wide: true,
+      body: `<div class="gb-pick-grid" id="gbPickGrid">
+          ${picks.map(([k, ic, t, sub, img]) => `<button type="button" class="gb-pick-card ${k === picked ? 'on' : ''}" data-pick="${k}">
+            <img src="${img}" alt="${esc(t)}">
+            <div class="gb-pick-in"><b>${ic} ${esc(t)}</b><small>${esc(sub)}</small></div>
+          </button>`).join('')}
+        </div>
+        <label class="f" style="margin-top:12px"><span>🏷️ ${L('ชื่อห้อง (ไม่บังคับ)', 'Room name (optional)')}</span>
+          <input class="input" id="gbTitle" maxlength="60" placeholder="${L('เช่น ห้องแผนก IT มาจอยกัน! / มือใหม่หัดตี', 'e.g. Friday Fun Room')}"></label>
+        <div class="row wrap" style="gap:10px;align-items:center;margin-top:8px">
+          <label class="check"><input type="checkbox" id="gbLockChk"> 🔒 ${L('ตั้งรหัสผ่านเข้าห้อง (ห้องส่วนตัว)', 'Lock room with password (PIN)')}</label>
+          <input class="input" id="gbPinIn" maxlength="12" style="width:160px" placeholder="${L('รหัส เช่น 1234', 'PIN e.g. 1234')}" hidden autocomplete="off">
+        </div>
+        <p class="muted small" style="margin:8px 0 0">💡 ${L('สร้างห้องแล้วระบบจะพาเข้าห้องรอทันที · Host สามารถปรับจำนวนคน / บอท / กติกาเพิ่มในห้องรอได้', 'You will enter the lobby right away — Host can adjust players, bots & rules inside!')}</p>`,
+      onOpen: (m) => {
+        m.querySelector('#gbPickGrid').addEventListener('click', (ev) => {
+          const b = ev.target.closest('[data-pick]'); if (!b) return;
+          picked = b.dataset.pick;
+          m.querySelectorAll('[data-pick]').forEach((x) => x.classList.toggle('on', x === b));
+        });
+        const chk = m.querySelector('#gbLockChk'), pin = m.querySelector('#gbPinIn');
+        chk.addEventListener('change', () => { pin.hidden = !chk.checked; if (chk.checked) pin.focus(); else pin.value = ''; });
+      },
+      actions: [
+        { label: L('ยกเลิก', 'Cancel'), kind: 'ghost', value: false },
+        { label: '🚀 ' + L('สร้างห้องเลย', 'Create Room'), kind: 'primary', run: async (m) => {
+          const title = m.querySelector('#gbTitle').value.trim();
+          const lockOn = m.querySelector('#gbLockChk').checked;
+          const pin = lockOn ? m.querySelector('#gbPinIn').value.trim() : '';
+          if (lockOn && !pin) { toast(L('กรุณากรอกรหัสผ่านห้องก่อน', 'Please enter a room PIN'), 'bad'); return false; }
+          const r = await rpc('gc_quick_create', { p_game: picked, p_title: title || null, p_pin: pin || null });
+          if (!report(r)) return false;
+          toast(L(`สร้างห้อง #${r.data.code} แล้ว!`, `Room #${r.data.code} created!`));
+          go(r.data.route);
+          return true;
+        } },
+      ],
+    });
+  };
+
+  const joinRoomFlow = async (code, locked = false, title = '') => {
+    let pin = null;
+    if (locked) {
+      const entered = await modal({
+        title: `🔒 ${L('ใส่รหัสผ่านเข้าห้อง', 'Enter Room Password')} #${esc(code)}`,
+        body: `${title ? `<p class="muted small" style="margin:0 0 8px">${esc(title)}</p>` : ''}
+          <label class="f"><span>${L('รหัสผ่านห้อง (PIN)', 'Room PIN')}</span>
+          <input class="input" id="gbJoinPin" maxlength="12" autocomplete="off" autofocus placeholder="${L('กรอกรหัสที่เจ้าของห้องตั้งไว้', 'Enter room PIN')}"></label>`,
+        actions: [
+          { label: L('ยกเลิก', 'Cancel'), kind: 'ghost', value: null },
+          { label: '⚡ ' + L('เข้าห้อง', 'Join'), kind: 'primary', run: (m) => m.querySelector('#gbJoinPin').value.trim() || '' },
+        ],
+      });
+      if (entered === null) return;
+      pin = entered;
+    }
+    const r = await rpc('gc_join_by_code', { p_code: code, p_pin: pin });
+    if (!r.ok) {
+      if (r.code === 'E_ROOM_PIN' && !locked) return joinRoomFlow(code, true, title);
+      report(r);
+      return loadRadar();
+    }
+    go(r.data.route);
+  };
+
+  const openJoinCodeModal = async () => {
+    await modal({
+      title: '🔑 ' + L('เข้าร่วมห้องด้วยรหัส (ทุกเกม)', 'Join Any Room by Code'),
+      body: `<p class="muted small" style="margin:0 0 10px">${L('พิมพ์รหัสห้อง 5 หลัก ระบบจะค้นหาเกมให้อัตโนมัติ (UNO / กอล์ฟ / Lab Mystery / ปาแครอท)', 'Enter a 5-character room code — auto-detects UNO, Golf, Lab Mystery & Carrot')}</p>
+        <label class="f"><span>${L('รหัสห้อง *', 'Room Code *')}</span>
+          <input class="input" id="gbInCode" maxlength="12" autocapitalize="characters" placeholder="เช่น A7K9P" autofocus></label>
+        <label class="f"><span>${L('รหัสผ่านห้อง (ถ้าห้องล็อก)', 'Room PIN (if locked)')}</span>
+          <input class="input" id="gbInPin" maxlength="12" placeholder="${L('เว้นว่างได้ถ้าห้องเปิดสาธารณะ', 'Leave blank if open')}"></label>`,
+      actions: [
+        { label: L('ยกเลิก', 'Cancel'), kind: 'ghost', value: false },
+        { label: '⚡ ' + L('เข้าห้องเลย', 'Join Now'), kind: 'primary', run: async (m) => {
+          const code = m.querySelector('#gbInCode').value.trim().toUpperCase();
+          const pin = m.querySelector('#gbInPin').value.trim();
+          if (!code) { toast(L('กรุณากรอกรหัสห้อง', 'Enter room code'), 'bad'); return false; }
+          const r = await rpc('gc_join_by_code', { p_code: code, p_pin: pin || null });
+          if (!report(r)) return false;
+          go(r.data.route);
+          return true;
+        } },
+      ],
+    });
   };
 
   // ── วงล้อเสี่ยงโชค 3D ──────────────────────────────────────────────────────────
@@ -476,38 +606,23 @@ export default async function games(view) {
 
   view.addEventListener('click', async (e) => {
     if (e.target.closest('#qGolfSolo') || e.target.closest('#cGolfSolo')) return quickGolfSolo(e.target.closest('button'));
+    if (e.target.closest('#gbCreate') || e.target.closest('#gbCreateTop') || e.target.closest('#gbCreateEmpty')) return openCreateModal(gbFilter);
+    if (e.target.closest('#gbCodeBtn') || e.target.closest('#gbCodeTop')) return openJoinCodeModal();
     if (e.target.closest('#gRadarRef')) return loadRadar();
-    const uId = e.target.closest('[data-go-uno]')?.dataset.goUno;
-    if (uId) return go('uno/' + uId);
-    const jUno = e.target.closest('[data-join-uno]')?.dataset.joinUno;
-    if (jUno) {
-      const b = e.target.closest('button'); b.disabled = true;
-      const r = await rpc('uno_join', { p_code: jUno });
-      b.disabled = false;
-      if (!r.ok) return toast(r.th || r.code, 'err');
-      return go('uno/' + r.data.id);
+    const gbf = e.target.closest('[data-gbf]');
+    if (gbf) {
+      gbFilter = gbf.dataset.gbf;
+      $$('#gbTabs button', view).forEach((b) => b.classList.toggle('on', b === gbf));
+      return paintRooms();
     }
-    const lmId = e.target.closest('[data-go-lm]')?.dataset.goLm;
-    if (lmId) return go('labmystery/' + lmId);
-    const jLm = e.target.closest('[data-join-lm]')?.dataset.joinLm;
-    if (jLm) {
-      const b = e.target.closest('button'); b.disabled = true;
-      const r = await rpc('lm_join', { p_code: jLm });
-      b.disabled = false;
-      if (!r.ok) return toast(r.th || r.code, 'err');
-      return go('labmystery/' + r.data.id);
-    }
-    const gId = e.target.closest('[data-go-golf]')?.dataset.goGolf;
-    if (gId) return go('golf/' + gId);
-    const cId = e.target.closest('[data-go-carrot]')?.dataset.goCarrot;
-    if (cId) return go('carrot/' + cId);
-    const jCode = e.target.closest('[data-join-golf]')?.dataset.joinGolf;
-    if (jCode) {
-      const b = e.target.closest('button'); b.disabled = true;
-      const r = await rpc('mg_join', { p_code: jCode });
-      b.disabled = false;
-      if (!r.ok) return toast(r.th || r.code, 'err');
-      return go('golf/' + r.data.id);
+    const gbRoute = e.target.closest('[data-gb-route]')?.dataset.gbRoute;
+    if (gbRoute) return go(gbRoute);
+    const gbJoin = e.target.closest('[data-gb-join]');
+    if (gbJoin) {
+      gbJoin.disabled = true;
+      await joinRoomFlow(gbJoin.dataset.gbJoin, gbJoin.dataset.gbLocked === '1', gbJoin.dataset.gbTitle || '');
+      if (gbJoin.isConnected) gbJoin.disabled = false;
+      return;
     }
     const h = e.target.closest('[data-hist]')?.dataset.hist;
     if (h) return openAllHistory(h);
@@ -556,4 +671,6 @@ export default async function games(view) {
   });
 
   await Promise.all([loadRadar(), loadWheel(), loadQuiz()]);
+  const radarTimer = setInterval(() => { if (view.isConnected && !document.hidden) loadRadar(); }, 10000);
+  return () => clearInterval(radarTimer);
 }

@@ -11,6 +11,8 @@ import { gameChat } from '../core/gamechat.js';
 import { S } from '../core/state.js';
 import { L, esc, icon, avatar, num, ago, report, empty, toast, confirmBox, modal, $, $$ } from '../core/ui.js';
 import { go } from '../core/router.js';
+import { openRoomSettingsModal } from '../core/roomcfg.js';
+import { openInviteFriendsModal } from '../core/gameinvite.js';
 import { bunnySvg, SLOTS, slotName, itemsOf, itemName, setOf } from '../core/bunny.js';
 import { drawScene, darkScene, THEMES } from './carrot_scene.js';
 import { trigger4D, play4DSfx } from '../core/fx4d.js';
@@ -117,10 +119,97 @@ const RES = () => ({ head: L('โดนหัว!', 'Headshot!'), body: L('โ�
 export const cgFrom = (h) => { try { sessionStorage.setItem('cg_from', h); } catch { /* */ } };
 const cgBack = () => { let h = ''; try { h = sessionStorage.getItem('cg_from') || ''; } catch { /* */ } return h && !h.startsWith('#/carrot') ? h.replace(/^#\//, '') : 'home'; };
 
-export default async function carrot(view, gameId) {
+export default async function carrot(view, gameId, subId) {
   if (gameId === 'train') return practice(view);
+  if (gameId === 'wait' && subId) return openWaitRoom(view, Number(subId));
   if (gameId) return game(view, Number(gameId));
   return lobby(view);
+}
+
+// ── ห้องรอสาธารณะสำหรับกระต่ายปาแครอท (สร้างจากตารางห้องรวมใน Game Center · #0248) ──
+async function openWaitRoom(view, roomId) {
+  view.innerHTML = `<div class="page gc3d-page" style="max-width:680px">
+    <div class="card pad gc3d-cab" id="cgWaitBox"><div class="skel" style="height:220px"></div></div>
+  </div>`;
+  let timer = null;
+  const stop = () => { if (timer) { clearInterval(timer); timer = null; } };
+  const szName = (s) => s === 1 ? L('สนามกลาง 🔥', 'Medium 🔥') : s === 2 ? L('สนามใหญ่ 🔥', 'Large 🔥') : L('สนามปกติ', 'Normal');
+
+  const poll = async () => {
+    if (!view.isConnected) return stop();
+    const r = await rpc('cg_room_state', { p_room_id: roomId }, { fresh: true });
+    if (!view.isConnected) return stop();
+    if (!r.ok) {
+      stop();
+      toast(L('ห้องรอถูกยุบหรือหมดเวลาแล้ว', 'Waiting room closed or expired'), 'bad');
+      return go('games');
+    }
+    const d = r.data;
+    if (d.status === 'live' && d.game_id) {
+      stop();
+      toast(L('🥕 มีคู่แข่งเข้าร่วมแล้ว! กำลังเข้าสนาม…', '🥕 Challenger joined! Starting match…'), 'ok');
+      return go('carrot/' + d.game_id);
+    }
+    const box = $('#cgWaitBox', view);
+    if (!box) return;
+    box.innerHTML = `
+      <div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px">
+        <span class="sp-live-pill"><i class="sp-live-dot"></i> 🥕 ${L('ห้องรอกระต่ายปาแครอท 1v1', 'Bunny Carrot 1v1 Waiting Room')}</span>
+        <div class="row" style="gap:6px">
+          ${d.is_host ? `<button type="button" class="btn3d sm primary" id="cgWaitCfg">⚙️ ${L('ตั้งค่าห้อง', 'Settings')}</button>` : ''}
+          <button type="button" class="btn3d sm glass" id="cgWaitQuit">✕ ${L('ยุบห้อง / ออก', 'Close Room')}</button>
+        </div>
+      </div>
+      <div class="t-center" style="padding:10px 0 14px">
+        <h2 style="margin:0 0 6px">${esc(d.title)}</h2>
+        <div class="row wrap" style="justify-content:center;gap:8px;margin-bottom:14px">
+          <span class="gb-code" style="font-size:1.15rem;padding:6px 14px">#${esc(d.code)}</span>
+          <span class="tag accent">${szName(d.size)}</span>
+          ${d.locked ? `<span class="gb-lock">🔒 ${L('ล็อกรหัส', 'PIN')}${d.pin ? ': ' + esc(d.pin) : ''}</span>` : `<span class="gb-open">🌐 ${L('ห้องสาธารณะ', 'Public')}</span>`}
+        </div>
+        <div class="row wrap" style="justify-content:center;gap:14px;margin:14px 0">
+          <div class="card pad" style="min-width:160px;background:var(--bg)">
+            ${avatar(d.host?.avatar, d.host?.name || 'Host', 52)}
+            <div style="margin-top:6px"><b>${esc(d.host?.name || 'Host')}</b><br><span class="tag ok">👑 Host</span></div>
+          </div>
+          <div style="align-self:center;font-weight:900;font-size:1.2rem;color:var(--brand)">VS</div>
+          <div class="card pad" style="min-width:160px;background:var(--bg);border-style:dashed">
+            <div style="font-size:2rem;line-height:52px">⏳</div>
+            <div style="margin-top:6px"><b>${L('รอคู่แข่ง…', 'Waiting…')}</b><br><small class="muted">${L('แสดงในตาราง Game Center แล้ว', 'Visible in Game Center')}</small></div>
+          </div>
+        </div>
+        <div class="row wrap" style="justify-content:center;gap:8px;margin-top:12px">
+          <button type="button" class="btn3d sm primary" id="cgWaitInv" data-code="${esc(d.code)}">📩 ${L('ชวนเพื่อนออนไลน์', 'Invite Friends')}</button>
+          <button type="button" class="btn3d sm glass" id="cgCopyCode" data-code="${esc(d.code)}">📋 ${L('คัดลอกรหัสห้อง', 'Copy Code')}</button>
+          <a class="btn3d sm glass" href="#/games">← ${L('กลับ Game Center', 'Back to Game Center')}</a>
+        </div>
+      </div>`;
+  };
+
+  view.addEventListener('click', async (e) => {
+    const cp = e.target.closest('#cgCopyCode');
+    if (cp) {
+      try { await navigator.clipboard.writeText(cp.dataset.code); toast(L('คัดลอกรหัสห้อง #' + cp.dataset.code + ' แล้ว!', 'Copied room code #' + cp.dataset.code)); } catch {}
+      return;
+    }
+    const invBtn = e.target.closest('#cgWaitInv');
+    if (invBtn) {
+      return openInviteFriendsModal('carrot', roomId, invBtn.dataset.code || '');
+    }
+    if (e.target.closest('#cgWaitCfg')) {
+      return openRoomSettingsModal('carrot', roomId, () => poll());
+    }
+    if (e.target.closest('#cgWaitQuit')) {
+      stop();
+      await rpc('cg_room_quit', { p_room_id: roomId });
+      toast(L('ยุบห้องรอแล้ว', 'Room dissolved'));
+      go('games');
+    }
+  });
+
+  await poll();
+  timer = setInterval(poll, 1600);
+  return stop;
 }
 
 // ── ชุดลงสนาม ──

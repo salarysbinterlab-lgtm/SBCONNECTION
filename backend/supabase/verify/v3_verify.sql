@@ -637,6 +637,26 @@ with checks(name, ok) as (values
       sbc.pw_valid('abc124')
       and not sbc.pw_valid('123459')
       and not sbc.pw_valid('abcdefg')
-      and exists (select 1 from sbc.migrations where name = '105_auth_pw_fix'))
+      and exists (select 1 from sbc.migrations where name = '105_auth_pw_fix')),
+  -- #0248 · 106_game_hub_phase1: ตารางห้องรวมทุกเกมใน Game Center + ล็อกรหัส PIN + ห้องเปิดปาแครอท
+  ('game_hub_phase1_106',
+      to_regclass('sbc.cg_open_rooms') is not null
+      and to_regprocedure('api.gc_room_browser(text,text)') is not null
+      and to_regprocedure('api.gc_quick_create(text,text,text,text)') is not null
+      and to_regprocedure('api.gc_join_by_code(text,text,text)') is not null
+      and to_regprocedure('api.cg_room_state(text,bigint)') is not null),
+  -- #0249 · 107_game_hub_phase2_config: Host ปรับกติกาสดในห้องรอครบทั้ง 4 เกม
+  ('game_hub_phase2_107',
+      to_regprocedure('api.gc_room_meta(text,text,bigint)') is not null
+      and to_regprocedure('api.gc_room_config(text,text,bigint,jsonb)') is not null),
+  -- #0250 · 108_unified_game_invites: ระบบเชิญเล่นเกมรวมศูนย์ 3 ช่องทางครบทั้ง 4 เกม
+  ('game_hub_phase3_108',
+      to_regclass('sbc.game_invites') is not null
+      and exists (select 1 from sbc.event_types where code = 'GAME_INVITE')
+      and to_regprocedure('api.game_invite_people(text,text)') is not null
+      and to_regprocedure('api.game_invite_send(text,text,bigint,text,text)') is not null
+      and to_regprocedure('api.game_invite_pending(text)') is not null
+      and to_regprocedure('api.game_invite_respond(text,bigint,boolean)') is not null
+      and to_regprocedure('api.game_invite_status(text,jsonb)') is not null)
 )
 select name, case when ok then 'ok' else '_FAIL' end as result from checks order by ok, name;

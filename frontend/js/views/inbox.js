@@ -162,6 +162,12 @@ export default async function inbox(view) {
     if (n.ref_type === 'chat_fire' && n.ref_id) { go('chat/' + encodeURIComponent(n.ref_id)); return; }
     if ((n.ref_type === 'news' || n.ref_type === 'post') && n.ref_id) { go('news/' + encodeURIComponent(n.ref_id)); return; }
     if (n.ref_type === 'profile' && n.ref_id) { go('people/' + encodeURIComponent(n.ref_id)); return; }
+    if (n.ref_type === 'game_invite' && n.ref_id) {
+      const r = await rpc('game_invite_respond', { p_invite_id: Number(n.ref_id), p_accept: true });
+      if (!report(r)) { paint(); return; }
+      if (r.data?.route) { go(r.data.route); return; }
+      paint(); return;
+    }
     if (['uno', 'labmystery', 'golf', 'carrot'].includes(n.ref_type)) {
       go(n.ref_id && /^\d+$/.test(String(n.ref_id)) ? `${n.ref_type}/${n.ref_id}` : n.ref_type);
       return;

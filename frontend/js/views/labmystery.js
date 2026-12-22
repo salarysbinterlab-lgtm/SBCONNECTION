@@ -2,6 +2,8 @@
 import { rpc } from '../core/api.js';
 import { S } from '../core/state.js';
 import { go } from '../core/router.js';
+import { openRoomSettingsModal } from '../core/roomcfg.js';
+import { openInviteFriendsModal } from '../core/gameinvite.js';
 import { L, esc, avatar, num, toast, report, modal, empty, $ } from '../core/ui.js';
 import { ROOMS, TASK_SPOTS, VENTS } from './lab_map.js';
 import { openLabTask, openMeetingCards } from './lab_tasks.js';
@@ -227,7 +229,7 @@ export default async function labmystery(view, gameParam) {
     const g = st.game, plist = st.players || [];
     const meP = plist.find((p) => p.me);
     const myColor = meP?.color || PLAYER_COLORS[0].hex;
-    const isHost = g.host === S.me?.id;
+    const isHost = g.host === S.me?.emp_id || plist.some((p) => p.me && p.emp_id === g.host);
     const alreadyBuilt = !!$('#lmWaitCv', view);
     if (!alreadyBuilt) {
       stopWaitCanvas();
@@ -236,7 +238,11 @@ export default async function labmystery(view, gameParam) {
           <div class="lm-wait-in">
             <div class="gc3d-hero-top" style="margin-bottom:10px">
               <span class="sp-live-pill"><i class="sp-live-dot"></i> 🕵️ LAB MYSTERY · 2.5D DROPSHIP WAITING HALL</span>
-              <button type="button" class="btn3d sm glass" id="lmLeaveRoom">← ${L('ออกจากห้อง', 'Leave Room')}</button>
+              <div class="row" style="gap:6px">
+                <button type="button" class="btn3d sm glass" id="lmInvBtn">📩 ${L('ชวนเพื่อน', 'Invite')}</button>
+                ${isHost ? `<button type="button" class="btn3d sm primary" id="lmCfgBtn">⚙️ ${L('ตั้งค่าห้อง', 'Room Settings')}</button>` : ''}
+                <button type="button" class="btn3d sm glass" id="lmLeaveRoom">← ${L('ออกจากห้อง', 'Leave Room')}</button>
+              </div>
             </div>
 
             <div style="position:relative;border-radius:18px;overflow:hidden;border:2px solid rgba(0,195,179,.45);background:#071220;box-shadow:0 18px 44px rgba(0,0,0,.55)">
@@ -527,6 +533,12 @@ export default async function labmystery(view, gameParam) {
       busy = false; btn.disabled = false;
       if (!report(r)) return;
       return enterMatch(r.data);
+    }
+    if (e.target.closest('#lmInvBtn') && activeId) {
+      return openInviteFriendsModal('labmystery', activeId, roomState?.game?.code || '');
+    }
+    if (e.target.closest('#lmCfgBtn') && activeId) {
+      return openRoomSettingsModal('labmystery', activeId, () => loadRoom(activeId, false));
     }
     if (e.target.closest('#lmLeaveRoom') && activeId) {
       if (busy) return;

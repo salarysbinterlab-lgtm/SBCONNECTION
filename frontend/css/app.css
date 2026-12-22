@@ -2708,6 +2708,58 @@ article.card > .collage img { border-radius: 0; }
 .pw-wrap .input { padding-right: 42px; }
 .pw-wrap .eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); z-index: 2; }
 .pw-wrap .eye.on { color: var(--brand); background: var(--brand-50); border-radius: 8px; }
+/* ── #0248 Game Hub Phase 1: Unified Room Browser Table & Create Room Modal ── */
+.gb-hub { padding: 16px !important; }
+.gb-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.gb-head-l { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.gb-head-l b { display: block; font-size: 1rem; }
+.gb-head-l small { display: block; font-size: .78rem; }
+.gb-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+.gb-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; border-bottom: 1px solid var(--line); }
+.gb-tabs button { border: 1px solid var(--line); background: var(--bg); color: var(--ink-2); border-radius: 999px; padding: 5px 12px; font-size: .8rem; font-weight: 600; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; transition: .15s; }
+.gb-tabs button.on { background: var(--brand); color: #fff; border-color: var(--brand); box-shadow: 0 3px 10px color-mix(in srgb, var(--brand) 30%, transparent); }
+.gb-cnt { background: rgba(128, 128, 128, .18); padding: 1px 6px; border-radius: 999px; font-size: .72rem; font-weight: 800; }
+.gb-tabs button.on .gb-cnt { background: rgba(255, 255, 255, .24); color: #fff; }
+.gb-table { display: flex; flex-direction: column; gap: 8px; }
+.gb-row { display: grid; grid-template-columns: 62px minmax(0, 1fr) 92px auto; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); transition: transform .15s, border-color .15s, box-shadow .15s; }
+.gb-row:hover { border-color: color-mix(in srgb, var(--brand) 50%, var(--line)); box-shadow: 0 6px 18px rgba(0, 0, 0, .08); }
+.gb-row.mine { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 7%, var(--card)); }
+.gb-thumb { position: relative; width: 62px; height: 46px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); flex: none; background: #0f172a; }
+.gb-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gb-gbadge { position: absolute; right: 2px; bottom: 2px; font-size: .74rem; line-height: 1; padding: 2px 4px; border-radius: 6px; background: rgba(8, 19, 32, .82); }
+.gb-info { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.gb-title-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: .92rem; }
+.gb-code { font-family: ui-monospace, Consolas, monospace; font-weight: 800; font-size: .78rem; padding: 2px 7px; border-radius: 7px; background: color-mix(in srgb, var(--brand) 14%, var(--bg)); color: var(--brand); letter-spacing: .04em; }
+.gb-lock { font-size: .7rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(245, 158, 11, .16); color: #d97706; }
+.gb-open { font-size: .7rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(16, 185, 129, .14); color: #059669; }
+[data-theme="dark"] .gb-lock { color: #fbbf24; }
+[data-theme="dark"] .gb-open { color: #34d399; }
+.gb-meta-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: .78rem; color: var(--ink-2); }
+.gb-host { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+.gb-sep { opacity: .45; }
+.gb-slots { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.gb-cnt-line { font-size: .86rem; line-height: 1; }
+.gb-bar-mini { width: 100%; height: 5px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.gb-bar-mini i { display: block; height: 100%; background: linear-gradient(90deg, var(--brand), #0ea5e9); border-radius: inherit; }
+.gb-st { font-size: .69rem; font-weight: 700; white-space: nowrap; }
+.gb-st.wait { color: #10b981; }
+.gb-st.full { color: #ef4444; }
+.gb-st.live { color: #f59e0b; }
+.gb-empty { text-align: center; padding: 24px 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.gb-empty-ic { font-size: 2rem; line-height: 1; margin-bottom: 2px; }
+.gb-pick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.gb-pick-card { border: 2px solid var(--line); border-radius: 14px; overflow: hidden; padding: 0; background: var(--card); cursor: pointer; text-align: left; display: flex; flex-direction: column; transition: .15s; }
+.gb-pick-card img { width: 100%; height: 92px; object-fit: cover; display: block; }
+.gb-pick-in { padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+.gb-pick-in b { font-size: .88rem; color: var(--ink); }
+.gb-pick-in small { font-size: .74rem; color: var(--muted); }
+.gb-pick-card.on { border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 25%, transparent); transform: translateY(-1px); }
+@media (max-width: 680px) {
+  .gb-row { grid-template-columns: 52px minmax(0, 1fr) auto; gap: 8px; padding: 9px 10px; }
+  .gb-thumb { width: 52px; height: 40px; }
+  .gb-slots { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; padding-top: 6px; border-top: 1px dashed var(--line); }
+  .gb-bar-mini { max-width: 110px; }
+}
 .buddy-chips { display: flex; gap: 6px; padding: 8px 12px; overflow-x: auto; border-top: 1px solid var(--line); flex: none; }
 .buddy-chips .chip { white-space: nowrap; font-size: .78rem; padding: 5px 10px; }
 .buddy-form { display: flex; gap: 8px; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg); }
@@ -4580,3 +4632,77 @@ article.card > .collage img { border-radius: 0; }
   .qz3d-hero-in { max-width: 100%; }
   .qz3d-done-card { flex-direction: column; text-align: center; }
 }
+
+
+/* ═══════════════════ Game Hub Phase 3: Unified 3-Channel Invite Pop-up & Cards (#0250) ═══════════════════ */
+.gi-pop-bg {
+  position: fixed; inset: 0; z-index: 210;
+  background: rgba(8, 13, 24, .62); backdrop-filter: blur(8px);
+  display: grid; place-items: center; padding: 16px;
+  opacity: 0; transition: opacity .18s ease;
+}
+.gi-pop-bg.show { opacity: 1; }
+.gi-pop {
+  width: min(420px, 100%); border-radius: 22px; overflow: hidden;
+  background: var(--card); color: var(--ink);
+  border: 1px solid rgba(255,255,255,.18);
+  box-shadow: 0 28px 64px rgba(0,0,0,.45), 0 0 0 1px rgba(15,118,110,.25);
+  transform: translateY(14px) scale(.96); transition: transform .22s cubic-bezier(.22,1,.36,1);
+}
+.gi-pop-bg.show .gi-pop { transform: translateY(0) scale(1); }
+.gi-pop-hero {
+  position: relative; padding: 18px 20px 16px; color: #fff;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.gi-pop-pill {
+  align-self: flex-start; font-size: 11px; font-weight: 800; letter-spacing: .04em;
+  padding: 4px 10px; border-radius: 999px;
+  background: rgba(255,255,255,.18); backdrop-filter: blur(6px);
+}
+.gi-pop-timer {
+  position: absolute; top: 16px; right: 18px;
+  font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px;
+  background: rgba(0,0,0,.35); color: #fde68a; font-variant-numeric: tabular-nums;
+}
+.gi-pop-game { display: flex; align-items: center; gap: 12px; }
+.gi-pop-ic {
+  width: 48px; height: 48px; border-radius: 14px; font-size: 26px;
+  display: grid; place-items: center; flex-shrink: 0;
+  background: rgba(255,255,255,.18); box-shadow: inset 0 1px 0 rgba(255,255,255,.35);
+}
+.gi-pop-game b { display: block; font-size: 18px; line-height: 1.2; }
+.gi-pop-game small { display: block; opacity: .88; font-size: 12.5px; margin-top: 2px; }
+.gi-pop-body { padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 16px; }
+.gi-pop-from { display: flex; align-items: center; gap: 12px; }
+.gi-pop-actions { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; }
+.gi-pop-actions .btn { justify-content: center; padding: 11px 14px; font-weight: 700; }
+
+/* Invite Friends Modal */
+.gi-inv-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.gi-search-wrap { margin-bottom: 10px; }
+.gi-plist { max-height: 340px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px; }
+.gi-prow {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+  border-radius: 12px; background: var(--surface-2, rgba(127,127,127,.07));
+  border: 1px solid var(--line);
+}
+
+/* Unified Chat Invite Card (all 4 games) */
+.gi-cinv { margin: 8px auto; max-width: 420px; }
+.gi-cinv-in {
+  display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px;
+  border-radius: 16px; background: var(--card);
+  border: 1.5px solid rgba(15,118,110,.32);
+  box-shadow: 0 8px 22px rgba(0,0,0,.08);
+}
+.gi-cinv.gi-uno .gi-cinv-in { border-color: rgba(220,38,38,.38); }
+.gi-cinv.gi-golf .gi-cinv-in { border-color: rgba(16,185,129,.42); }
+.gi-cinv.gi-labmystery .gi-cinv-in { border-color: rgba(139,92,246,.42); }
+.gi-cinv.gi-carrot .gi-cinv-in { border-color: rgba(245,158,11,.45); }
+.gi-cinv-ic {
+  width: 42px; height: 42px; border-radius: 12px; font-size: 22px; flex-shrink: 0;
+  display: grid; place-items: center;
+  background: linear-gradient(135deg, rgba(15,118,110,.16), rgba(59,130,246,.16));
+}
+.gi-cinv-in small { display: block; margin-top: 2px; }
+.gi-cinv-st { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }

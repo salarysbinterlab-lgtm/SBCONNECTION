@@ -10,6 +10,7 @@ import { renderLogin, renderSetPassword } from './views/login.js';
 import { setCommunity, hasCommunity, openCommunity } from './core/links.js';
 import { initCmdK, openCmdK } from './core/cmdk.js';
 import { toggleBuddy } from './core/buddy.js';
+import { startGameInvitePoll, stopGameInvitePoll } from './core/gameinvite.js';
 
 const root = document.getElementById('root');
 applyTheme();
@@ -117,6 +118,7 @@ async function afterLogin(d) {
 }
 
 export async function logout(everywhere = false) {
+  stopGameInvitePoll();
   if (everywhere) await rpc('auth_logout_all'); else await rpc('auth_logout');
   signOutLocal();
   location.hash = '';
@@ -208,6 +210,7 @@ async function mountShell() {
   $('#mBuddy').onclick = toggleBuddy;
   paintBadges();
   startPing(() => { toast(L('หมดเวลาการใช้งาน กรุณาเข้าสู่ระบบใหม่', 'Session ended, please sign in again'), 'info'); logout(); });
+  startGameInvitePoll();
   startRouter();
   import('./core/medal.js').then((m) => m.visitOnce()).catch(() => {});
   loadFestival();

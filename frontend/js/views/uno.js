@@ -4,6 +4,8 @@ import { S } from '../core/state.js';
 import { go } from '../core/router.js';
 import { L, esc, avatar, num, toast, report, $ } from '../core/ui.js';
 import { startUnoMatch } from './uno_table.js';
+import { openRoomSettingsModal } from '../core/roomcfg.js';
+import { openInviteFriendsModal } from '../core/gameinvite.js';
 
 const DEMO_CARDS = [
   { c: 'r', v: '7',  lbl: '7' },
@@ -167,7 +169,11 @@ export default async function uno(view, gameParam) {
         <div class="lm-wait-in">
           <div class="gc3d-hero-top">
             <span class="sp-live-pill"><i class="sp-live-dot"></i> 🃏 SB UNO 3D/4D · WAITING TABLE</span>
-            <button type="button" class="btn3d sm glass" id="unoLeaveBtn">← ${L('ออกจากห้อง', 'Leave Room')}</button>
+            <div class="row" style="gap:6px">
+              <button type="button" class="btn3d sm glass" id="unoInvModal" data-code="${esc(g.code)}">📩 ${L('ชวนเพื่อน', 'Invite')}</button>
+              ${isHost ? `<button type="button" class="btn3d sm primary" id="unoCfgBtn">⚙️ ${L('ตั้งค่าห้อง', 'Room Settings')}</button>` : ''}
+              <button type="button" class="btn3d sm glass" id="unoLeaveBtn">← ${L('ออกจากห้อง', 'Leave Room')}</button>
+            </div>
           </div>
           <div class="w3d-head" style="margin:8px 0 16px">
             <div class="w3d-radar-ic" aria-hidden="true"><span></span><b>🃏</b></div>
@@ -353,8 +359,8 @@ export default async function uno(view, gameParam) {
     if (invEmp && activeId) {
       const btn = e.target.closest('button');
       btn.disabled = true;
-      const r = await rpc('uno_invite_user', { p_game: activeId, p_emp: invEmp });
-      if (report(r, L('ส่งคำเชิญเข้าโต๊ะ UNO ให้เพื่อนแล้ว!', 'Invited friend to your UNO table!'))) {
+      const r = await rpc('game_invite_send', { p_game: 'uno', p_game_id: activeId, p_to_emp: invEmp });
+      if (report(r, L('ส่งคำเชิญแล้ว (แชท + แจ้งเตือน + Pop-up)!', 'Invite sent (Chat + Alert + Pop-up)!'))) {
         invitedSet.add(invEmp);
         btn.textContent = '✅ ' + L('ชวนแล้ว', 'Invited');
         btn.className = 'btn3d sm glass';
@@ -362,6 +368,15 @@ export default async function uno(view, gameParam) {
         btn.disabled = false;
       }
       return;
+    }
+
+    const invBtn = e.target.closest('#unoInvModal');
+    if (invBtn && activeId) {
+      return openInviteFriendsModal('uno', activeId, invBtn.dataset.code || '');
+    }
+
+    if (e.target.closest('#unoCfgBtn') && activeId) {
+      return openRoomSettingsModal('uno', activeId, () => loadRoom(activeId, false));
     }
 
     if (e.target.closest('#unoLeaveBtn') && activeId) {

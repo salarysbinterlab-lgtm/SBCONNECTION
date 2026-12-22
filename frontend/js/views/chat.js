@@ -103,6 +103,7 @@ export default async function chat(view, a, b) {
     const sep = !prev || new Date(prev.at).toDateString() !== day ? `<div class="day-sep">${date(m.at)}</div>` : '';
     if (m.kind === 'pet' && m.meta?.ev === 'cg_invite') return sep + cgCardHtml(m);
     if (m.kind === 'pet' && m.meta?.ev === 'mg_invite') return sep + mgCardHtml(m);
+    if (m.kind === 'pet' && m.meta?.ev === 'game_invite') return sep + giCardHtml(m);
     if (m.kind === 'pet') return sep + petLineHtml(m);   // บรรทัดระบบของน้อง (ทั้งคู่เห็นเหมือนกัน)
     const same = prev && prev.kind !== 'pet' && prev.sender === m.sender && (new Date(m.at) - new Date(prev.at)) < 5 * 60e3 && !sep;
     return `${sep}<div class="msg ${m.me ? 'me' : ''}" data-id="${m.id}">${m.me ? '' : same ? '<span style="width:30px"></span>' : avatar(m.avatar, m.name, 30, '', m.sender)}
@@ -139,6 +140,7 @@ export default async function chat(view, a, b) {
     if (items.length) { lastId = items[items.length - 1].id; box.querySelector('.empty')?.remove(); box.insertAdjacentHTML('beforeend', html); }
     if (items.some((m) => m.meta?.ev === 'cg_invite')) refreshInv();
     if (items.some((m) => m.meta?.ev === 'mg_invite')) refreshMg();
+    if (items.some((m) => m.meta?.ev === 'game_invite')) refreshGi();
     if (atBottom || items.some((m) => m.me)) box.scrollTop = box.scrollHeight;
   };
   const poll = async () => {
@@ -194,6 +196,40 @@ export default async function chat(view, a, b) {
     const r = await rpc('mg_room_status', { p_ids: ids }, { fresh: true });
     if (!r.ok || !view.isConnected) return;
     r.data.items.forEach(paintMg);
+  };
+
+  // ── การ์ดเชิญเล่นเกมรวมศูนย์ทั้ง 4 เกม (#0250 Game Hub Phase 3) ──
+  const GI_IC = { uno: '🃏', golf: '⛳', labmystery: '🕵️', carrot: '🥕' };
+  const GI_NM = { uno: 'SB UNO 4D', golf: 'มินิกอล์ฟ SB', labmystery: 'Lab Mystery 3D', carrot: 'กระต่ายปาแครอท' };
+  const giCardHtml = (m) => {
+    const g = m.meta.game || 'uno';
+    return `<div class="gi-cinv gi-${esc(g)}" data-giinv="${m.meta.invite_id}"><div class="gi-cinv-in">
+      <span class="gi-cinv-ic">${GI_IC[g] || '🎮'}</span><div class="grow">
+        <b>${esc(m.meta.name || m.name)}</b> ${L('ชวนเล่น', 'invites you to')} <b>${esc(GI_NM[g] || g)}</b>
+        <small class="muted">${esc(m.meta.title || '')} · #${esc(m.meta.code || '')} · ${time(m.at)}</small>
+        <div class="gi-cinv-st"><span class="muted small">…</span></div>
+      </div></div></div>`;
+  };
+  const paintGi = (x) => {
+    const el = $(`[data-giinv="${x.id}"] .gi-cinv-st`, view); if (!el) return;
+    const mins = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    el.innerHTML = x.mine && x.route
+      ? `<a class="btn sm primary" href="#/${esc(x.route)}">${L('กลับเข้าห้อง', 'Back to room')} (${x.n}/${x.maxp}) →</a>`
+      : x.can_accept
+        ? `<button class="btn sm primary" data-giacc="${x.id}">🚀 ${L('เข้าร่วมห้อง', 'Join')} (${x.n}/${x.maxp})</button>${x.open ? '' : `<button class="btn sm" data-gidec="${x.id}">${L('ไม่รับ', 'Decline')}</button>`}`
+        : x.status === 'pending' && x.n >= x.maxp ? `<span class="tag warn">${L('ห้องเต็มแล้ว', 'Room full')} (${x.n}/${x.maxp})</span>`
+        : x.status === 'pending' ? `<span class="tag warn">⏳ ${L('รอเพื่อนเข้าห้อง', 'Waiting')} ${mins(x.left)} (${x.n}/${x.maxp})</span>`
+        : x.status === 'accepted' ? `<span class="tag ok">✅ ${L('เข้าร่วมแล้ว', 'Joined')}</span>`
+        : x.status === 'declined' ? `<span class="tag bad">❌ ${L('ไม่รับคำเชิญ', 'Declined')}</span>`
+        : x.status === 'live' ? `<span class="tag">${L('เริ่มเกมไปแล้ว', 'Already started')}</span>`
+        : `<span class="tag">⌛ ${L('ห้องปิดหรือหมดเวลาแล้ว', 'Closed / Expired')}</span>`;
+  };
+  const refreshGi = async () => {
+    const ids = [...view.querySelectorAll('[data-giinv]')].map((x) => Number(x.dataset.giinv)).filter(Boolean);
+    if (!ids.length) return;
+    const r = await rpc('game_invite_status', { p_ids: ids });
+    if (!r.ok || !view.isConnected) return;
+    (r.data?.items || []).forEach(paintGi);
   };
 
   // ── การ์ดคำท้าเกม ──
@@ -317,8 +353,12 @@ export default async function chat(view, a, b) {
       if (!okGolf) return;
       const cr = await rpc('mg_create', { p_course: 0, p_max: maxp, p_sec: tsec });
       if (!report(cr)) return;
-      const invR = await rpc('mg_chat_invite', { p_game: cr.data.id, p_room: room });
-      if (!report(invR, L('สร้างห้องและส่งคำชวนในแชทแล้ว!', 'Room created & invited in chat!'))) return;
+      const invR = await rpc('game_invite_send', {
+        p_game: 'golf', p_game_id: cr.data.id,
+        p_to_emp: room.startsWith('dm:') && info.other ? info.other : null,
+        p_chat_room: room,
+      });
+      if (!report(invR, L('สร้างห้องและส่งคำชวนแล้ว (แชท + แจ้งเตือน + Pop-up)!', 'Room created & invited!'))) return;
       try { sessionStorage.setItem('mg_from', location.hash); } catch { /* */ }
       go('golf/' + cr.data.id);
       return;
@@ -326,18 +366,24 @@ export default async function chat(view, a, b) {
     if (g === 'mystery') {
       const cr = await rpc('lm_create', { p_max: room.startsWith('dm:') ? 6 : 8, p_imp: 1, p_bots: true });
       if (!report(cr)) return;
-      const msg = `🕵️ ชวนเล่น Lab Mystery 3D! รหัสห้อง: ${cr.data.code} (เข้าเกมที่เมนู Game Center → Lab Mystery แล้วกรอกรหัส ${cr.data.code})`;
-      await rpc('chat_send', { p_room: room, p_body: msg, p_request_id: requestId() });
-      toast(L(`สร้างห้อง Lab Mystery #${cr.data.code} และส่งรหัสเข้าแชทแล้ว!`, `Lab Mystery #${cr.data.code} created & shared!`));
+      await rpc('game_invite_send', {
+        p_game: 'labmystery', p_game_id: cr.data.id,
+        p_to_emp: room.startsWith('dm:') && info.other ? info.other : null,
+        p_chat_room: room,
+      });
+      toast(L(`สร้างห้อง Lab Mystery #${cr.data.code} และส่งคำเชิญแล้ว!`, `Lab Mystery #${cr.data.code} created & invited!`), 'ok');
       go('labmystery/' + cr.data.id);
       return;
     }
     if (g === 'uno') {
       const cr = await rpc('uno_create', { p_max: room.startsWith('dm:') ? 2 : 4, p_bots: true, p_stack: true, p_r70: false, p_sb_wild: true, p_sec: 20 });
       if (!report(cr)) return;
-      const msg = `🃏 ชวนเล่น SB UNO 4D! รหัสห้อง: ${cr.data.code} (เข้าเกมที่ Game Center → SB UNO 4D แล้วกรอกรหัส ${cr.data.code})`;
-      await rpc('chat_send', { p_room: room, p_body: msg, p_request_id: requestId() });
-      toast(L(`สร้างห้อง SB UNO #${cr.data.code} และส่งรหัสเข้าแชทแล้ว!`, `SB UNO #${cr.data.code} created & shared!`));
+      await rpc('game_invite_send', {
+        p_game: 'uno', p_game_id: cr.data.id,
+        p_to_emp: room.startsWith('dm:') && info.other ? info.other : null,
+        p_chat_room: room,
+      });
+      toast(L(`สร้างห้อง SB UNO #${cr.data.code} และส่งคำเชิญแล้ว!`, `SB UNO #${cr.data.code} created & invited!`), 'ok');
       go('uno/' + cr.data.id);
     }
   };
@@ -565,6 +611,17 @@ export default async function chat(view, a, b) {
     if (e.target.closest('#thBtn')) return pickTheme();
     const mgj = e.target.closest('[data-mgjoin]');
     if (mgj) { joinGolf(mgj); return; }
+    const gia = e.target.closest('[data-giacc]'), gid = e.target.closest('[data-gidec]');
+    if (gia || gid) {
+      const btn = gia || gid;
+      btn.disabled = true;
+      rpc('game_invite_respond', { p_invite_id: Number(btn.dataset.giacc || btn.dataset.gidec), p_accept: !!gia }).then((r) => {
+        if (!report(r)) { refreshGi(); return; }
+        if (r.data?.accepted && r.data?.route) go(r.data.route);
+        else refreshGi();
+      });
+      return;
+    }
     if (e.target.closest('#cgBtn')) return inviteGame();
     const ca = e.target.closest('[data-cgacc]'), cd = e.target.closest('[data-cgdec]'), cc = e.target.closest('[data-cgcan]');
     if (ca || cd) {

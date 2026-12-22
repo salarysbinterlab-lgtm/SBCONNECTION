@@ -47,7 +47,7 @@
 
 
 ### AUTO START (scripts/build-map.mjs — อย่าแก้ส่วนนี้ด้วยมือ)
-อัปเดต: 2026-12-22 14:02
+อัปเดต: 2026-12-22 16:00
 
 [ID ที่ระบบใช้ — ค่าจริงอยู่ใน config/ids.json เท่านั้น]
   app.name
@@ -79,10 +79,10 @@
   github.work_branch
   github.live_branch
 
-[ตารางฐานข้อมูล sbc — 124 ตาราง]
-  migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes, features, reactions, comments, medal_kinds, medals, medal_awards, kudos, visits, wishlist, notify_batches, notify_templates, monthly_stars, news_bookmarks, polls, poll_votes, news_acks, documents, document_opens, suggestions, suggestion_limits, hr_policies, trainings, certificates, onboarding_steps, onboarding_done, festivals, festival_dates, moods, dept_champs, wheel_slots, wheel_bank, wheel_spins, quiz_questions, quiz_answers, fire_tiers, chat_fires, chat_fire_days, fire_points, chat_shares, bunnies, pair_pets, fire_restores, perm_patches, feed_seen, rank_top, rank_events, job_state, feed_broadcasts, email_codes, cg_lobby, cg_invites, cg_games, cg_stats, cg_qwins, cg_seasons, chat_typing, chat_themes, mg_courses, mg_games, mg_players, mg_scores, mg_shots, mg_stats, mg_best, stars, news_opens, qr_events, qr_claims, seasons, season_items, season_claims, emp_cosmetics, buddy_qa_log, buddy_kb, social_metrics_daily, social_posts, social_sync_log, coop_quests, coop_entries, lm_games, lm_players, lm_stats, lm_chat, lm_voice_sig, uno_games, uno_players, uno_stats, mbti_results, post_forms, post_form_responses, daily_routine_runs
+[ตารางฐานข้อมูล sbc — 126 ตาราง]
+  migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes, features, reactions, comments, medal_kinds, medals, medal_awards, kudos, visits, wishlist, notify_batches, notify_templates, monthly_stars, news_bookmarks, polls, poll_votes, news_acks, documents, document_opens, suggestions, suggestion_limits, hr_policies, trainings, certificates, onboarding_steps, onboarding_done, festivals, festival_dates, moods, dept_champs, wheel_slots, wheel_bank, wheel_spins, quiz_questions, quiz_answers, fire_tiers, chat_fires, chat_fire_days, fire_points, chat_shares, bunnies, pair_pets, fire_restores, perm_patches, feed_seen, rank_top, rank_events, job_state, feed_broadcasts, email_codes, cg_lobby, cg_invites, cg_games, cg_stats, cg_qwins, cg_seasons, chat_typing, chat_themes, mg_courses, mg_games, mg_players, mg_scores, mg_shots, mg_stats, mg_best, stars, news_opens, qr_events, qr_claims, seasons, season_items, season_claims, emp_cosmetics, buddy_qa_log, buddy_kb, social_metrics_daily, social_posts, social_sync_log, coop_quests, coop_entries, lm_games, lm_players, lm_stats, lm_chat, lm_voice_sig, uno_games, uno_players, uno_stats, mbti_results, post_forms, post_form_responses, daily_routine_runs, cg_open_rooms, game_invites
 
-[ฟังก์ชันที่เรียกได้ api.* — 492 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
+[ฟังก์ชันที่เรียกได้ api.* — 504 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
   api.app_info()  [003]
   api.auth_login(p_emp_id , p_password , p_user_agent ?)  [003]
   api.auth_logout(p_token)  [003]
@@ -575,6 +575,18 @@
   api.sys_housekeeping()  [103]
   api.adm_badges(p_token)  [104]
   api.auth_change_password(p_token , p_old , p_new)  [105]
+  api.gc_room_browser(p_token , p_game ?)  [106]
+  api.gc_quick_create(p_token , p_game , p_title ?, p_pin ?)  [106]
+  api.gc_join_by_code(p_token , p_code , p_pin ?)  [106]
+  api.cg_room_state(p_token , p_room_id)  [106]
+  api.cg_room_quit(p_token , p_room_id)  [106]
+  api.gc_room_meta(p_token , p_game , p_id)  [107]
+  api.gc_room_config(p_token , p_game , p_id , p_cfg)  [107]
+  api.game_invite_people(p_token , p_q ?)  [108]
+  api.game_invite_send(p_token , p_game , p_game_id , p_to_emp ?, p_chat_room ?)  [108]
+  api.game_invite_pending(p_token)  [108]
+  api.game_invite_respond(p_token , p_invite_id , p_accept ?)  [108]
+  api.game_invite_status(p_token , p_ids)  [108]
 
 [Apps Script]
   00_Config.gs: 
@@ -758,6 +770,9 @@
         103_daily_routine_notify.sql
         104_complete_notifications.sql
         105_auth_pw_fix.sql
+        106_game_hub_phase1.sql
+        107_game_hub_phase2_config.sql
+        108_unified_game_invites.sql
       verify/
         v3_verify.sql
     tests/
@@ -845,6 +860,7 @@
         fx.js
         fx4d.js
         gamechat.js
+        gameinvite.js
         gamepick.js
         gameshell.js
         gift.js
@@ -860,6 +876,7 @@
         postform.js
         pulse.js
         qrscan.js
+        roomcfg.js
         router.js
         social.js
         state.js

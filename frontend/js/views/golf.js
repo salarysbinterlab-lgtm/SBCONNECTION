@@ -11,6 +11,7 @@
 import { rpc } from '../core/api.js';
 import { L, esc, icon, toast, confirmBox, $, $$ } from '../core/ui.js';
 import { go } from '../core/router.js';
+import { openRoomSettingsModal } from '../core/roomcfg.js';
 import { sim, grid, DRAG } from './golf_sim.js';
 import { drawScene, drawAim, firstHit, fitScale, SQUASH, BALL_COLORS, prepHole } from './golf_scene.js';
 import { loadScreen, fullscreenGate, exitFullscreen } from '../core/gameshell.js';
@@ -675,7 +676,8 @@ async function play(view, id) {
       </div>
       </div>
       <div class="g-btns g-roomfoot">
-        ${st.is_host ? `<button class="btn3d emerald" id="gBegin" ${n < 2 ? 'disabled' : ''}>${n < 2 ? '⏳ ' + L('เริ่มเล่น (รออีก 1 คน)', 'Start (need 1 more)') : '🚀 ' + L(`เริ่มเล่นเลย (${n} คน)`, `Start Game (${n})`)}</button>`
+        ${st.is_host ? `<button class="btn3d emerald" id="gBegin" ${n < 2 ? 'disabled' : ''}>${n < 2 ? '⏳ ' + L('เริ่มเล่น (รออีก 1 คน)', 'Start (need 1 more)') : '🚀 ' + L(`เริ่มเล่นเลย (${n} คน)`, `Start Game (${n})`)}</button>
+                        <button class="btn3d primary" id="gRoomCfg">⚙️ ${L('ตั้งค่าห้อง', 'Settings')}</button>`
                      : `<span class="w3d-wait-note">⏳ ${L('รอเจ้าของห้องกดเริ่มเกม…', 'Waiting for the host to start…')}</span>`}
         <button class="btn3d glass" id="gLeave">${L('ออกจากห้อง', 'Leave')}</button></div></div>`;
     // ชวนเพื่อนจากรายชื่อคนในแอป (ข้อ 8)
@@ -700,8 +702,9 @@ async function play(view, id) {
     peo.addEventListener('click', async (e) => {
       const btn = e.target.closest('.g-person'); if (!btn) return;
       btn.disabled = true;
-      const r = await rpc('mg_invite_user', { p_game: st.id, p_emp: btn.dataset.emp });
+      const r = await rpc('game_invite_send', { p_game: 'golf', p_game_id: st.id, p_to_emp: btn.dataset.emp });
       btn.querySelector('span').textContent = r.ok ? L('ชวนแล้ว ✓', 'Invited ✓') : (r.th || r.code);
+      if (r.ok) toast(`📩 ${L('ส่งคำเชิญแล้ว (แชท + แจ้งเตือน + Pop-up)', 'Invite sent (Chat + Alert + Pop-up)')}`, 'ok');
       if (!r.ok) btn.disabled = false;
     });
     $('#gCodeBox', view).addEventListener('click', () => {
@@ -712,6 +715,12 @@ async function play(view, id) {
       const r = await rpc('mg_begin', { p_game: st.id });
       if (!r.ok) { e.target.disabled = false; return toast(r.th || r.code, 'err'); }
       $('#gOver', view).hidden = true; apply(r.data); cam = { ...camTarget() };
+    });
+    $('#gRoomCfg', view)?.addEventListener('click', () => {
+      openRoomSettingsModal('golf', st.id, async () => {
+        const rr = await rpc('mg_state', { p_game: st.id }, { fresh: true });
+        if (rr.ok) { apply(rr.data); showWait(); }
+      });
     });
     $('#gLeave', view).addEventListener('click', async () => { await rpc('mg_quit', { p_game: st.id }); go('golf'); });
   }

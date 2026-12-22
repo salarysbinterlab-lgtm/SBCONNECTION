@@ -4,7 +4,7 @@ import { CONFIG } from './config.js';
 import { busyStart, busyEnd } from './fx.js';
 
 // เรียกเบื้องหลังเป็นระยะ — ไม่ต้องโชว์แถบกำลังโหลด
-const QUIET = new Set(['ping', 'visit', 'people_search', 'cmdk_search', 'quiz_streak', 'cosmetic_map', 'buddy_today', 'adm_badges', 'chat_poll', 'chat_rooms', 'badges', 'notes_feed']);
+const QUIET = new Set(['ping', 'visit', 'people_search', 'cmdk_search', 'quiz_streak', 'cosmetic_map', 'buddy_today', 'adm_badges', 'gc_room_browser', 'cg_room_state', 'game_invite_pending', 'game_invite_status', 'game_invite_people', 'chat_poll', 'chat_rooms', 'badges', 'notes_feed']);
 
 const TOKEN_KEY = 'sbc_token';
 let memToken = '';   // #0247 สำรองในหน่วยความจำ กัน LINE/FB in-app browser หรือ Private mode ที่บล็อก localStorage ทำ token หาย

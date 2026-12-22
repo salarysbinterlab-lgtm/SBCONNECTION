@@ -4217,3 +4217,47 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0250 | 2026-12-22 14:10 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612221403 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+=== #0248 | 2026-12-22 15:40 | เพิ่ม | 🏟️ Game Hub Phase 1: SB Game Center ตารางห้องรวมทุกเกม + สร้างห้องเลือกเกม 1 คลิก + ล็อกรหัสห้อง (PIN) ===
+โดย     : Antigravity (ผู้ใช้สั่ง Game Hub Phase 1)
+ไฟล์    : backend/supabase/migrations/106_game_hub_phase1.sql (ใหม่),
+          backend/supabase/verify/v3_verify.sql,
+          frontend/js/views/games.js, frontend/js/views/carrot.js, frontend/js/core/api.js, frontend/css/app.css,
+          _ai/AI_HANDOFF_V3_2026_12.md, README.md
+อะไร    : 1. ตารางห้องรวมส่วนกลางใน Game Center (api.gc_room_browser): ดึงห้องเปิดรอของทั้ง 4 เกม (SB UNO 4D · มินิกอล์ฟ · Lab Mystery · กระต่ายปาแครอท) ใน 1 RPC พร้อม Auto-Sweep กวาดห้องผีเกิน 25 นาที และ Auto-Refresh ทุก 10 วิ
+          2. หน้า Game Center (views/games.js) แสดงตารางห้องรวมพร้อมรูปปกเกมเล็ก (3D Thumbnail), เลขห้อง #CODE, ชื่อห้อง, รูปและชื่อ Host, กติกาย่อ, จำนวนผู้เล่น (n/max), ป้ายล็อกรหัส 🔒/เปิด 🌐, แท็บกรองตามเกม, ปุ่ม + สร้างห้อง / 🔑 เข้าด้วยรหัส / ↻ รีเฟรช
+          3. รองรับระบบตั้งรหัสผ่านห้อง (room_pin) และชื่อห้อง (room_title) ครบทั้ง 4 เกม + เพิ่มห้องรอสาธารณะสำหรับกระต่ายปาแครอท 1v1 (sbc.cg_open_rooms + #/carrot/wait/<id>) ที่คนอื่นกดเข้าร่วมจากตารางกลางแล้วเริ่มแข่งทันที
+          4. api.gc_join_by_code ตรวจรหัสผ่านห้องฝั่ง Server และ Join อัตโนมัติข้ามทั้ง 4 เกมในคำสั่งเดียว
+ทดสอบ   : node --check (3 ไฟล์) + node scripts/check.mjs + ด่านตรวจ game_hub_phase1_106 ใน v3_verify.sql
+กระทบ   : DB=ใช่ (106_game_hub_phase1.sql) · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
+
+=== #0249 | 2026-12-22 15:52 | เพิ่ม | ⚙️ Game Hub Phase 2: Host ปรับกติกา/จำนวนคน/บอท/รหัสผ่าน สดๆ ในห้องรอครบทั้ง 4 เกม ===
+โดย     : Antigravity (ผู้ใช้สั่ง Game Hub Phase 2)
+ไฟล์    : backend/supabase/migrations/107_game_hub_phase2_config.sql (ใหม่),
+          backend/supabase/verify/v3_verify.sql,
+          frontend/js/core/roomcfg.js (ใหม่),
+          frontend/js/views/uno.js, frontend/js/views/golf.js, frontend/js/views/labmystery.js, frontend/js/views/carrot.js,
+          _ai/AI_HANDOFF_V3_2026_12.md, README.md
+อะไร    : 1. เพิ่ม api.gc_room_meta และ api.gc_room_config ให้ Host ปรับตั้งค่าห้องรอสดๆ ได้ครบทั้ง 4 เกม (SB UNO: 2–6 คน/โหมด 6 สี/บอท/Stack/7-0/SB Wild/เวลา · มินิกอล์ฟ: 2–4 คน/เวลา · Lab Mystery: 4–10 คน/สายลับ 1–2/บอท · ปาแครอท: ขนาดสนาม) พร้อมแก้ชื่อห้องและตั้ง/ปลดล็อกรหัสผ่านห้อง (PIN)
+          2. สร้างโมดูลกลาง core/roomcfg.js และติดปุ่ม "⚙️ ตั้งค่าห้อง" สำหรับ Host ในหน้าห้องรอครบทั้ง 4 เกม (พร้อมแก้บั๊ก isHost ใน labmystery.js จาก S.me?.id → S.me?.emp_id)
+ทดสอบ   : node --check (5 ไฟล์) + node scripts/check.mjs + ด่านตรวจ game_hub_phase2_107 ใน v3_verify.sql
+กระทบ   : DB=ใช่ (107_game_hub_phase2_config.sql) · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0250 | 2026-12-22 15:56 | เพิ่ม | games ===
+โดย     : Antigravity (อนุมัติโดยผู้ใช้)
+ไฟล์    : backend/supabase/migrations/108_unified_game_invites.sql, frontend/js/core/gameinvite.js, frontend/js/core/api.js, frontend/js/app.js, frontend/js/views/inbox.js, frontend/js/views/chat.js, frontend/js/views/uno.js, frontend/js/views/golf.js, frontend/js/views/labmystery.js, frontend/js/views/carrot.js, frontend/css/app.css, backend/supabase/verify/v3_verify.sql, _ai/AI_HANDOFF_V3_2026_12.md, README.md
+อะไร    : Game Hub Phase 3 — ระบบเชิญเล่นเกมรวมศูนย์ 3 ช่องทางครบทั้ง 4 เกม (SB UNO 4D, มินิกอล์ฟ SB, Lab Mystery 3.5D, กระต่ายปาแครอท): ตาราง sbc.game_invites + Event Type GAME_INVITE + 5 RPC (game_invite_people, game_invite_send, game_invite_pending, game_invite_respond ที่ Auto-Join ข้าม PIN ให้อัตโนมัติ, game_invite_status) · โมดูล gameinvite.js ทำ Fast Poll ทุก 8 วิ เด้ง Pop-up กลางจอพร้อมนับถอยหลัง เสียง 4D และปุ่มรับ/ยกเลิก + โมดอล "📩 ชวนเพื่อนออนไลน์" ใช้ร่วมกันครบทั้ง 4 เกม · อัปเกรดการ์ดเชิญ 3D ในแชทและแจ้งเตือน Inbox Auto-Join ครบทุกเกม
+ทำไม    : แก้ปัญหาระบบเชิญเกมเดิมที่แยกส่วน ไม่เสถียร บางเกมไม่มีการ์ด/ไม่มีแจ้งเตือน/ไม่มี Pop-up และให้ผู้เล่นกดรับคำเชิญแล้วเข้าห้องได้ทันทีไม่ติด PIN
+กระทบ   : DB=ใช่ (migration 108_unified_game_invites) · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ลบปุ่มเชิญใน 4 เกม, ลบการเรียก startGameInvitePoll ใน app.js และลบฟังก์ชัน api.game_invite_* ใน Supabase
