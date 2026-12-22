@@ -11,7 +11,8 @@ const opt = (list, v) => list.map(([k, t]) => `<option value="${esc(k)}" ${Strin
 export default async function gamesAdmin(view) {
   let D = null;
   view.innerHTML = head('star', L('เกม', 'Games'))
-    + `<p class="muted small" style="margin:-6px 2px 12px">${L('ทั้งสองเกมปิดไว้เป็นค่าเริ่ม พนักงานจะเห็นการ์ด "เกมวันนี้" บนหน้าแรกเมื่อเปิดอย่างน้อย 1 เกม', 'Both games start off. Employees see a "Today\'s games" card on home once at least one is on')}</p>
+    + `<p class="muted small" style="margin:-6px 2px 12px">${L('ตั้งค่าเรทธนบัตรกระต่ายของทุกเกม · วงล้อเสี่ยงโชค · ควิซรายวัน · และเกมกระต่ายปาแครอท', 'Configure Bunny Bucks rates for all games · lucky wheel · daily quiz · carrot toss')}</p>
+    <div id="bucks" style="margin-bottom:var(--gap)"><div class="card pad"><div class="skel"></div></div></div>
     <div id="carrot" style="margin-bottom:var(--gap)"><div class="card pad"><div class="skel"></div></div></div>
     <div id="wheel"><div class="card pad"><div class="skel"></div></div></div>
     <div id="gifts" style="margin-top:var(--gap)"></div>
@@ -20,6 +21,91 @@ export default async function gamesAdmin(view) {
   const load = async () => {
     const r = await rpc('adm_games'); if (!report(r) || !view.isConnected) return;
     D = r.data; paintWheel(); paintGifts(); paintQuiz();
+  };
+
+  // ── 💵 เศรษฐกิจเกม & ธนบัตรกระต่าย (My Room Phase 1 · #0254) ──────────────────────
+  let BK = null;
+  const loadBucks = async () => {
+    const r = await rpc('adm_bucks_rates_get'); if (!view.isConnected) return;
+    if (!r.ok) { $('#bucks', view).innerHTML = ''; return; }
+    BK = r.data; paintBucks();
+  };
+  const paintBucks = () => {
+    const st = BK.stats || {}, rates = BK.rates || [];
+    const tile = (v, t) => `<div class="cg-at"><b>${v}</b><small>${t}</small></div>`;
+    $('#bucks', view).innerHTML = `<div class="card pad">
+      <div class="row wrap between" style="gap:8px;margin-bottom:10px">
+        <div class="row" style="gap:10px;align-items:center">
+          <img src="img/room/bunny-bill.svg" alt="" style="width:46px;height:28px;object-fit:contain">
+          <div>
+            <p class="card-title" style="margin:0">💵 ${L('เศรษฐกิจเกม & ธนบัตรกระต่าย (SB Bunny Bucks)', 'Game Economy & SB Bunny Bucks')}</p>
+            <small class="muted">${L('แยกขาดจากแต้มบริษัท 100% — ใช้ซื้อเฟอร์นิเจอร์ & แฟชั่นใน My House เท่านั้น', 'Completely separate from company points — used exclusively in My House Shop')}</small>
+          </div>
+        </div>
+        <button type="button" class="btn sm" id="bkGrantBtn">🎁 ${L('แจก/ปรับธนบัตรกระต่าย', 'Grant / Adjust Bucks')}</button>
+      </div>
+      <div class="cg-atiles" style="margin-bottom:12px">
+        ${tile(num(st.wallets || 0), L('พนักงานที่มีกระเป๋า', 'Active Wallets'))}
+        ${tile(num(st.circulation || 0), L('ธนบัตรกระต่ายในระบบ', 'Total in Circulation'))}
+        ${tile(num(st.earned_today || 0), L('แจกจากเกมวันนี้', 'Earned Today'))}
+      </div>
+      <div class="table-wrap"><table class="t" id="bkTbl">
+        <thead><tr>
+          <th>${L('เกม', 'Game')}</th>
+          <th>${L('เปิดแจก', 'On')}</th>
+          <th>🏆 ${L('ชนะได้ (💵)', 'Win')}</th>
+          <th>🎮 ${L('ร่วมเล่นได้ (💵)', 'Play')}</th>
+          <th>🔥 ${L('แชมป์ติดกัน +%/ตา', 'Streak +%/win')}</th>
+          <th>⚡ ${L('ตัวคูณสูงสุด', 'Max Mult')}</th>
+          <th>🛡️ ${L('เพดาน/วัน (-1=ไม่จำกัด)', 'Daily Cap')}</th>
+        </tr></thead>
+        <tbody>${rates.map((r) => `<tr data-gk="${esc(r.game_kind)}">
+          <td><b>${esc(L(r.label_th, r.label_en))}</b></td>
+          <td><label class="switch"><input type="checkbox" data-f="enabled" ${r.enabled ? 'checked' : ''}><span></span></label></td>
+          <td><input class="input sm" type="number" min="0" max="10000" data-f="win_bucks" value="${r.win_bucks}" style="width:82px"></td>
+          <td><input class="input sm" type="number" min="0" max="10000" data-f="play_bucks" value="${r.play_bucks}" style="width:82px"></td>
+          <td><input class="input sm" type="number" min="0" max="200" data-f="streak_step_pct" value="${r.streak_step_pct}" style="width:76px"></td>
+          <td><input class="input sm" type="number" min="1" max="5" step="0.25" data-f="streak_max_mult" value="${Number(r.streak_max_mult).toFixed(2)}" style="width:78px"></td>
+          <td><input class="input sm" type="number" min="-1" max="100000" data-f="daily_cap" value="${r.daily_cap}" style="width:94px"></td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+      <div class="row" style="margin-top:10px;gap:8px">
+        <button type="button" class="btn primary" id="bkSave">${icon('check', 16)} ${L('บันทึกเรทธนบัตรกระต่ายทุกเกม', 'Save All Game Rates')}</button>
+        <small class="muted">${L('ตัวอย่าง: ชนะ 100 · แชมป์ติดกัน +25%/ตา สูงสุด ×2.0 → ตาที่ 2 ได้ 125 · ตาที่ 3 ได้ 150 · ตาที่ 5+ ได้ 200', 'Example: Win 100 · +25%/streak max ×2.0 → 2nd win 125, 3rd win 150, 5th+ win 200')}</small>
+      </div>
+    </div>`;
+  };
+  const saveBucks = async () => {
+    const rows = [...$$('#bkTbl tbody tr', view)].map((tr) => ({
+      game_kind: tr.dataset.gk,
+      enabled: tr.querySelector('[data-f="enabled"]').checked,
+      win_bucks: Number(tr.querySelector('[data-f="win_bucks"]').value) || 0,
+      play_bucks: Number(tr.querySelector('[data-f="play_bucks"]').value) || 0,
+      streak_step_pct: Number(tr.querySelector('[data-f="streak_step_pct"]').value) || 0,
+      streak_max_mult: Number(tr.querySelector('[data-f="streak_max_mult"]').value) || 1,
+      daily_cap: Number(tr.querySelector('[data-f="daily_cap"]').value),
+    }));
+    const r = await rpc('adm_bucks_rates_save', { p_rates: rows });
+    if (report(r, L('บันทึกเรทธนบัตรกระต่ายทั้ง 4 เกมแล้ว!', 'Saved Bunny Bucks rates for all 4 games!'))) loadBucks();
+  };
+  const grantBucks = () => {
+    modal({
+      title: '🎁 ' + L('แจก / ปรับธนบัตรกระต่ายให้พนักงาน', 'Grant / Adjust Bunny Bucks'),
+      body: `<div class="stack" style="gap:10px">
+        <label class="f"><span>${L('รหัสพนักงาน (เช่น SB001)', 'Employee ID')}</span><input class="input" id="bgEmp" placeholder="EMP_ID"></label>
+        <label class="f"><span>${L('จำนวนธนบัตรกระต่าย (ใส่ค่าลบเพื่อหักออก)', 'Amount (negative to deduct)')}</span><input class="input" type="number" id="bgAmt" value="500"></label>
+        <label class="f"><span>${L('หมายเหตุ', 'Note')}</span><input class="input" id="bgNote" placeholder="${L('เช่น โบนัสกิจกรรมพิเศษ', 'e.g. Special event bonus')}"></label>
+      </div>`,
+      actions: [{ label: L('ยกเลิก', 'Cancel'), value: false }, { label: L('ยืนยัน', 'Confirm'), kind: 'primary', run: async (m) => {
+        const emp = m.querySelector('#bgEmp').value.trim();
+        const amt = Number(m.querySelector('#bgAmt').value);
+        const note = m.querySelector('#bgNote').value.trim();
+        if (!emp || !amt) { toast(L('กรอกรหัสพนักงานและจำนวนให้ครบ', 'Enter employee ID and amount'), 'bad'); return false; }
+        const r = await rpc('adm_bucks_grant', { p_emp: emp, p_amount: amt, p_note: note || null });
+        if (!report(r, L('ปรับยอดธนบัตรกระต่ายเรียบร้อย!', 'Bunny Bucks updated!'))) return false;
+        loadBucks(); return true;
+      } }],
+    });
   };
 
   // ── กระต่ายปาแครอท ─────────────────────────────────────────────────────────────
@@ -244,6 +330,8 @@ export default async function gamesAdmin(view) {
   });
   view.addEventListener('click', async (e) => {
     const t = e.target;
+    if (t.closest('#bkSave')) return saveBucks();
+    if (t.closest('#bkGrantBtn')) return grantBucks();
     if (t.closest('#wSave')) return saveWheel();
     if (t.closest('#cgSave')) return saveCarrot();
     const gm = t.closest('[data-gm]');
@@ -272,5 +360,5 @@ export default async function gamesAdmin(view) {
       const r = await saveQ({ ...x, status: 'archived' }); if (report(r, L('เก็บแล้ว', 'Archived'))) load();
     }
   });
-  load(); loadCarrot();
+  load(); loadCarrot(); loadBucks();
 }

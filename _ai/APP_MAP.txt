@@ -47,7 +47,7 @@
 
 
 ### AUTO START (scripts/build-map.mjs — อย่าแก้ส่วนนี้ด้วยมือ)
-อัปเดต: 2026-12-22 17:42
+อัปเดต: 2026-12-22 19:51
 
 [ID ที่ระบบใช้ — ค่าจริงอยู่ใน config/ids.json เท่านั้น]
   app.name
@@ -79,10 +79,10 @@
   github.work_branch
   github.live_branch
 
-[ตารางฐานข้อมูล sbc — 126 ตาราง]
-  migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes, features, reactions, comments, medal_kinds, medals, medal_awards, kudos, visits, wishlist, notify_batches, notify_templates, monthly_stars, news_bookmarks, polls, poll_votes, news_acks, documents, document_opens, suggestions, suggestion_limits, hr_policies, trainings, certificates, onboarding_steps, onboarding_done, festivals, festival_dates, moods, dept_champs, wheel_slots, wheel_bank, wheel_spins, quiz_questions, quiz_answers, fire_tiers, chat_fires, chat_fire_days, fire_points, chat_shares, bunnies, pair_pets, fire_restores, perm_patches, feed_seen, rank_top, rank_events, job_state, feed_broadcasts, email_codes, cg_lobby, cg_invites, cg_games, cg_stats, cg_qwins, cg_seasons, chat_typing, chat_themes, mg_courses, mg_games, mg_players, mg_scores, mg_shots, mg_stats, mg_best, stars, news_opens, qr_events, qr_claims, seasons, season_items, season_claims, emp_cosmetics, buddy_qa_log, buddy_kb, social_metrics_daily, social_posts, social_sync_log, coop_quests, coop_entries, lm_games, lm_players, lm_stats, lm_chat, lm_voice_sig, uno_games, uno_players, uno_stats, mbti_results, post_forms, post_form_responses, daily_routine_runs, cg_open_rooms, game_invites
+[ตารางฐานข้อมูล sbc — 134 ตาราง]
+  migrations, settings, messages, event_types, departments, positions, roles, role_perms, employees, credentials, sessions, login_attempts, points_ledger, point_balances, checkins, news, news_reads, missions, mission_submissions, rewards, redemptions, notifications, notification_reads, calendar, files, event_log, api_requests, sync_runs, change_log, presence, chat_messages, chat_reads, notes, features, reactions, comments, medal_kinds, medals, medal_awards, kudos, visits, wishlist, notify_batches, notify_templates, monthly_stars, news_bookmarks, polls, poll_votes, news_acks, documents, document_opens, suggestions, suggestion_limits, hr_policies, trainings, certificates, onboarding_steps, onboarding_done, festivals, festival_dates, moods, dept_champs, wheel_slots, wheel_bank, wheel_spins, quiz_questions, quiz_answers, fire_tiers, chat_fires, chat_fire_days, fire_points, chat_shares, bunnies, pair_pets, fire_restores, perm_patches, feed_seen, rank_top, rank_events, job_state, feed_broadcasts, email_codes, cg_lobby, cg_invites, cg_games, cg_stats, cg_qwins, cg_seasons, chat_typing, chat_themes, mg_courses, mg_games, mg_players, mg_scores, mg_shots, mg_stats, mg_best, stars, news_opens, qr_events, qr_claims, seasons, season_items, season_claims, emp_cosmetics, buddy_qa_log, buddy_kb, social_metrics_daily, social_posts, social_sync_log, coop_quests, coop_entries, lm_games, lm_players, lm_stats, lm_chat, lm_voice_sig, uno_games, uno_players, uno_stats, mbti_results, post_forms, post_form_responses, daily_routine_runs, cg_open_rooms, game_invites, bunny_wallets, bunny_ledger, bunny_game_rates, room_catalog, room_inventory, my_rooms, room_placements, room_avatars
 
-[ฟังก์ชันที่เรียกได้ api.* — 504 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
+[ฟังก์ชันที่เรียกได้ api.* — 515 ตัว]  (sys_* = Apps Script / PUSH เท่านั้น)
   api.app_info()  [003]
   api.auth_login(p_emp_id , p_password , p_user_agent ?)  [003]
   api.auth_logout(p_token)  [003]
@@ -587,6 +587,17 @@
   api.game_invite_pending(p_token)  [108]
   api.game_invite_respond(p_token , p_invite_id , p_accept ?)  [108]
   api.game_invite_status(p_token , p_ids)  [108]
+  api.bucks_wallet(p_token)  [109]
+  api.bucks_game_reward(p_token , p_game , p_ref)  [109]
+  api.adm_bucks_rates_get(p_token)  [109]
+  api.adm_bucks_rates_save(p_token , p_rates)  [109]
+  api.adm_bucks_grant(p_token , p_emp , p_amount , p_note ?)  [109]
+  api.room_shop_list(p_token , p_category ?)  [110]
+  api.room_shop_buy(p_token , p_code)  [110]
+  api.adm_room_item_save(p_token , p_item)  [110]
+  api.room_enter(p_token , p_owner_emp ?)  [111]
+  api.room_save_layout(p_token , p_floor , p_wall , p_window , p_room_name , p_privacy , p_items)  [111]
+  api.room_avatar_save(p_token , p_avatar)  [111]
 
 [Apps Script]
   00_Config.gs: 
@@ -775,6 +786,9 @@
         106_game_hub_phase1.sql
         107_game_hub_phase2_config.sql
         108_unified_game_invites.sql
+        109_bunny_bucks_economy.sql
+        110_my_room_catalog.sql
+        111_my_room_core.sql
       verify/
         v3_verify.sql
     tests/
@@ -809,7 +823,7 @@
     i18n/
       en.json
       th.json
-    img/  (232 รูป)
+    img/  (234 รูป)
     index.html
     js/
       admin/
@@ -849,6 +863,7 @@
       core/
         api.js
         art.js
+        bucks.js
         buddy.js
         bunny.js
         cmdk.js
@@ -878,6 +893,7 @@
         postform.js
         pulse.js
         qrscan.js
+        room_art.js
         roomcfg.js
         router.js
         social.js
@@ -917,12 +933,14 @@
         medals.js
         missions.js
         more.js
+        myroom.js
         news.js
         onboarding.js
         polls.js
         profile.js
         ranking.js
         rewards.js
+        room_engine.js
         season.js
         settings.js
         suggest.js

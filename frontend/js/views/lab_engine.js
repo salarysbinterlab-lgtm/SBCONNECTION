@@ -3,6 +3,7 @@
 // WASD (ไทย/อังกฤษ) + ลูกศร + คลิกพื้น PC + จอยสติ๊ก · ซิงก์สด 60fps Lerp · เสียง WebRTC P2P ฟรีแยกคนเป็น/วิญญาณ
 import { rpc } from '../core/api.js';
 import { L, esc, toast, modal, $ } from '../core/ui.js';
+import { showGameBucksReward } from '../core/bucks.js';
 import { MAP_W, MAP_H, ROOMS, CORRIDORS, VENTS, TASK_SPOTS, EMERGENCY_BTN, CCTV_SPOT, SABOTAGE_FIX, canWalk, roomAt, spawnPos } from './lab_map.js';
 import { openLabTask, openMeetingCards } from './lab_tasks.js';
 import { trigger4D } from '../core/fx4d.js';
@@ -297,7 +298,8 @@ export function startLabMatch(host, state, onExit) {
     ended = true; paused = true;
     const won = me.role === winner;
     const imps = players.filter((p) => p.role === 'imp').map((p) => p.name).join(', ');
-    if (gameId) rpc('lm_finish', { p_game: gameId, p_winner: winner, p_freezes: myFreezes, p_tasks: myTasks }).catch(() => {});
+    if (gameId) await rpc('lm_finish', { p_game: gameId, p_winner: winner, p_freezes: myFreezes, p_tasks: myTasks }).catch(() => {});
+    if (gameId) showGameBucksReward('labmystery', gameId);
     trigger4D(host, won ? 'win' : 'lose', { banner: won ? '🏆 VICTORY!' : '💀 DEFEAT!', tone: won ? 'fx-gold' : 'fx-red', shake: won ? 'sm' : 'lg', wave: true });
     if (won) import('../core/fx.js').then((f) => f.confetti({ count: 95 })).catch(() => {});
     await modal({
@@ -308,10 +310,10 @@ export function startLabMatch(host, state, onExit) {
         <p class="small muted" style="margin:0">${L('สายลับในรอบนี้คือ:', 'Saboteur(s):')} <b style="color:#f43f5e">${esc(imps)}</b></p>
         <div class="row wrap center" style="gap:8px">
           ${isImp ? `<span class="tag accent">🧊 ${L('แช่แข็งไป', 'Freezes')}: ${myFreezes}</span>` : `<span class="tag ok">🧪 ${L('ทำภารกิจไป', 'Tasks')}: ${myTasks}</span>`}
-          <span class="tag">${L('โหมดเล่นสนุก · บันทึกสถิติเข้าทำเนียบแล้ว', 'For-fun mode · Stats saved')}</span>
+          <span class="tag">💵 ${L('รับธนบัตรกระต่ายเข้ากระเป๋าแล้ว', 'Bunny Bucks credited to wallet')}</span>
         </div>
       </div>`,
-      actions: [{ label: '🏠 ' + L('กลับหน้าเมนู Lab Mystery', 'Back to Lobby'), kind: 'primary' }],
+      actions: [{ label: '🏟️ ' + L('กลับ Game Center', 'Back to Game Center'), kind: 'primary' }],
     });
     cleanup();
     onExit?.();

@@ -4773,3 +4773,179 @@ article.card > .collage img { border-radius: 0; }
 @media (hover: none) and (pointer: coarse) {
   .seg-arrow { width: 26px; height: 26px; font-size: 16px; opacity: .9; }
 }
+
+
+/* ═══════════════════ SB Bunny Bucks Wallet & Bill Badge (My Room Phase 1 · #0254) ═══════════════════ */
+.bb-bal-btn {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  border: 1.5px solid rgba(250, 204, 21, .45);
+  background: linear-gradient(135deg, rgba(6, 95, 70, .88), rgba(15, 118, 110, .85));
+  color: #fef9c3; transition: transform .15s ease, box-shadow .15s ease;
+}
+.bb-bal-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(16, 185, 129, .35); }
+.bb-bill-ic { width: 28px; height: 18px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,.35)); }
+.bb-hero {
+  display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px;
+  background: linear-gradient(135deg, #064e3b, #0f766e 60%, #059669); color: #fff;
+  border: 1px solid rgba(253, 224, 71, .35);
+}
+.bb-bill-lg { width: 84px; height: 52px; object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 6px 12px rgba(0,0,0,.35)); }
+.bb-amt { font-size: 28px; font-weight: 900; color: #fef08a; line-height: 1.1; margin-top: 2px; }
+.bb-amt small { font-size: 13px; font-weight: 600; color: #d1fae5; }
+.bb-rates { display: flex; flex-direction: column; gap: 6px; }
+.bb-rate-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px; border-radius: 10px; font-size: 12.5px;
+  background: var(--surface-2, rgba(127,127,127,.07)); border: 1px solid var(--line);
+}
+.bb-rate-row.off { opacity: .55; }
+.bb-ledger { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.bb-lrow {
+  display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px;
+  background: var(--surface-2, rgba(127,127,127,.06)); border: 1px solid var(--line); font-size: 12.5px;
+}
+
+
+/* ═══════════════════ SB My Room 4D/5D 360° House View (Phase 3 · #0256) ═══════════════════ */
+body.mr-full .topbar, body.mr-full .m-head, body.mr-full .rail, body.mr-full .bottom-nav { display: none !important; }
+body.mr-full .layout, body.mr-full #view { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+.mr-stage {
+  position: fixed; inset: 0; z-index: 60; overflow: hidden;
+  background: #0f172a; user-select: none; touch-action: none;
+}
+.mr-loading { display: grid; place-items: center; height: 100%; }
+.mr-cv { display: block; width: 100%; height: 100%; cursor: pointer; }
+
+.mr-top {
+  position: absolute; top: max(10px, env(safe-area-inset-top)); left: 12px; right: 12px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; pointer-events: none;
+}
+.mr-top > * { pointer-events: auto; }
+.mr-title-pill {
+  display: flex; align-items: center; gap: 9px; padding: 7px 14px; border-radius: 999px;
+  background: rgba(15, 23, 42, .76); backdrop-filter: blur(10px); color: #fff;
+  border: 1px solid rgba(255,255,255,.16); box-shadow: 0 8px 24px rgba(0,0,0,.35);
+}
+.mr-title-pill span { font-size: 20px; }
+.mr-title-pill b { display: block; font-size: 13.5px; line-height: 1.15; }
+.mr-title-pill small { display: block; font-size: 11px; color: #94a3b8; }
+.mr-top-r { display: flex; align-items: center; gap: 8px; }
+.mr-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.18); background: rgba(15, 23, 42, .78); color: #fff;
+  font-weight: 700; font-size: 12.5px; cursor: pointer; backdrop-filter: blur(8px);
+}
+.mr-pill.bb-pill { background: linear-gradient(135deg, rgba(6,95,70,.92), rgba(15,118,110,.9)); border-color: rgba(250,204,21,.5); color: #fef08a; }
+.mr-pill.bb-pill img { width: 24px; height: 15px; object-fit: contain; }
+.mr-pill.danger { background: rgba(153, 27, 27, .85); border-color: rgba(248,113,113,.45); }
+
+/* Camera 360° & Zoom 5D Control Pod */
+.mr-cam-bar {
+  position: absolute; top: 68px; right: 12px; width: 128px; padding: 8px; border-radius: 16px;
+  background: rgba(15, 23, 42, .78); backdrop-filter: blur(10px); color: #fff;
+  border: 1px solid rgba(255,255,255,.16); box-shadow: 0 10px 28px rgba(0,0,0,.35);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.mr-cam-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.mr-cbtn {
+  width: 28px; height: 26px; border-radius: 8px; border: 1px solid rgba(255,255,255,.18);
+  background: rgba(255,255,255,.1); color: #fff; font-weight: 800; font-size: 14px; cursor: pointer;
+  display: grid; place-items: center;
+}
+.mr-cbtn:hover { background: rgba(20, 184, 166, .65); }
+.mr-cbtn.wide { flex: 1; width: auto; font-size: 11.5px; }
+.mr-cbtn.on { background: #0f766e; border-color: #2dd4bf; }
+.mr-cval { font-size: 11px; font-weight: 700; color: #cbd5e1; font-variant-numeric: tabular-nums; }
+.mr-rot-slider { width: 100%; accent-color: #14b8a6; cursor: pointer; height: 4px; }
+
+/* Interact Floating Prompt */
+.mr-interact {
+  position: absolute; bottom: calc(108px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+  padding: 9px 18px; border-radius: 999px; border: 1.5px solid #fde047;
+  background: linear-gradient(135deg, #0f766e, #059669); color: #fff;
+  font-weight: 800; font-size: 13px; cursor: pointer;
+  box-shadow: 0 10px 26px rgba(0,0,0,.4); animation: g3dTwinkle 2s ease-in-out infinite;
+}
+.mr-interact[hidden] { display: none; }
+
+/* Bottom Control Bar & Virtual Joystick */
+.mr-bottom {
+  position: absolute; bottom: max(12px, env(safe-area-inset-bottom)); left: 12px; right: 12px;
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; pointer-events: none;
+}
+.mr-bottom > * { pointer-events: auto; }
+.mr-joy {
+  width: 96px; height: 96px; border-radius: 50%; flex-shrink: 0;
+  background: rgba(15, 23, 42, .52); border: 2px solid rgba(255,255,255,.22);
+  backdrop-filter: blur(6px); display: grid; place-items: center; touch-action: none;
+}
+.mr-joy-knob {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #5eead4, #0f766e);
+  border: 2px solid rgba(255,255,255,.65); box-shadow: 0 4px 12px rgba(0,0,0,.45);
+}
+.mr-dock {
+  display: flex; align-items: center; gap: 6px; padding: 7px 10px; border-radius: 20px;
+  background: rgba(15, 23, 42, .8); backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,.16); box-shadow: 0 12px 32px rgba(0,0,0,.45);
+  overflow-x: auto; max-width: calc(100vw - 130px); scrollbar-width: none;
+}
+.mr-dock::-webkit-scrollbar { display: none; }
+.mr-dbtn {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 52px;
+  padding: 6px 8px; border-radius: 13px; border: 1px solid transparent;
+  background: rgba(255,255,255,.07); color: #e2e8f0; cursor: pointer; font-size: 10.5px; font-weight: 700;
+}
+.mr-dbtn i { font-style: normal; font-size: 18px; line-height: 1.1; }
+.mr-dbtn:hover { background: rgba(20, 184, 166, .32); border-color: rgba(45, 212, 191, .5); color: #fff; }
+.mr-dbtn.accent { background: linear-gradient(135deg, #0f766e, #10b981); color: #fff; }
+
+.mr-hint {
+  position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%);
+  font-size: 10px; color: rgba(203, 213, 225, .65); white-space: nowrap; pointer-events: none;
+}
+@media (max-width: 640px) {
+  .mr-joy { width: 82px; height: 82px; }
+  .mr-joy-knob { width: 34px; height: 34px; }
+  .mr-hint { display: none; }
+  .mr-cam-bar { width: 112px; padding: 6px; }
+}
+
+
+/* ═══════════════════ My Room Phase 4: Build Mode Panel (#0257) ═══════════════════ */
+.mrb-wrap {
+  position: absolute; bottom: max(10px, env(safe-area-inset-bottom)); left: 10px; right: 10px;
+  z-index: 12; display: flex; flex-direction: column; gap: 8px; max-width: 920px; margin: 0 auto;
+}
+.mrb-selbar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 14px; border-radius: 14px;
+  background: rgba(15, 23, 42, .9); color: #fff; backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(253, 224, 71, .65); box-shadow: 0 10px 26px rgba(0,0,0,.45);
+  font-size: 12.5px;
+}
+.mrb-box {
+  padding: 10px 12px; border-radius: 18px;
+  background: rgba(15, 23, 42, .88); color: #fff; backdrop-filter: blur(14px);
+  border: 1px solid rgba(255,255,255,.18); box-shadow: 0 16px 40px rgba(0,0,0,.5);
+}
+.mrb-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.mrb-tabs { display: flex; flex-wrap: wrap; gap: 5px; }
+.mrb-tabs button {
+  padding: 6px 11px; border-radius: 999px; border: 1px solid rgba(255,255,255,.16);
+  background: rgba(255,255,255,.08); color: #cbd5e1; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.mrb-tabs button.on { background: #0f766e; border-color: #2dd4bf; color: #fff; }
+.mrb-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.mrb-item {
+  flex: 0 0 92px; padding: 7px 6px; border-radius: 12px; text-align: center;
+  border: 1.5px solid rgba(255,255,255,.14); background: rgba(255,255,255,.07); color: #fff;
+  cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
+}
+.mrb-item img { width: 46px; height: 46px; object-fit: contain; border-radius: 8px; }
+.mrb-item b { font-size: 11px; max-width: 82px; display: block; }
+.mrb-item small { font-size: 10px; color: #94a3b8; }
+.mrb-item.on { border-color: #fde047; background: rgba(20, 184, 166, .35); }
+.mrb-item:disabled { opacity: .45; cursor: not-allowed; }
+.mrb-info { display: flex; flex-wrap: wrap; gap: 10px; padding: 4px 2px; }
+.mrb-info span { color: #cbd5e1; font-size: 12px; }

@@ -4336,3 +4336,47 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0257 | 2026-12-22 17:46 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612221743 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0254 | 2026-12-22 18:34 | เพิ่ม | games ===
+โดย     : Antigravity (อนุมัติโดยผู้ใช้)
+ไฟล์    : backend/supabase/migrations/109_bunny_bucks_economy.sql, frontend/img/room/bunny-bill.svg, frontend/js/core/bucks.js, frontend/js/core/api.js, frontend/js/views/games.js, frontend/js/views/uno_table.js, frontend/js/views/golf.js, frontend/js/views/lab_engine.js, frontend/js/views/carrot.js, frontend/js/admin/games.js, frontend/css/app.css, backend/supabase/verify/v3_verify.sql, _ai/logHouse.md
+อะไร    : My Room Phase 1 — ระบบสกุลเงิน "ธนบัตรกระต่าย (SB Bunny Bucks 💵)" แยกขาดจากแต้มบริษัท 100%: สร้างตาราง bunny_wallets / bunny_ledger / bunny_game_rates + Auto-Trigger จ่ายธนบัตรกระต่ายพร้อม Win Streak Multiplier & Daily Cap ตอนจบเกมครบทั้ง 4 เกม (UNO, มินิกอล์ฟ, Lab Mystery, ปาแครอท) + ภาพธนบัตรกระต่าย 3D + กระเป๋าธนบัตรกระต่ายบน Game Center + แบนเนอร์รับเงินจบเกม + แท็บ Admin ปรับเรทเงินทุกเกม & แจกโบนัสพนักงาน
+ทำไม    : เปลี่ยนรางวัลจากเกมให้เป็นธนบัตรกระต่ายเพื่อใช้ซื้อของแต่งบ้าน/แต่งตัวใน My House โดยเฉพาะ โดยไม่กระทบระบบแต้มบริษัท
+กระทบ   : DB=ใช่ (migration 109_bunny_bucks_economy) · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ลบ trigger trg_bucks_*_done และตาราง sbc.bunny_* ใน Supabase, ลบการเรียก showGameBucksReward และการ์ด #bucks ใน admin/games.js
+
+
+=== #0255 | 2026-12-22 18:56 | เพิ่ม | games ===
+โดย     : Antigravity (อนุมัติโดยผู้ใช้)
+ไฟล์    : backend/supabase/migrations/110_my_room_catalog.sql, frontend/img/room/myhouse-hero-3d.jpg, frontend/js/core/room_art.js, backend/supabase/verify/v3_verify.sql, _ai/logHouse.md
+อะไร    : My Room Phase 2 — งานศิลป์ Nano Banana ปก My House 3D + Cozy Stardew 2.5D/4D Tile & Furniture Renderer (frontend/js/core/room_art.js รองรับพื้น 6 ลาย ผนัง 6 ลาย หน้าต่าง 4 แบบเปลี่ยนท้องฟ้าตามเวลาจริง และเฟอร์นิเจอร์/พรม/ของแต่ง 28+ ชนิดพร้อมหมุน 4 ทิศ) + Migration 110_my_room_catalog.sql (sbc.room_catalog 58 รายการ + sbc.room_inventory + Starter Pack ฟรีอัตโนมัติพร้อมตู้เสื้อผ้าหลัก protected=true + RPC room_shop_list / room_shop_buy / adm_room_item_save)
+ทำไม    : เตรียมคลังไอเทมตกแต่งบ้าน/แฟชั่นและเอนจินวาดฉาก 2.5D/4D ให้พร้อมสำหรับห้อง My Room ใน Phase 3
+กระทบ   : DB=ใช่ (migration 110_my_room_catalog) · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ลบตาราง sbc.room_inventory, sbc.room_catalog และไฟล์ room_art.js, myhouse-hero-3d.jpg
+
+
+=== #0256 | 2026-12-22 19:18 | เพิ่ม | games ===
+โดย     : Antigravity (อนุมัติโดยผู้ใช้)
+ไฟล์    : backend/supabase/migrations/111_my_room_core.sql, frontend/js/views/room_engine.js, frontend/js/views/myroom.js, frontend/js/app.js, frontend/js/views/games.js, frontend/css/app.css, backend/supabase/verify/v3_verify.sql, _ai/logHouse.md
+อะไร    : My Room Phase 3 — ห้อง My Room ใหญ่พิเศษ 24×16 ช่อง (4D/5D + หมุนมุมกล้องได้ 360° + Zoom In/Out 0.55×–2.2× ทั้ง Mouse Wheel & 2-Finger Pinch/Twist + สลับมุมเอียง 5D Diorama): สร้าง 111_my_room_core.sql (my_rooms, room_placements, room_avatars + RPC room_enter / room_save_layout / room_avatar_save + Starter Layout อัตโนมัติ) · สร้าง room_engine.js (เดิน 60fps PC+มือถือ+Tablet, Billboard น้องกระต่ายตั้งตรงไม่กลับหัว, ลำแสงแดดตามเวลาจริง + ฝุ่นละออง 4D + เสียงฝีเท้าตามพื้น) · สร้าง myroom.js (House HUD ครบปุ่ม + Virtual Joystick + Camera 360° Pod) · เชื่อม Route #/myroom และทางเข้าบนเมนู & Game Center
+ทำไม    : ให้พนักงานเข้าบ้านส่วนตัวขนาดใหญ่ของตัวเองและเดินสำรวจ/ซูม/หมุน 360° ได้จริงบนทุกอุปกรณ์
+กระทบ   : DB=ใช่ (migration 111_my_room_core) · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ลบ route myroom ใน app.js, ลบไฟล์ myroom.js / room_engine.js และตาราง sbc.my_rooms / room_placements / room_avatars
+
+
+=== #0257 | 2026-12-22 19:56 | เพิ่ม | games ===
+โดย     : Antigravity (อนุมัติโดยผู้ใช้)
+ไฟล์    : frontend/js/views/room_engine.js, frontend/js/views/room_builder.js, frontend/js/views/myroom.js, frontend/css/app.css, _ai/logHouse.md
+อะไร    : My Room Phase 4 — โหมดตกแต่งห้อง (Build Mode): เส้นตาราง Grid 24×16 พร้อม Ghost Preview สีเขียว (วางได้)/แดง (ชนหรือขวางประตู) · แตะเฟอร์นิเจอร์ในห้องเพื่อย้ายช่อง/หมุน 90° (4 ทิศ)/เก็บเข้าคลัง (ล็อกตู้เสื้อผ้าหลักห้ามลบ) · วางของจากคลังพร้อมนับจำนวนคงเหลือ · สลับพื้น/ผนัง/หน้าต่าง/ชื่อบ้าน/เปิด-ปิดรับแขก สดๆ 60fps + เสียง Pop 4D + บันทึกผ่าน api.room_save_layout
+ทำไม    : ให้เจ้าของบ้านตกแต่งและจัดวางห้อง My Room ของตัวเองได้อย่างอิสระทั้งบน PC และมือถือ
+กระทบ   : DB=ไม่ (ใช้ api.room_save_layout จาก 111) · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ลบ room_builder.js และถอดปุ่ม #mrBuild ใน myroom.js

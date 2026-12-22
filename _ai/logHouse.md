@@ -2,7 +2,7 @@
 
 > **เอกสารติดตามสถานะงานแบบเรียลไทม์สำหรับทุก AI Agent**
 > **พิมพ์เขียวฉบับเต็ม:** `_ai/MY_ROOM_BLUEPRINT.md` · **คู่มือระบบหลัก:** `_ai/AI_HANDOFF_V3_2026_12.md`
-> **อัปเดตล่าสุด:** `2026-12-22 17:35` · **โดย:** `Antigravity`
+> **อัปเดตล่าสุด:** `2026-12-22 19:56` · **โดย:** `Antigravity`
 
 ---
 
@@ -16,51 +16,51 @@
 
 ## 📊 ภาพรวมความคืบหน้า (Overall Progress)
 
-- **ความคืบหน้ารวมทั้งโปรเจกต์:** **`0%`** (`0 / 8 Phases เสร็จสมบูรณ์`)
-- **Phase ปัจจุบัน:** **`Phase 1 — พร้อมเริ่มทำงาน (0%)`**
-- **Migration ล่าสุดของโปรเจกต์:** `108_unified_game_invites.sql` *(Migration ถัดไปสำหรับ My Room Phase 1 คือ `109_bunny_bucks_economy.sql`)*
-- **CHANGELOG ล่าสุด:** `#0252` *(รายการถัดไปคือ `#0253`)*
+- **ความคืบหน้ารวมทั้งโปรเจกต์:** **`50%`** (`4 / 8 Phases เสร็จสมบูรณ์`)
+- **Phase ปัจจุบัน:** **`Phase 5 — พร้อมเริ่มทำงาน (0%)`** *(Phase 1–4 เสร็จสมบูรณ์ 100%!)*
+- **Migration ล่าสุดของโปรเจกต์:** `111_my_room_core.sql` *(Phase 5 ใช้ `api.room_avatar_save` จาก 111 ได้เลย · Migration ถัดไปคือ `112_my_room_realtime.sql` ใน Phase 6)*
+- **CHANGELOG ล่าสุด:** `#0257` *(รายการถัดไปคือ `#0258`)*
 - **Next Exact Action (จุดที่ต้องทำต่อทันที):**
-  > เริ่ม **Phase 1**: เจนภาพธนบัตรกระต่าย 3D (`frontend/img/room/bunny-bill.png`) ด้วย Nano Banana + สร้าง `backend/supabase/migrations/109_bunny_bucks_economy.sql` (`sbc.bunny_wallets`, `sbc.bunny_ledger`, `sbc.bunny_game_rates`, `sbc.grant_game_bucks`, `api.bucks_wallet`, `api.adm_bucks_*`)
+  > เริ่ม **Phase 5**: สร้าง `frontend/js/views/room_avatar.js` (Layered Paper-Doll Canvas 2.5D: น้องกระต่าย SB ↔ ตัวละครคน 8 ส่วน + ปรับความสูง เตี้ย/ปกติ/สูง + ชื่อเล่นบนหัว) และเชื่อมการเดินไปกด **ตู้เสื้อผ้าหลัก** เพื่อเปิด Avatar Studio + บันทึกผ่าน `api.room_avatar_save`
 
 | Phase | ชื่อเฟส | สถานะ | ความคืบหน้า | Migration |
 |---|---|---|---:|---|
-| **Phase 1** | เศรษฐกิจธนบัตรกระต่าย 💵 + เชื่อม 4 เกม + Admin Rate Console | ⏳ รอเริ่ม | `0%` | `109_bunny_bucks_economy.sql` |
-| **Phase 2** | Nano Banana Asset Pack & แคตตาล็อกร้านค้า (40+ ไอเทม) | ⬜ ยังไม่เริ่ม | `0%` | `110_my_room_catalog.sql` |
-| **Phase 3** | ห้อง My Room `16×12` 2.5D/4D + Cross-Device Controls & House HUD | ⬜ ยังไม่เริ่ม | `0%` | `111_my_room_core.sql` |
-| **Phase 4** | โหมดตกแต่งห้อง (Build Mode: ย้าย / หมุน / พื้น-ผนัง-หน้าต่าง) | ⬜ ยังไม่เริ่ม | `0%` | — |
-| **Phase 5** | ตู้เสื้อผ้าหลัก & Avatar Studio 8 ส่วน (กระต่าย ↔ คน + สูง/เตี้ย) | ⬜ ยังไม่เริ่ม | `0%` | — |
+| **Phase 1** | เศรษฐกิจธนบัตรกระต่าย 💵 + เชื่อม 4 เกม + Admin Rate Console | ✅ เสร็จแล้ว | `100%` | `109_bunny_bucks_economy.sql` |
+| **Phase 2** | Nano Banana Asset Pack & แคตตาล็อกร้านค้า (40+ ไอเทม) | ✅ เสร็จแล้ว | `100%` | `110_my_room_catalog.sql` |
+| **Phase 3** | ห้อง My Room ใหญ่ `24×16` 4D/5D + 360° + Zoom + Controls & HUD | ✅ เสร็จแล้ว | `100%` | `111_my_room_core.sql` |
+| **Phase 4** | โหมดตกแต่งห้อง (Build Mode: ย้าย / หมุน / พื้น-ผนัง-หน้าต่าง) | ✅ เสร็จแล้ว | `100%` | — |
+| **Phase 5** | ตู้เสื้อผ้าหลัก & Avatar Studio 8 ส่วน (กระต่าย ↔ คน + สูง/เตี้ย) | ⏳ รอเริ่ม | `0%` | — |
 | **Phase 6** | Real-time 15 คน + เสียงเคาะประตู + สติ๊กเกอร์ + ไมค์ + จอยเกมในบ้าน | ⬜ ยังไม่เริ่ม | `0%` | `112_my_room_realtime.sql` |
-| **Phase 7** | ร้านค้า SB House Shop (ซื้อด้วยธนบัตรกระต่าย) + Admin Shop Console | ⬜ ยังไม่เริ่ม | `0%` | — |
+| **Phase 7** | ร้านค้า SB House Shop + Admin Shop & Season Pass Reward Editor (💵/ไอเทม) | ⬜ ยังไม่เริ่ม | `0%` | `113_season_pass_house_rewards.sql` |
 | **Phase 8** | Polish 4D, Interactive Furniture, Mobile UX & Full Verification | ⬜ ยังไม่เริ่ม | `0%` | — |
 
 ---
 
 ## 📋 เช็กลิสต์ละเอียดราย Phase (อัปเดต `[x]` + `%` ทุกครั้งที่ทำ)
 
-### Phase 1 — เศรษฐกิจธนบัตรกระต่าย 💵 & Admin Rate Console (`0%`)
-- [ ] `1.1` เจนภาพธนบัตรกระต่าย 3D (`frontend/img/room/bunny-bill.png`) ด้วย Nano Banana
-- [ ] `1.2` สร้าง `backend/supabase/migrations/109_bunny_bucks_economy.sql` (`sbc.bunny_wallets`, `sbc.bunny_ledger`, `sbc.bunny_game_rates`, Event Types `BUCKS_EARN`/`BUCKS_SPEND`/`BUCKS_ADMIN`, `sbc.grant_game_bucks`, `api.bucks_wallet`, `api.adm_bucks_*`)
-- [ ] `1.3` เชื่อมการจ่ายธนบัตรกระต่ายตอนจบเกมทั้ง 4 เกม (`uno`, `golf`, `labmystery`, `carrot`) + ป๊อปอัป/แบนเนอร์รับเงิน & Win Streak
-- [ ] `1.4` แสดงยอดธนบัตรกระต่าย 💵 บนหน้า Game Center (`frontend/js/views/games.js`)
-- [ ] `1.5` เพิ่มแท็บ **"💵 เศรษฐกิจเกม & ธนบัตรกระต่าย"** ในฝั่งแอดมิน (`frontend/js/admin/games.js`) ปรับเรทเงินชนะ/เล่น/Streak/Daily Cap ได้ทุกเกม + แจกโบนัส
-- [ ] `1.6` อัปเดต `v3_verify.sql`, `_ai/CHANGELOG.txt`, รัน `node scripts/check.mjs` ผ่าน 100%
+### Phase 1 — เศรษฐกิจธนบัตรกระต่าย 💵 & Admin Rate Console (`100%` ✅)
+- [x] `1.1` สร้างภาพธนบัตรกระต่าย SB (`frontend/img/room/bunny-bill.svg` — Nano Banana 503 ชั่วคราว ใช้ SVG 3D คุณภาพสูงแทนและอัปเกรดเป็น PNG ได้ภายหลัง)
+- [x] `1.2` สร้าง `backend/supabase/migrations/109_bunny_bucks_economy.sql` (`sbc.bunny_wallets`, `sbc.bunny_ledger`, `sbc.bunny_game_rates`, Event Types `BUCKS_EARN`/`BUCKS_SPEND`/`BUCKS_ADMIN`, `sbc.grant_game_bucks`, Auto-Trigger จบเกมครบ 4 เกม, `api.bucks_wallet`, `api.bucks_game_reward`, `api.adm_bucks_*`)
+- [x] `1.3` เชื่อมการจ่ายธนบัตรกระต่ายตอนจบเกมทั้ง 4 เกม (`uno_table.js`, `golf.js`, `lab_engine.js`, `carrot.js`) + ป๊อปอัป/Toast รับเงิน & Win Streak (`frontend/js/core/bucks.js`)
+- [x] `1.4` แสดงชิปกระเป๋าธนบัตรกระต่าย 💵 + โมดอลดูยอด/เรท/ประวัติบนหน้า Game Center (`frontend/js/views/games.js`)
+- [x] `1.5` เพิ่มการ์ด **"💵 เศรษฐกิจเกม & ธนบัตรกระต่าย"** ในฝั่งแอดมิน (`frontend/js/admin/games.js`) ปรับเรทเงินชนะ/เล่น/Streak/Daily Cap ได้ทุกเกม + ปุ่มแจก/ปรับธนบัตรกระต่ายให้พนักงาน
+- [x] `1.6` อัปเดต `v3_verify.sql` (`my_room_phase1_109`, 105 checks), `_ai/CHANGELOG.txt` (`#0254`), รัน `node scripts/check.mjs` ผ่าน 100%
 
-### Phase 2 — Nano Banana Asset Pack & แคตตาล็อกร้านค้า (`0%`)
-- [ ] `2.1` เจนภาพปก My House + เฟอร์นิเจอร์ชิ้นเอกสไตล์ Cozy Stardew ลง `frontend/img/room/`
-- [ ] `2.2` สร้าง `backend/supabase/migrations/110_my_room_catalog.sql` (`sbc.room_catalog`, `sbc.room_inventory`, Starter Pack ฟรี, 40+ รายการ)
-- [ ] `2.3` อัปเดต `v3_verify.sql`, `_ai/CHANGELOG.txt`, รัน `node scripts/check.mjs` ผ่าน 100%
+### Phase 2 — Nano Banana Asset Pack & แคตตาล็อกร้านค้า (`100%` ✅)
+- [x] `2.1` เจนภาพปก My House 3D ด้วย Nano Banana (`frontend/img/room/myhouse-hero-3d.jpg`) + สร้าง Cozy Stardew 2.5D/4D Tile & Furniture Renderer (`frontend/js/core/room_art.js` รองรับพื้น 6 ลาย ผนัง 6 ลาย หน้าต่าง 4 แบบ เฟอร์นิเจอร์/พรม/ของแต่ง 28+ ชนิดพร้อมหมุน 4 ทิศ)
+- [x] `2.2` สร้าง `backend/supabase/migrations/110_my_room_catalog.sql` (`sbc.room_catalog` 58 รายการ, `sbc.room_inventory`, Starter Pack ฟรีพร้อมตู้เสื้อผ้าหลัก `protected=true`, `api.room_shop_list`, `api.room_shop_buy`, `api.adm_room_item_save`)
+- [x] `2.3` อัปเดต `v3_verify.sql` (`my_room_phase2_110`, 106 checks), `_ai/CHANGELOG.txt` (`#0255`), รัน `node scripts/check.mjs` ผ่าน 100%
 
-### Phase 3 — ห้อง My Room 2.5D/4D, Cross-Device Controls & House HUD (`0%`)
-- [ ] `3.1` สร้าง `backend/supabase/migrations/111_my_room_core.sql` (`sbc.my_rooms`, `sbc.room_placements`, `sbc.room_avatars`, `api.room_enter`, `api.room_save_layout`, `api.room_avatar_save`)
-- [ ] `3.2` สร้าง `frontend/js/views/myroom.js`, `room_engine.js`, `room_fx4d.js` (Grid `16×12`, Y-Depth Sorting, แสงแดดตามเวลาจริง, เสียงฝีเท้า)
-- [ ] `3.3` สร้าง Cross-Device Controls (PC `WASD`/คลิกพื้น + มือถือ/Tablet Bottom Control Bar + Virtual Joystick + House HUD ปุ่ม 🎤/💬/🐰/🎮/🚪)
-- [ ] `3.4` เพิ่ม Route `#/myroom` ใน `app.js` + เมนูทางเข้า + รัน `node scripts/check.mjs`
+### Phase 3 — ห้อง My Room ใหญ่ 24×16 4D/5D + 360° + Zoom, Cross-Device Controls & House HUD (`100%` ✅)
+- [x] `3.1` สร้าง `backend/supabase/migrations/111_my_room_core.sql` (`sbc.my_rooms` 24×16, `sbc.room_placements`, `sbc.room_avatars`, `api.room_enter`, `api.room_save_layout`, `api.room_avatar_save`)
+- [x] `3.2` สร้าง `frontend/js/views/room_engine.js` (Grid 24×16, Zoom In/Out 0.55×–2.2×, หมุนมุมกล้อง 360°, โหมดเอียง 5D Diorama, Billboard น้องกระต่ายตั้งตรง, ลำแสงแดดตามเวลาจริง + ฝุ่นละออง + เสียงฝีเท้า Web Audio)
+- [x] `3.3` สร้าง `frontend/js/views/myroom.js` + CSS (Cross-Device PC `WASD`/คลิกพื้น/ล้อเมาส์/คลิกขวาหมุน + มือถือ/Tablet Virtual Joystick + Pinch/Twist 2 นิ้ว + Camera 360° Pod + House HUD ครบปุ่ม 🎤/💬/🐰/🎮/🔨/🛒/🏡/🚪)
+- [x] `3.4` เพิ่ม Route `#/myroom` ใน `app.js` + เมนู & ปุ่มทางเข้าบน Game Center (`games.js`) + อัปเดต `v3_verify.sql` (107 checks) & รัน `node scripts/check.mjs` ผ่าน 100%
 
-### Phase 4 — โหมดตกแต่งห้อง Build Mode (`0%`)
-- [ ] `4.1` สร้าง `frontend/js/views/room_builder.js` (โหมด Grid เขียว/แดง, ย้ายช่อง, หมุน 4 ทิศ, เก็บเข้าคลัง, ล็อกตู้เสื้อผ้าหลักห้ามลบ)
-- [ ] `4.2` สลับพื้น / ผนัง / หน้าต่างแบบสด + บันทึกผ่าน `api.room_save_layout` + เสียง 4D SFX
-- [ ] `4.3` อัปเดต `_ai/CHANGELOG.txt` + รัน `node scripts/check.mjs`
+### Phase 4 — โหมดตกแต่งห้อง Build Mode (`100%` ✅)
+- [x] `4.1` สร้าง `frontend/js/views/room_builder.js` + อัปเกรด `room_engine.js` (โหมด Grid เขียว/แดง, ย้ายช่อง, หมุน 4 ทิศ, เก็บเข้าคลัง, ล็อกตู้เสื้อผ้าหลักห้ามลบ)
+- [x] `4.2` สลับพื้น / ผนัง / หน้าต่าง / ชื่อบ้าน / เปิด-ปิดรับแขก แบบสด + บันทึกผ่าน `api.room_save_layout` + เสียง 4D SFX
+- [x] `4.3` อัปเดต `_ai/CHANGELOG.txt` (`#0257`) + รัน `node scripts/check.mjs` ผ่าน 100%
 
 ### Phase 5 — ตู้เสื้อผ้าหลัก & Avatar Studio (`0%`)
 - [ ] `5.1` สร้าง `frontend/js/views/room_avatar.js` (Layered Paper-Doll Canvas 2.5D: น้องกระต่าย SB ↔ ตัวละครคน 8 ส่วน + ปรับความสูง เตี้ย/ปกติ/สูง + ชื่อเล่น `nick_th` บนหัว)
@@ -74,10 +74,11 @@
 - [ ] `6.4` สร้าง `room_voice.js` (เปิด/ปิดไมค์ WebRTC P2P ฟรีในบ้าน + วงแสงตอนพูด) + สมุดเยี่ยมบ้านเพื่อน (`🏡 บ้านเพื่อน`)
 - [ ] `6.5` อัปเดต `v3_verify.sql`, `_ai/CHANGELOG.txt`, รัน `node scripts/check.mjs` ผ่าน 100%
 
-### Phase 7 — ร้านค้า SB House Shop & Admin Shop Console (`0%`)
+### Phase 7 — ร้านค้า SB House Shop, Admin Shop & Season Pass Reward Editor (`0%`)
 - [ ] `7.1` สร้าง `frontend/js/views/room_shop.js` (ซื้อเฟอร์นิเจอร์/พื้น/ผนัง/หน้าต่าง/แฟชั่นด้วยธนบัตรกระต่าย 💵 เท่านั้น)
 - [ ] `7.2` สร้าง `frontend/js/admin/myroom.js` (แอดมินเพิ่ม/แก้ไข/เปิด-ปิดสินค้าและราคา + ดูสถิติเศรษฐกิจ)
-- [ ] `7.3` อัปเดต `_ai/CHANGELOG.txt` + รัน `node scripts/check.mjs`
+- [ ] `7.3` สร้าง `backend/supabase/migrations/113_season_pass_house_rewards.sql` + หน้าหลังบ้านแอดมินแก้ไขของรางวัล SB Season Pass (Lv.1–100) ให้แจก **💵 ธนบัตรกระต่าย (`bucks`)** และ **🛋️ ไอเทมแต่งบ้าน/แต่งตัว (`room_item`)** ได้อิสระ (กดรับแล้วเข้า `bunny_wallets` / `room_inventory` ทันที)
+- [ ] `7.4` อัปเดต `v3_verify.sql`, `_ai/CHANGELOG.txt` + รัน `node scripts/check.mjs`
 
 ### Phase 8 — Polish 4D, Interactive Furniture & Full Verification (`0%`)
 - [ ] `8.1` เพิ่ม Interactive Furniture (กดนั่งเก้าอี้/โซฟา, กดเปิด-ปิดไฟโคม, กดนอนเตียง)
@@ -90,3 +91,8 @@
 | วันเวลา | Agent / Model | Phase | ความคืบหน้า | สรุปสิ่งที่ทำ & ไฟล์ที่สร้าง/แก้ |
 |---|---|---|---:|---|
 | `2026-12-22 17:35` | Antigravity | Blueprint | `0%` | ออกแบบพิมพ์เขียว `_ai/MY_ROOM_BLUEPRINT.md` ครบ 8 Phases + สร้างไฟล์ติดตามงาน `_ai/logHouse.md` พร้อมเริ่ม Phase 1 |
+| `2026-12-22 17:49` | Antigravity | Blueprint | `0%` | เพิ่มสเปก **Admin Season Pass Reward Editor (`113_season_pass_house_rewards.sql`)** ใน Phase 7 ให้แอดมินแก้ของรางวัล Lv.1–100 เพื่อแจก **💵 ธนบัตรกระต่าย** และ **🛋️ ไอเทมแต่งบ้าน/แต่งตัว** ได้อิสระ |
+| `2026-12-22 18:35` | Antigravity | Phase 1 | `100%` | เสร็จสมบูรณ์ Phase 1 (`#0254`, `109_bunny_bucks_economy.sql`, `bunny-bill.svg`, `core/bucks.js`, Wallet UI บน Game Center, Auto-Trigger + Toast จบเกมครบ 4 เกม, Admin Rate Console ใน `admin/games.js`, `v3_verify.sql`) |
+| `2026-12-22 18:56` | Antigravity | Phase 2 | `100%` | เสร็จสมบูรณ์ Phase 2 (`#0255`, Nano Banana `myhouse-hero-3d.jpg`, `core/room_art.js`, `110_my_room_catalog.sql` 58 รายการ + Starter Pack + Shop RPCs, `v3_verify.sql`) |
+| `2026-12-22 19:18` | Antigravity | Phase 3 | `100%` | เสร็จสมบูรณ์ Phase 3 (`#0256`, `111_my_room_core.sql` ห้องใหญ่ 24×16, `room_engine.js` 4D/5D + 360° + Zoom + Pinch/Twist, `myroom.js` House HUD + Joystick, Route `#/myroom`, `v3_verify.sql`) |
+| `2026-12-22 19:56` | Antigravity | Phase 4 | `100%` | เสร็จสมบูรณ์ Phase 4 (`#0257`, `room_builder.js` + Build Mode Grid เขียว/แดงใน `room_engine.js` ย้าย/หมุน 4 ทิศ/เก็บเข้าคลัง/ล็อกตู้หลัก/สลับพื้น-ผนัง-หน้าต่างสด + บันทึก `room_save_layout`) |

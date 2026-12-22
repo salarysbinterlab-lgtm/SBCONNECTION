@@ -13,6 +13,7 @@ import { L, esc, icon, avatar, num, ago, report, empty, toast, confirmBox, modal
 import { go } from '../core/router.js';
 import { openRoomSettingsModal } from '../core/roomcfg.js';
 import { openInviteFriendsModal } from '../core/gameinvite.js';
+import { showGameBucksReward } from '../core/bucks.js';
 import { bunnySvg, SLOTS, slotName, itemsOf, itemName, setOf } from '../core/bunny.js';
 import { drawScene, darkScene, THEMES } from './carrot_scene.js';
 import { trigger4D, play4DSfx } from '../core/fx4d.js';
@@ -723,7 +724,7 @@ async function game(view, id, eng) {
       <div class="cg-re" id="cgRe"></div>
       <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn primary" id="cgAgain">${eng ? `🤖 ${L('ซ้อมอีกครั้ง', 'Practise again')}` : `🔁 ${L('ดวลอีกครั้ง', 'Try again')}`}</button>
         <button class="btn" id="cgExit2">✕ ${L('ออก', 'Exit')}</button></div></div>`;
-    if (!eng) watchRematch();
+    if (!eng) { watchRematch(); showGameBucksReward('carrot', id); }
     if (win) { mood(st.me, 'happy', 2500); say(st.me, 'hit'); }
     trigger4D(view, win ? 'win' : 'lose', { banner: win ? '🏆 VICTORY!' : '🥕 GOOD GAME!', tone: win ? 'fx-gold' : 'fx-blue', wave: win });
     if (win && !reduce()) import('../core/fx.js').then((f) => f.confetti({ count: 100 })).catch(() => {});

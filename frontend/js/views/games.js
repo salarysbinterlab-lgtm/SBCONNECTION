@@ -4,6 +4,7 @@ import { S, emit } from '../core/state.js';
 import { go } from '../core/router.js';
 import { L, esc, icon, avatar, num, ago, report, empty, toast, modal, $, $$ } from '../core/ui.js';
 import { play4DSfx, trigger4D } from '../core/fx4d.js';
+import { BILL_IMG, openBucksWalletModal } from '../core/bucks.js';
 
 const lbl = (s) => (S.prefs.lang === 'en' && s.label_en) || s.label_th;
 const calm = () => document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -59,13 +60,19 @@ export default async function games(view) {
             <img src="img/brand/sb-icon-en.png" alt="" class="sp-head-logo">
             <span class="sp-live-pill"><i class="sp-live-dot"></i> SB GAME CENTER 3D</span>
           </div>
-          <div class="gc3d-bal" id="gbal">🪙 <b>${num(S.balance)}</b> <small>${L('แต้ม', 'pts')}</small></div>
+          <div class="row wrap" style="gap:8px;align-items:center">
+            <button type="button" class="gc3d-bal bb-bal-btn" id="gBucksBtn" title="${L('ดูกระเป๋าธนบัตรกระต่าย', 'Open Bunny Bucks Wallet')}">
+              <img src="${BILL_IMG}" alt="" class="bb-bill-ic"><b id="gBucksAmt">—</b> <small>${L('ธนบัตรกระต่าย', 'Bucks')}</small>
+            </button>
+            <div class="gc3d-bal" id="gbal">🪙 <b>${num(S.balance)}</b> <small>${L('แต้ม', 'pts')}</small></div>
+          </div>
         </div>
         <h2 class="gc3d-title">${L('ศูนย์รวมเกม 3D · เล่นสดกับเพื่อนร่วมงาน', '3D Game Center · Play Live with Teammates')}</h2>
         <p class="gc3d-sub">${L('สร้างห้องรอเพื่อน ท้าดวลสด 1v1 ตีกอล์ฟสุ่ม 5 ด่าน หรือหมุนวงล้อ/ตอบควิซสะสมแต้มทุกวัน', 'Create live rooms, challenge friends 1v1, play 5 random golf holes, or spin & quiz daily')}</p>
         <div class="gc3d-quick-bar">
           <button type="button" class="btn3d primary" id="gbCreateTop">➕ ${L('สร้างห้องเล่นเกม', 'Create Game Room')}</button>
           <button type="button" class="btn3d orange" id="gbCodeTop">🔑 ${L('เข้าด้วยรหัสห้อง', 'Join by Code')}</button>
+          <a class="btn3d emerald" href="#/myroom">🏡 ${L('เข้าบ้านของฉัน (My Room)', 'My Room 4D/5D')}</a>
           <button type="button" class="btn3d glass" id="qGolfSolo">⛳ ${L('สุ่มตีกอล์ฟคนเดียว', 'Solo Golf 5 Holes')}</button>
           <a class="btn3d glass" href="#/carrot/train">🤖 ${L('ซ้อมปาแครอท', 'Practice Carrot')}</a>
         </div>
@@ -610,7 +617,15 @@ export default async function games(view) {
     go('golf/' + r.data.id);
   };
 
+  rpc('bucks_wallet').then((bw) => {
+    if (bw.ok && view.isConnected) {
+      const el = $('#gBucksAmt', view);
+      if (el) el.textContent = num(bw.data.balance);
+    }
+  }).catch(() => {});
+
   view.addEventListener('click', async (e) => {
+    if (e.target.closest('#gBucksBtn')) return openBucksWalletModal();
     if (e.target.closest('#qGolfSolo') || e.target.closest('#cGolfSolo')) return quickGolfSolo(e.target.closest('button'));
     if (e.target.closest('#gbCreate') || e.target.closest('#gbCreateTop') || e.target.closest('#gbCreateEmpty')) return openCreateModal(gbFilter);
     if (e.target.closest('#gbCodeBtn') || e.target.closest('#gbCodeTop')) return openJoinCodeModal();

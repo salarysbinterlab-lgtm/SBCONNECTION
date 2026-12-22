@@ -3,6 +3,7 @@ import { rpc } from '../core/api.js';
 import { L, esc, avatar, toast, report, modal, $ } from '../core/ui.js';
 import { gameChat } from '../core/gamechat.js';
 import { createUno4D } from './uno_fx.js';
+import { showGameBucksReward } from '../core/bucks.js';
 
 const UNO_MAPS = [
   { img: 'img/uno/uno-bg-color-4d.jpg', colorShift: true,  th: 'อารีน่า 4D เปลี่ยนสีตามไพ่', en: '4D Color-Shift Arena' },
@@ -286,6 +287,7 @@ export function startUnoMatch(host, initState, onExit, { onEvent } = {}) {
     const winP = plist.find((p) => p.slot === g.winner_slot);
     const iWon = winP && winP.slot === st.my_slot;
     if (iWon) import('../core/fx.js').then((f) => f.confetti({ count: 95 })).catch(() => {});
+    showGameBucksReward('uno', g.id);
     await modal({
       title: iWon ? '🏆 ' + L('VICTORY! คุณคือแชมป์ SB UNO!', 'VICTORY! SB UNO CHAMPION!') : '🃏 ' + L(`จบเกม! ${winP?.name || ''} ชนะรอบนี้`, `Match Over! ${winP?.name || ''} Wins`),
       body: `<div style="text-align:center;display:grid;gap:10px;justify-items:center">
@@ -293,10 +295,10 @@ export function startUnoMatch(host, initState, onExit, { onEvent } = {}) {
         <h3 style="margin:0">${iWon ? L('สุดยอด! ลงไพ่หมดมือก่อนใคร!', 'Amazing! You emptied your hand first!') : L(`${esc(winP?.name || '')} ลงไพ่หมดมือแล้ว`, `${esc(winP?.name || '')} cleared their hand`)}</h3>
         <div class="row wrap center" style="gap:8px">
           <span class="tag ok">⭐ ${L('คะแนนรอบนี้', 'Round Score')}: +${winP?.score || 0}</span>
-          <span class="tag">${L('เล่นสนุก 0 แต้มบริษัท · บันทึกสถิติแชมป์ UNO แล้ว', 'For Fun (0 pts) · Saved to UNO Hall of Fame')}</span>
+          <span class="tag">💵 ${L('รับธนบัตรกระต่ายเข้ากระเป๋าแล้ว', 'Bunny Bucks credited to wallet')}</span>
         </div>
       </div>`,
-      actions: [{ label: '🏠 ' + L('กลับหน้าเมนู SB UNO', 'Back to UNO Lobby'), kind: 'primary' }],
+      actions: [{ label: '🏟️ ' + L('กลับ Game Center', 'Back to Game Center'), kind: 'primary' }],
     });
     cleanup();
     onExit?.();

@@ -33,6 +33,7 @@ export const MENUS = () => [
     { to: 'medals', ic: 'trophy', th: 'เหรียญของฉัน', en: 'My medals', sub: L('สะสมเหรียญ ปลดล็อกระดับ', 'Collect and level up') },
     { to: 'history', ic: 'history', th: 'ประวัติแต้ม', en: 'Points history', sub: L('ได้-ใช้แต้มจากอะไร', 'Where points came and went') },
     { to: 'games', ic: 'star', th: 'เกม', en: 'Games', sub: L('วงล้อเสี่ยงโชค · ควิซรายวัน', 'Lucky wheel · daily quiz') },
+    { to: 'myroom', ic: 'home', th: 'บ้านของฉัน (My Room)', en: 'My Room 4D/5D', sub: L('ตกแต่งบ้าน 360° · เยี่ยมบ้านเพื่อน', 'Cozy 360° house · visit friends') },
   ] },
   { id: 'people', th: 'คนและทีม', en: 'People', items: [
     { to: 'team', ic: 'users', th: 'ทีมของฉัน', en: 'My team', sub: L('คนในแผนก สถิติทีม', 'Your department and team stats') },
@@ -65,6 +66,7 @@ route('rewards', () => import('./views/rewards.js'));
 route('season', () => import('./views/season.js'));
 route('ranking', () => import('./views/ranking.js'));
 route('games', () => import('./views/games.js'));
+route('myroom', () => import('./views/myroom.js'));          // 🏡 SB My Room 4D/5D 360° (#0256)
 route('labmystery', () => import('./views/labmystery.js'));
 route('uno', () => import('./views/uno.js'));           // 🃏 SB UNO 3D/4D (#0211)
 route('carrot', () => import('./views/carrot.js'));   // มินิเกมกระต่ายปาแครอท (#0102)

@@ -12,6 +12,7 @@ import { rpc } from '../core/api.js';
 import { L, esc, icon, toast, confirmBox, $, $$ } from '../core/ui.js';
 import { go } from '../core/router.js';
 import { openRoomSettingsModal } from '../core/roomcfg.js';
+import { showGameBucksReward } from '../core/bucks.js';
 import { sim, grid, DRAG } from './golf_sim.js';
 import { drawScene, drawAim, firstHit, fitScale, SQUASH, BALL_COLORS, prepHole } from './golf_scene.js';
 import { loadScreen, fullscreenGate, exitFullscreen } from '../core/gameshell.js';
@@ -729,6 +730,7 @@ async function play(view, id) {
   function showEnd() {
     const ov = $('#gOver', view);
     if (st.status === 'done') {
+      showGameBucksReward('golf', st.id);
       const order = st.players.slice().sort((a, b) => a.total - b.total);
       const rows = order.map((p) => {
         const cells = [];

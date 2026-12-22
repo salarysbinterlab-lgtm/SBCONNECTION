@@ -657,6 +657,35 @@ with checks(name, ok) as (values
       and to_regprocedure('api.game_invite_send(text,text,bigint,text,text)') is not null
       and to_regprocedure('api.game_invite_pending(text)') is not null
       and to_regprocedure('api.game_invite_respond(text,bigint,boolean)') is not null
-      and to_regprocedure('api.game_invite_status(text,jsonb)') is not null)
+      and to_regprocedure('api.game_invite_status(text,jsonb)') is not null),
+  -- #0254 · 109_bunny_bucks_economy: My Room Phase 1 สกุลเงินธนบัตรกระต่าย + เรททุกเกม + Admin
+  ('my_room_phase1_109',
+      to_regclass('sbc.bunny_wallets') is not null
+      and to_regclass('sbc.bunny_ledger') is not null
+      and to_regclass('sbc.bunny_game_rates') is not null
+      and exists (select 1 from sbc.event_types where code = 'BUCKS_EARN')
+      and exists (select 1 from sbc.event_types where code = 'BUCKS_ADMIN')
+      and to_regprocedure('api.bucks_wallet(text)') is not null
+      and to_regprocedure('api.bucks_game_reward(text,text,text)') is not null
+      and to_regprocedure('api.adm_bucks_rates_get(text)') is not null
+      and to_regprocedure('api.adm_bucks_rates_save(text,jsonb)') is not null
+      and to_regprocedure('api.adm_bucks_grant(text,text,integer,text)') is not null),
+  -- #0255 · 110_my_room_catalog: My Room Phase 2 แคตตาล็อกเฟอร์นิเจอร์/พื้น/ผนัง/หน้าต่าง/แฟชั่น & ร้านค้า
+  ('my_room_phase2_110',
+      to_regclass('sbc.room_catalog') is not null
+      and to_regclass('sbc.room_inventory') is not null
+      and (select count(*) from sbc.room_catalog) >= 50
+      and exists (select 1 from sbc.room_catalog where code = 'furn_wardrobe_main' and protected = true)
+      and to_regprocedure('api.room_shop_list(text,text)') is not null
+      and to_regprocedure('api.room_shop_buy(text,text)') is not null
+      and to_regprocedure('api.adm_room_item_save(text,jsonb)') is not null),
+  -- #0256 · 111_my_room_core: My Room Phase 3 ห้องใหญ่ 24x16 + วางเฟอร์นิเจอร์ + Avatar
+  ('my_room_phase3_111',
+      to_regclass('sbc.my_rooms') is not null
+      and to_regclass('sbc.room_placements') is not null
+      and to_regclass('sbc.room_avatars') is not null
+      and to_regprocedure('api.room_enter(text,text)') is not null
+      and to_regprocedure('api.room_save_layout(text,text,text,text,text,text,jsonb)') is not null
+      and to_regprocedure('api.room_avatar_save(text,jsonb)') is not null)
 )
 select name, case when ok then 'ok' else '_FAIL' end as result from checks order by ok, name;
