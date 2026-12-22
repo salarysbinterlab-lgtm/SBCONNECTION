@@ -15,10 +15,11 @@ const TARGET = {
   medal: 'medals', profile: 'people', poll: 'polls', suggestion: 'suggest', training: 'training',
   battle: 'ranking/battle', games: 'games', bunny: 'chat', rank: 'ranking', reward_new: 'rewards',
   calendar: 'calendar',
-  // กิจกรรม & เกมใหม่ทั้งหมด — กดแจ้งเตือนแล้วพุ่งตรงเข้าหน้ากิจกรรมทันที (#0232, #0239)
+  // กิจกรรม & เกมใหม่ทั้งหมด — กดแจ้งเตือนแล้วพุ่งตรงเข้าหน้ากิจกรรมทันที (#0232, #0239, #0245)
   mbti: 'mbti', ranking_mbti: 'ranking/mbti', stars: 'ranking/stars', quiz: 'games',
   uno: 'uno', labmystery: 'labmystery', golf: 'golf', carrot: 'carrot',
   season: 'season', coop: 'home', kudos_drop: 'home', qr: 'qr', home: 'home',
+  routine_checkin: 'home', routine_kudos: 'people', routine_games: 'games', routine_fire: 'chat',
 };
 
 /** กลุ่มวัน (เวลาไทย) */

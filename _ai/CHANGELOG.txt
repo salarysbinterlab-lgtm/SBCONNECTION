@@ -4134,3 +4134,27 @@
 ทดสอบ   : node --check (3 ไฟล์) + node scripts/check.mjs + ด่านตรวจ mission_proof_hardening_102 ใน v3_verify.sql
 กระทบ   : DB=ใช่ (102_mission_proof_link_and_hardening.sql) · ต้อง deploy=ใช่
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0246 | 2026-12-22 12:06 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612221201 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
+
+=== #0245 | 2026-12-22 12:12 | เพิ่ม | 🕛 ระบบแจ้งเตือนรูทีนประจำวันอัตโนมัติทุกวัน 00:00 น. (ชื่นชมเพื่อน / วงล้อ-ควิซ / เติมไฟแชท / เช็กอิน) ===
+โดย     : Antigravity (ผู้ใช้สั่ง)
+ไฟล์    : backend/supabase/migrations/103_daily_routine_notify.sql (ใหม่),
+          backend/supabase/verify/v3_verify.sql,
+          frontend/js/views/inbox.js, _ai/AI_HANDOFF_V3_2026_12.md, README.md
+อะไร    : 1. สร้างตาราง sbc.daily_routine_runs + ฟังก์ชัน sbc.daily_routine_notify() ผูกเข้ากับ sbc.notify_flush() และ api.sys_housekeeping() เพื่อส่งแจ้งเตือนรูทีนประจำวันอัตโนมัติทุกวันเวลา 00:00 น. (เวลาไทย Asia/Bangkok) แบบ Global (emp_id IS NULL) และล้างชุดรูทีนของวันเก่าอัตโนมัติไม่ให้กล่องแจ้งเตือนรกสะสม
+          2. ครอบคลุม 4 รูทีนหลักพร้อม Deep-Link กดแล้วถึงหน้าทำกิจกรรมทันที:
+             - 👏 อย่าลืมชื่นชมเพื่อน (ดึง kudos.daily_limit = 2 ครั้ง/วัน · รับเหรียญตราทุกวัน → #/people)
+             - 🎡 หมุนวงล้อ & 🧠 ควิซรายวัน (ปรับข้อความอัตโนมัติตามเกมที่เปิดใช้งานอยู่จริง → #/games)
+             - 🔥 เติมไฟแชท & ดูแลน้องกระต่ายคู่หู (→ #/chat)
+             - ☀️ เช็กอินรายวัน + Streak + Season Pass (+ ภารกิจรายวันถ้ามี → #/home)
+          3. เพิ่มการตั้งค่า notify.daily_routine (level='admin') ให้แอดมินเปิด/ปิดแยกแต่ละรายการได้
+ทดสอบ   : node --check inbox.js + node scripts/check.mjs + ด่านตรวจ daily_routine_notify_103 ใน v3_verify.sql
+กระทบ   : DB=ใช่ (103_daily_routine_notify.sql) · ต้อง deploy=ใช่
+ย้อนกลับ : ROLLBACK.bat

@@ -617,6 +617,12 @@ with checks(name, ok) as (values
   ('mission_proof_hardening_102',
       exists (select 1 from information_schema.columns where table_schema='sbc' and table_name='mission_submissions' and column_name='proof_url')
       and to_regprocedure('api.mission_submit(text,bigint,text,text,uuid,text)') is not null
-      and to_regprocedure('api.mission_submit(text,bigint,text,text,uuid)') is null)
+      and to_regprocedure('api.mission_submit(text,bigint,text,text,uuid)') is null),
+  -- #0245 · 103_daily_routine_notify: แจ้งเตือนรูทีนประจำวันอัตโนมัติ 00:00 น. (ชื่นชม/วงล้อ-ควิซ/เติมไฟ/เช็กอิน)
+  ('daily_routine_notify_103',
+      to_regclass('sbc.daily_routine_runs') is not null
+      and to_regprocedure('sbc.daily_routine_notify()') is not null
+      and exists (select 1 from sbc.settings where key = 'notify.daily_routine')
+      and exists (select 1 from sbc.daily_routine_runs where day = sbc.today_th()))
 )
 select name, case when ok then 'ok' else '_FAIL' end as result from checks order by ok, name;

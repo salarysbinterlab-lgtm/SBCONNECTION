@@ -1,7 +1,7 @@
 # SB CARE (SB Connect v5.1) — Complete System Knowledge & AI Agent Master Handoff
 
 > **เอกสารความรู้ฉบับสมบูรณ์ตั้งแต่ต้นจนจบโปรแกรม (สำหรับ AI Agent ทุกตัวและทีมพัฒนา)**
-> อัปเดตล่าสุด: **2026-12-22 12:04** · สถานะล่าสุด: **Migration `001`–`102` (`98` verify checks)** · **Changelog `#0001`–`#0244`**
+> อัปเดตล่าสุด: **2026-12-22 12:12** · สถานะล่าสุด: **Migration `001`–`103` (`99` verify checks)** · **Changelog `#0001`–`#0245`**
 > **คำสั่งตรวจสอบก่อน PUSH:** `node scripts/check.mjs` · **คำสั่ง Deploy ทั้งระบบ:** `PUSH.bat`
 
 ---
@@ -13,19 +13,19 @@
 | ชั้น (Layer) | เทคโนโลยี | ไฟล์/โฟลเดอร์หลัก | บทบาทหน้าที่ |
 |---|---|---|---|
 | **1. Frontend (Web & Mobile PWA)** | Vanilla ES Modules + CSS ตัวเดียว (ไม่มี npm runtime deps) บน Cloudflare Workers Static Assets | `frontend/index.html`, `frontend/admin.html`, `frontend/css/app.css`, `frontend/js/core/`, `frontend/js/views/`, `frontend/js/admin/` | หน้าบ้านพนักงาน + หน้าหลังบ้านแอดมิน · Dark/Light theme + Custom Brand Gradient, ไทย/อังกฤษ, Bento Grid, iOS Safari Safe-Area Dock |
-| **2. Backend Database & RPC API** | Supabase PostgreSQL (`sbc` private schema + `api` PostgREST RPC schema) | `backend/supabase/migrations/001`–`102`, `backend/supabase/verify/v3_verify.sql` | Auth/Session, แต้ม/รางวัล, Season Pass, ฟีด/ข่าว/โพสโหวต/ภารกิจ/Co-op, แชท, ปฏิทิน, เกม 4D + ควิซ V2, SB MBTI 32 ไทป์, SB Buddy Q&A Clear, Global Notifications |
+| **2. Backend Database & RPC API** | Supabase PostgreSQL (`sbc` private schema + `api` PostgREST RPC schema) | `backend/supabase/migrations/001`–`103`, `backend/supabase/verify/v3_verify.sql` | Auth/Session, แต้ม/รางวัล, Season Pass, ฟีด/ข่าว/โพสโหวต/ภารกิจ/Co-op, แชท, ปฏิทิน, เกม 4D + ควิซ V2, SB MBTI 32 ไทป์, SB Buddy Q&A Clear, Global & Daily 00:00 Routine Notifications |
 | **3. Sidecar (Files / Mail / Sync)** | Google Apps Script + Google Drive + Google Sheets | `backend/apps_script/*.gs` (`00_Config.gs`, `20_Router.gs`, `30_Drive.gs`, ฯลฯ) | อัปโหลดรูปลง Drive, OG Link Preview Scraper, AI Buddy/Draft (Gemini Key เก็บใน Script Properties เท่านั้น), อีเมล reset, Sync Sheet, Backup |
 | **4. Config & DevOps** | Single Source of Truth + Node CLI | `config/ids.json`, `scripts/gen-config.mjs`, `scripts/check.mjs`, `scripts/push.mjs`, `PUSH.bat` | สร้าง Config & CSP อัตโนมัติ, ตรวจ Secret/Syntax/Shadowing/Changelog, Backup & Deploy ครบ 3 ฝั่ง |
 
 ---
 
-## 2. แผนที่ฟีเจอร์ทั้งโปรแกรม (Complete Feature Map — `#0001`–`#0244`)
+## 2. แผนที่ฟีเจอร์ทั้งโปรแกรม (Complete Feature Map — `#0001`–`#0245`)
 
 ### 2.1 Auth, Session, Search, Navigation & Deep-Link Notifications
 - **ล็อกอินเสถียร & จำเครื่องถาวร (`064`):** ไม่ล็อก 15 นาที (`auth.max_fail_* = 0`), `session.days = 3650`, First Pass & Temp Password 1 คลิกจากแอดมิน · ไม่มี role `hr` (HR เป็น user ปกติ การจัดการใช้ผ่านสิทธิ์ `admin`/`dev`)
 - **Command Palette (`Ctrl+K` / `core/cmdk.js`):** ค้นหาเมนู เพื่อนร่วมงาน และคำสั่งด่วนทั่วแอปจาก Top Bar
 - **SB Buddy AI Drawer (`core/buddy.js` · `admin/buddy.js` · `079`, `099`, `101` · `#0238`, `#0243`):** ปุ่มน้องมาสคอตใส่แว่นดำบน Top Bar กดเปิดแชทสไลด์ด้านขวา · พนักงานกด **🗑️ ลบ Q&A ทีละคู่** หรือ **🗑️ ล้างแชททั้งหมด** (ลบทั้ง Q และ A พร้อมกัน) · แอดมินมีปุ่มลบรายแถว / ลบเก่ากว่า 30 วัน / ล้างประวัติ Q&A ทั้งหมดถาวร (ลงทะเบียน `BUDDY_LOG_DELETE` ใน `sbc.event_types` เรียบร้อย ไม่กระทบ KB ที่สอนไว้)
-- **ศูนย์แจ้งเตือนแบบ Deep-Link & Global Broadcast (`views/inbox.js` · `097`, `100` · `#0232`, `#0239`):** ประกาศอัปเดตและโพสโหวตเก็บเป็น Global (`emp_id IS NULL`) + `sbc.badges` ไม่ตัด 30 วัน → **พนักงานใหม่และคนที่ยังไม่อ่านเห็นแจ้งเตือนอัปเดตที่ผ่านมาทั้งหมดครบ 100%** (โหลดสูงสุด 200 รายการ) · แตะแล้วพุ่งตรงเข้าหน้ากิจกรรมจริงทันที (`news`/`post` → `#/news/<id>` พร้อมกล่องโหวตเต็ม, `mbti`, `ranking_mbti`, `stars`, `quiz` → `#/games`, `buddy` → เปิด Drawer SB Buddy, `uno`/`labmystery`/`golf`/`carrot`, `season`, `qr`, `coop`, `kudos_drop`)
+- **ศูนย์แจ้งเตือนแบบ Deep-Link, Global Broadcast & Daily 00:00 Routine (`views/inbox.js` · `097`, `100`, `103` · `#0232`, `#0239`, `#0245`):** ประกาศอัปเดตและโพสโหวตเก็บเป็น Global (`emp_id IS NULL`) + `sbc.badges` ไม่ตัด 30 วัน → พนักงานใหม่เห็นครบ 100% (โหลดสูงสุด 200 รายการ) · **ระบบแจ้งเตือนรูทีนประจำวันอัตโนมัติทุกวัน 00:00 น. (Asia/Bangkok)** ผ่าน `sbc.daily_routine_notify()` ครบ 4 ชุด (**👏 ชื่นชมเพื่อน 2 ครั้ง/วันรับเหรียญ → `#/people`**, **🎡 วงล้อ/ควิซ → `#/games`**, **🔥 เติมไฟแชท/กระต่าย → `#/chat`**, **☀️ เช็กอิน/Streak/Season Pass → `#/home`**) ล้างชุดเก่าวันก่อนอัตโนมัติและแอดมินเปิด/ปิดได้ผ่าน `notify.daily_routine`
 - **Mobile & iOS Safari UX (`#0209`–`#0210`, `#0225`):** ย่อสัดส่วนหลายคอลัมน์บนมือถืออย่างเหมาะสม (คงหน้า Home เดิม) + ยึด `.bottom-nav.nb` ชิดขอบล่างสนิทแบบ Native iOS พร้อม `env(safe-area-inset-bottom)` ใน padding และ `translateZ(0)` กันกระตุก
 
 ### 2.2 หน้าแรก Bento Grid, โพสโหวตสไตล์ Google Form, ข่าว 20 วิ & ภารกิจ (`views/home.js`, `views/news.js`)
@@ -80,7 +80,7 @@
 3. **Security, PostgREST & `v3_verify.sql` Rules:**
    - ทุกฟังก์ชัน `api.*` ต้องเรียก `sbc.session_emp(p_token)` หรือ `sbc.admin_emp(p_token, ...)` โดยตรง (ผ่านตรวจ `security_public_api`)
    - `v3_verify.sql` ตรวจ `to_regprocedure('api.quiz_answer(text,integer)')` — ห้ามลบ signature 2-arg นี้ (ใช้ `api.quiz_submit(text, bigint, int)` สำหรับหลายข้อแทน)
-   - หากแก้ไขฟังก์ชันจาก migration ที่เคยรันไปแล้ว **ต้องสร้างไฟล์ migration เลขใหม่** (ถัดไปคือ `103_...sql`) และปิดท้ายด้วย `notify pgrst, 'reload schema';`
+   - หากแก้ไขฟังก์ชันจาก migration ที่เคยรันไปแล้ว **ต้องสร้างไฟล์ migration เลขใหม่** (ถัดไปคือ `104_...sql`) และปิดท้ายด้วย `notify pgrst, 'reload schema';`
    - **กฎ `sbc.log_event`:** ทุกครั้งที่เรียก `sbc.log_event(..., 'EVENT_CODE', ...)` **ต้องเพิ่ม `'EVENT_CODE'` ใน `sbc.event_types` ก่อนเสมอ** ไม่งั้นจะติด Foreign Key Violation (HTTP 409) และ ROLLBACK ทันที!
 4. **Strict CSP (`frontend/_headers`):** ห้ามใช้ inline script หรือ `onclick=`/`onerror=` · ทุกข้อความต้องผ่าน `esc()` · Image fallback ให้ผูกผ่าน `addEventListener('error', ...)` + เช็ค `img.complete && img.naturalWidth === 0`
 5. **Variable Shadowing & Changelog:** `node scripts/check.mjs` ตรวจจับชื่อตัวแปรซ้ำ import และบังคับอัปเดต `_ai/CHANGELOG.txt` ก่อน PUSH ทุกครั้ง
