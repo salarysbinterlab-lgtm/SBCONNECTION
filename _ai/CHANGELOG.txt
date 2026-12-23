@@ -4811,3 +4811,11 @@
           • ไฟล์เก่าที่ลบได้ (room_engine.js · room_art.js · room3d_view.js · img/room/k/) ไม่มีไฟล์ใดเรียกใช้แล้ว
 กระทบ   : DB=ไม่ · ต้อง deploy=ใช่
 ย้อนกลับ : คืนไฟล์จาก #0290/#0289
+
+=== #0292 | 2026-12-23 17:30 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612231724 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
