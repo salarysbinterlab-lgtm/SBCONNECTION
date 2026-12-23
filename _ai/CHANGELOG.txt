@@ -4961,3 +4961,11 @@
 ทดสอบ   : Postgres จำลองหลังรัน 124: check company_map_servers_122 = ok · company_map_floors_objects_124 = ok
 กระทบ   : DB=ไม่ (แก้แค่ไฟล์ตรวจ) · รัน PUSH.bat ใหม่ได้เลย (124 ถูกบันทึกว่ารันแล้ว จะไม่รันซ้ำ)
 ย้อนกลับ : -
+
+=== #0302 | 2026-12-23 20:53 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612232050 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
