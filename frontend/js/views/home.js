@@ -4,6 +4,7 @@ import { S, emit } from '../core/state.js';
 import { L, esc, icon, navIc, avatar, num, ago, date, pick, toast, report, presenceText, empty, stEmoji, stText, STATUSES, getLayout, layoutToggle, wireLayout, foldBtn, wireFold, $ } from '../core/ui.js';
 import { go } from '../core/router.js';
 import { artUrl } from '../core/art.js';
+import { companyCardHtml, wireCompanyEntry } from '../core/company_entry.js';
 import { socialBar, initSocial } from '../core/social.js';
 import { loadCosmetics, styledName, titleBadge, frameClass } from '../core/cosmetic.js';
 
@@ -110,6 +111,7 @@ export default async function home(view) {
     </div>`;
 
   view.addEventListener('click', onClick);
+  wireCompanyEntry(view); // #0296 การ์ดตึกกระต่าย → เลือก Server
   initSocial();
   const [h, x, team, spot, mis, hf, nl] = await Promise.all([
     rpc('home'), rpc('home_extra'), rpc('my_team'), rpc('spotlight'), rpc('mission_list'), rpc('home_feed'), rpc('news_list', { p_limit: 50 }),
@@ -132,6 +134,7 @@ export default async function home(view) {
       <div><b>${num(x.ok ? x.data.checkins : 0)}</b><span>${L('เช็คอิน', 'Check-ins')}</span></div>
     </div>
     <a class="mini-medals" id="miniMedals" href="#/medals"></a>
+    ${companyCardHtml()}
     <div class="actions">
       ${h.data.checked_in_today
         ? `<button class="btn block" disabled>${icon('check')} ${L('เช็คอินวันนี้แล้ว', 'Checked in today')}${x.ok && x.data.streak > 1 ? ` · ${L(`ต่อเนื่อง ${x.data.streak} วัน`, `${x.data.streak}-day streak`)}` : ''}</button>`

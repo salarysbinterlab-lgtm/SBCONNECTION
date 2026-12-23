@@ -13,7 +13,7 @@ const GAME_LIST = [
 ];
 
 export function createRoomSync(roomOwner, myEmp, eng, voice, callbacks = {}) {
-  let lastChatId = 0;
+  let lastChatId = -1; // #0297: -1 = เพิ่งเข้า (เซิร์ฟเวอร์ไม่ส่งข้อความเก่า)
   let firstSync = true;
   let alive = true;
   let tm = null;
@@ -36,6 +36,8 @@ export function createRoomSync(roomOwner, myEmp, eng, voice, callbacks = {}) {
     if (!r?.ok || !alive) return;
 
     const d = r.data;
+    // #0295: แชทไม่เก็บประวัติ — เซิร์ฟเวอร์บอกจุดเริ่มอ่าน (ข้อความก่อนเข้าบ้านไม่ส่งมา)
+    if (d.chat_cursor) lastChatId = Math.max(lastChatId, Number(d.chat_cursor) || 0);
     eng.setRemotePlayers(d.people || []);
     voice.syncPeers(d.people || []);
     callbacks.onPopChange?.(d.count || 1);

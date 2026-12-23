@@ -742,6 +742,19 @@ with checks(name, ok) as (values
       and to_regprocedure('sbc.room_sync_base(text,text,numeric,numeric,smallint,text,boolean,bigint)') is not null
       and to_regprocedure('api.room_sync(text,text,numeric,numeric,smallint,text,boolean,bigint)') is not null
       and to_regprocedure('api.room_action_request(text,text,text,text)') is not null
-      and to_regprocedure('api.room_action_respond(text,bigint,boolean)') is not null)
+      and to_regprocedure('api.room_action_respond(text,bigint,boolean)') is not null),
+  -- #0295 · 121_my_room_chat_ephemeral: แชทในบ้านไม่เก็บประวัติ (≤ 2 นาที · บ้านว่าง = ลบ)
+  ('my_room_chat_ephemeral_121',
+      to_regprocedure('sbc.room_chat_gc()') is not null
+      and not exists (select 1 from sbc.room_chat where created_at < now() - interval '10 minutes')),
+  -- #0297 · 122_company_map_servers: บริษัท SB 2 เซิร์ฟเวอร์ × 100 คน
+  ('company_map_servers_122',
+      to_regclass('sbc.map_presence') is not null and to_regclass('sbc.map_chat') is not null and to_regclass('sbc.map_actions') is not null
+      and to_regprocedure('api.map_join(text,text,integer,numeric,numeric)') is not null
+      and to_regprocedure('api.map_sync(text,text,integer,numeric,numeric,smallint,text,boolean,bigint,boolean)') is not null
+      and to_regprocedure('api.map_servers(text,text)') is not null),
+  -- #0298 · 123_company_map_me: ข้อมูลตัวเองตอนเข้าแมพ 3D
+  ('company_map_me_123', to_regprocedure('api.map_me(text)') is not null
+      and exists (select 1 from sbc.migrations where name = '123_company_map_me'))
 )
 select name, case when ok then 'ok' else '_FAIL' end as result from checks order by ok, name;

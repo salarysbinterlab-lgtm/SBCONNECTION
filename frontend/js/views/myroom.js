@@ -74,7 +74,7 @@ export default async function myroom(view, ownerParam) {
       <!-- แผงแชท & สติ๊กเกอร์กระต่ายในห้อง -->
       <section class="mr-chat-panel" id="mrChatPanel" hidden>
         <div class="mr-chat-head"><b>💬 ${L('แชทในบ้าน', 'House Chat')}</b><button type="button" class="mr-cbtn" id="mrChatClose">✕</button></div>
-        <div class="mr-chat-log" id="mrChatLog"></div>
+        <div class="mr-chat-log" id="mrChatLog"><div class="mr-chat-note">🔒 ${L('แชทในบ้านไม่ถูกบันทึก — ออกจากบ้านแล้วข้อความหายหมด', 'House chat is not saved — it disappears when you leave')}</div></div>
         <div class="mr-st-pop" id="mrStPop" hidden>${renderStickerPickerHtml()}</div>
         <form class="mr-chat-form" id="mrChatForm">
           <button type="button" class="mr-cbtn" id="mrStToggle" title="${L('สติ๊กเกอร์กระต่าย', 'Stickers')}">🐰</button>
