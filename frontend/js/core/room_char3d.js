@@ -5,6 +5,7 @@
 //   • ผม 14 ทรง + สี · เสื้อ 14 · กางเกง/กระโปรง 7 · รองเท้า 7 · หมวก 14 · แว่น 6 · คอ 7 · หลัง 6 (รวม 72 ชิ้น ครบทุกชิ้นในร้าน)
 //   • บุคลิกภาพ 12 แบบ: ท่า idle ต่างกัน + ออร่าใต้เท้า + อีโมจิลอย · ท่า เดิน/นั่ง/นอน · ป้ายชื่อ · วงไมค์
 //   • ชิ้นส่วนนิ่งในแต่ละข้อต่อรวม mesh ตามวัสดุ → ตัวละคร 1 ตัว ~15–25 draw call
+//   #0277 (P7): setFar() ซ่อนเอฟเฟกต์เมื่ออยู่ไกลกล้อง
 //   หน่วย: 1 = แผ่นพื้น Kenney · คนสูง ≈ 0.75 · กระต่าย ≈ 0.7 (+หู) (CHAR_SCALE 1.25) · ด้านหน้า +z
 import { THREE, mergeByMaterial } from './room3d_assets.js';
 
@@ -349,6 +350,49 @@ function sprite(tex, height) {
   return s;
 }
 
+// #0277 (P7): รวมชิ้นทึบทุกสีในข้อต่อเดียวเป็น mesh เดียว (สีเก็บในจุดยอด) → 1 ตัว ~10 draw call จากเดิม ~25
+let VC_MAT = null;
+function mergeVC(root, name) {
+  root.updateMatrixWorld(true);
+  const solid = [], rest = new THREE.Group();
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const m = o.material;
+    if (m.isMeshLambertMaterial && !m.transparent) solid.push(o);
+  });
+  const out = new THREE.Group(); out.name = name;
+  if (solid.length) {
+    let nv = 0;
+    const parts = solid.map((o) => { const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry; nv += g.attributes.position.count; return { o, g, own: g !== o.geometry }; });
+    const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3);
+    const v = new THREE.Vector3(), nm = new THREE.Matrix3();
+    let ov = 0;
+    for (const { o, g, own } of parts) {
+      const P = g.attributes.position, N = g.attributes.normal, c = o.material.color;
+      nm.getNormalMatrix(o.matrixWorld);
+      for (let i = 0; i < P.count; i++) {
+        v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); pos.set([v.x, v.y, v.z], (ov + i) * 3);
+        if (N) { v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor.set([v.x, v.y, v.z], (ov + i) * 3); }
+        col.set([c.r, c.g, c.b], (ov + i) * 3);
+      }
+      ov += P.count;
+      if (own) g.dispose();
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.computeBoundingSphere();
+    VC_MAT = VC_MAT || new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+    const mesh = new THREE.Mesh(g, VC_MAT); mesh.matrixAutoUpdate = false;
+    out.add(mesh);
+  }
+  // ชิ้นโปร่งใส/ไม่รับแสง (แก้มแดง · ไฮไลต์ตา · ปีกนางฟ้า · วงรัศมี) รวมตามวัสดุแบบเดิม
+  for (const o of root.children.slice()) if (o.isMesh && !(o.material.isMeshLambertMaterial && !o.material.transparent)) rest.add(o.clone());
+  if (rest.children.length) { rest.matrixWorld.copy(root.matrixWorld); const m = mergeByMaterial(rest, name + '_fx'); for (const c of m.children.slice()) out.add(c); }
+  return out;
+}
+
 /** สร้างร่างตัวละคร (ชิ้นส่วนแยกตามข้อต่อ แต่ละข้อต่อรวม mesh แล้ว) */
 function buildRig(avIn) {
   const av = { ...DEFAULT_AV, ...(avIn || {}) };
@@ -400,7 +444,7 @@ function buildRig(avIn) {
   }
   // รวม mesh ในแต่ละข้อต่อ
   const M = {};
-  for (const k of Object.keys(tmp)) M[k] = tmp[k].children.length ? mergeByMaterial(tmp[k], k) : new THREE.Group();
+  for (const k of Object.keys(tmp)) M[k] = tmp[k].children.length ? mergeVC(tmp[k], k) : new THREE.Group();
   // ประกอบโครง: root → body(bob) → hips → [legs] ; body → torso → [arms, head]
   const root = new THREE.Group(), body = new THREE.Group(), torso = new THREE.Group(), head = new THREE.Group();
   const armL = new THREE.Group(), armR = new THREE.Group(), legL = new THREE.Group(), legR = new THREE.Group(), earL = new THREE.Group(), earR = new THREE.Group();
@@ -434,13 +478,13 @@ function disposeRig(r) {
 export function createCharacter3D(avIn, { nick = '', isMe = false, fx = true } = {}) {
   const group = new THREE.Group();
   group.name = 'character';
-  let rig = null, pose = 'idle', moving = false, mic = false, showFx = fx, t = Math.random() * 10, walkPh = 0;
-  let nameSp = null, micRing = null, aura = null, fog = null, zzz = null;
+  let rig = null, pose = 'idle', moving = false, mic = false, showFx = fx, t = Math.random() * 10, walkPh = 0, far = false;
+  let nameSp = null, micRing = null, aura = null, fog = null, zzz = null, emoteSp = null, emote = '', bubSp = null, bubUntil = 0;
   const fxSp = [];
 
   const clearDeco = () => {
-    for (const o of [nameSp, micRing, aura, fog, zzz, ...fxSp]) { if (!o) continue; o.removeFromParent(); if (o.isSprite) o.material.dispose(); else if (o.material?.userData?.own) o.material.dispose(); }
-    nameSp = micRing = aura = fog = zzz = null; fxSp.length = 0;
+    for (const o of [nameSp, micRing, aura, fog, zzz, emoteSp, ...fxSp]) { if (!o) continue; o.removeFromParent(); if (o.isSprite) o.material.dispose(); else if (o.material?.userData?.own) o.material.dispose(); }
+    nameSp = micRing = aura = fog = zzz = emoteSp = null; fxSp.length = 0;
   };
   const decorate = () => {
     clearDeco();
@@ -476,6 +520,7 @@ export function createCharacter3D(avIn, { nick = '', isMe = false, fx = true } =
     zzz = sprite(textTex('Zzz', { fg: '#bae6fd', font: 38, pad: 6 }), 0.05);
     zzz.visible = false;
     group.add(zzz);
+    if (emote) { emoteSp = sprite(textTex(emote, { bg: 'rgba(255,255,255,.95)', fg: '#0f172a', font: 40, pad: 12 }), 0.075); group.add(emoteSp); }
   };
   const rebuild = (av) => {
     const old = rig;
@@ -509,7 +554,15 @@ export function createCharacter3D(avIn, { nick = '', isMe = false, fx = true } =
     t += dt;
     const { body, armL, armR, legL, legR, head, earL, earR, vibe } = rig;
     const anim = vibe.anim;
-    if (pose === 'idle' || pose === 'walk') {
+    if (pose === 'use') {
+      // ใช้ของ: ยื่นมือไปข้างหน้าขยับเป็นจังหวะ (ทำอาหาร/พิมพ์งาน/ล้างมือ ฯลฯ)
+      const k = Math.sin(t * 7);
+      armL.rotation.x = -1.15 + k * 0.18; armR.rotation.x = -1.15 - k * 0.18;
+      armL.rotation.z = armR.rotation.z = 0;
+      legL.rotation.x = legR.rotation.x = 0;
+      body.position.y = rig.J.hipY + Math.abs(k) * 0.004;
+      body.rotation.z = 0; head.rotation.x = 0.15;
+    } else if (pose === 'idle' || pose === 'walk') {
       if (moving) {
         walkPh += dt * 9;
         const sw = Math.sin(walkPh);
@@ -547,11 +600,14 @@ export function createCharacter3D(avIn, { nick = '', isMe = false, fx = true } =
     const sleeping = pose === 'lie' || pose === 'sleep';
     for (const sp of fxSp) {
       const ph = ((t / 1.9) + sp.userData.i / 3) % 1;
-      sp.visible = !sleeping;
+      sp.visible = !sleeping && !far;
+      if (far) continue;
       sp.position.set(Math.sin(ph * Math.PI * 2 + sp.userData.i * 2.1) * 0.09, rig.topY * 0.85 + ph * 0.15, 0.02);
       sp.material.opacity = Math.max(0, 1 - ph) * 0.95;
     }
     if (zzz) { zzz.visible = sleeping; if (sleeping) { const z = (t * 0.6) % 1; zzz.position.set(0.12, 0.18 + z * 0.12, 0); zzz.material.opacity = 1 - z; } }
+    if (bubSp) { if (performance.now() > bubUntil) { bubSp.removeFromParent(); bubSp.material.dispose(); bubSp = null; } else bubSp.position.set(0, (sleeping ? 0.36 : rig.topY + (emoteSp ? 0.27 : 0.18)) + (pose === 'sit' ? -rig.J.hipY * rig.scale : 0), 0); }
+    if (emoteSp) { emoteSp.position.set(0, (sleeping ? 0.32 : rig.topY + 0.17) + (pose === 'sit' ? -rig.J.hipY * rig.scale : 0) + Math.sin(t * 3) * 0.008, 0); }
     if (nameSp) nameSp.position.y = (sleeping ? 0.25 : rig.topY + 0.09) + (pose === 'sit' ? -rig.J.hipY * rig.scale : 0);
   }
 
@@ -565,12 +621,25 @@ export function createCharacter3D(avIn, { nick = '', isMe = false, fx = true } =
     setPose: (p) => { pose = p === 'sleep' ? 'lie' : (p || 'idle'); if (pose === 'walk') { moving = true; pose = 'idle'; } applyPose(); },
     getPose: () => (moving ? 'walk' : pose),
     setMoving: (v) => { moving = !!v; },
+    /** ระยะไกลจากกล้อง (#0277 P7): ซ่อนอีโมจิลอย/ออร่า ลดงานวาด */
+    setFar: (v) => { v = !!v; if (v === far) return; far = v; if (aura) aura.visible = !far; if (fog) fog.visible = !far; },
+    /** ฟองคำพูดเหนือหัว (แชท/สติ๊กเกอร์) แสดง ms มิลลิวินาที */
+    setBubble: (text, ms = 5500) => {
+      if (bubSp) { bubSp.removeFromParent(); bubSp.material.dispose(); bubSp = null; }
+      const t = String(text || '').trim(); if (!t) return;
+      const show = t.length > 28 ? t.slice(0, 27) + '…' : t;
+      bubSp = sprite(textTex(show, { bg: 'rgba(255,255,255,.97)', fg: '#0f172a', font: 30, pad: 18, border: 'rgba(15,118,110,.55)' }), 0.085);
+      bubUntil = performance.now() + ms;
+      group.add(bubSp);
+    },
+    /** อีโมจิลอยเหนือหัว (เช่น 🍳 ตอนทำอาหาร) · '' = เอาออก */
+    setEmote: (e) => { e = e || ''; if (e === emote) return; emote = e; decorate(); },
     setMic: (v) => { mic = !!v; if (micRing) micRing.visible = mic; },
     setFx: (v) => { showFx = !!v; decorate(); },
     /** หันหน้า: เรเดียนรอบแกน y (0 = +z) */
     setFacing: (rad) => { group.rotation.y = rad; },
     update,
-    dispose: () => { clearDeco(); if (rig) { rig.root.removeFromParent(); disposeRig(rig); } group.removeFromParent(); },
+    dispose: () => { if (bubSp) { bubSp.removeFromParent(); bubSp.material.dispose(); } clearDeco(); if (rig) { rig.root.removeFromParent(); disposeRig(rig); } group.removeFromParent(); },
   };
 }
 

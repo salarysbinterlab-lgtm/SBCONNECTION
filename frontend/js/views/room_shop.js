@@ -3,7 +3,6 @@
 import { rpc } from '../core/api.js';
 import { L, esc, num, modal, report } from '../core/ui.js';
 import { BILL_IMG } from '../core/bucks.js';
-import { renderItemPreview } from '../core/room_art.js';
 import { miniAvatarPreview } from './room_avatar.js';
 import { has3DPreview, hydrate3DPreviews } from '../core/room3d_preview.js';
 
@@ -50,7 +49,9 @@ function prevOf(it) {
     const mode = ['hair', 'top', 'bottom', 'shoes'].includes(field) ? 'human' : 'bunny';
     url = miniAvatarPreview({ mode, [field]: it.code, vibe: 'vibe_cheerful' }, 68);
   } else {
-    url = renderItemPreview(it, 68);
+    // #0276: ห้อง 2.5D เลิกใช้แล้ว → ระหว่างรอพรีวิว 3D แสดงไอคอนหมวด (บุคลิกภาพใช้อีโมจิของตัวเอง)
+    const IC = { furniture: '🛋️', rug: '🧶', decor: '🧸', plant: '🌿', light: '💡', wall_decor: '🖼️', floor: '🪵', wall: '🎨', window: '🪟' };
+    url = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68 68"><text x="34" y="46" font-size="34" text-anchor="middle">${it.asset_meta?.ic || IC[it.category] || '📦'}</text></svg>`)}`;
   }
   PREV.set(it.code, url);
   return url;

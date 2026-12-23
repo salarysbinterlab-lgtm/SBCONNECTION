@@ -5110,3 +5110,12 @@ body.mr-full .layout, body.mr-full #view { padding: 0 !important; margin: 0 !imp
   .r3d-ctl { top: auto; bottom: 46px; right: 8px; }
   .r3d-hint { display: none; }
 }
+/* #0275 · 3D Phase 4: แถบสถานะตอนใช้ของ + ปุ่มลุก */
+.r3d-status { position: absolute; left: 50%; bottom: 52px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; background: #ffffffee; border-radius: 999px; padding: 6px 8px 6px 16px; box-shadow: 0 4px 16px #0003; font-weight: 700; font-size: 14px; color: #0f172a; white-space: nowrap; }
+.r3d-status .r3d-btn { height: 34px; background: #0f766e; color: #fff; font-size: 13px; }
+@media (max-width: 640px) { .r3d-status { bottom: 168px; font-size: 13px; } }
+/* #0276 · 3D Phase 6: ห้อง My Room เป็น 3D เต็มตัว */
+.mr-cv { position: relative; overflow: hidden; touch-action: none; }
+.mr-cv > .mr-loading { position: absolute; inset: 0; z-index: 1; }
+.mr-cv > canvas { display: block; }
+.mr-gfx .mr-cbtn { flex: 1; width: auto; font-size: 13px; }

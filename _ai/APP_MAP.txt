@@ -47,7 +47,7 @@
 
 
 ### AUTO START (scripts/build-map.mjs — อย่าแก้ส่วนนี้ด้วยมือ)
-อัปเดต: 2026-12-23 12:18
+อัปเดต: 2026-12-23 13:33
 
 [ID ที่ระบบใช้ — ค่าจริงอยู่ใน config/ids.json เท่านั้น]
   app.name
@@ -810,6 +810,7 @@
         113_season_pass_house_rewards.sql
         114_my_room_detail_pack.sql
         115_my_room_3d_catalog.sql
+        116_my_room_3d_launch.sql
       verify/
         v3_verify.sql
     tests/
@@ -917,6 +918,7 @@
         pulse.js
         qrscan.js
         room3d_assets.js
+        room3d_nav.js
         room3d_preview.js
         room_art.js
         room_char3d.js
@@ -970,6 +972,8 @@
         profile.js
         ranking.js
         rewards.js
+        room3d_room.js
+        room3d_selftest.js
         room3d_view.js
         room_avatar.js
         room_builder.js

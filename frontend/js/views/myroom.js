@@ -1,10 +1,11 @@
-// js/views/myroom.js — 🏡 SB My Room (SB House 4D/5D) — Phase 3: Full-Screen 24×16 Room + 360° Camera + Zoom + Cross-Device HUD
+// js/views/myroom.js — 🏡 SB My Room — ห้อง 3D เต็มตัว (#0276 · 3D Phase 6: เลิกใช้ห้อง 2.5D) + 360° Camera + Zoom + Cross-Device HUD
 //   #0273: ส่งตัวละครของเราเข้าไปในบ้าน 3D ด้วย · #0272 (3D Phase 2): ปุ่ม 🧊 ดูแบบ 3D เปิดห้องเดียวกันในโมเดล 3D (โหลด three.js เฉพาะตอนกด · หยุดวาดห้อง 2.5D ระหว่างเปิด)
 import { rpc } from '../core/api.js';
 import { L, esc, num, report, toast, $ } from '../core/ui.js';
 import { go } from '../core/router.js';
 import { BILL_IMG, openBucksWalletModal } from '../core/bucks.js';
-import { createRoomEngine } from './room_engine.js';
+import { createRoomEngine3D, supportsWebGL, GFX } from './room3d_room.js';
+import { ACT_TH } from '../core/room_models.js';
 import { createRoomBuilder } from './room_builder.js';
 import { openWardrobeStudio } from './room_avatar.js';
 import { createRoomVoice } from './room_voice.js';
@@ -25,7 +26,7 @@ export default async function myroom(view, ownerParam) {
 
   view.innerHTML = `
     <div class="mr-stage" id="mrStage">
-      <canvas id="mrCv" class="mr-cv"></canvas>
+      <div id="mrCv" class="mr-cv"><div class="mr-loading"><div class="skel" style="width:260px;height:140px;border-radius:18px"></div></div></div>
 
       <!-- Top HUD Bar -->
       <header class="mr-top">
@@ -58,10 +59,10 @@ export default async function myroom(view, ownerParam) {
         </div>
         <input type="range" class="mr-rot-slider" id="mrRotSlider" min="0" max="360" value="0" aria-label="360 Rotate">
         <div class="mr-cam-row">
-          <button type="button" class="mr-cbtn wide on" id="mrTiltBtn" title="${L('สลับมุมมอง 5D เอียง / 2.5D', 'Toggle 5D Tilt')}">5D</button>
+          <button type="button" class="mr-cbtn wide on" id="mrTiltBtn" title="${L('สลับมุมกล้อง เอียง / มองจากบน', 'Toggle tilt / top view')}">${L('เอียง', 'Tilt')}</button>
           <button type="button" class="mr-cbtn wide" id="mrResetCam" title="${L('รีเซ็ตมุมกล้อง', 'Reset Camera')}">⌖</button>
         </div>
-        <button type="button" class="mr-cbtn wide mr-3d-btn" id="mr3D" title="${L('ดูบ้านแบบ 3D (ทดลอง)', 'View house in 3D (preview)')}">🧊 ${L('ดูแบบ 3D', '3D View')}</button>
+        <div class="mr-cam-row mr-gfx" role="radiogroup" aria-label="${L('ระดับกราฟิก', 'Graphics')}">${Object.entries(GFX).map(([k, g]) => `<button type="button" class="mr-cbtn" data-mrgfx="${k}" title="${L('กราฟิก', 'Graphics')}: ${L(g.name_th, g.name_en)}">${g.label}</button>`).join('')}</div>
       </aside>
 
       <!-- วงเกมที่กำลังเปิดรอ / กำลังเล่นในบ้านนี้ -->
@@ -98,7 +99,7 @@ export default async function myroom(view, ownerParam) {
         </nav>
       </footer>
 
-      <div class="mr-hint">${L('PC: WASD/คลิกพื้นเดิน · ล้อเมาส์ซูม · คลิกขวา/Q/E หมุน 360° | มือถือ: จอยซ้าย/แตะพื้น · 2 นิ้วซูมและหมุน 360°', 'PC: WASD/Click walk · Wheel zoom · Right-drag/Q/E 360° | Touch: Joystick/Tap · 2-finger pinch & twist')}</div>
+      <div class="mr-hint">${L('แตะพื้น = เดิน · แตะเฟอร์นิเจอร์ = ใช้ (นั่ง/นอน/ดูทีวี…) · WASD/จอยเดิน · ลากหมุนกล้อง · ล้อ/2 นิ้วซูม · Q/E หมุน', 'Tap floor = walk · tap furniture = use · WASD/joystick · drag to rotate · wheel/pinch zoom · Q/E rotate')}</div>
     </div>`;
 
   const cv = $('#mrCv', view);
@@ -109,27 +110,28 @@ export default async function myroom(view, ownerParam) {
   const intBtn = $('#mrInteract', view);
   const intTxt = $('#mrIntTxt', view);
 
-  const eng = createRoomEngine(cv, d, {
+  if (!supportsWebGL()) {
+    cv.innerHTML = `<div class="mr-loading"><div class="card pad t-center" style="max-width:340px">🧊 <b>${L('เครื่องนี้เปิดบ้าน 3D ไม่ได้', 'This device cannot show the 3D house')}</b><p class="muted small">${L('เบราว์เซอร์ไม่รองรับ WebGL — ลองเปิดด้วย Chrome / Edge / Safari รุ่นใหม่ หรือเปิดการเร่งกราฟิก (Hardware acceleration)', 'WebGL is not available — try a recent Chrome / Edge / Safari or enable hardware acceleration')}</p><button type="button" class="btn primary" id="mrExit">🚪 ${L('กลับ', 'Back')}</button></div></div>`;
+    cv.addEventListener('click', (e) => { if (e.target.closest('#mrExit')) go('games'); });
+    return () => {};
+  }
+  const gfxMark = (t) => view.querySelectorAll('[data-mrgfx]').forEach((b) => b.classList.toggle('on', b.dataset.mrgfx === t));
+  let eng;
+  try {
+  eng = await createRoomEngine3D(cv, d, {
     onCamChange: ({ zoom, angle, tilt5D }) => {
       if (zoomLbl) zoomLbl.textContent = Math.round(zoom * 100) + '%';
       const a = Math.round(angle) % 360;
       if (angLbl) angLbl.textContent = a + '°';
       if (rotSlider && document.activeElement !== rotSlider) rotSlider.value = String(a);
-      if (tiltBtn) { tiltBtn.classList.toggle('on', tilt5D); tiltBtn.textContent = tilt5D ? '5D' : '2.5D'; }
+      if (tiltBtn) { tiltBtn.classList.toggle('on', tilt5D); tiltBtn.textContent = tilt5D ? L('เอียง', 'Tilt') : L('มุมบน', 'Top'); }
     },
     onNearbyChange: (p) => {
       nearbyItem = p;
       if (!intBtn) return;
       if (eng?.isSeated?.()) { intTxt.textContent = L('ลุกขึ้น', 'Stand Up'); intBtn.hidden = false; return; }
       if (!p) { intBtn.hidden = true; return; }
-      const map = {
-        wardrobe: L('เปิดตู้เสื้อผ้า (แต่งตัว)', 'Open Wardrobe'),
-        lamp: L('เปิด/ปิดไฟ', 'Toggle Lamp'),
-        tv: L('เปิด/ปิดทีวี', 'Toggle TV'),
-        sit: L('นั่งพักผ่อน', 'Sit Down'),
-        bed: L('นอนพักบนเตียง', 'Rest on Bed'),
-      };
-      intTxt.textContent = map[p.cat.interact] || p.cat.name_th;
+      intTxt.textContent = p.act ? L(ACT_TH[p.act] || p.act, p.act) + ' · ' + L(p.cat.name_th || '', p.cat.name_en || '') : (p.cat.name_th || '');
       intBtn.hidden = false;
     },
     onPoseChange: (pose) => {
@@ -142,8 +144,28 @@ export default async function myroom(view, ownerParam) {
       }
     },
     onBuildChange: () => builder?.refresh(),
-    onBuildWarn: () => toast(L('วางตรงนี้ไม่ได้ (ติดขอบห้อง / ทับเฟอร์นิเจอร์ / ขวางประตู)', 'Cannot place here (blocked)'), 'bad', 1800),
+    onBuildWarn: () => toast(L('วางตรงนี้ไม่ได้ (ติดขอบห้อง / ทับเฟอร์นิเจอร์ / ขวางประตู / ของติดผนังต้องอยู่แถวผนังหลัง)', 'Cannot place here (blocked)'), 'bad', 1800),
+    onAct: (act) => {
+      if (act === 'wardrobe') openWardrobeStudio(d, d.my_avatar, (nextAv) => { d.my_avatar = nextAv; eng.setMyAvatar(nextAv); sync?.kick(); });
+    },
+    onActFail: (why) => toast(why === 'seat_taken' ? L('ที่นั่งนี้มีคนใช้อยู่แล้ว 🙏', 'That seat is taken') : L('เดินไปตรงนั้นไม่ได้ (มีของขวาง)', 'Cannot reach there'), 'bad', 1800),
+    onGfxChange: gfxMark,
+    onAutoTier: (t) => { gfxMark(t); if (t === 'fast') toast(L('⚡ ปรับกราฟิกเป็นโหมดลื่นสุดให้อัตโนมัติ (เปลี่ยนได้ที่ปุ่ม ⚡⚖️✨)', '⚡ Switched to Smooth graphics automatically'), 'ok', 3200); },
+    onContextLost: () => toast(L('การ์ดจอหยุดทำงานชั่วคราว — ออกแล้วเข้าบ้านใหม่อีกครั้งนะ', 'Graphics context lost — please re-enter'), 'bad', 4000),
+    onSelfTest: (st, rep) => {
+      if (st === 'start') toast(L('🧪 กำลังทดสอบทุกชิ้นที่ใช้ได้ × 4 ทิศ…', '🧪 Self-test running…'), 'ok', 2000);
+      else toast(rep.fail ? L(`🧪 ไม่ผ่าน ${rep.fail}/${rep.total} (ดู Console)`, `🧪 ${rep.fail}/${rep.total} failed`) : L(`🧪 ผ่านครบ ${rep.total}/${rep.total} ✅`, `🧪 All ${rep.total} passed ✅`), rep.fail ? 'bad' : 'ok', 5000);
+    },
   });
+  } catch (err) {
+    console.warn('[myroom 3d]', err);
+    cv.innerHTML = `<div class="mr-loading"><div class="card pad t-center">🧊 ${L('สร้างบ้าน 3D ไม่สำเร็จ ลองใหม่อีกครั้ง', 'Could not build the 3D house — please retry')}</div></div>`;
+    return () => {};
+  }
+  if (!view.isConnected) { eng.destroy(); return () => {}; }
+  cv.querySelector('.mr-loading')?.remove();
+  gfxMark(eng.getGfx());
+  let sync = null;
 
   // ── Virtual Joystick (รองรับทั้ง Touch มือถือ/Tablet และ Mouse PC) ──
   const joyEl = $('#mrJoy', view), knob = $('#mrJoyKnob', view);
@@ -175,7 +197,7 @@ export default async function myroom(view, ownerParam) {
   const GAME_IC = { uno: '🃏', golf: '⛳', labmystery: '🕵️', carrot: '🥕' };
   const GAME_NM = { uno: 'SB UNO 4D', golf: 'มินิกอล์ฟ SB', labmystery: 'Lab Mystery', carrot: 'ปาแครอท' };
 
-  const sync = createRoomSync(rm.owner_emp, d.me?.emp_id || '', eng, voice, {
+  sync = createRoomSync(rm.owner_emp, d.me?.emp_id || '', eng, voice, {
     onPopChange: (n) => { if (popEl) popEl.textContent = String(n); },
     onGamesChange: (games) => {
       if (!liveGamesEl) return;
@@ -220,6 +242,7 @@ export default async function myroom(view, ownerParam) {
 
   // ── Camera & HUD Clicks ──
   rotSlider.addEventListener('input', (e) => eng.setAngle(Number(e.target.value)));
+  const viewAC = new AbortController(); // #0277: ถอด listener ของ view ตอนออกจากหน้า (กันหน่วยความจำรั่วเมื่อ router ใช้ element เดิม)
   view.addEventListener('click', (e) => {
     if (e.target.closest('#mrZoomIn')) return eng.setZoom(eng.getCam().zoom + 0.2);
     if (e.target.closest('#mrZoomOut')) return eng.setZoom(eng.getCam().zoom - 0.2);
@@ -227,18 +250,8 @@ export default async function myroom(view, ownerParam) {
     if (e.target.closest('#mrRotR')) return eng.setAngle(eng.getCam().angle + 45);
     if (e.target.closest('#mrTiltBtn')) return eng.toggleTilt5D();
     if (e.target.closest('#mrResetCam')) return eng.resetCam();
-    if (e.target.closest('#mr3D')) {
-      const snap = eng.getLayoutSnapshot();
-      eng.setPaused?.(true);
-      import('./room3d_view.js')
-        .then(({ openRoom3DView }) => openRoom3DView(
-          { title: snap.room_name || rm.room_name, avatar: d.my_avatar || { mode: 'bunny' }, nick: d.me?.nick || d.me?.name || '', room: { ...rm, floor_code: snap.floor_code, wall_code: snap.wall_code, window_code: snap.window_code }, catalog: d.catalog || [], placements: snap.placements },
-          { onClose: () => eng.setPaused?.(false) },
-        ))
-        .then((v) => { if (!v) eng.setPaused?.(false); })
-        .catch(() => { eng.setPaused?.(false); toast(L('เปิดบ้าน 3D ไม่สำเร็จ', 'Could not open 3D view'), 'bad'); });
-      return;
-    }
+    const gb = e.target.closest('[data-mrgfx]');
+    if (gb) { eng.setGfx(gb.dataset.mrgfx); return; }
     if (e.target.closest('#mrBucks')) return openBucksWalletModal();
     if (e.target.closest('#mrExit')) return go('games');
     if (e.target.closest('#mrInteract')) {
@@ -248,24 +261,9 @@ export default async function myroom(view, ownerParam) {
         return;
       }
       if (!nearbyItem) return;
-      const act = nearbyItem.cat.interact;
-      if (act === 'lamp' || act === 'tv') {
-        eng.togglePlacementLit(nearbyItem.id);
-        toast(`✨ ${L('สลับเปิด/ปิดแล้ว!', 'Toggled!')}`, 'ok', 1500);
-      } else if (act === 'wardrobe') {
-        openWardrobeStudio(d, d.my_avatar, (nextAv) => {
-          d.my_avatar = nextAv;
-          eng.setMyAvatar(nextAv);
-        });
-      } else if (act === 'sit' || act === 'bed') {
-        eng.useFurniture(nearbyItem);
-        const msg = act === 'bed' ? L('💤 พักงีบแป๊บนึงนะ…', '💤 Taking a cozy nap…') : L('🪑 นั่งพักชิลล์ๆ ในบ้าน~', '🪑 Sitting comfortably~');
-        eng.pushBubble(d.me?.emp_id || '', msg);
-        toast(msg, 'ok', 1800);
-        sync.kick();
-      } else {
-        toast(`🛋️ ${L('กำลังพักผ่อนในบ้านแสนอบอุ่น~', 'Relaxing in your cozy house~')}`, 'ok', 1800);
-      }
+      // เดินไปใช้ของชิ้นนั้น (นั่ง/นอน/ดูทีวี/ทำอาหาร/ตู้เสื้อผ้า…) · ตู้เสื้อผ้าเปิดหน้าแต่งตัวเมื่อเดินถึง (onAct)
+      eng.useFurniture(nearbyItem);
+      sync.kick();
       return;
     }
     if (e.target.closest('#mrBuild')) {
@@ -329,11 +327,11 @@ export default async function myroom(view, ownerParam) {
     const jg = e.target.closest('[data-mr-join]');
     if (jg) return joinHouseGame(rm.owner_emp, jg.dataset.mrJoin);
     if (e.target.closest('#mrFriends')) return openVisitFriendsModal(rm.owner_emp);
-  });
+  }, { signal: viewAC.signal });
 
   document.body.classList.add('mr-full');
   return () => {
-    import('./room3d_view.js').then((m) => m.closeRoom3DView?.()).catch(() => {});
+    viewAC.abort();
     sync.destroy();
     voice.destroy();
     builder?.destroy();

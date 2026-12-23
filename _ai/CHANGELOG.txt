@@ -4576,3 +4576,57 @@
 ทดสอบ   : node --check + สแกนแบบ check.mjs ผ่าน · ใต้ CSP จริง: แกลเลอรี 28 ตัวครบทุกชิ้นแต่งตัว/ใบหน้า/บุคลิก ไม่มี error · ท่า 4 แบบในบ้าน 3D · ตู้เสื้อผ้า 3D เปลี่ยนชิ้นแล้วอัปเดตทันที · พรีวิวตุ๊กตากระต่ายในร้าน
 กระทบ   : DB=ไม่ · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
 ย้อนกลับ : ลบ room_char3d.js · คืนไฟล์ที่แก้จาก #0272/#0271 (room_avatar.js จาก #0270)
+
+=== #0274 | 2026-12-23 12:26 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612231219 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
+
+=== #0275 | 2026-12-23 13:20 | เพิ่ม | games ===
+โดย     : Claude (ผู้ใช้สั่ง "Phase 4 เริ่ม")
+ไฟล์    : frontend/js/core/room3d_nav.js (ใหม่), frontend/js/views/room3d_selftest.js (ใหม่), frontend/js/views/room_engine_3d.js, frontend/js/core/room_char3d.js, frontend/js/views/room3d_view.js, frontend/css/app.css, _ai/logHouse.md, _ai/MY_ROOM_3D_THREEJS_PLAN.md
+อะไร    : My Room 3D Phase 4 — เดินและใช้ของไม่บั๊ก
+          1) room3d_nav.js: กริดของตัน (ตามทิศหมุน · พรม/ของติดผนังไม่กันทาง) · A* 8 ทิศห้ามตัดมุม · ลดจุดเลี้ยว · จุดใช้งานหมุนตาม rot · ช่องยืนก่อนใช้ที่เดินไปถึงได้จริง
+          2) room_engine_3d.js: ตัวละครมีสถานะ idle/walk/approach/enter/using/leave · จองที่นั่ง · สั่งใหม่ระหว่างนั่ง = ลุกก่อนแล้วทำต่อ · แตะของเดิม = ลุก · ความสูงเบาะวัดจากผิวโมเดลจริง
+             · ทีวี: เปิดจอแล้วไปนั่งที่ที่หันเข้าจอ (ไม่มีก็ยืนดู) แตะอีกครั้งปิด · โคมไฟเรืองแสง · เพลงมีโน้ตลอย · ทำอาหาร/ตู้เย็น/กาแฟ/ทำงาน/อ่าน/ล้างมือ/ซักผ้า/ตู้เสื้อผ้า/ฝักบัว/อ่าง
+             · แตะเลือกของ/พื้น (แยกจากการลาก) · WASD/ลูกศรเดินตามมุมกล้องชนของแล้วไถล · กล้องตามตัว · simulate() สำหรับทดสอบ
+          3) room_char3d.js: ท่า use (ยื่นมือทำงาน) + อีโมจิเหนือหัว (setEmote)
+          4) room3d_view.js: แตะพื้นเดิน · แตะของใช้ · WASD · แถบสถานะ + ปุ่มลุกขึ้น · ปุ่ม 🎯 ตามตัว · Shift+T ทดสอบอัตโนมัติ · app.css สไตล์ .r3d-status
+          5) room3d_selftest.js: ทุกชิ้นที่ใช้ได้ × 4 ทิศ + จองที่นั่งเต็ม + ยกเลิกกลางทาง + ดูทีวีจากโซฟา
+ทำไม    : ผู้ใช้ต้องการ "action กับสิ่งของต้องไม่บัค นั่งได้ ลุกได้ ดูทีวีได้ ทำอะไรหลายๆอย่างได้"
+ทดสอบ   : node --check + สแกนแบบ check.mjs ผ่าน · unit test room3d_nav ใน Node · ทดสอบอัตโนมัติ 797 กรณีผ่านทั้งหมด (รอบแรกเจอบั๊กคืนที่นั่งไม่ได้ → แก้แล้ว · เตียง 2 ชั้นนอนชั้นบน → แก้เป็นชั้นล่าง) · ทดสอบแตะหน้าจอจริง นั่ง→ลุก→เดิน→ดูทีวี
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่ (ใช้ได้ในหน้าต่าง 🧊 ดูแบบ 3D · ห้อง 2.5D เดิมไม่เปลี่ยน)
+ย้อนกลับ : ลบ room3d_nav.js + room3d_selftest.js · คืนไฟล์ที่แก้จาก #0273 (app.css จาก #0272)
+
+=== #0276 | 2026-12-23 14:05 | เพิ่ม | games ===
+โดย     : Claude (ผู้ใช้สั่ง "เริ่ม phase 5 - 6 - 7 ต่อเนื่องเลย")
+ไฟล์    : frontend/js/views/room3d_room.js (ใหม่), backend/supabase/migrations/116_my_room_3d_launch.sql (ใหม่), frontend/js/views/myroom.js, frontend/js/views/room_builder.js, frontend/js/views/room_shop.js, frontend/js/views/room_engine_3d.js, frontend/js/core/room_char3d.js, frontend/css/app.css, _ai/logHouse.md, _ai/MY_ROOM_3D_THREEJS_PLAN.md
+อะไร    : My Room 3D Phase 5 (โหมดตกแต่ง 3D) + Phase 6 (ห้อง 3D เป็นห้องหลัก เลิกใช้ 2.5D)
+          1) room3d_room.js: createRoomEngine3D() ให้ API เดียวกับเอนจิน 2.5D ทุกฟังก์ชัน → myroom/room_builder/room_sync ใช้ต่อได้
+             · เล่น: แตะพื้นเดิน · แตะของใช้ · จอย/WASD (ไม่รับตอนพิมพ์แชท) · Q/E หมุน · ปุ่มโต้ตอบเมื่อเดินใกล้ของ · ตู้เสื้อผ้าเปิดเมื่อเดินถึง · Shift+T ทดสอบอัตโนมัติ
+             · ตกแต่ง: แตะของ=เลือก (กรอบเหลือง) · แตะพื้น=ย้าย · เงาเขียว/แดงตามเมาส์ · กริด · หมุน/เก็บ (ตู้หลักล็อก) · ของติดผนังแถวผนังหลังเท่านั้น · พรมวางใต้ของได้ · ห้ามขวางประตู
+             · ผู้เล่นอื่น: sync ผ่าน api.room_sync เดิม (x,y พิกเซล 2.5D · facing องศา · pose sit@gx,gy,i / lie@ / stand@ / use@ / tv@) เห็นคนอื่นนั่ง/นอน/ใช้ของตรงที่ + จองที่นั่ง · ฟองแชท · วงไมค์ · ป้ายชวนเล่นเกม · เสียงเคาะประตู
+          2) myroom.js: ใช้ห้อง 3D เป็นหลัก (ไม่มี WebGL → แจ้งให้เปลี่ยนเบราว์เซอร์) · ปุ่มกราฟิก ⚡⚖️✨ · ปุ่มเอียง/มุมบน · เลิกปุ่ม 🧊 ดูแบบ 3D
+          3) room_builder.js / room_shop.js: พรีวิว 3D (ไอคอนหมวดระหว่างรอ) · เลิก import room_art.js
+          4) room_engine_3d.js: กริด/กรอบเลือก/เงาวาง/cellAt/pickAny · ผู้เล่นอื่น (setRemoteState/poseCodeOf) · setPitch · setPaused · room_char3d.js ฟองแชท setBubble · app.css .mr-cv/.mr-gfx
+          5) 116_my_room_3d_launch.sql: เปิดขายของ asset_meta.launch='3d' (68 ชิ้นจาก 115)
+ทำไม    : แผน 3D Phase 5–6 — ทั้งบ้านใช้โมเดล 3D ชุดเดียว ตามที่ผู้ใช้สั่ง · ลบ 2.5D ทิ้งหลัง Phase 6
+ทดสอบ   : node --check + สแกนแบบ check.mjs ผ่าน · เปิดหน้า My Room จริง (mock API) ใต้ CSP: HUD ครบ · คนอื่นเดิน/นั่ง/ไมค์ · sync ส่งค่าถูก · โหมดตกแต่ง วาง/เลือก/เงาเขียว · migration 116 รัน 2 รอบบน Postgres จำลอง
+กระทบ   : DB=ใช่ (รัน 116 หลัง 115) · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่ (หน้า My Room เปลี่ยนเป็น 3D ทั้งหมด)
+ให้ผู้ใช้ลบเอง : frontend/js/views/room_engine.js · frontend/js/core/room_art.js · frontend/js/views/room3d_view.js · frontend/img/room/k/ (ไม่มีไฟล์ไหน import แล้ว) · ห้ามลบ frontend/models/room/
+ย้อนกลับ : คืน myroom.js/room_builder.js/room_shop.js/app.css จาก #0275 (ห้อง 2.5D กลับมา เพราะ room_engine.js ยังอยู่จนกว่าจะลบ)
+
+=== #0277 | 2026-12-23 14:40 | แก้ | games ===
+โดย     : Claude (ต่อเนื่องจากคำสั่ง "เริ่ม phase 5 - 6 - 7 ต่อเนื่องเลย")
+ไฟล์    : frontend/js/core/room_char3d.js, frontend/js/views/room_engine_3d.js, frontend/js/views/myroom.js, _ai/logHouse.md, _ai/MY_ROOM_3D_THREEJS_PLAN.md
+อะไร    : My Room 3D Phase 7 — ความลื่น + ตรวจรับ
+          1) room_char3d.js: รวมชิ้นทึบทุกสีในแต่ละข้อต่อเป็น mesh เดียว (สีในจุดยอด) → ห้อง 15 คน draw call 402 → 207 · setFar() ซ่อนเอฟเฟกต์
+          2) room_engine_3d.js: LOD (คน > 8 ตัวที่ไกลกล้องซ่อนเอฟเฟกต์ · โหมด ⚡ ซ่อนทุกตัว) · ปรับกราฟิกลงอัตโนมัติเมื่อ fps < 32 ต่อเนื่อง 4 วิ
+          3) myroom.js: แก้หน่วยความจำรั่ว — listener คลิกของ view ไม่ถูกถอดตอนออกจากบ้าน (ค้างเอนจินไว้ทุกรอบ) → AbortController
+ทำไม    : ผู้ใช้ต้องการกราฟิกลื่น fps สูง และไม่บั๊ก
+ทดสอบ   : node --check + สแกนแบบ check.mjs ผ่าน · ทดสอบอัตโนมัติ 797/797 · 15 คน 207 draw call · เข้า-ออก 12 รอบ heap คงที่ 8.5–10 MB (ก่อนแก้โต ~1 MB/รอบ) · หน้า My Room โหมดเล่น/ตกแต่งไม่มี error
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : คืน 3 ไฟล์จาก #0276

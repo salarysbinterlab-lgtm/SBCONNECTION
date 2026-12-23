@@ -1,19 +1,21 @@
 // js/views/room_builder.js — 🔨 My Room Phase 4: โหมดตกแต่งห้อง (Build Mode)
 //   · แสดงเส้นตาราง Grid เขียว/แดง · แตะเลือกเฟอร์นิเจอร์เพื่อย้าย / หมุน 90° (4 ทิศ) / เก็บเข้าคลัง (ล็อกตู้เสื้อผ้าหลักห้ามลบ)
 //   · สลับพื้น / ผนัง / หน้าต่าง / ชื่อบ้าน / เปิด-ปิดรับแขก สดๆ แล้วกดบันทึกผ่าน api.room_save_layout
+//   · #0276: ทำงานกับห้อง 3D (กรอบเลือกเหลือง · เงาวางเขียว/แดง · ของติดผนังแถวผนังหลัง) + พรีวิว 3D
 import { rpc } from '../core/api.js';
 import { L, esc, report, toast } from '../core/ui.js';
-import { renderItemPreview } from '../core/room_art.js';
+import { has3DPreview, hydrate3DPreviews } from '../core/room3d_preview.js';
 
-const PREV_CACHE = new Map();
-const previewOf = (item) => {
-  if (!PREV_CACHE.has(item.code)) PREV_CACHE.set(item.code, renderItemPreview(item, 60));
-  return PREV_CACHE.get(item.code);
-};
+// #0276: รูปในแถบตกแต่งเป็นพรีวิว 3D (โหลดตามหลัง · ระหว่างรอแสดงไอคอนหมวด)
+const CAT_IC = { furniture: '🛋️', rug: '🧶', decor: '🧸', plant: '🌿', light: '💡', wall_decor: '🖼️', floor: '🪵', wall: '🎨', window: '🪟' };
+const placeholder = (item) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><text x="30" y="40" font-size="30" text-anchor="middle">${CAT_IC[item.category] || '📦'}</text></svg>`)}`;
+const previewOf = (item) => placeholder(item);
+const p3d = (item) => (has3DPreview(item) ? ` data-p3d="${esc(item.code)}"` : '');
 
 export function createRoomBuilder(stageEl, data, eng, { onClose, onSaved } = {}) {
   const invMap = new Map((data.inventory || []).map((x) => [x.item_code, Number(x.qty || 1)]));
   const ownedCatalog = (data.catalog || []).filter((c) => invMap.has(c.code));
+  const byCode = new Map((data.catalog || []).map((c) => [c.code, c]));
   const backup = eng.getLayoutSnapshot();
   let tab = 'furniture';
   let activePlaceCode = null;
@@ -52,7 +54,7 @@ export function createRoomBuilder(stageEl, data, eng, { onClose, onSaved } = {})
           const avail = Math.max(0, total - used);
           const isPick = activePlaceCode === it.code;
           return `<button type="button" class="mrb-item ${isPick ? 'on' : ''}" data-mrb-place="${esc(it.code)}" ${avail <= 0 ? 'disabled' : ''}>
-            <img src="${previewOf(it)}" alt="">
+            <img src="${previewOf(it)}" alt=""${p3d(it)}>
             <b class="ellipsis">${esc(L(it.name_th, it.name_en))}</b>
             <small>${avail > 0 ? L(`เหลือ ${avail}`, `${avail} left`) : L('วางครบแล้ว', 'All placed')}</small>
           </button>`;
@@ -60,7 +62,7 @@ export function createRoomBuilder(stageEl, data, eng, { onClose, onSaved } = {})
         const cur = tab === 'floor' ? snap.floor_code : tab === 'wall' ? snap.wall_code : snap.window_code;
         const on = cur === it.code;
         return `<button type="button" class="mrb-item ${on ? 'on' : ''}" data-mrb-style="${esc(tab)}:${esc(it.code)}">
-          <img src="${previewOf(it)}" alt="">
+          <img src="${previewOf(it)}" alt=""${p3d(it)}>
           <b class="ellipsis">${esc(L(it.name_th, it.name_en))}</b>
           <small>${on ? '✅ ' + L('ใช้อยู่', 'Active') : L('แตะเปลี่ยน', 'Apply')}</small>
         </button>`;
@@ -94,6 +96,7 @@ export function createRoomBuilder(stageEl, data, eng, { onClose, onSaved } = {})
         </div>
         ${listHtml()}
       </div>`;
+    hydrate3DPreviews(panel, byCode, 80);
   };
 
   panel.addEventListener('click', async (e) => {
