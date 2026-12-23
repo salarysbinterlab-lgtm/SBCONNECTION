@@ -36,6 +36,7 @@ export const SECTIONS = () => [
   { to: 'submissions', ic: 'check', t: L('ตรวจภารกิจ', 'Review submissions'), perm: 'missions.review' },
   { to: 'rewards', ic: 'gift', t: L('ของรางวัล', 'Rewards'), perm: 'rewards.manage' },
   { to: 'season', ic: 'trophy', t: L('SB Season Pass (Lv.1–100)', 'SB Season Pass'), perm: 'rewards.manage' },
+  { to: 'myroom', ic: 'home', t: L('ร้านค้า My House (💵)', 'My House Shop'), perm: 'rewards.manage' },
   { to: 'medals', ic: 'trophy', t: L('เหรียญและคำชื่นชม', 'Medals & kudos'), perm: 'medals.manage' },
   { to: 'redemptions', ic: 'coin', t: L('การแลกรางวัล', 'Redemptions'), perm: 'redemptions.manage' },
   { to: 'calendar', ic: 'calendar', t: L('ปฏิทินและนัดหมาย', 'Calendar & events'), perm: 'news.manage' },
@@ -69,6 +70,7 @@ route('coop', () => import('./admin/coop.js'));
 route('qrevents', () => import('./admin/qrevents.js'));
 route('rewards', () => import('./admin/content.js').then((m) => ({ default: (v, ...a) => m.default(v, 'reward', ...a) })));
 route('season', () => import('./admin/season.js'));
+route('myroom', () => import('./admin/myroom.js'));
 route('submissions', () => import('./admin/review.js').then((m) => ({ default: m.submissions })));
 route('redemptions', () => import('./admin/review.js').then((m) => ({ default: m.redemptions })));
 route('notify', () => import('./admin/notify.js'));

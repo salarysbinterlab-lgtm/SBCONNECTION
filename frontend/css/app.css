@@ -5014,3 +5014,75 @@ body.mr-full .layout, body.mr-full #view { padding: 0 !important; margin: 0 !imp
 .mr-game-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .mr-gpick { flex-direction: column; padding: 14px 10px; gap: 4px; }
 .mr-gpick span { font-size: 28px; }
+
+
+/* ═══════════════════ My Room Phase 7: SB House Shop Modal (#0260) ═══════════════════ */
+.rs-top {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 14px; border-radius: 14px; margin-bottom: 10px;
+  background: linear-gradient(135deg, rgba(6, 95, 70, .14), rgba(15, 118, 110, .1));
+  border: 1px solid rgba(15, 118, 110, .28);
+}
+.rs-bal { display: block; font-size: 20px; font-weight: 900; color: var(--brand); line-height: 1.1; }
+.rs-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.rs-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 10px;
+  max-height: 380px; overflow-y: auto; padding-right: 4px;
+}
+.rs-card {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
+  padding: 10px 8px; border-radius: 14px; background: var(--surface-2, rgba(127,127,127,.06));
+  border: 1.5px solid var(--line);
+}
+.rs-card.owned { border-color: rgba(16, 185, 129, .45); }
+.rs-card img { width: 64px; height: 64px; object-fit: contain; border-radius: 10px; }
+.rs-card b { font-size: 12px; max-width: 120px; display: block; }
+.rs-buy { margin-top: 4px; width: 100%; justify-content: center; }
+
+
+/* ═══════════════════ My Room Phase 8: Mobile Landscape & Tablet Compact HUD (#0261) ═══════════════════ */
+@media (max-height: 500px) {
+  .mr-top { top: 6px; left: 8px; right: 8px; }
+  .mr-title-pill { padding: 4px 10px; }
+  .mr-title-pill b { font-size: 12px; }
+  .mr-cam-bar { top: 48px; right: 8px; width: 104px; padding: 5px; gap: 4px; }
+  .mr-cbtn { height: 22px; font-size: 12px; }
+  .mr-joy { width: 72px; height: 72px; }
+  .mr-joy-knob { width: 30px; height: 30px; }
+  .mr-dock { padding: 4px 7px; gap: 4px; }
+  .mr-dbtn { min-width: 44px; padding: 4px 6px; font-size: 9.5px; }
+  .mr-dbtn i { font-size: 15px; }
+  .mr-interact { bottom: 72px; padding: 6px 14px; font-size: 12px; }
+}
+
+
+/* ═══════════════════ My Room Detail Pack: Avatar Studio 6-Tab & Shop Zones (#0262) ═══════════════════ */
+.wd-right { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.wd-tabs { display: flex; flex-wrap: wrap; gap: 5px; }
+.wd-tabs button {
+  padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--surface-2, rgba(127,127,127,.08)); color: var(--ink);
+  font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.wd-tabs button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+.wd-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
+.wd-item {
+  display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 4px;
+  border-radius: 11px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink);
+  cursor: pointer; font-size: 10.5px; text-align: center;
+}
+.wd-item img { width: 48px; height: 48px; object-fit: contain; border-radius: 8px; }
+.wd-item.on { border-color: var(--brand); background: rgba(20, 184, 166, .16); font-weight: 700; }
+.wd-none { width: 48px; height: 48px; display: grid; place-items: center; font-size: 22px; }
+.wd-note { margin: 0 0 8px; padding: 8px 10px; border-radius: 10px; font-size: 12px; background: rgba(15, 118, 110, .1); color: var(--ink); }
+.wd-vibes { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 8px; }
+.wd-vibe {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 9px 10px;
+  border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink);
+  cursor: pointer; text-align: left;
+}
+.wd-vibe.on { border-color: #f59e0b; background: rgba(245, 158, 11, .14); }
+.wd-vibe-ic { font-size: 20px; line-height: 1; }
+.wd-vibe b { font-size: 12px; }
+.wd-vibe small { font-size: 10.5px; color: var(--muted); line-height: 1.25; }
+.rs-subs { display: flex; flex-wrap: wrap; gap: 5px; margin: -4px 0 10px; }

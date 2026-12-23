@@ -8,6 +8,7 @@ import { createRoomBuilder } from './room_builder.js';
 import { openWardrobeStudio } from './room_avatar.js';
 import { createRoomVoice } from './room_voice.js';
 import { createRoomSync, openHouseGameModal, joinHouseGame, renderStickerPickerHtml, openVisitFriendsModal } from './room_sync.js';
+import { openHouseShopModal } from './room_shop.js';
 import { stickerSvg } from '../core/stickers.js';
 
 export default async function myroom(view, ownerParam) {
@@ -226,6 +227,12 @@ export default async function myroom(view, ownerParam) {
           d.my_avatar = nextAv;
           eng.setMyAvatar(nextAv);
         });
+      } else if (act === 'sit' || act === 'bed') {
+        eng.useFurniture(nearbyItem);
+        const msg = act === 'bed' ? L('💤 พักงีบแป๊บนึงนะ…', '💤 Taking a cozy nap…') : L('🪑 นั่งพักชิลล์ๆ ในบ้าน~', '🪑 Sitting comfortably~');
+        eng.pushBubble(d.me?.emp_id || '', msg);
+        toast(msg, 'ok', 1800);
+        sync.kick();
       } else {
         toast(`🛋️ ${L('กำลังพักผ่อนในบ้านแสนอบอุ่น~', 'Relaxing in your cozy house~')}`, 'ok', 1800);
       }
@@ -248,7 +255,18 @@ export default async function myroom(view, ownerParam) {
       });
       return;
     }
-    if (e.target.closest('#mrShop')) return toast(`🛒 ${L('ร้านค้า SB House Shop (ซื้อด้วยธนบัตรกระต่าย) จะเปิดใน Phase 7!', 'SB House Shop unlocks in Phase 7!')}`, 'info');
+    if (e.target.closest('#mrShop')) {
+      return openHouseShopModal({
+        onBought: ({ code, balance }) => {
+          d.balance = balance;
+          const bb = $('#mrBucks b', view);
+          if (bb) bb.textContent = num(balance);
+          const ex = (d.inventory || []).find((x) => x.item_code === code);
+          if (ex) ex.qty = Number(ex.qty || 1) + 1;
+          else (d.inventory = d.inventory || []).push({ item_code: code, qty: 1 });
+        },
+      });
+    }
     if (e.target.closest('#mrMic')) {
       voice.toggleMic().then((state) => {
         if (state === null) return toast(L('ไม่สามารถเข้าถึงไมโครโฟนได้ (ตรวจสิทธิ์เบราว์เซอร์)', 'Microphone permission denied'), 'bad');

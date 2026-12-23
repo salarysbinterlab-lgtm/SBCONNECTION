@@ -512,7 +512,7 @@ export function createRoomEngine(canvas, data, callbacks = {}) {
         playFootstep(floorItem().asset_meta?.step || 'wood');
       }
     } else {
-      me.pose = 'idle';
+      if (me.pose !== 'sit' && me.pose !== 'sleep') me.pose = 'idle';
     }
 
     // Smooth camera follow + Zoom + 360° Angle + 5D Tilt
@@ -747,7 +747,16 @@ export function createRoomEngine(canvas, data, callbacks = {}) {
     setZoom, setAngle, toggleTilt5D, resetCam,
     getCam: () => ({ zoom: cam.targetZoom, angle: ((cam.targetAngle % 360) + 360) % 360, tilt5D: cam.tilt5D }),
     setJoy: (x, y) => { joy.x = x; joy.y = y; if (Math.hypot(x, y) > 0.1) { me.tx = null; me.ty = null; } },
-    togglePlacementLit: (id) => { const p = placements.find((x) => x.id === id); if (p) p.lit = !p.lit; },
+    togglePlacementLit: (id) => { const p = placements.find((x) => x.id === id); if (p) { p.lit = !p.lit; playPlacePop(true); } },
+    useFurniture: (p) => {
+      if (!p) return;
+      const d = dimsOf(p.cat, p.rot);
+      const cx = (p.gx + d.gw / 2) * TILE;
+      const cy = (p.gy + d.gh / 2) * TILE + 4;
+      me.x = cx; me.y = cy; me.tx = null; me.ty = null;
+      me.pose = p.cat.interact === 'bed' ? 'sleep' : 'sit';
+      playPlacePop(true);
+    },
     setMyAvatar: (av) => { me.avatar = { ...me.avatar, ...(av || {}) }; playPlacePop(true); },
     // ── Real-time 15-Player Sync APIs (Phase 6) ──
     getMePos: () => ({ x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, facing: me.facing, pose: me.pose }),

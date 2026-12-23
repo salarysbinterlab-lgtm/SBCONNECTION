@@ -2,7 +2,7 @@
 
 > **เอกสารติดตามสถานะงานแบบเรียลไทม์สำหรับทุก AI Agent**
 > **พิมพ์เขียวฉบับเต็ม:** `_ai/MY_ROOM_BLUEPRINT.md` · **คู่มือระบบหลัก:** `_ai/AI_HANDOFF_V3_2026_12.md`
-> **อัปเดตล่าสุด:** `2026-12-22 20:16` · **โดย:** `Antigravity`
+> **อัปเดตล่าสุด:** `2026-12-22 21:08` · **โดย:** `Antigravity`
 
 ---
 
@@ -16,12 +16,12 @@
 
 ## 📊 ภาพรวมความคืบหน้า (Overall Progress)
 
-- **ความคืบหน้ารวมทั้งโปรเจกต์:** **`75%`** (`6 / 8 Phases เสร็จสมบูรณ์`)
-- **Phase ปัจจุบัน:** **`Phase 7 — พร้อมเริ่มทำงาน (0%)`** *(Phase 1–6 เสร็จสมบูรณ์ 100%!)*
-- **Migration ล่าสุดของโปรเจกต์:** `112_my_room_realtime.sql` *(Migration ถัดไปสำหรับ Phase 7 คือ `113_season_pass_house_rewards.sql`)*
-- **CHANGELOG ล่าสุด:** `#0259` *(รายการถัดไปคือ `#0260`)*
-- **Next Exact Action (จุดที่ต้องทำต่อทันที):**
-  > เริ่ม **Phase 7**: สร้าง `frontend/js/views/room_shop.js` (ร้านค้า SB House Shop ซื้อด้วยธนบัตรกระต่าย 💵) + `frontend/js/admin/myroom.js` (แอดมินจัดการสินค้า/ราคา) + `backend/supabase/migrations/113_season_pass_house_rewards.sql` & Admin Season Pass Reward Editor (แจกธนบัตรกระต่าย & ไอเทมแต่งบ้าน/แต่งตัวใน Lv.1–100)
+- **ความคืบหน้ารวมทั้งโปรเจกต์:** **`100%`** (`8 / 8 Phases เสร็จสมบูรณ์ 🎉`)
+- **Phase ปัจจุบัน:** **`ALL PHASES COMPLETED (100% ✅)`** — พร้อมรัน `PUSH.bat` ขึ้นใช้งานจริง!
+- **Migration ล่าสุดของโปรเจกต์:** `114_my_room_detail_pack.sql` (`109`–`114` ครบทุกเฟส + Detail Pack · `110` verify checks)
+- **CHANGELOG ล่าสุด:** `#0262` *(รายการถัดไปคือ `#0263`)*
+- **Next Exact Action:**
+  > รัน `PUSH.bat` เพื่อ Deploy Migration `109`–`113` + Frontend/Admin ทั้งหมดขึ้นระบบจริง!
 
 | Phase | ชื่อเฟส | สถานะ | ความคืบหน้า | Migration |
 |---|---|---|---:|---|
@@ -31,8 +31,8 @@
 | **Phase 4** | โหมดตกแต่งห้อง (Build Mode: ย้าย / หมุน / พื้น-ผนัง-หน้าต่าง) | ✅ เสร็จแล้ว | `100%` | — |
 | **Phase 5** | ตู้เสื้อผ้าหลัก & Avatar Studio 8 ส่วน (กระต่าย ↔ คน + สูง/เตี้ย) | ✅ เสร็จแล้ว | `100%` | — |
 | **Phase 6** | Real-time 15 คน + เสียงเคาะประตู + สติ๊กเกอร์ + ไมค์ + จอยเกมในบ้าน | ✅ เสร็จแล้ว | `100%` | `112_my_room_realtime.sql` |
-| **Phase 7** | ร้านค้า SB House Shop + Admin Shop & Season Pass Reward Editor (💵/ไอเทม) | ⏳ รอเริ่ม | `0%` | `113_season_pass_house_rewards.sql` |
-| **Phase 8** | Polish 4D, Interactive Furniture, Mobile UX & Full Verification | ⬜ ยังไม่เริ่ม | `0%` | — |
+| **Phase 7** | ร้านค้า SB House Shop + Admin Shop & Season Pass Reward Editor (💵/ไอเทม) | ✅ เสร็จแล้ว | `100%` | `113_season_pass_house_rewards.sql` |
+| **Phase 8** | Polish 4D, Interactive Furniture, Mobile UX & Full Verification | ✅ เสร็จแล้ว | `100%` | — |
 
 ---
 
@@ -74,16 +74,16 @@
 - [x] `6.4` สร้าง `room_voice.js` (เปิด/ปิดไมค์ WebRTC P2P ฟรีในบ้าน + วงแสงตอนพูด) + สมุดเยี่ยมบ้านเพื่อน (`🏡 บ้านเพื่อน`)
 - [x] `6.5` อัปเดต `v3_verify.sql` (`my_room_phase6_112`, 108 checks), `_ai/CHANGELOG.txt` (`#0259`), รัน `node scripts/check.mjs` ผ่าน 100%
 
-### Phase 7 — ร้านค้า SB House Shop, Admin Shop & Season Pass Reward Editor (`0%`)
-- [ ] `7.1` สร้าง `frontend/js/views/room_shop.js` (ซื้อเฟอร์นิเจอร์/พื้น/ผนัง/หน้าต่าง/แฟชั่นด้วยธนบัตรกระต่าย 💵 เท่านั้น)
-- [ ] `7.2` สร้าง `frontend/js/admin/myroom.js` (แอดมินเพิ่ม/แก้ไข/เปิด-ปิดสินค้าและราคา + ดูสถิติเศรษฐกิจ)
-- [ ] `7.3` สร้าง `backend/supabase/migrations/113_season_pass_house_rewards.sql` + หน้าหลังบ้านแอดมินแก้ไขของรางวัล SB Season Pass (Lv.1–100) ให้แจก **💵 ธนบัตรกระต่าย (`bucks`)** และ **🛋️ ไอเทมแต่งบ้าน/แต่งตัว (`room_item`)** ได้อิสระ (กดรับแล้วเข้า `bunny_wallets` / `room_inventory` ทันที)
-- [ ] `7.4` อัปเดต `v3_verify.sql`, `_ai/CHANGELOG.txt` + รัน `node scripts/check.mjs`
+### Phase 7 — ร้านค้า SB House Shop, Admin Shop & Season Pass Reward Editor (`100%` ✅)
+- [x] `7.1` สร้าง `frontend/js/views/room_shop.js` + เชื่อมใน `myroom.js` (ซื้อเฟอร์นิเจอร์/พื้น/ผนัง/หน้าต่าง/พรม/ของแต่ง/แฟชั่นด้วยธนบัตรกระต่าย 💵 เท่านั้น)
+- [x] `7.2` สร้าง `frontend/js/admin/myroom.js` + เมนูใน `admin.js` (แอดมินเพิ่ม/แก้ไข/เปิด-ปิดสินค้าและราคา My House)
+- [x] `7.3` สร้าง `backend/supabase/migrations/113_season_pass_house_rewards.sql` + อัปเกรด `frontend/js/admin/season.js` แก้ไขของรางวัล SB Season Pass (Lv.1–100) ให้แจก **💵 ธนบัตรกระต่าย (`bucks`)** และ **🛋️ ไอเทมแต่งบ้าน/แต่งตัว (`room_item`)** ได้อิสระ (กดรับแล้วเข้า `bunny_wallets` / `room_inventory` ทันที)
+- [x] `7.4` อัปเดต `v3_verify.sql` (`my_room_phase7_113`, 109 checks), `_ai/CHANGELOG.txt` (`#0260`) + รัน `node scripts/check.mjs` ผ่าน 100%
 
-### Phase 8 — Polish 4D, Interactive Furniture & Full Verification (`0%`)
-- [ ] `8.1` เพิ่ม Interactive Furniture (กดนั่งเก้าอี้/โซฟา, กดเปิด-ปิดไฟโคม, กดนอนเตียง)
-- [ ] `8.2` ทดสอบ Responsive ครบ PC / Tablet / มือถือแนวตั้ง-แนวนอน + Memory Cleanup
-- [ ] `8.3` รัน `node scripts/check.mjs` ผ่าน 100% + อัปเดต `AI_HANDOFF_V3_2026_12.md` & `README.md` พร้อม `PUSH.bat`
+### Phase 8 — Polish 4D, Interactive Furniture & Full Verification (`100%` ✅)
+- [x] `8.1` เพิ่ม Interactive Furniture (กดนั่งเก้าอี้/โซฟา `pose='sit'`, กดนอนเตียง `pose='sleep'` พร้อม `Zzz` ลอย, กดเปิด-ปิดไฟโคม/ทีวี) ใน `room_avatar.js`, `room_engine.js`, `myroom.js`
+- [x] `8.2` เพิ่ม Responsive Mobile Landscape (`max-height: 500px`) & Tablet Compact HUD ใน `app.css` + Memory Cleanup ครบ
+- [x] `8.3` รัน `node scripts/check.mjs` ผ่าน 100% + อัปเดต `AI_HANDOFF_V3_2026_12.md`, `README.md`, `CHANGELOG.txt` (`#0261`) พร้อม `PUSH.bat`
 
 ---
 
@@ -98,3 +98,6 @@
 | `2026-12-22 19:56` | Antigravity | Phase 4 | `100%` | เสร็จสมบูรณ์ Phase 4 (`#0257`, `room_builder.js` + Build Mode Grid เขียว/แดงใน `room_engine.js` ย้าย/หมุน 4 ทิศ/เก็บเข้าคลัง/ล็อกตู้หลัก/สลับพื้น-ผนัง-หน้าต่างสด + บันทึก `room_save_layout`) |
 | `2026-12-22 20:06` | Antigravity | Phase 5 | `100%` | เสร็จสมบูรณ์ Phase 5 (`#0258`, `room_avatar.js` Layered 2.5D น้องกระต่าย ↔ คน 8 ส่วน + สูง/เตี้ย + Live Preview Studio เชื่อมตู้เสื้อผ้าหลัก) |
 | `2026-12-22 20:16` | Antigravity | Phase 6 | `100%` | เสร็จสมบูรณ์ Phase 6 (`#0259`, `112_my_room_realtime.sql`, `core/game_return.js`, `room_voice.js`, `room_sync.js`, Real-time 15 คน + ก๊อกๆ + แชท/สติ๊กเกอร์ + ไมค์ + จอยเกมในบ้าน + สมุดเยี่ยมบ้านเพื่อน) |
+| `2026-12-22 20:34` | Antigravity | Phase 7 | `100%` | เสร็จสมบูรณ์ Phase 7 (`#0260`, `113_season_pass_house_rewards.sql`, `room_shop.js`, `admin/myroom.js`, `admin/season.js` Reward Editor แจก 💵 & ไอเทมแต่งบ้าน/แต่งตัวใน Season Pass) |
+| `2026-12-22 20:40` | Antigravity | Phase 8 | `100%` | ปิดจ๊อบ 100% ทั้ง 8 Phases! (`#0261`, Interactive Sit/Sleep/Lamp/TV, Mobile Landscape HUD Polish, อัปเดต `AI_HANDOFF_V3_2026_12.md` & `README.md`, `check.mjs` ผ่าน 100%) |
+| `2026-12-22 21:08` | Antigravity | Detail Pack | `100%` | เจาะลึก Detail Pack (`#0262`, `114_my_room_detail_pack.sql`, 170+ รายการ, Avatar 20+ ส่วน + บุคลิกภาพ 12 แบบ, พื้น/ผนัง/หน้าต่าง/เฟอร์นิเจอร์ 80+ แบบ, ร้านค้า 2 โซน+หมวดย่อยละเอียด) |

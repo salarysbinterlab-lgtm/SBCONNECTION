@@ -4406,3 +4406,47 @@
 ทำไม    : ทำให้ My Room เป็นคอมมูนิตี้ Real-time เต็มรูปแบบที่เพื่อนเข้ามาเดินคุย เปิดไมค์ ส่งสติ๊กเกอร์ และตั้งวงเล่นเกมร่วมกันได้จริง
 กระทบ   : DB=ใช่ (migration 112_my_room_realtime) · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
 ย้อนกลับ : ลบ room_sync.js, room_voice.js, game_return.js และตาราง sbc.room_presence / room_chat / room_voice_signals
+
+=== #0260 | 2026-12-22 20:22 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612222015 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0260 | 2026-12-22 20:34 | เพิ่ม | games ===
+โดย     : Antigravity (อนุมัติโดยผู้ใช้)
+ไฟล์    : backend/supabase/migrations/113_season_pass_house_rewards.sql, frontend/js/views/room_shop.js, frontend/js/views/myroom.js, frontend/js/admin/myroom.js, frontend/js/admin/season.js, frontend/js/admin.js, frontend/css/app.css, backend/supabase/verify/v3_verify.sql, _ai/logHouse.md
+อะไร    : My Room Phase 7 — ร้านค้า SB House Shop + Admin Shop Console + Admin Season Pass Reward Editor: สร้าง room_shop.js ซื้อเฟอร์นิเจอร์/พื้น/ผนัง/หน้าต่าง/พรม/ของแต่ง/แฟชั่นด้วยธนบัตรกระต่าย 💵 เท่านั้น · สร้าง admin/myroom.js + เมนูหลังบ้านจัดการราคา/เปิด-ปิดสินค้า My House · สร้าง 113_season_pass_house_rewards.sql + อัปเกรด admin/season.js ให้แอดมินแก้ของรางวัล SB Season Pass (Lv.1–100) แจกธนบัตรกระต่าย (bucks) และไอเทมแต่งบ้าน/แต่งตัว (room_item) ได้อิสระ โดย api.season_claim โอนเข้า bunny_wallets / room_inventory ทันที
+ทำไม    : ทำให้วงจรเศรษฐกิจธนบัตรกระต่ายสมบูรณ์ครบทั้งรับจากเกม/Season Pass และใช้ซื้อของแต่งบ้านแต่งตัว พร้อมเครื่องมือแอดมินควบคุมเต็มรูปแบบ
+กระทบ   : DB=ใช่ (migration 113_season_pass_house_rewards) · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ลบ room_shop.js, admin/myroom.js, เมนู myroom ใน admin.js และคอลัมน์ bucks_amount / room_item_code ใน sbc.season_items
+
+
+=== #0261 | 2026-12-22 20:40 | ปรับ | games ===
+โดย     : Antigravity (อนุมัติโดยผู้ใช้)
+ไฟล์    : frontend/js/views/room_avatar.js, frontend/js/views/room_engine.js, frontend/js/views/myroom.js, frontend/css/app.css, _ai/logHouse.md, _ai/AI_HANDOFF_V3_2026_12.md, README.md
+อะไร    : My Room Phase 8 (Final Polish 100%): เพิ่ม Interactive Furniture (กดนั่งเก้าอี้/โซฟา pose='sit', กดนอนเตียง pose='sleep' พร้อมแอนิเมชัน Zzz ลอย, กดเปิด/ปิดโคมไฟและทีวี) + ปรับ Mobile Landscape Compact HUD (max-height: 500px) สำหรับมือถือแนวนอนและแท็บเล็ต + อัปเดตเอกสารสรุปทั้งหมดครบ 8/8 Phases
+ทำไม    : เพิ่มความมีชีวิตชีวาให้ห้อง My Room และทำให้เล่นได้ลื่นสบายตาบนทุกขนาดหน้าจอ
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ถอด useFurniture ใน room_engine.js และ pose sit/sleep ใน room_avatar.js
+
+
+=== #0262 | 2026-12-22 21:08 | เพิ่ม | games ===
+โดย     : Antigravity (อนุมัติโดยผู้ใช้)
+ไฟล์    : backend/supabase/migrations/114_my_room_detail_pack.sql, frontend/js/views/room_avatar.js, frontend/js/core/room_art.js, frontend/js/views/room_shop.js, frontend/js/views/room_builder.js, frontend/js/admin/myroom.js, frontend/css/app.css, backend/supabase/verify/v3_verify.sql, _ai/logHouse.md, _ai/AI_HANDOFF_V3_2026_12.md, README.md
+อะไร    : My Room Detail Pack — เจาะลึก Detail ทุกส่วนขั้นสุด: เพิ่มสินค้ากว่า 110+ รายการใหม่ (รวม 170+ รายการในแคตตาล็อก) · ตัวละครปรับได้ครบ 20+ ส่วน (ตา 11 แบบ+สีตา+กระพริบตาอัตโนมัติ · คิ้ว 5 · ปาก 7 · แก้มแดง · รูปร่าง 3 · สูง 3 · สีผิว/สีขน 8 · ผม 14 ทรง · เสื้อ 14 · กางเกง/กระโปรง 7 · รองเท้า 7 · หมวก 14 · แว่น 6 · เครื่องประดับคอ 7 · ของหลัง/ปีกขยับได้ 6 · บุคลิกภาพ 12 แบบพร้อมท่าทาง/ออร่า/เอฟเฟกต์ลอย) + ปุ่มสุ่มลุคในตู้เสื้อผ้า 6 แท็บ · ห้องเพิ่มพื้น 10 ลาย ผนัง 10 ลาย หน้าต่าง 7 แบบ และเฟอร์นิเจอร์/ต้นไม้/แสงไฟ/ของติดผนัง 80+ ชนิด · ร้านค้าแยก 2 โซนชัดเจน (ของแต่งบ้านแยกห้องนอน/นั่งเล่น/ครัว/ทำงาน/ห้องน้ำ/บันเทิง + ของแต่งตัว & บุคลิกภาพพร้อมพรีวิวใส่จริง)
+ทำไม    : ยกระดับความละเอียดและความหลากหลายของตัวละคร บ้าน และร้านค้าให้สนุกมีชีวิตชีวาสูงสุด
+กระทบ   : DB=ใช่ (migration 114_my_room_detail_pack) · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ย้อนกลับ migration 114 และคืนไฟล์ room_avatar.js, room_art.js, room_shop.js รุ่นก่อนหน้า
+
+
+=== #0263 | 2026-12-23 08:11 | แก้ไข | verify ===
+โดย     : Antigravity (อนุมัติโดยผู้ใช้)
+ไฟล์    : backend/supabase/verify/v3_verify.sql
+อะไร    : ปรับ check v35_phase4_season_wrapped_078 จาก count(*) = 10 เป็น count(*) >= 10 บน sbc.season_items
+ทำไม    : Migration 113 เพิ่มรางวัลธนบัตรกระต่าย/ไอเทมแต่งบ้านใน Season Pass และเปิดให้แอดมินเพิ่ม/แก้ไขรางวัลรายเลเวลได้อิสระ จำนวนแถวจึงมากกว่า 10
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : เปลี่ยน >= 10 กลับเป็น = 10 ใน v3_verify.sql

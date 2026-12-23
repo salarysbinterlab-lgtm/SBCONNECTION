@@ -509,7 +509,7 @@ with checks(name, ok) as (values
   ('v35_phase4_season_wrapped_078',
       to_regclass('sbc.seasons') is not null
       and to_regclass('sbc.season_items') is not null
-      and (select count(*) = 10 from sbc.season_items)
+      and (select count(*) >= 10 from sbc.season_items)
       and to_regprocedure('api.season_pass(text)') is not null
       and to_regprocedure('api.season_claim(text,integer)') is not null
       and to_regprocedure('api.cosmetic_equip(text,text,text)') is not null
@@ -696,6 +696,21 @@ with checks(name, ok) as (values
       and to_regprocedure('api.room_chat_send(text,text,text,text,jsonb)') is not null
       and to_regprocedure('api.room_game_create(text,text,text)') is not null
       and to_regprocedure('api.room_leave(text,text)') is not null
-      and to_regprocedure('api.room_directory(text,text)') is not null)
+      and to_regprocedure('api.room_directory(text,text)') is not null),
+  -- #0260 · 113_season_pass_house_rewards: My Room Phase 7 ร้านค้า + Admin Season Pass แจกธนบัตรกระต่าย/ไอเทมแต่งบ้าน
+  ('my_room_phase7_113',
+      exists (select 1 from information_schema.columns where table_schema='sbc' and table_name='season_items' and column_name='bucks_amount')
+      and exists (select 1 from information_schema.columns where table_schema='sbc' and table_name='season_items' and column_name='room_item_code')
+      and to_regprocedure('api.adm_season_items_list(text)') is not null
+      and to_regprocedure('api.adm_season_item_save(text,jsonb)') is not null
+      and to_regprocedure('api.adm_season_item_delete(text,integer)') is not null
+      and to_regprocedure('api.adm_room_catalog_all(text)') is not null),
+  -- #0262 · 114_my_room_detail_pack: My Room Detail Pack (160+ ไอเทม + Avatar 20+ ส่วน + บุคลิกภาพ 12 แบบ)
+  ('my_room_detail_pack_114',
+      (select count(*) from sbc.room_catalog) >= 150
+      and exists (select 1 from information_schema.columns where table_schema='sbc' and table_name='room_avatars' and column_name='vibe')
+      and exists (select 1 from information_schema.columns where table_schema='sbc' and table_name='room_avatars' and column_name='glasses')
+      and exists (select 1 from information_schema.columns where table_schema='sbc' and table_name='room_avatars' and column_name='back')
+      and to_regprocedure('sbc.room_owns(text,text)') is not null)
 )
 select name, case when ok then 'ok' else '_FAIL' end as result from checks order by ok, name;

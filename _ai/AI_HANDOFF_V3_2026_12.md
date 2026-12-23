@@ -1,7 +1,7 @@
 # SB CARE (SB Connect v5.1) — Complete System Knowledge & AI Agent Master Handoff
 
 > **เอกสารความรู้ฉบับสมบูรณ์ตั้งแต่ต้นจนจบโปรแกรม (สำหรับ AI Agent ทุกตัวและทีมพัฒนา)**
-> อัปเดตล่าสุด: **2026-12-22 15:56** · สถานะล่าสุด: **Migration `001`–`108` (`104` verify checks)** · **Changelog `#0001`–`#0250`**
+> อัปเดตล่าสุด: **2026-12-22 21:08** · สถานะล่าสุด: **Migration `001`–`114` (`110` verify checks)** · **Changelog `#0001`–`#0262`**
 > **คำสั่งตรวจสอบก่อน PUSH:** `node scripts/check.mjs` · **คำสั่ง Deploy ทั้งระบบ:** `PUSH.bat`
 
 ---
@@ -13,13 +13,13 @@
 | ชั้น (Layer) | เทคโนโลยี | ไฟล์/โฟลเดอร์หลัก | บทบาทหน้าที่ |
 |---|---|---|---|
 | **1. Frontend (Web & Mobile PWA)** | Vanilla ES Modules + CSS ตัวเดียว (ไม่มี npm runtime deps) บน Cloudflare Workers Static Assets | `frontend/index.html`, `frontend/admin.html`, `frontend/css/app.css`, `frontend/js/core/`, `frontend/js/views/`, `frontend/js/admin/` | หน้าบ้านพนักงาน + หน้าหลังบ้านแอดมิน · Dark/Light theme + Custom Brand Gradient, ไทย/อังกฤษ, Bento Grid, iOS Safari Safe-Area Dock |
-| **2. Backend Database & RPC API** | Supabase PostgreSQL (`sbc` private schema + `api` PostgREST RPC schema) | `backend/supabase/migrations/001`–`108`, `backend/supabase/verify/v3_verify.sql` | Auth/Session, แต้ม/รางวัล, Season Pass, ฟีด/ข่าว/โพสโหวต/ภารกิจ/Co-op, แชท, ปฏิทิน, เกม 4D + Game Hub (Room Browser + Host Config + Unified 3-Channel Invites) + ควิซ V2, SB MBTI 32 ไทป์, SB Buddy Q&A Clear, Complete 100% Notifications & Admin Badges |
+| **2. Backend Database & RPC API** | Supabase PostgreSQL (`sbc` private schema + `api` PostgREST RPC schema) | `backend/supabase/migrations/001`–`113`, `backend/supabase/verify/v3_verify.sql` | Auth/Session, แต้ม/รางวัล, Season Pass (แจก 💵/ไอเทมบ้านได้), ฟีด/ข่าว/โพสโหวต/ภารกิจ/Co-op, แชท, ปฏิทิน, เกม 4D + Game Hub + **SB My Room 4D/5D 360° & เศรษฐกิจธนบัตรกระต่าย 💵** + ควิซ V2, SB MBTI 32 ไทป์, SB Buddy Q&A Clear, Complete 100% Notifications & Admin Badges |
 | **3. Sidecar (Files / Mail / Sync)** | Google Apps Script + Google Drive + Google Sheets | `backend/apps_script/*.gs` (`00_Config.gs`, `20_Router.gs`, `30_Drive.gs`, ฯลฯ) | อัปโหลดรูปลง Drive, OG Link Preview Scraper, AI Buddy/Draft (Gemini Key เก็บใน Script Properties เท่านั้น), อีเมล reset, Sync Sheet, Backup |
 | **4. Config & DevOps** | Single Source of Truth + Node CLI | `config/ids.json`, `scripts/gen-config.mjs`, `scripts/check.mjs`, `scripts/push.mjs`, `PUSH.bat` | สร้าง Config & CSP อัตโนมัติ, ตรวจ Secret/Syntax/Shadowing/Changelog, Backup & Deploy ครบ 3 ฝั่ง |
 
 ---
 
-## 2. แผนที่ฟีเจอร์ทั้งโปรแกรม (Complete Feature Map — `#0001`–`#0250`)
+## 2. แผนที่ฟีเจอร์ทั้งโปรแกรม (Complete Feature Map — `#0001`–`#0261`)
 
 ### 2.1 Auth, Session, Search, Navigation & Deep-Link Notifications
 - **ล็อกอินเสถียร & จำเครื่องถาวร (`064`, `105` · `#0247`):** ไม่ล็อก 15 นาที (`auth.max_fail_* = 0`), `session.days = 3650`, limited session 24 ชม., `memToken` ใน `api.js` กัน token หายใน LINE/FB WebView, กฎรหัสผ่านบังคับอังกฤษ+ตัวเลข 6–32 ตัว (ส่วนพิมพ์ใหญ่/เล็ก/≥8 ตัวเป็นคำแนะนำไม่บังคับ), ปุ่ม 👁️ hide/unhide ใช้ได้ทุกหน้า (แก้ listener ซ้ำด้วย AbortController) · ไม่มี role `hr`
@@ -80,7 +80,7 @@
 3. **Security, PostgREST & `v3_verify.sql` Rules:**
    - ทุกฟังก์ชัน `api.*` ต้องเรียก `sbc.session_emp(p_token)` หรือ `sbc.admin_emp(p_token, ...)` โดยตรง (ผ่านตรวจ `security_public_api`)
    - `v3_verify.sql` ตรวจ `to_regprocedure('api.quiz_answer(text,integer)')` — ห้ามลบ signature 2-arg นี้ (ใช้ `api.quiz_submit(text, bigint, int)` สำหรับหลายข้อแทน)
-   - หากแก้ไขฟังก์ชันจาก migration ที่เคยรันไปแล้ว **ต้องสร้างไฟล์ migration เลขใหม่** (ถัดไปคือ `109_...sql`) และปิดท้ายด้วย `notify pgrst, 'reload schema';`
+   - หากแก้ไขฟังก์ชันจาก migration ที่เคยรันไปแล้ว **ต้องสร้างไฟล์ migration เลขใหม่** (ถัดไปคือ `115_...sql`) และปิดท้ายด้วย `notify pgrst, 'reload schema';`
    - **กฎ `sbc.log_event`:** ทุกครั้งที่เรียก `sbc.log_event(..., 'EVENT_CODE', ...)` **ต้องเพิ่ม `'EVENT_CODE'` ใน `sbc.event_types` ก่อนเสมอ** ไม่งั้นจะติด Foreign Key Violation (HTTP 409) และ ROLLBACK ทันที!
 4. **Strict CSP (`frontend/_headers`):** ห้ามใช้ inline script หรือ `onclick=`/`onerror=` · ทุกข้อความต้องผ่าน `esc()` · Image fallback ให้ผูกผ่าน `addEventListener('error', ...)` + เช็ค `img.complete && img.naturalWidth === 0`
 5. **Variable Shadowing & Changelog:** `node scripts/check.mjs` ตรวจจับชื่อตัวแปรซ้ำ import และบังคับอัปเดต `_ai/CHANGELOG.txt` ก่อน PUSH ทุกครั้ง
@@ -88,7 +88,6 @@
 ---
 
 ## 4. รายการแผนงานที่ Hold ไว้สำหรับอนาคต (Next Backlog)
-1. **🏡 SB My Room (SB House 4D) & Bunny Bucks Economy (`_ai/MY_ROOM_BLUEPRINT.md` · Progress Log: `_ai/logHouse.md`)** — แผนฉบับเต็ม 8 Phases (Migration `109`–`112`) พร้อมเริ่มทำทีละ Phase: ห้อง Stardew Valley 2.5D/4D ตกแต่งย้าย/หมุนได้, ตู้เสื้อผ้าแต่งตัว 8 ส่วน + สูง/เตี้ย, Real-time 15 คน/ห้อง + เสียงเคาะประตู "ก๊อกๆ!" + สติ๊กเกอร์กระต่าย + ไมค์สด + จอยเกมในบ้าน (`game_return.js`), สกุลเงินธนบัตรกระต่าย 💵 แยกจากแต้มบริษัท + Admin ปรับเรททุกเกม + ร้านค้า SB House Shop
-2. **🐰 SB Buddy Companion Sync** — แต่งห้องน้องกระต่ายคู่หูตาม Streak เช็กอิน
-3. **🎯 Social Games Backlog (V3.5 2.1 / 2.3)** — โพลทายใจรายวัน & ชวนเพื่อนจัดกิจกรรม
-4. **🎨 Nano Banana Art Polish (Optional)** — เจนภาพเพิ่มทดแทน 5 ไทป์ MBTI (`estj`, `istp`, `isfp`, `estp`, `esfp`) หากต้องการท่าทางเฉพาะเพิ่ม
+1. **🐰 SB Buddy Companion Sync** — แต่งห้องน้องกระต่ายคู่หูตาม Streak เช็กอิน
+2. **🎯 Social Games Backlog (V3.5 2.1 / 2.3)** — โพลทายใจรายวัน & ชวนเพื่อนจัดกิจกรรม
+3. **🎨 Nano Banana Art Polish (Optional)** — เจนภาพเพิ่มทดแทน 5 ไทป์ MBTI (`estj`, `istp`, `isfp`, `estp`, `esfp`) หรืออัปเกรด `bunny-bill.svg` เป็น PNG เมื่อเซิร์ฟเวอร์ Nano Banana ว่าง

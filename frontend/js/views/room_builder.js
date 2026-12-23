@@ -40,7 +40,7 @@ export function createRoomBuilder(stageEl, data, eng, { onClose, onSaved } = {})
             </select></label>
         </div>`;
       }
-      const cats = tab === 'furniture' ? ['furniture', 'rug', 'decor'] : [tab];
+      const cats = tab === 'furniture' ? ['furniture', 'rug', 'decor', 'plant', 'light', 'wall_decor'] : [tab];
       const items = ownedCatalog.filter((c) => cats.includes(c.category));
       if (!items.length) {
         return `<p class="muted small" style="padding:10px 6px;margin:0">${L('ยังไม่มีไอเทมในหมวดนี้ — ซื้อเพิ่มได้จากร้านค้าด้วยธนบัตรกระต่าย 💵', 'No items in this category yet — buy more in the Shop!')}</p>`;
