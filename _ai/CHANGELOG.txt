@@ -4630,3 +4630,11 @@
 ทดสอบ   : node --check + สแกนแบบ check.mjs ผ่าน · ทดสอบอัตโนมัติ 797/797 · 15 คน 207 draw call · เข้า-ออก 12 รอบ heap คงที่ 8.5–10 MB (ก่อนแก้โต ~1 MB/รอบ) · หน้า My Room โหมดเล่น/ตกแต่งไม่มี error
 กระทบ   : DB=ไม่ · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
 ย้อนกลับ : คืน 3 ไฟล์จาก #0276
+
+=== #0278 | 2026-12-23 13:40 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612231333 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
