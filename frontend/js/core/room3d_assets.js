@@ -97,8 +97,9 @@ export async function buildItem3D(item) {
   if (def.proc) {
     // ชิ้นที่สร้างด้วยโค้ดชุดเดียวกับตัวละคร (เช่น ตุ๊กตากระต่าย) · โหลดตอนต้องใช้ กัน import วนกัน
     const { buildProcItem } = await import('./room_char3d.js');
-    const g = buildProcItem(def.proc, item);
-    if (g) g.userData = { code: item.code, def, W: (item.grid_w || def.grid[0]) * CELL, D: (item.grid_h || def.grid[1]) * CELL };
+    const W = (item.grid_w || def.grid[0]) * CELL, D = (item.grid_h || def.grid[1]) * CELL;
+    const g = buildProcItem(def.proc, item, W, D);
+    if (g) g.userData = { ...g.userData, code: item.code, def, W, D }; // #0284: คง userData.anims ไว้
     return g;
   }
   if (!def.parts.length) return null;

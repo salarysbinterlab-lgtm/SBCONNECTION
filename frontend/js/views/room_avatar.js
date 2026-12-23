@@ -14,9 +14,19 @@ const FUR_COLORS = ['#ffffff', '#fef3c7', '#fde68a', '#fbcfe8', '#e7e5e4', '#d6d
 const HAIR_COLORS = ['#1e1b18', '#3f2a1e', '#5c3a21', '#8b5a2b', '#b45309', '#f59e0b', '#fde68a', '#e5e7eb', '#be123c', '#f472b6', '#0f766e', '#6d28d9'];
 const CLOTH_COLORS = ['#14b8a6', '#0f766e', '#3b82f6', '#1e3a8a', '#ec4899', '#f9a8d4', '#f59e0b', '#fde047', '#8b5cf6', '#ef4444', '#22c55e', '#1e293b', '#78350f', '#f8fafc'];
 const EYE_COLORS = ['#0f172a', '#5c3a21', '#1d4ed8', '#047857', '#7c3aed', '#be123c', '#0891b2', '#a16207'];
-const EYES = [['round', '⚫ กลมโต'], ['sparkle', '✨ ประกาย'], ['big', '👀 ตาโตแบ๊ว'], ['happy', '😊 ยิ้มตาปิด'], ['wink', '😉 ขยิบตา'], ['sleepy', '😪 ง่วงๆ'], ['cat', '🐱 ตาแมว'], ['star', '⭐ ตาดาว'], ['heart', '💗 ตาหัวใจ'], ['dot', '• ตาจุด'], ['cool', '😎 ตาแว่นดำ']];
-const BROWS = [['none', 'ไม่มี'], ['soft', 'โค้งนุ่ม'], ['thick', 'หนาเข้ม'], ['angry', 'มุ่งมั่น'], ['worried', 'กังวล']];
-const MOUTHS = [['smile', '🙂 ยิ้ม'], ['grin', '😁 ยิ้มกว้าง'], ['cat', '🐱 ปากแมว'], ['o', '😮 อ้าปาก'], ['tongue', '😛 แลบลิ้น'], ['smirk', '😏 มุมปาก'], ['flat', '😐 นิ่ง']];
+const EYES = [['round', '⚫ กลมโต'], ['sparkle', '✨ ประกาย'], ['big', '👀 ตาโตแบ๊ว'], ['happy', '😊 ยิ้มตาปิด'], ['wink', '😉 ขยิบตา'], ['sleepy', '😪 ง่วงๆ'], ['cat', '🐱 ตาแมว'], ['star', '⭐ ตาดาว'], ['heart', '💗 ตาหัวใจ'], ['dot', '• ตาจุด'], ['cool', '😎 ตาแว่นดำ'],
+  ['almond', '🌰 อัลมอนด์'], ['sharp', '🗡️ คมเฉี่ยว'], ['droopy', '🥺 ตาตก'], ['anime', '🌟 อนิเมะ'], ['closed', '😌 หลับตา'], ['glow', '💠 ตาเรืองแสง'], ['sleepy2', '😑 ตาปรือ'], ['teary', '🥹 ตาซึ้ง'], ['button', '🔘 ตากระดุม'], ['spiral', '😵‍💫 ตาก้นหอย']];
+const BROWS = [['none', 'ไม่มี'], ['soft', 'โค้งนุ่ม'], ['thick', 'หนาเข้ม'], ['angry', 'มุ่งมั่น'], ['worried', 'กังวล'], ['thin', 'บางเรียว'], ['arched', 'โก่งสวย'], ['straight', 'ตรงเข้ม']];
+const MOUTHS = [['smile', '🙂 ยิ้ม'], ['grin', '😁 ยิ้มกว้าง'], ['cat', '🐱 ปากแมว'], ['o', '😮 อ้าปาก'], ['tongue', '😛 แลบลิ้น'], ['smirk', '😏 มุมปาก'], ['flat', '😐 นิ่ง'], ['pout', '😗 ปากจู๋'], ['laugh', '😆 หัวเราะ'], ['kiss', '😘 จุ๊บ'], ['teeth', '😬 ยิ้มเห็นฟัน']];
+// #0282 (Pack D · D2–D3): ปั้นหุ่น + หน้า/แต่งหน้า (ฟรี · เก็บใน av.extra)
+const BODY_SLIDERS = [['height', 'ความสูง'], ['bust', 'หน้าอก'], ['waist', 'เอว (คอด ↔ หนา)'], ['hips', 'สะโพก'], ['shoulders', 'ไหล่'], ['muscle', 'กล้ามเนื้อ / แขน'], ['legs', 'ความยาวขา'], ['head', 'ขนาดศีรษะ']];
+const FACE_SHAPES = [['', '🙂 มาตรฐาน'], ['oval', '🥚 ไข่'], ['round', '🍡 กลม'], ['square', '⬜ เหลี่ยม'], ['v', '🔻 V-shape'], ['heart', '💗 หัวใจ']];
+const NOSES = [['', 'ไม่มี'], ['small', 'เล็ก'], ['button', 'ปุ่มน่ารัก'], ['round', 'กลม'], ['long', 'โด่งยาว'], ['pointy', 'แหลม']];
+const EARS = [['', 'ปกติ'], ['small', 'เล็ก'], ['elf', '🧝 เอลฟ์']];
+const BEARDS = [['', 'ไม่มี'], ['stubble', 'ไรหนวด'], ['mustache', 'หนวด'], ['goatee', 'แพะ'], ['chin', 'เคราคาง'], ['full', 'เต็มหน้า']];
+const LIP_COLORS = ['', '#e11d48', '#be185d', '#f472b6', '#fb7185', '#9f1239', '#c2410c', '#a855f7', '#7f1d1d'];
+const SHADOW_COLORS = ['', '#f9a8d4', '#c084fc', '#93c5fd', '#86efac', '#fdba74', '#fde68a', '#a8a29e', '#1f2937'];
+const BLUSH_COLORS = ['', '#fda4af', '#fb7185', '#fdba74', '#f0abfc', '#fca5a5'];
 const BUILDS = [['slim', 'ผอมเพรียว'], ['normal', 'สมส่วน'], ['chubby', 'จ้ำม่ำ']];
 const BUILD_W = { slim: 0.86, normal: 1, chubby: 1.2 };
 const HEIGHTS = [[0.88, 'เตี้ย'], [1.0, 'ปกติ'], [1.12, 'สูง']];
@@ -871,6 +881,8 @@ export function openWardrobeStudio(data, currentAv, onSaved) {
   const catalog = data.catalog || [];
   const ownedOf = (cat) => catalog.filter((c) => c.category === cat && invSet.has(c.code));
   const av = { ...DEFAULT_AV, ...(currentAv || {}) };
+  try { av.extra = JSON.parse(JSON.stringify(av.extra && typeof av.extra === 'object' ? av.extra : {})); } catch { av.extra = {}; }
+  av.extra.body = av.extra.body || {}; av.extra.face = av.extra.face || {};
   if (!av.eyes) av.eyes = ({ wink: 'wink', cool: 'cool', cozy: 'happy' }[av.face] || 'round');
   let tab = 'body';
   let raf = 0, alive = true, previewFacing = 1, previewWalk = true;
@@ -888,13 +900,35 @@ export function openWardrobeStudio(data, currentAv, onSaved) {
   const items = (field, cat, allowNone = false) => {
     const owned = ownedOf(cat);
     const cards = owned.map((it) => {
-      const img = miniAvatarPreview({ ...av, [field]: it.code, mode: ['hair', 'top', 'bottom', 'shoes'].includes(cat) ? 'human' : av.mode }, 58);
-      return `<button type="button" class="wd-item ${av[field] === it.code ? 'on' : ''}" data-wd-set="${field}:${esc(it.code)}"><img src="${img}" alt=""><span>${esc(L(it.name_th, it.name_en))}</span></button>`;
+      // #0283: ของรุ่นใหม่ (รหัส _m_/_x_) ใช้รูป 3D · ของเดิมใช้รูป 2D ระหว่างรอ
+      const enc = /^[a-z]+_(m|x)_/.test(it.code);
+      const img = enc ? WD_ICON(it.asset_meta?.ic || '👗') : miniAvatarPreview({ ...av, [field]: it.code, mode: ['hair', 'top', 'bottom', 'shoes'].includes(cat) ? 'human' : av.mode }, 58);
+      return `<button type="button" class="wd-item ${av[field] === it.code ? 'on' : ''}" data-wd-set="${field}:${esc(it.code)}"><img src="${img}" alt="" data-p3d="${esc(it.code)}"><span>${esc(L(it.name_th, it.name_en))}</span></button>`;
     }).join('');
     const none = allowNone ? `<button type="button" class="wd-item ${!av[field] ? 'on' : ''}" data-wd-set="${field}:"><span class="wd-none">🚫</span><span>${L('ไม่ใส่', 'None')}</span></button>` : '';
     return `<div class="wd-items">${none}${cards || (allowNone ? '' : `<p class="muted small">${L('ยังไม่มีไอเทม — ซื้อได้ที่ร้านค้า 🛒', 'No items yet — visit the shop 🛒')}</p>`)}</div>`;
   };
   const sec = (title, html) => `<div class="wd-sec"><label>${title}</label>${html}</div>`;
+  const WD_ICON = (ic) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 58 58"><text x="29" y="40" font-size="28" text-anchor="middle">${ic}</text></svg>`)}`;
+  const byCode = new Map(catalog.map((c) => [c.code, c]));
+  // #0283: เครื่องสำอางพิเศษ (ซื้อจากร้าน) → av.extra.makeup
+  const makeupItems = () => `<div class="wd-items"><button type="button" class="wd-item ${!av.extra.makeup ? 'on' : ''}" data-wd-mk=""><span class="wd-none">🚫</span><span>${L('ไม่ใส่', 'None')}</span></button>${ownedOf('makeup').map((it) =>
+    `<button type="button" class="wd-item ${av.extra.makeup === it.code ? 'on' : ''}" data-wd-mk="${esc(it.code)}"><img src="${WD_ICON('💄')}" alt="" data-p3d="${esc(it.code)}"><span>${esc(L(it.name_th, it.name_en))}</span></button>`).join('') || ''}</div>${ownedOf('makeup').length ? '' : `<p class="muted small">${L('ยังไม่มี — ซื้อได้ที่ร้านค้า › 💄 เครื่องสำอางพิเศษ', 'None yet — visit the shop')}</p>`}`;
+  const HILITE = ['', '#fde68a', '#f472b6', '#60a5fa', '#a78bfa', '#34d399', '#f97316', '#e5e7eb', '#ef4444'];
+  const hiSw = () => `<div class="wd-sw">${HILITE.map((col) => col
+    ? `<button type="button" class="wd-dot ${String(av.extra.hair_hi || '').toLowerCase() === col ? 'on' : ''}" data-wd-hi="${col}" style="background:${col}" aria-label="${col}"></button>`
+    : `<button type="button" class="wd-dot wd-dot-none ${!av.extra.hair_hi ? 'on' : ''}" data-wd-hi="" aria-label="none">🚫</button>`).join('')}</div>`;
+  // #0282: สไลเดอร์ปั้นหุ่น + ตัวเลือกหน้า (ค่าเก็บใน av.extra)
+  const sliderVal = (k) => (k === 'height' ? Math.round(((Number(av.height_scale) || 1) - 0.85) / 0.3 * 100) : Math.round((av.extra.body[k] ?? 0.5) * 100));
+  const sliders = () => `<div class="wd-sliders">${BODY_SLIDERS.map(([k, lb]) =>
+    `<label class="wd-slider"><span>${lb}</span><input type="range" min="0" max="100" step="1" value="${sliderVal(k)}" data-wd-range="${k}"><b>${sliderVal(k)}</b></label>`).join('')}
+    <button type="button" class="btn sm" data-wd-act="bodyreset">↺ ${L('รีเซ็ตหุ่น', 'Reset body')}</button></div>`;
+  const fchips = (key, list) => `<div class="wd-pills">${list.map(([k, lb]) =>
+    `<button type="button" class="chip ${String(av.extra.face[key] || '') === k ? 'on' : ''}" data-wd-fx="${key}:${k}">${lb}</button>`).join('')}</div>`;
+  const fsw = (key, list) => `<div class="wd-sw">${list.map((col) => col
+    ? `<button type="button" class="wd-dot ${String(av.extra.face[key] || '').toLowerCase() === col ? 'on' : ''}" data-wd-fx="${key}:${col}" style="background:${col}" aria-label="${col}"></button>`
+    : `<button type="button" class="wd-dot wd-dot-none ${!av.extra.face[key] ? 'on' : ''}" data-wd-fx="${key}:" aria-label="none">🚫</button>`).join('')}</div>`;
+  const ftog = (key, lb) => `<button type="button" class="chip ${av.extra.face[key] ? 'on' : ''}" data-wd-fxb="${key}">${lb}</button>`;
 
   const tabHtml = () => {
     const human = av.mode === 'human';
@@ -904,16 +938,26 @@ export function openWardrobeStudio(data, currentAv, onSaved) {
         ${sec(L('ร่าง', 'Form'), chips('mode', [['bunny', '🐰 น้องกระต่าย SB'], ['human', '🧑 ตัวละครคน']]))}
         ${human ? sec(L('เพศ / สไตล์', 'Style'), chips('gender', [['male', '👦 ชาย'], ['female', '👧 หญิง'], ['neutral', '✨ อิสระ']])) : ''}
         ${sec(L('รูปร่าง', 'Build'), chips('build', BUILDS))}
-        ${sec(L('ความสูง', 'Height'), `<div class="wd-pills">${HEIGHTS.map(([v, lb]) => `<button type="button" class="chip ${Math.abs(Number(av.height_scale) - v) < 0.03 ? 'on' : ''}" data-wd-num="height_scale:${v}">${lb}</button>`).join('')}</div>`)}
+        ${human ? sec('🎚️ ' + L('ปั้นหุ่น (ฟรี · ปรับได้ละเอียด)', 'Body sculpt'), sliders()) : sec(L('ความสูง', 'Height'), `<div class="wd-pills">${HEIGHTS.map(([v, lb]) => `<button type="button" class="chip ${Math.abs(Number(av.height_scale) - v) < 0.03 ? 'on' : ''}" data-wd-num="height_scale:${v}">${lb}</button>`).join('')}</div>`)}
         ${human ? sec(L('สีผิว', 'Skin tone'), sw('skin', SKINS)) : `${sec(L('สีขนน้องกระต่าย', 'Fur color'), sw('fur_color', FUR_COLORS))}${sec(L('สีผ้าพันคอ SB (เมื่อไม่ได้ใส่เครื่องประดับคอ)', 'Default scarf color'), sw('scarf_color', CLOTH_COLORS))}`}`;
       case 'face': return `
         ${sec(L('ดวงตา', 'Eyes'), chips('eyes', EYES))}
         ${sec(L('สีตา', 'Eye color'), sw('eye_color', EYE_COLORS))}
         ${sec(L('คิ้ว', 'Brows'), chips('brows', BROWS))}
         ${sec(L('ปาก', 'Mouth'), chips('mouth', MOUTHS))}
-        ${sec(L('แก้มแดงระเรื่อ', 'Blush'), `<div class="wd-pills"><button type="button" class="chip ${av.blush !== false ? 'on' : ''}" data-wd-bool="blush:1">🌸 ${L('เปิด', 'On')}</button><button type="button" class="chip ${av.blush === false ? 'on' : ''}" data-wd-bool="blush:0">${L('ปิด', 'Off')}</button></div>`)}`;
+        ${sec(L('แก้มแดงระเรื่อ', 'Blush'), `<div class="wd-pills"><button type="button" class="chip ${av.blush !== false ? 'on' : ''}" data-wd-bool="blush:1">🌸 ${L('เปิด', 'On')}</button><button type="button" class="chip ${av.blush === false ? 'on' : ''}" data-wd-bool="blush:0">${L('ปิด', 'Off')}</button></div>`)}
+        ${av.mode === 'human' ? `
+        ${sec('🙂 ' + L('รูปหน้า', 'Face shape'), fchips('shape', FACE_SHAPES))}
+        ${sec('👃 ' + L('จมูก', 'Nose'), fchips('nose', NOSES))}
+        ${sec('👂 ' + L('หู', 'Ears'), fchips('ears', EARS))}
+        ${av.gender !== 'female' ? sec('🧔 ' + L('หนวด / เครา', 'Beard'), fchips('beard', BEARDS)) : ''}
+        ${sec('💄 ' + L('แต่งหน้า', 'Makeup'), `<div class="wd-pills">${ftog('lashes', '👁️ ' + L('ขนตางอน', 'Lashes'))}${ftog('liner', '✒️ ' + L('อายไลเนอร์', 'Eyeliner'))}${ftog('freckles', '🟤 ' + L('กระ', 'Freckles'))}${ftog('mole', '• ' + L('ไฝเสน่ห์', 'Beauty mark'))}</div>`)}
+        ${sec('💋 ' + L('สีลิป', 'Lip color'), fsw('lip', LIP_COLORS))}
+        ${sec('🎨 ' + L('อายแชโดว์', 'Eyeshadow'), fsw('shadow', SHADOW_COLORS))}
+        ${sec('🌸 ' + L('สีบลัชออน', 'Blush color'), fsw('blush_c', BLUSH_COLORS))}
+        ${sec('💄 ' + L('เครื่องสำอางพิเศษ (จากร้านค้า)', 'Special makeup'), makeupItems())}` : ''}`;
       case 'hair': return human
-        ? `${sec(L('ทรงผม', 'Hairstyle'), items('hair', 'hair'))}${sec(L('สีผม', 'Hair color'), sw('hair_color', HAIR_COLORS))}`
+        ? `${sec(L('สีผม', 'Hair color'), sw('hair_color', HAIR_COLORS))}${sec('✨ ' + L('ไฮไลต์ 2 โทน (ฟรี)', 'Highlights'), hiSw())}${sec(L('ทรงผม', 'Hairstyle') + ` (${ownedOf('hair').length})`, items('hair', 'hair'))}`
         : onlyHuman;
       case 'outfit': return human ? `
         ${sec(L('เสื้อ', 'Top'), items('top', 'top'))}${sec(L('สีเสื้อ', 'Top color'), sw('top_color', CLOTH_COLORS))}
@@ -976,6 +1020,9 @@ export function openWardrobeStudio(data, currentAv, onSaved) {
     av.hat = pickOwned('hat', true); av.glasses = pickOwned('glasses', true);
     av.acc = pickOwned('acc', true); av.back = pickOwned('back', true);
     av.vibe = pickOwned('vibe') || av.vibe;
+    const rnd = () => Math.round((0.15 + Math.random() * 0.7) * 100) / 100;
+    av.extra = { ...av.extra, body: { bust: rnd(), waist: rnd(), hips: rnd(), shoulders: rnd(), muscle: rnd(), legs: rnd(), head: rnd() },
+      face: { shape: pick(FACE_SHAPES)[0], nose: pick(NOSES)[0], lashes: av.gender === 'female' && Math.random() < 0.7, lip: av.gender === 'female' ? pick(LIP_COLORS) : '', beard: av.gender === 'male' && Math.random() < 0.35 ? pick(BEARDS)[0] : '', freckles: Math.random() < 0.15 } };
   };
 
   modal({
@@ -1035,7 +1082,8 @@ export function openWardrobeStudio(data, currentAv, onSaved) {
         };
         raf = requestAnimationFrame(tick);
       };
-      const repaint = () => { root.innerHTML = bodyHtml(); startLoop(); };
+      const hydrate = () => { if (use3d) import('../core/room3d_preview.js').then((P) => P.hydrate3DPreviews(root, byCode, 58)).catch(() => {}); };
+      const repaint = () => { root.innerHTML = bodyHtml(); startLoop(); hydrate(); };
       root.addEventListener('click', (e) => {
         const tb = e.target.closest('[data-wd-tab]');
         if (tb) { tab = tb.dataset.wdTab; repaint(); return; }
@@ -1044,6 +1092,7 @@ export function openWardrobeStudio(data, currentAv, onSaved) {
           if (act.dataset.wdAct === 'turn') { previewFacing *= -1; prev3d?.turn(); }
           else if (act.dataset.wdAct === 'view3d') { use3d = !use3d; if (!use3d) { prev3d?.dispose(); prev3d = null; } }
           else if (act.dataset.wdAct === 'walk') previewWalk = !previewWalk;
+          else if (act.dataset.wdAct === 'bodyreset') { av.extra.body = {}; av.height_scale = 1; }
           else randomize();
           repaint(); return;
         }
@@ -1053,12 +1102,32 @@ export function openWardrobeStudio(data, currentAv, onSaved) {
           av[s.dataset.wdSet.slice(0, idx)] = s.dataset.wdSet.slice(idx + 1);
           repaint(); return;
         }
+        const fx = e.target.closest('[data-wd-fx]');
+        if (fx) { const i = fx.dataset.wdFx.indexOf(':'); const k = fx.dataset.wdFx.slice(0, i), v = fx.dataset.wdFx.slice(i + 1); if (v) av.extra.face[k] = v; else delete av.extra.face[k]; repaint(); return; }
+        const mk = e.target.closest('[data-wd-mk]');
+        if (mk) { av.extra.makeup = mk.dataset.wdMk; repaint(); return; }
+        const hi = e.target.closest('[data-wd-hi]');
+        if (hi) { av.extra.hair_hi = hi.dataset.wdHi; repaint(); return; }
+        const fb = e.target.closest('[data-wd-fxb]');
+        if (fb) { const k = fb.dataset.wdFxb; if (av.extra.face[k]) delete av.extra.face[k]; else av.extra.face[k] = true; repaint(); return; }
         const n = e.target.closest('[data-wd-num]');
         if (n) { const [k, v] = n.dataset.wdNum.split(':'); av[k] = Number(v); repaint(); return; }
         const b = e.target.closest('[data-wd-bool]');
         if (b) { const [k, v] = b.dataset.wdBool.split(':'); av[k] = v === '1'; repaint(); }
       });
-      startLoop();
+      // #0282: ลากสไลเดอร์ → อัปเดตพรีวิวแบบเฟรมต่อเฟรม (ไม่วาด HTML ใหม่ระหว่างลาก)
+      let slRaf = 0;
+      root.addEventListener('input', (e) => {
+        const r = e.target.closest('[data-wd-range]');
+        if (!r) return;
+        const k = r.dataset.wdRange, v = Math.min(100, Math.max(0, Number(r.value) || 0));
+        if (k === 'height') av.height_scale = Math.round((0.85 + v / 100 * 0.3) * 100) / 100;
+        else av.extra.body[k] = Math.round(v) / 100;
+        const b = r.parentElement?.querySelector('b'); if (b) b.textContent = String(v);
+        cancelAnimationFrame(slRaf);
+        slRaf = requestAnimationFrame(() => { if (prev3d) prev3d.setAvatar({ ...av }); });
+      });
+      startLoop(); hydrate();
     },
   }).finally(() => { alive = false; cancelAnimationFrame(raf); prev3d?.dispose(); prev3d = null; });
 }

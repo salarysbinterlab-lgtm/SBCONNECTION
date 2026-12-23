@@ -94,3 +94,19 @@
 - **ตรวจรับ:** ทดสอบอัตโนมัติ 797/797 · หน้า My Room จริงทั้งโหมดเล่น/ตกแต่ง/15 คน
 - **ยังต้องทำโดยผู้ใช้:** รัน 115 → 116 → PUSH · ลบ `room_engine.js`, `room_art.js`, `room3d_view.js`, `img/room/k/` · ลองบนมือถือจริงแล้วบอกถ้าหน่วง
 - **ข้อจำกัดที่รู้:** ทีวี/โคมไฟเปิด-ปิดเห็นเฉพาะเครื่องตัวเอง (ยังไม่ sync) · ผังห้องที่เจ้าของแก้ระหว่างมีแขก แขกต้องเข้าใหม่ถึงเห็น (เหมือนเดิม) · เครื่องไม่มี WebGL เข้าบ้านไม่ได้
+
+## 11. Upgrade Pack D — แฟชั่นตัวละคร + ร้านค้าใหญ่ (`#0281`–`#0285` · 2026-12-23)
+- **D1 `#0281`** ⚙️ เมนูตั้งค่า `views/room3d_settings.js` (localStorage `sbc.room3d.settings`): กราฟิก · ลดอัตโนมัติ · เงาใต้ของ · FPS · ป้ายชื่อ · เอฟเฟกต์ · ฟองแชท · กล้องตามตัว · จอยซ้าย/ขวา · เสียง
+- **D2–D3 `#0282` (migration 117)** `sbc.room_avatars.extra jsonb` = `{ body:{bust,waist,hips,shoulders,muscle,legs,head} 0..1, face:{shape,nose,ears,beard,lashes,liner,lip,shadow,blush_c,freckles,mole}, hair_hi, makeup }` · `sbc.room_avatar_extra_clean()` ทำความสะอาดฝั่งเซิร์ฟเวอร์
+  - ตัวละคร: `shell()` สร้างลำตัวตามหุ่น (อก/เอว/อกกล้าม) — เสื้อทุกตัวใช้ฟังก์ชันนี้จึงยืดตามหุ่น · สะโพก `T.hipW` · ขา `legLen` · หัว `J.headS` · รูปหน้า = กล่องบน + `taper` (คางสอบ)
+- **D4–D5 `#0283` (migration 118)** รหัสสินค้าเข้ารหัสรูปทรง (ไม่ต้องโหลดแคตตาล็อกก็วาดได้):
+  - `hair_m_<หน้า>_<หลัง>_<บน>_<เสริม>` (240 ทรง) · `top_x_<แบบ>_<ลาย>` (เสื้อ 8 แบบ + เดรส 4 แบบ × ลาย) · `bottom_x_<แบบ>_<ลาย>` · `shoes_x_/hat_x_/glasses_x_/acc_x_/back_x_<แบบ>_<สีจาก FPAL>` · `makeup_<แบบ>_<สี>` (ใส่ผ่าน `extra.makeup`)
+  - `sbc.room_catalog`: `rarity` (common/rare/epic/legendary) · `limited` · `stock`/`sold` (null = ไม่จำกัด) · `sale_start`/`sale_end` · `set_items text[]` (category `set`, `asset_meta.zone` = fashion/house)
+  - `api.room_shop_buy` ล็อกแถว `for update` → กันขายเกิน · error ใหม่ `E_SOLD_OUT` · `E_NOT_ON_SALE` · ชุดเซ็ตคืน `granted[]`
+  - พรีวิว 3D ของแฟชั่น: `room3d_preview.fashionAvatar(it, base)` ใช้ทั้งรูปสินค้า และ 👀 ลองใส่ในร้าน
+- **D6 `#0284` (migration 119)** ของเคลื่อนไหว/เรืองแสง = `M3D[...].proc` → `room_char3d.PROC3D` คืน Group ที่มี `userData.anims=[{node,tick(t)}]` · เอนจินแยก node เหล่านี้ไป `animGroup` ก่อนรวม mesh ทั้งห้อง แล้วเรียก `tick` ทุกเฟรม (ปิดเอฟเฟกต์ = หยุด) · สีหลัก `asset_meta.tint.main` · ลายพื้นใหม่ `rows`/`grid`
+- **D7 `#0285`** แอดมิน `admin/myroom.js`: ระดับ · Limited · จำนวน/ขายแล้ว · วันเริ่ม-หมดเขต · รายการในเซ็ต · ปุ่มเปิด/ปิดขายด่วน · กรองตามระดับ/Limited/ขายหมด · เลือกโมเดลเคลื่อนไหวได้
+- **D8 `#0285`** ทดสอบอัตโนมัติ (Shift+T) ครอบคลุมของแฟชั่น/ของเคลื่อนไหวทุกชิ้น: **1,760 กรณี ผ่านทั้งหมด**
+- **ผู้ใช้ต้องทำ:** รัน 117 → 118 → 119 ใน Supabase SQL Editor ตามลำดับ → `PUSH.bat`
+- **คิวถัดไป (E1–E4):** เกม pop-up ในบ้าน · มือถือบังคับแนวนอน · WASD/ลูกศร · Action กับเพื่อน (ขอ-รับ 5 วิ)
+

@@ -1,11 +1,13 @@
-// js/views/room3d_selftest.js — 🧪 ทดสอบอัตโนมัติระบบเดิน/ใช้ของ My Room 3D (Phase 4 · #0275)
+// js/views/room3d_selftest.js — 🧪 ทดสอบอัตโนมัติระบบเดิน/ใช้ของ My Room 3D (Phase 4 · #0274)
 //   วางของที่กดใช้ได้ทีละชิ้น × 4 ทิศ ในห้องว่าง → ตัวละครเดินจากประตูไปใช้ → ตรวจว่าเข้าที่ถูก/ลุกออกมาไม่ติดของ
 //   + ทดสอบจองที่นั่งเต็ม และการยกเลิกกลางทาง · ไม่เรนเดอร์ (ใช้ engine.simulate) จึงเร็ว
+//   #0285: + ตรวจของแฟชั่น/ของเคลื่อนไหวทุกชิ้น (Pack D)
 //   เรียกจากหน้าต่าง 3D: กด Shift+T · ผลอยู่ใน Console
 import { createRoom3D } from './room_engine_3d.js';
 import { modelDefOf } from '../core/room_models.js';
 
 const HOUSE = new Set(['furniture', 'rug', 'decor', 'light', 'plant', 'wall_decor']);
+const FASHION = new Set(['hair', 'top', 'bottom', 'shoes', 'hat', 'glasses', 'acc', 'back', 'makeup', 'set']);
 const near = (a, b, tol) => Math.hypot(a.x - b.x, a.z - b.z) <= tol;
 
 export async function runRoom3DSelfTest(catalog, { onProgress, rots = [0, 1, 2, 3] } = {}) {
@@ -100,6 +102,32 @@ export async function runRoom3DSelfTest(catalog, { onProgress, rots = [0, 1, 2, 
       const s = eng.getActor('t0');
       if (s.state !== 'using' || s.pose !== 'sit' || s.target?.seat?.split(':')[0] !== '1') fail(tv.code, 0, 'watch_tv_from_sofa', { s });
       if (!eng.getItems().find((x) => x.index === 0)?.on) fail(tv.code, 0, 'tv_not_on');
+    }
+    // #0285 (Pack D · D8): สร้างตัวละครใส่ของแฟชั่นทุกชิ้น + ของเคลื่อนไหวทุกชิ้น ต้องไม่ error และต้องมีชิ้นส่วนจริง
+    const C = await import('../core/room_char3d.js');
+    const P = await import('../core/room3d_preview.js');
+    const { buildItem3D } = await import('../core/room3d_assets.js');
+    for (const cat of catalog || []) {
+      if (FASHION.has(cat.category)) {
+        total++;
+        try {
+          const ch = C.createCharacter3D(P.fashionAvatar(cat), { nick: '', fx: false });
+          let n = 0; ch.object3d.traverse((o) => { if (o.isMesh) n++; });
+          if (n < 5) fail(cat.code, 0, 'fashion_empty', { n });
+          ch.dispose();
+        } catch (e) { fail(cat.code, 0, 'fashion_throw:' + e.message); }
+      } else if (modelDefOf(cat)?.proc) {
+        total++;
+        try {
+          const g = await buildItem3D(cat);
+          const an = g?.userData?.anims || [];
+          for (const a of an) a.tick(1.5);
+          if (!g) fail(cat.code, 0, 'proc_null');
+          else if (cat.asset_meta?.anim && !an.length) fail(cat.code, 0, 'proc_no_anim');
+          g?.traverse((o) => { if (o.material?.userData?.own) o.material.dispose(); });
+        } catch (e) { fail(cat.code, 0, 'proc_throw:' + e.message); }
+      }
+      onProgress?.(cat.code);
     }
   } finally {
     eng.destroy();

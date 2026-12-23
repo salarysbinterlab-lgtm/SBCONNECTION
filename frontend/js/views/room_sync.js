@@ -40,6 +40,7 @@ export function createRoomSync(roomOwner, myEmp, eng, voice, callbacks = {}) {
     voice.syncPeers(d.people || []);
     callbacks.onPopChange?.(d.count || 1);
     callbacks.onGamesChange?.(d.games || []);
+    callbacks.onActions?.(d.actions || []); // #0289 ท่าคู่กับเพื่อน
 
     const msgs = d.msgs || [];
     if (msgs.length) {

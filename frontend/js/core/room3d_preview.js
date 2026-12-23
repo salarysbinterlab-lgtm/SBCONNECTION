@@ -1,5 +1,6 @@
 // js/core/room3d_preview.js — 🖼️ รูปพรีวิว 3D ของสินค้า My Room (Phase 1 · #0271)
 //   ใช้ WebGL context เดียวเรนเดอร์ทีละชิ้นเป็นรูปเล็ก → เก็บแคชเป็น data URL
+//   #0283: ของแต่งตัว (ผม/เสื้อ/…/เครื่องสำอาง/ชุดเซ็ต) เรนเดอร์จากตัวละคร 3D ที่ใส่ชิ้นนั้นจริง
 //   โหลด three.js เฉพาะตอนต้องใช้ (dynamic import) · เครื่องที่เปิด WebGL ไม่ได้จะคืน null ให้ใช้รูป 2D เดิม
 import { modelDefOf } from './room_models.js';
 
@@ -12,11 +13,34 @@ let io = null;
 let failed = false;
 
 function keyOf(it, size) {
-  return `${it.code}|${size}|${JSON.stringify(it.asset_meta?.tint || {})}|${it.asset_meta?.m3d || ''}|${it.asset_meta?.c1 || ''}|${it.asset_meta?.c2 || ''}|${it.asset_meta?.frame || ''}`;
+  return `${it.code}|${size}|${(it.set_items || []).join(',')}|${JSON.stringify(it.asset_meta?.tint || {})}|${it.asset_meta?.m3d || ''}|${it.asset_meta?.c1 || ''}|${it.asset_meta?.c2 || ''}|${it.asset_meta?.frame || ''}`;
 }
 
 /** สินค้านี้มีพรีวิว 3D ได้ไหม */
+const FASH = new Set(['hair', 'top', 'bottom', 'shoes', 'hat', 'glasses', 'acc', 'back', 'makeup', 'set']);
+const HEADCAT = new Set(['hair', 'hat', 'glasses', 'makeup']);
+const FIELD_OF = (code) => (/^makeup_/.test(code) ? 'makeup' : (code.match(/^(hair|top|bottom|shoes|hat|glasses|acc|back)_/) || [])[1]);
+/** ตัวละครตัวอย่างที่ใส่สินค้าชิ้นนี้ (ใช้ทั้งรูปพรีวิวและลองใส่) */
+export function fashionAvatar(it, base = null) {
+  const m = it.asset_meta || {};
+  const av = base ? JSON.parse(JSON.stringify(base)) : { mode: 'human', gender: m.g === 'female' ? 'female' : 'neutral', hair: 'hair_bob_cute', top: 'top_tee_basic', top_color: '#f8fafc', bottom: 'bottom_jeans', eyes: 'round', mouth: 'smile', extra: {} };
+  av.mode = 'human'; av.extra = av.extra || {};
+  if (m.g === 'female' && !base) av.gender = 'female';
+  const put = (code) => {
+    const f = FIELD_OF(code);
+    if (!f) return;
+    if (f === 'makeup') { av.extra.makeup = code; av.extra.face = { ...(av.extra.face || {}), lashes: true }; return; }
+    av[f] = code;
+  };
+  if (it.category === 'set') (it.set_items || []).forEach(put);
+  else put(it.code);
+  if (!base && m.col) { if (it.category === 'hair') av.hair_color = m.col; if (it.category === 'top') av.top_color = m.col; if (it.category === 'bottom') av.bottom_color = m.col; }
+  if (!base && it.category === 'hair') av.top_color = '#e2e8f0';
+  return av;
+}
+
 export function has3DPreview(it) {
+  if (it && FASH.has(it.category)) return it.category !== 'set' || (Array.isArray(it.set_items) && it.set_items.length > 0);
   const def = modelDefOf(it);
   return !!def && (def.surface || def.proc || def.parts?.length > 0);
 }
@@ -59,16 +83,29 @@ function scheduleRelease() {
 async function renderOne(it, size) {
   const c = await ctx();
   const { A, THREE, renderer, scene, cam } = c;
-  const def = modelDefOf(it);
-  const obj = def.surface ? await A.buildSurfacePreview(it) : await A.buildItem3D(it);
+  const fash = FASH.has(it.category);
+  let ch = null;
+  const def = fash ? {} : modelDefOf(it);
+  let obj;
+  if (fash) {
+    const C = await import('./room_char3d.js');
+    ch = C.createCharacter3D(fashionAvatar(it), { nick: '', fx: false });
+    ch.update?.(0.25);
+    obj = ch.object3d;
+  } else obj = def.surface ? await A.buildSurfacePreview(it) : await A.buildItem3D(it);
   if (!obj) return null;
   renderer.setSize(size, size, false);
   scene.add(obj);
+  obj.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(obj);
-  const ctr = box.getCenter(new THREE.Vector3());
+  let ctr = box.getCenter(new THREE.Vector3());
   const sz = box.getSize(new THREE.Vector3());
-  const rad = Math.max(0.12, sz.length() / 2);
-  const dir = def.surface === 'wall' || def.surface === 'window' || def.wall
+  let rad = Math.max(0.12, sz.length() / 2);
+  if (fash && it.category === 'hair') { ctr = new THREE.Vector3(0, box.max.y - sz.y * 0.3, 0); rad = sz.y * 0.38; }
+  else if (fash && HEADCAT.has(it.category)) { ctr = new THREE.Vector3(0, box.max.y - sz.y * 0.2, 0); rad = sz.y * 0.29; }
+  else if (fash && it.category === 'shoes') { ctr = new THREE.Vector3(0, box.min.y + sz.y * 0.16, 0); rad = sz.y * 0.3; }
+  else if (fash) rad = sz.y * 0.42;
+  const dir = fash ? (it.category === 'back' ? new THREE.Vector3(0.7, 0.25, -1) : new THREE.Vector3(0.45, 0.22, 1)) : def.surface === 'wall' || def.surface === 'window' || def.wall
     ? new THREE.Vector3(0.35, 0.25, 1)
     : new THREE.Vector3(0.9, 0.85, 1.25);
   dir.normalize();
@@ -80,6 +117,7 @@ async function renderOne(it, size) {
   renderer.render(scene, cam);
   const url = renderer.domElement.toDataURL('image/png');
   scene.remove(obj);
+  ch?.dispose?.();
   return url;
 }
 

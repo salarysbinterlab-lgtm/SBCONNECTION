@@ -1,4 +1,4 @@
-// js/views/room3d_room.js — 🏡 ห้อง My Room แบบ 3D เต็มตัว (Phase 5–6 · #0276)
+// js/views/room3d_room.js — 🏡 ห้อง My Room แบบ 3D เต็มตัว (Phase 5–6 · #0276 · เมนูตั้งค่า #0281)
 //   ตัวเชื่อมระหว่าง myroom.js / room_builder.js / room_sync.js กับเอนจิน 3D (room_engine_3d.js)
 //   ให้ API ชุดเดียวกับเอนจิน 2.5D เดิมทุกฟังก์ชัน → HUD · ร้าน · 15 คน · แชท/สติ๊กเกอร์ · ไมค์ · เคาะประตู · เกมในบ้าน ใช้ต่อได้ทันที
 //   • เล่น: แตะพื้นเดิน · แตะของใช้ · จอย/WASD · ปุ่มโต้ตอบเมื่อเดินใกล้ของ
@@ -28,8 +28,9 @@ function tone(freq, dur, type = 'sine', vol = 0.08, delay = 0) {
     o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
   } catch { /* ignore */ }
 }
-const sfxPop = (ok = true) => (ok ? (tone(660, 0.08, 'triangle', 0.06), tone(990, 0.1, 'triangle', 0.05, 0.06)) : tone(180, 0.18, 'square', 0.05));
-const sfxKnock = () => { tone(120, 0.09, 'square', 0.12); tone(110, 0.09, 'square', 0.12, 0.18); };
+let SFX_ON = true;
+const sfxPop = (ok = true) => (!SFX_ON ? null : ok ? (tone(660, 0.08, 'triangle', 0.06), tone(990, 0.1, 'triangle', 0.05, 0.06)) : tone(180, 0.18, 'square', 0.05));
+const sfxKnock = () => { if (!SFX_ON) return; tone(120, 0.09, 'square', 0.12); tone(110, 0.09, 'square', 0.12, 0.18); };
 
 /**
  * สร้างห้อง 3D ใน container — คืน Promise<engine API แบบเดียวกับ createRoomEngine (2.5D)>
@@ -41,15 +42,43 @@ export async function createRoomEngine3D(container, data, callbacks = {}) {
   const myEmp = data.me?.emp_id || '';
   let placements = (data.placements || []).map((p) => ({ item_code: p.item_code, gx: p.gx, gy: p.gy, rot: Number(p.rot) & 3, z_layer: p.z_layer ?? 1, state: p.state || {} }));
   let buildMode = false, selected = null, placingCode = null, tilt = true;
-  let nearIdx = null, seated = false, myMic = false;
+  let nearIdx = null, seated = false, myMic = false, bubblesOn = true;
   const remotes = new Map(); // emp_id -> { avKey }
   const pendingAdd = new Set();
+  // #0289: สถานะท่าคู่ (id → { phase: approach|play|done, a, b, kind, t0, end })
+  const ACT_DUR = { wave: 2600, fistbump: 2400, highfive: 2400, handshake: 2800, hug: 3600, kiss: 3000, dance: 5200, bow: 2800 };
+  const actState = new Map();
+  let actTimer = 0;
+  function stepActions() {
+    const now = performance.now();
+    let live = 0;
+    for (const s of actState.values()) {
+      if (s.phase === 'done') continue;
+      live++;
+      if (s.phase === 'approach') {
+        const d = eng.distanceBetween(s.a, s.b);
+        if (d === Infinity) { s.phase = 'done'; continue; }
+        if (d < 0.8 || now - s.t0 > 4500) {
+          s.phase = 'play'; s.end = now + (ACT_DUR[s.kind] || 3000);
+          eng.setActorAction(s.a, s.kind, s.b); eng.setActorAction(s.b, s.kind, s.a);
+          if (s.mine) callbacks.onActionPlay?.(s.kind, true);
+        }
+      } else if (s.phase === 'play' && now > s.end) {
+        s.phase = 'done';
+        eng.setActorAction(s.a, null); eng.setActorAction(s.b, null);
+        if (s.mine) callbacks.onActionPlay?.(s.kind, false);
+      }
+    }
+    if (!live) { clearInterval(actTimer); actTimer = 0; }
+    if (actState.size > 60) for (const [k, s] of actState) if (s.phase === 'done') { actState.delete(k); if (actState.size <= 40) break; }
+  }
 
   const eng = await createRoom3D(container, { room, catalog: data.catalog || [], placements }, {
     onCamChange: () => callbacks.onCamChange?.(getCam()),
     onTapRaw: (x, y) => { if (!buildMode) return false; buildTap(x, y); return true; },
     onHover: (x, y) => { if (buildMode) buildHover(x, y); },
     onTap: (hit) => {
+      if (hit.type === 'person') { callbacks.onPersonTap?.(hit.id, remotes.get(hit.id)?.nick || ''); return; }
       if (hit.type === 'floor') eng.walkTo('me', hit.x, hit.z);
       else if (hit.type === 'item') eng.interact('me', hit.index);
     },
@@ -91,24 +120,35 @@ export async function createRoomEngine3D(container, data, callbacks = {}) {
 
   // ── คีย์บอร์ด (ไม่รับตอนพิมพ์แชท) ──
   const held = new Set();
-  const MOVE = { w: 1, a: 1, s: 1, d: 1, arrowup: 1, arrowdown: 1, arrowleft: 1, arrowright: 1 };
+  // #0286 (E3): อ่านตำแหน่งปุ่ม (e.code) แทนตัวอักษร → ใช้ได้แม้คีย์บอร์ดเป็นภาษาไทย (ไ ห ฟ ก) · Shift = วิ่ง
+  const MOVE = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', ArrowUp: 'arrowup', ArrowDown: 'arrowdown', ArrowLeft: 'arrowleft', ArrowRight: 'arrowright' };
+  let running = false;
   const typing = () => { const t = document.activeElement; return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable); };
   const pushMove = () => {
     const dx = (held.has('d') || held.has('arrowright') ? 1 : 0) - (held.has('a') || held.has('arrowleft') ? 1 : 0);
     const dz = (held.has('s') || held.has('arrowdown') ? 1 : 0) - (held.has('w') || held.has('arrowup') ? 1 : 0);
-    eng.moveInput('me', dx, dz);
+    eng.moveInput('me', dx, dz, running);
   };
+  const releaseAll = () => { if (!held.size && !running) return; held.clear(); running = false; eng.moveInput('me', 0, 0); };
   const onKeyDown = (e) => {
     if (typing() || e.ctrlKey || e.metaKey || e.altKey) return;
-    const k = e.key.toLowerCase();
-    if (MOVE[k] && !buildMode) { held.add(k); pushMove(); e.preventDefault(); return; }
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { if (!running) { running = true; if (held.size) pushMove(); } return; }
+    const mv = MOVE[e.code];
+    if (mv && !buildMode) { held.add(mv); pushMove(); e.preventDefault(); return; }
+    const k = e.code === 'KeyQ' ? 'q' : e.code === 'KeyE' ? 'e' : e.code === 'KeyT' ? 't' : e.key.toLowerCase();
     if (k === 'q') { setAngle(getCam().angle - 45); e.preventDefault(); }
     else if (k === 'e') { setAngle(getCam().angle + 45); e.preventDefault(); }
     else if (k === 't' && e.shiftKey) { e.preventDefault(); runSelfTest(); }
   };
-  const onKeyUp = (e) => { const k = e.key.toLowerCase(); if (MOVE[k]) { held.delete(k); pushMove(); } };
+  const onKeyUp = (e) => {
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { running = false; if (held.size) pushMove(); return; }
+    const mv = MOVE[e.code]; if (mv) { held.delete(mv); pushMove(); }
+  };
+  const onVis = () => { if (document.hidden) releaseAll(); };
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', releaseAll); // สลับหน้าต่างแล้วปุ่มไม่ค้าง (ตัวละครไม่เดินเอง)
+  document.addEventListener('visibilitychange', onVis);
 
   async function runSelfTest() {
     const { runRoom3DSelfTest } = await import('./room3d_selftest.js');
@@ -235,7 +275,28 @@ export async function createRoomEngine3D(container, data, callbacks = {}) {
     getCam,
     setGfx: (t) => eng.setGfx(t), getGfx: () => eng.getGfx(),
     setPaused: (v) => eng.setPaused(v),
+    /** ใช้ค่าจากเมนูตั้งค่า (room3d_settings.js) */
+    applySettings: (st, gfx) => {
+      if (gfx && gfx !== eng.getGfx()) eng.setGfx(gfx);
+      eng.setOptions({ names: st.names, fx: st.fx, blobs: st.blobs, autoGfx: st.autoGfx, sky: st.sky || 'auto', outdoor: st.outdoor !== false });
+      eng.setFollow(st.follow ? 'me' : null);
+      bubblesOn = st.bubbles !== false;
+      SFX_ON = st.sfx !== false;
+    },
     // เดิน/ใช้ของ
+    /** #0289: ท่าคู่จาก room_sync (data.actions) — คนขอเดินเข้าหา แล้วทั้งคู่เล่นท่าจนจบ (ทุกเครื่องในบ้านเห็นเหมือนกัน) */
+    applyActions: (list, myEmp) => {
+      const now = performance.now();
+      for (const x of list || []) {
+        if (x.status !== 'accepted' || actState.has(x.id)) continue;
+        if ((x.ago_ms ?? 0) > 9000) { actState.set(x.id, { phase: 'done' }); continue; }
+        const a = x.from_emp === myEmp ? 'me' : x.from_emp, b = x.to_emp === myEmp ? 'me' : x.to_emp;
+        actState.set(x.id, { phase: 'approach', a, b, kind: x.kind, t0: now - (x.ago_ms || 0), mine: a === 'me' || b === 'me' });
+        if (a === 'me') { eng.standUp('me'); eng.walkNear('me', b); }
+      }
+      if (!actTimer && [...actState.values()].some((s) => s.phase !== 'done')) actTimer = setInterval(stepActions, 120);
+    },
+    isActing: () => [...actState.values()].some((s) => s.phase === 'play' && s.mine),
     setJoy: (x, y) => { if (!buildMode) eng.moveInput('me', x, y); },
     useFurniture: (p) => { if (p) eng.interact('me', p.id); },
     togglePlacementLit: (id) => eng.interact('me', id),
@@ -246,7 +307,7 @@ export async function createRoomEngine3D(container, data, callbacks = {}) {
     getMePos: () => { const a = eng.getActor('me') || { x: 0, z: 0, yaw: 0 }; return { x: toPx(a.x), y: toPx(a.z), facing: ((Math.round((a.yaw * 180) / Math.PI) % 360) + 360) % 360, pose: eng.poseCodeOf('me') }; },
     setMyMic: (on) => { myMic = !!on; eng.getCharacter('me')?.setMic(myMic); },
     triggerDoorKnock: () => sfxKnock(),
-    pushBubble: (empId, text) => { const ch = eng.getCharacter(empId === myEmp ? 'me' : empId); ch?.setBubble(text); },
+    pushBubble: (empId, text) => { if (!bubblesOn) return; const ch = eng.getCharacter(empId === myEmp ? 'me' : empId); ch?.setBubble(text); },
     setRemotePlayers,
     // ตกแต่ง
     setBuildMode: (on) => {
@@ -295,7 +356,9 @@ export async function createRoomEngine3D(container, data, callbacks = {}) {
     getPlacedCounts: () => { const m = new Map(); for (const p of placements) m.set(p.item_code, (m.get(p.item_code) || 0) + 1); return m; },
     destroy: () => {
       clearInterval(nearTimer);
+      clearInterval(actTimer);
       window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('blur', releaseAll); document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('keyup', onKeyUp);
       eng.destroy({ purge: true });
     },

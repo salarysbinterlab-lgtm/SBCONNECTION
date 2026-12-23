@@ -1,4 +1,4 @@
-// js/views/room_engine_3d.js — 🧊 My Room 3D Engine (Phase 2 · #0272 · Phase 3 ตัวละคร #0273 · Phase 4 เดิน+ใช้ของ #0275 · Phase 5 โหมดตกแต่ง/Phase 6 ผู้เล่นอื่น #0276 · Phase 7 ปรับกราฟิกอัตโนมัติ+LOD #0277)
+// js/views/room_engine_3d.js — 🧊 My Room 3D Engine (Phase 2 · #0272 · Phase 3 ตัวละคร #0273 · Phase 4 เดิน+ใช้ของ #0275 · Phase 5 โหมดตกแต่ง/Phase 6 ผู้เล่นอื่น #0276 · Phase 7 ปรับกราฟิกอัตโนมัติ+LOD #0277 · เมนูตั้งค่า #0281)
 //   ห้อง 3D จากโมเดล Kenney ชุดเดียวกับภาพ 3D-1: พื้น floorFull · ผนัง wall/wallHalf · หน้าต่าง wallWindow* · ประตู wallDoorway
 //   • ไม่มีเงาบนตัววัตถุ (ตามที่ตกลง) · ระดับ ⚖️/✨ มีเงาจาง ๆ ใต้ของ (blob) เท่านั้น
 //   • ของนิ่งทั้งหมดรวม mesh ตามวัสดุ → draw call ต่ำ · เรนเดอร์เฉพาะตอนภาพเปลี่ยน (ประหยัดแบต)
@@ -8,6 +8,7 @@
 import { THREE, loadManifest, loadModel, buildItem3D, purgeAssets, mergeByMaterial } from '../core/room3d_assets.js';
 import { CELL, SURFACE, FLOOR_PATTERN, WALL_PATTERN, modelDefOf } from '../core/room_models.js';
 import * as NAV from '../core/room3d_nav.js';
+import { createOutdoor, skyParams } from '../core/room3d_sky.js';
 
 export const GFX = {
   fast:     { label: '⚡', name_th: 'ลื่นสุด', name_en: 'Smooth', ratio: 1, aa: false, blobs: false, timeLight: false },
@@ -61,6 +62,8 @@ export async function createRoom3D(container, data, callbacks = {}) {
   const catMap = new Map((data.catalog || []).map((x) => [x.code, x]));
   let placements = (data.placements || []).map((p) => ({ ...p }));
   let tier = savedGfx() || 'balanced';
+  // ตัวเลือกจากเมนูตั้งค่า (#0281)
+  const opt = { names: 'all', fx: true, blobs: true, autoGfx: true, sky: 'auto', outdoor: true }; // #0288: sky = auto|dawn|day|dusk|night
   const autoTier = !savedGfx();
 
   // ── ฉาก + แสง ──
@@ -75,6 +78,12 @@ export async function createRoom3D(container, data, callbacks = {}) {
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(RW / 2, -0.06, RD / 2);
   scene.add(ground);
+  // #0288 (E1): ท้องฟ้า + วิวนอกบ้าน ตามช่วงเวลา
+  const outdoor = createOutdoor(RW, RD);
+  scene.add(outdoor.group);
+  scene.fog = new THREE.Fog(0xdff3ff, Math.max(RW, RD) * 1.5 + 20, Math.max(RW, RD) * 2 + 90);
+  const PHASE_H = { dawn: 7.5, day: 12.5, dusk: 17.6, night: 22.5 };
+  let skyNow = null, skyTween = null;
 
   const shell = new THREE.Group(); shell.name = 'shell';
   const furn = new THREE.Group(); furn.name = 'furniture';
@@ -93,7 +102,7 @@ export async function createRoom3D(container, data, callbacks = {}) {
   let renderer = null, canvas = null;
   function makeRenderer() {
     const g = GFX[tier];
-    if (renderer) { renderer.dispose(); renderer.forceContextLoss?.(); canvas?.remove(); }
+    if (renderer) { unbind(); renderer.dispose(); renderer.forceContextLoss?.(); canvas?.remove(); } // ถอด listener ก่อน (ไม่ให้ขึ้นเตือน context lost ตอนสลับกราฟิก)
     canvas = document.createElement('canvas');
     canvas.className = 'r3d-cv';
     canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;outline:none';
@@ -133,7 +142,7 @@ export async function createRoom3D(container, data, callbacks = {}) {
         const w = Math.min(1, RW - x);
         const o = (w < 1 ? half : full).clone(true);
         const ix = Math.round(x), iz = Math.round(z);
-        const alt = pat === 'checker' ? (ix + iz) % 2 : pat === 'plank' ? ix % 2 : 0;
+        const alt = pat === 'checker' ? (ix + iz) % 2 : pat === 'plank' ? ix % 2 : pat === 'rows' ? iz % 2 : pat === 'grid' ? (ix % 2 || iz % 2 ? 0 : 1) : 0;
         o.traverse((m) => { if (m.isMesh) m.material = matFor(m.material, alt ? c2 : c1); });
         const d = Math.min(1, RD - z);
         o.scale.z = d;
@@ -210,6 +219,14 @@ export async function createRoom3D(container, data, callbacks = {}) {
   const overlays = new THREE.Group(); overlays.name = 'overlays';
   scene.add(overlays);
   const ray = new THREE.Raycaster();
+  // #0284: ของเคลื่อนไหว
+  const animGroup = new THREE.Group(); animGroup.name = 'anims';
+  scene.add(animGroup);
+  let anims = [], animT = 0;
+  function clearAnims() {
+    for (const a of anims) a.node.traverse((o) => { if (o.material?.userData?.own) o.material.dispose(); });
+    animGroup.clear(); anims = [];
+  }
   async function buildFurniture() {
     const token = ++buildToken;
     const tmp = new THREE.Group();
@@ -252,6 +269,10 @@ export async function createRoom3D(container, data, callbacks = {}) {
     // ของที่เปิด/ปิดได้ (สร้างก่อน merge เพราะต้องรู้ตำแหน่งชิ้นส่วน)
     for (const o of overlays.children.slice()) disposeOverlay(o);
     for (const it of next) if (it) buildOverlay(it);
+    // #0284: ชิ้นที่ขยับได้ (ตู้ปลา/เตาผิง/ไฟนีออน …) แยกออกก่อนรวม mesh ทั้งห้อง แล้วอัปเดตทุกเฟรม
+    clearAnims();
+    tmp.updateMatrixWorld(true);
+    for (const it of next) for (const a of (it && it.g && it.g.userData.anims) || []) { animGroup.attach(a.node); anims.push(a); }
     disposeMerged(furnMerged);
     furnMerged = mergeByMaterial(tmp, 'furniture_merged');
     furn.add(furnMerged);
@@ -349,7 +370,7 @@ export async function createRoom3D(container, data, callbacks = {}) {
   function buildBlobs(list) {
     lastBlobs = list;
     if (blobMesh) { blobMesh.geometry.dispose(); blobMesh.material.dispose(); blobMesh.removeFromParent(); blobMesh = null; }
-    if (!GFX[tier].blobs || !list.length) return;
+    if (!GFX[tier].blobs || !opt.blobs || !list.length) return;
     const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
     const mat = new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false });
     blobMesh = new THREE.InstancedMesh(geo, mat, list.length);
@@ -360,14 +381,37 @@ export async function createRoom3D(container, data, callbacks = {}) {
   }
 
   // ── แสงตามเวลา (✨) ──
-  function applyTimeLight() {
-    if (!GFX[tier].timeLight) { hemi.color.set(0xffffff); sun.color.set(0xffffff); sun.intensity = 1.65; scene.background.set('#e9e4da'); return; }
-    const h = new Date().getHours() + new Date().getMinutes() / 60;
-    const day = Math.max(0, Math.sin(((h - 6) / 12) * Math.PI));
-    sun.color.setHSL(0.09, 0.6 - day * 0.45, 0.62 + day * 0.3);
-    sun.intensity = 0.9 + day * 0.9;
-    hemi.color.setHSL(0.6, 0.25 * (1 - day), 0.75 + day * 0.2);
-    scene.background.setHSL(0.6 - day * 0.5, 0.25, 0.32 + day * 0.56);
+  // #0288 (E1): แสง + ท้องฟ้าตามช่วงเวลา (ทุกระดับกราฟิก · เปลี่ยนแค่สี จึงไม่หน่วง) · เลือกช่วงเองแล้วไล่สีนุ่ม ๆ 1.2 วิ
+  function skyTarget() {
+    const d = new Date(), hNow = d.getHours() + d.getMinutes() / 60;
+    const h = opt.sky === 'auto' ? hNow : PHASE_H[opt.sky] ?? hNow;
+    return { p: skyParams(opt.sky === 'auto' ? hNow : opt.sky), h };
+  }
+  function setSky(p, h) {
+    sun.color.copy(p.sun); sun.intensity = p.sunI;
+    hemi.color.copy(p.hemi); hemi.groundColor.copy(p.gnd); hemi.intensity = p.hemiI;
+    const a = h >= 6 && h <= 18 ? ((h - 6) / 12) * Math.PI : 0.5 * Math.PI;
+    sun.position.set(RW / 2 + Math.cos(a) * 12, 4 + Math.sin(a) * 9, RD / 2 + 6);
+    const on = opt.outdoor !== false;
+    outdoor.setDetail(on ? (tier === 'fast' ? 'lite' : 'full') : 'off');
+    ground.visible = !on;
+    if (on) { outdoor.apply(p, h); scene.background.copy(p.hor); scene.fog.color.copy(p.hor); }
+    else { scene.background.set('#e9e4da'); scene.fog.color.set('#e9e4da'); }
+    skyNow = { p, h };
+    dirty = true;
+  }
+  function applyTimeLight(smooth = false) {
+    const t = skyTarget();
+    if (smooth && skyNow) skyTween = { from: skyNow.p, to: t.p, h: t.h, s: 0 };
+    else { skyTween = null; setSky(t.p, t.h); }
+  }
+  function tickSky(dt) {
+    if (!skyTween) return;
+    skyTween.s = Math.min(1, skyTween.s + dt / 1.2);
+    const k = skyTween.s * skyTween.s * (3 - 2 * skyTween.s), o = {};
+    for (const key of Object.keys(skyTween.to)) { const A = skyTween.from[key], B = skyTween.to[key]; o[key] = typeof B === 'number' ? A + (B - A) * k : A.clone().lerp(B, k); }
+    setSky(o, skyTween.h);
+    if (skyTween.s >= 1) skyTween = null;
   }
 
   // ── ซ่อนผนังด้านกล้อง ──
@@ -420,7 +464,9 @@ export async function createRoom3D(container, data, callbacks = {}) {
   async function addCharacter(id, av, { x = RW / 2, z = RD - 0.6, y = 0, facing = 0, nick = '', isMe = false } = {}) {
     charMod = charMod || await import('../core/room_char3d.js');
     removeCharacter(id);
-    const ch = charMod.createCharacter3D(av, { nick, isMe, fx: tier !== 'fast' });
+    const ch = charMod.createCharacter3D(av, { nick, isMe, fx: tier !== 'fast' && opt.fx });
+    ch.setNameVisible(opt.names === 'all' || (opt.names === 'me' && isMe) || (opt.names === 'others' && !isMe));
+    ch.userData = { isMe };
     ch.object3d.position.set(x, y, z);
     ch.setFacing(facing);
     scene.add(ch.object3d);
@@ -592,9 +638,9 @@ export async function createRoom3D(container, data, callbacks = {}) {
     }
   }
   /** เดินด้วยปุ่ม/จอย: dx,dz ในพิกัดจอ (−1..1) · คิดตามมุมกล้อง */
-  function moveInput(id, dx, dz) {
+  function moveInput(id, dx, dz, run = false) {
     const a = actorOf(id); if (!a) return;
-    a.keys = (Math.abs(dx) > 0.05 || Math.abs(dz) > 0.05) ? { dx, dz } : null;
+    a.keys = (Math.abs(dx) > 0.05 || Math.abs(dz) > 0.05) ? { dx, dz, run: !!run } : null;
     if (a.keys && (a.state === 'using' || a.state === 'enter')) leave(a);
   }
   const RAD = 0.13;
@@ -609,7 +655,9 @@ export async function createRoom3D(container, data, callbacks = {}) {
   }
   function tickActors(dt) {
     for (const a of actors.values()) {
-      if (a.remote) { tickRemote(a, dt); continue; }
+      if (a.remote) { tickRemote(a, dt); if (a.action) { turnTo(a, a.actYaw, dt); placeActor(a); } continue; }
+      // #0289: กำลังเล่นท่าคู่ → ล็อกการเดินจนจบท่า
+      if (a.action) { a.keys = null; a.path = []; turnTo(a, a.actYaw, dt); placeActor(a); continue; }
       // ปุ่ม/จอย
       if (a.keys && a.state !== 'leave') {
         if (a.state !== 'idle' && a.state !== 'walk') { a.state = 'idle'; releaseSeat(a); a.target = null; a.act = null; }
@@ -617,7 +665,7 @@ export async function createRoom3D(container, data, callbacks = {}) {
         const yaw = cam.yaw;
         const vx = (a.keys.dx * Math.cos(yaw) + a.keys.dz * Math.sin(yaw));
         const vz = (-a.keys.dx * Math.sin(yaw) + a.keys.dz * Math.cos(yaw));
-        const len = Math.hypot(vx, vz) || 1, sp = SPEED * Math.min(1, Math.hypot(a.keys.dx, a.keys.dz));
+        const len = Math.hypot(vx, vz) || 1, sp = SPEED * Math.min(1, Math.hypot(a.keys.dx, a.keys.dz)) * (a.keys.run ? 1.75 : 1);
         const nx = a.x + (vx / len) * sp * dt, nz = a.z + (vz / len) * sp * dt;
         if (canStand(nx, nz)) { a.x = nx; a.z = nz; } else if (canStand(nx, a.z)) a.x = nx; else if (canStand(a.x, nz)) a.z = nz;
         turnTo(a, Math.atan2(vx, vz), dt);
@@ -811,6 +859,9 @@ export async function createRoom3D(container, data, callbacks = {}) {
     }
     if (target.distanceToSquared(tTarget) > 1e-6) { target.lerp(tTarget, k); moving = true; }
     if (moving) { placeCamera(); dirty = true; callbacks.onCamChange?.(getCam()); }
+    tickSky(dt);
+    if (opt.outdoor !== false && outdoor.tick(dt)) dirty = true; // #0288 เมฆ/หิ่งห้อย/ดาว
+    if (anims.length && opt.fx !== false) { animT += dt; for (const a of anims) a.tick(animT); dirty = true; } // #0284
     if (actors.size) tickActors(dt);
     if (chars.size) {
       // LOD: คนเยอะ (> 8) ตัวที่ไกลกล้องซ่อนเอฟเฟกต์ · โหมด ⚡ ซ่อนทุกตัว · ตรวจทุก ~0.5 วิ
@@ -823,7 +874,7 @@ export async function createRoom3D(container, data, callbacks = {}) {
       if (adapt.sum >= 4) {
         const fps = adapt.n / adapt.sum;
         adapt.sum = 0; adapt.n = 0;
-        if (fps < 32 && tier !== 'fast' && now - adapt.last > 20000 && !document.hidden) {
+        if (opt.autoGfx && fps < 32 && tier !== 'fast' && now - adapt.last > 20000 && !document.hidden) {
           adapt.last = now;
           setGfx(tier === 'pretty' ? 'balanced' : 'fast', { auto: true });
           callbacks.onAutoTier?.(tier, Math.round(fps));
@@ -861,7 +912,7 @@ export async function createRoom3D(container, data, callbacks = {}) {
     let tap = null;
     const down = (e) => {
       tap = pts.size === 0 ? { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId } : null;
-      canvas.setPointerCapture?.(e.pointerId);
+      try { canvas.setPointerCapture?.(e.pointerId); } catch { /* บางเบราว์เซอร์/อีเวนต์จำลองจับ pointer ไม่ได้ — เดิน/หมุนกล้องได้ตามปกติ */ }
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pts.size === 2) {
         const [a, b] = [...pts.values()];
@@ -931,6 +982,15 @@ export async function createRoom3D(container, data, callbacks = {}) {
       if (!it || it.cat.walkable || !(it.def.act || []).length) continue;
       if (ray.ray.intersectBox(it.box, hitV)) { const d = hitV.distanceTo(ray.ray.origin); if (d < bestD) { bestD = d; best = it; } }
     }
+    // #0289: แตะตัวคนอื่น (ทรงกระบอกรอบตัว) ก่อนเฟอร์นิเจอร์
+    let who = null, whoD = Infinity;
+    for (const [id, a] of actors) {
+      if (id === 'me' || !a.remote) continue;
+      const c = new THREE.Vector3(a.x, (a.y || 0) + 0.38, a.z);
+      const d = ray.ray.distanceSqToPoint(c);
+      if (d < 0.3 * 0.3) { const dc = c.distanceTo(ray.ray.origin); if (dc < whoD) { whoD = dc; who = id; } }
+    }
+    if (who && (!best || whoD <= bestD + 0.3)) return { type: 'person', id: who, nick: actorOf(who)?.nick || '' };
     if (best) return { type: 'item', index: best.idx, cat: best.cat, act: best.def.act[0] };
     if (ray.ray.intersectPlane(floorPlane, hitV) && hitV.x > 0 && hitV.z > 0 && hitV.x < RW && hitV.z < RD) return { type: 'floor', x: hitV.x, z: hitV.z };
     return null;
@@ -955,7 +1015,7 @@ export async function createRoom3D(container, data, callbacks = {}) {
     if (needNew) makeRenderer(); else { renderer.setPixelRatio(Math.min(GFX[t].ratio, window.devicePixelRatio || 1)); resize(); }
     buildBlobs(lastBlobs);
     applyTimeLight();
-    for (const ch of chars.values()) ch.setFx(tier !== 'fast');
+    for (const ch of chars.values()) ch.setFx(tier !== 'fast' && opt.fx);
     dirty = true;
     callbacks.onGfxChange?.(tier);
   }
@@ -973,8 +1033,8 @@ export async function createRoom3D(container, data, callbacks = {}) {
   await buildFurniture();
   stats.buildMs = Math.round(performance.now() - t0);
   raf = requestAnimationFrame(loop);
-  if (autoTier) { measure.on = true; measure.n = 0; measure.sum = 0; }
-  const clock = setInterval(() => { if (GFX[tier].timeLight) { applyTimeLight(); dirty = true; } }, 60000);
+  if (autoTier && opt.autoGfx) { measure.on = true; measure.n = 0; measure.sum = 0; }
+  const clock = setInterval(() => { if (opt.sky === 'auto') applyTimeLight(true); }, 30000); // #0288 ไล่ตามนาฬิกาทุก 30 วิ
 
   return {
     THREE, scene, camera, get renderer() { return renderer; }, get canvas() { return canvas; },
@@ -1011,6 +1071,39 @@ export async function createRoom3D(container, data, callbacks = {}) {
     /** เดินตรรกะล่วงหน้าโดยไม่เรนเดอร์ (ใช้ทดสอบอัตโนมัติ) */
     simulate: (seconds, step = 1 / 30) => { for (let t = 0; t < seconds; t += step) tickActors(step); },
     // ── Phase 5/6 ──
+    /** ตัวเลือกจากเมนูตั้งค่า: names all|others|me|none · fx · blobs · autoGfx */
+    setOptions: (o = {}) => {
+      Object.assign(opt, o);
+      for (const ch of chars.values()) {
+        const me = !!ch.userData?.isMe;
+        ch.setNameVisible(opt.names === 'all' || (opt.names === 'me' && me) || (opt.names === 'others' && !me));
+        if ('fx' in o) ch.setFx(tier !== 'fast' && opt.fx);
+      }
+      if ('blobs' in o) buildBlobs(lastBlobs);
+      if ('autoGfx' in o && !opt.autoGfx) measure.on = false;
+      if ('sky' in o || 'outdoor' in o) applyTimeLight(true);
+      dirty = true;
+    },
+    getOptions: () => ({ ...opt }),
+    /** #0289: เริ่ม/จบท่าคู่ · หันหน้าเข้าหาอีกคน */
+    setActorAction: (id, kind, faceId) => {
+      const a = actorOf(id); if (!a) return false;
+      const b = faceId ? actorOf(faceId) : null;
+      if (kind && (a.state === 'using' || a.state === 'enter')) leave(a);
+      a.action = kind || null;
+      if (b) a.actYaw = Math.atan2(b.x - a.x, b.z - a.z);
+      if (kind) { a.path = []; a.ch.setMoving(false); if (a.state === 'walk' && !a.remote) { a.state = 'idle'; emit(a); } }
+      a.ch.setAction(kind || null);
+      dirty = true; return true;
+    },
+    /** #0289: เดินไปยืนหน้าคนอื่น (ห่าง ~0.45) */
+    walkNear: (id, targetId) => {
+      const a = actorOf(id), b = actorOf(targetId); if (!a || !b) return false;
+      const dx = a.x - b.x, dz = a.z - b.z, d = Math.hypot(dx, dz) || 1;
+      if (d < 0.6) return true;
+      return walkTo(id, b.x + (dx / d) * 0.45, b.z + (dz / d) * 0.45);
+    },
+    distanceBetween: (i1, i2) => { const a = actorOf(i1), b = actorOf(i2); return a && b ? Math.hypot(a.x - b.x, a.z - b.z) : Infinity; },
     setRemoteState, poseCodeOf, setBuildVisuals, highlight, showGhost, cellAt, pickAny,
     getPlacements: () => placements.map((p) => ({ ...p })),
     itemBox: (idx) => items[idx]?.box.clone() || null,
@@ -1020,11 +1113,12 @@ export async function createRoom3D(container, data, callbacks = {}) {
       alive = false;
       cancelAnimationFrame(raf);
       clearInterval(clock);
+      outdoor.dispose();
       ro.disconnect();
       unbind();
       disposeMerged(floorMesh);
       for (const k of Object.keys(walls)) disposeMerged(walls[k]);
-      disposeMerged(furnMerged);
+      clearAnims(); disposeMerged(furnMerged);
       for (const ch of chars.values()) ch.dispose();
       chars.clear(); actors.clear(); seats.clear();
       for (const o of overlays.children.slice()) disposeOverlay(o);

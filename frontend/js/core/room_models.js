@@ -31,7 +31,7 @@ export const TINT_SLOTS = {
 };
 export const SLOT_TH = {
   fabric: 'ผ้า/เบาะ', fabric2: 'ลายผ้า', sheet: 'ผ้าปู/ผิวขาว', wood: 'ไม้', wood2: 'ไม้เข้ม',
-  metal: 'โลหะ', dark: 'ขอบ/ฐานเข้ม', paint: 'สีทา', plant: 'ใบไม้', glass: 'กระจก', shade: 'โคมไฟ', fur: 'ขน',
+  metal: 'โลหะ', dark: 'ขอบ/ฐานเข้ม', paint: 'สีทา', plant: 'ใบไม้', glass: 'กระจก', shade: 'โคมไฟ', fur: 'ขน', main: 'สีหลัก',
 };
 
 /** สีที่ตั้งชื่อไว้ใช้ทั้งระบบ (แคตตาล็อก + ตัวเลือกสีแอดมิน) */
@@ -153,6 +153,21 @@ export const M3D = {
 
   // ── 🐰 ชิ้นที่สร้างด้วยโค้ดชุดเดียวกับตัวละคร (Phase 3) ──
   bunny_plush:    { grid: [1, 1], proc: 'bunnyPlush', parts: [], act: [], tint: ['fur'] },
+
+  // ── ✨ #0284 (Pack D · D6): ของเคลื่อนไหว / เรืองแสง (สร้างด้วยโค้ด · สีหลักจาก asset_meta.tint.main) ──
+  aquarium:       { grid: [2, 1], proc: 'aquarium', parts: [], act: [], tint: ['main'] },
+  fireplace:      { grid: [2, 1], proc: 'fireplace', parts: [], act: [], tint: ['main'] },
+  fan:            { grid: [1, 1], proc: 'fan', parts: [], act: [], tint: ['main'] },
+  disco:          { grid: [1, 1], proc: 'disco', parts: [], act: [], tint: ['main'] },
+  clock:          { grid: [1, 1], wall: true, proc: 'clock', parts: [], act: [], tint: ['main'] },
+  xmas_tree:      { grid: [1, 1], proc: 'xmas_tree', parts: [], act: [], tint: ['main'] },
+  neon:           { grid: [2, 1], wall: true, proc: 'neon', parts: [], act: [], tint: ['main'] },
+  light_strip:    { grid: [2, 1], wall: true, proc: 'light_strip', parts: [], act: [], tint: ['main'] },
+  lava_lamp:      { grid: [1, 1], proc: 'lava_lamp', parts: [], act: [], tint: ['main'] },
+  hologram:       { grid: [1, 1], proc: 'hologram', parts: [], act: [], tint: ['main'] },
+  fountain:       { grid: [2, 2], proc: 'fountain', parts: [], act: [], tint: ['main'] },
+  arcade:         { grid: [1, 1], proc: 'arcade', parts: [], act: [], tint: ['main'] },
+  galaxy:         { grid: [1, 1], proc: 'galaxy', parts: [], act: [], tint: ['main'] },
 };
 
 /** พื้น · ผนัง · หน้าต่าง — ห้องสร้างจากโมเดล floorFull / wall / wallWindow แล้วย้อมสีตาม asset_meta.c1/c2/frame */
@@ -163,6 +178,7 @@ export const SURFACE = {
 };
 /** ลายพื้นตาม style เดิม → วิธีสลับสี c1/c2 ระหว่างแผ่น */
 export const FLOOR_PATTERN = {
+  rows: 'rows', grid: 'grid', diamond: 'checker', parquet: 'plank', terrazzo: 'solid', velvet: 'solid', // #0284
   checker: 'checker', marble: 'checker', stone: 'checker', tatami: 'checker',
   wood_warm: 'plank', wood_dark: 'plank', wood_cherry: 'plank', herringbone: 'plank',
   carpet: 'solid', grass: 'solid',
@@ -171,6 +187,7 @@ export const FLOOR_PATTERN = {
 export const WALL_PATTERN = {
   panel: 'panel', wood: 'solid', brick: 'solid', stripe: 'stripe', dots: 'stripe', floral: 'stripe',
   ocean: 'stripe', sakura: 'stripe', tech: 'stripe', starry: 'solid',
+  pastel: 'stripe', wainscot: 'panel', plain: 'solid', candy: 'stripe', // #0284
 };
 
 /** ชนิดภาพ 2.5D เดิม (asset_meta.kind) ที่ใกล้เคียงแต่ละโมเดล — ใช้ตอนแอดมินสร้างสินค้าใหม่ ระหว่างที่ห้อง 2.5D ยังเปิดใช้ (ลบทิ้งใน Phase 6) */

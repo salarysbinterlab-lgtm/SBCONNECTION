@@ -719,6 +719,29 @@ with checks(name, ok) as (values
       and (select count(*) from sbc.room_catalog where active and asset_meta ? 'm3d') >= 200
       and not exists (select 1 from sbc.room_catalog where active and category in ('furniture','rug','decor','light','plant','wall_decor') and not (asset_meta ? 'm3d'))
       and not exists (select 1 from sbc.my_rooms r join sbc.room_catalog c on c.code = r.window_code where not c.active)
-      and exists (select 1 from pg_constraint where conname = 'bunny_ledger_kind_check' and pg_get_constraintdef(oid) like '%room_refund%'))
+      and exists (select 1 from pg_constraint where conname = 'bunny_ledger_kind_check' and pg_get_constraintdef(oid) like '%room_refund%')),
+  -- #0282 · 117_my_room_avatar_v2: ตัวละคร v2 (ปั้นหุ่น/หน้า เก็บใน extra jsonb)
+  ('my_room_avatar_v2_117',
+      exists (select 1 from information_schema.columns where table_schema='sbc' and table_name='room_avatars' and column_name='extra')
+      and to_regprocedure('sbc.room_avatar_extra_clean(text,jsonb,jsonb)') is not null
+      and exists (select 1 from pg_constraint where conname = 'room_catalog_category_check' and pg_get_constraintdef(oid) like '%makeup%')),
+  -- #0283 · 118_my_room_fashion_rarity: ทรงผม 240 + แฟชั่น 269 + ระดับหายาก/Limited/ชุดเซ็ต
+  ('my_room_fashion_rarity_118',
+      exists (select 1 from information_schema.columns where table_schema='sbc' and table_name='room_catalog' and column_name='rarity')
+      and exists (select 1 from information_schema.columns where table_schema='sbc' and table_name='room_catalog' and column_name='set_items')
+      and (select count(*) from sbc.room_catalog where code like 'hair_m_%') >= 240
+      and (select count(*) from sbc.room_catalog where category = 'set') >= 12),
+  -- #0284 · 119_my_room_home_pack: ของแต่งบ้านชุดใหญ่ + ของเคลื่อนไหว/เรืองแสง
+  ('my_room_home_pack_119',
+      (select count(*) from sbc.room_catalog where code like 'anim\_%' or code like 'neon\_%') >= 50
+      and (select count(*) from sbc.room_catalog where code like 'floor\_p\_%') >= 40
+      and exists (select 1 from sbc.migrations where name = '119_my_room_home_pack')),
+  -- #0289 · 120_my_room_actions: ท่าคู่กับเพื่อน (ขอ-รับ 5 วิ)
+  ('my_room_actions_120',
+      to_regclass('sbc.room_actions') is not null
+      and to_regprocedure('sbc.room_sync_base(text,text,numeric,numeric,smallint,text,boolean,bigint)') is not null
+      and to_regprocedure('api.room_sync(text,text,numeric,numeric,smallint,text,boolean,bigint)') is not null
+      and to_regprocedure('api.room_action_request(text,text,text,text)') is not null
+      and to_regprocedure('api.room_action_respond(text,bigint,boolean)') is not null)
 )
 select name, case when ok then 'ok' else '_FAIL' end as result from checks order by ok, name;
