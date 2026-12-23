@@ -751,10 +751,18 @@ with checks(name, ok) as (values
   ('company_map_servers_122',
       to_regclass('sbc.map_presence') is not null and to_regclass('sbc.map_chat') is not null and to_regclass('sbc.map_actions') is not null
       and to_regprocedure('api.map_join(text,text,integer,numeric,numeric)') is not null
-      and to_regprocedure('api.map_sync(text,text,integer,numeric,numeric,smallint,text,boolean,bigint,boolean)') is not null
+      -- #0301: 124 แทน map_sync ด้วยรุ่นที่มี p_floor/p_obj_ver → ผ่านได้ทั้งรุ่น 122 และรุ่น 124
+      and (to_regprocedure('api.map_sync(text,text,integer,numeric,numeric,smallint,text,boolean,bigint,boolean)') is not null
+        or to_regprocedure('api.map_sync(text,text,integer,numeric,numeric,smallint,text,boolean,bigint,boolean,smallint,bigint)') is not null)
       and to_regprocedure('api.map_servers(text,text)') is not null),
   -- #0298 · 123_company_map_me: ข้อมูลตัวเองตอนเข้าแมพ 3D
   ('company_map_me_123', to_regprocedure('api.map_me(text)') is not null
-      and exists (select 1 from sbc.migrations where name = '123_company_map_me'))
+      and exists (select 1 from sbc.migrations where name = '123_company_map_me')),
+  -- #0300 · 124_company_map_floors_objects: ชั้น 2 + สถานะของใช้ได้ + ชวนเข้าบ้าน
+  ('company_map_floors_objects_124', to_regclass('sbc.map_objects') is not null
+      and exists (select 1 from information_schema.columns where table_schema = 'sbc' and table_name = 'map_presence' and column_name = 'floor')
+      and to_regprocedure('api.map_sync(text,text,integer,numeric,numeric,smallint,text,boolean,bigint,boolean,smallint,bigint)') is not null
+      and to_regprocedure('api.map_object_set(text,integer,smallint)') is not null
+      and exists (select 1 from sbc.migrations where name = '124_company_map_floors_objects'))
 )
 select name, case when ok then 'ok' else '_FAIL' end as result from checks order by ok, name;
