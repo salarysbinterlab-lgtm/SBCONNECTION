@@ -763,6 +763,10 @@ with checks(name, ok) as (values
       and exists (select 1 from information_schema.columns where table_schema = 'sbc' and table_name = 'map_presence' and column_name = 'floor')
       and to_regprocedure('api.map_sync(text,text,integer,numeric,numeric,smallint,text,boolean,bigint,boolean,smallint,bigint)') is not null
       and to_regprocedure('api.map_object_set(text,integer,smallint)') is not null
-      and exists (select 1 from sbc.migrations where name = '124_company_map_floors_objects'))
+      and exists (select 1 from sbc.migrations where name = '124_company_map_floors_objects')),
+  -- #0304 · 125_company_map_voice: เสียงคุยสดในแมพบริษัท SB
+  ('company_map_voice_125', to_regclass('sbc.map_voice_signals') is not null
+      and to_regprocedure('api.map_voice_send(text,text,jsonb)') is not null and to_regprocedure('api.map_voice_poll(text,bigint)') is not null
+      and exists (select 1 from sbc.migrations where name = '125_company_map_voice'))
 )
 select name, case when ok then 'ok' else '_FAIL' end as result from checks order by ok, name;

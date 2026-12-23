@@ -801,6 +801,7 @@ export function createCompanyEngine(container, map, decor, { meAvatar, meNick = 
     setGfx: (t) => { if (!TIER[t] || t === tier) return; tier = t; try { localStorage.setItem('sbc.room3d.gfx', t); } catch { /* ไม่เป็นไร */ } makeRenderer(); applySky(); visT = 0; },
     getGfx: () => tier,
     setMeAvatar: (av) => me.ch.setAvatar(av || {}),
+    setMyMic: (v) => me.ch.setMic(!!v),
     setPaused: (v) => { paused = !!v; },
     debug: () => ({ level, me: { x: me.x, y: me.y, mode: me.mode, elev: me.elev, climb: me.climb }, objs: allObjs.length, meshes: meshes.size, ready,
       remote: [...actors.values()].filter((a) => a.remote).map((a) => ({ id: a.id, pose: a.pose, seatH: a.seatH, x: a.x, y: a.y, tx: a.tx })) }),

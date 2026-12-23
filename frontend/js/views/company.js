@@ -13,6 +13,7 @@ import { supportsWebGL } from './room_engine_3d.js';
 import { loadSettings, openRoomSettings } from './room3d_settings.js';
 import { renderStickerPickerHtml } from './room_sync.js';
 import { stickerSvg, stickerLabel, hasSticker } from '../core/stickers.js';
+import { createVoiceMesh, voiceBarHtml, wireVoiceBar } from '../core/voice_mesh.js';
 
 function rleRow(s) { const o = []; const re = /(\d+)([a-z])/g; let m; while ((m = re.exec(s))) for (let i = 0; i < +m[1]; i++) o.push(m[2]); return o; }
 
@@ -104,6 +105,7 @@ export default async function companyView(view, serverParam) {
     <footer class="mr-bottom">
       <div class="mr-joy" id="coJoy" aria-label="${L('จอยสติ๊กเดิน', 'Move joystick')}"><div class="mr-joy-knob" id="coJoyKnob"></div></div>
       <nav class="mr-dock">
+        ${voiceBarHtml(L, 'co') /* #0304: 🎤 ไมค์ · 🔊 เปิด/ปิดเสียง · หลอดความดัง (ได้ยินคนใกล้ ~14 ม.) */}
         <button type="button" class="mr-dbtn" id="coChat"><i>💬</i><span>${L('แชท', 'Chat')}</span></button>
         <button type="button" class="mr-dbtn" id="coSticker"><i>🐰</i><span>${L('สติ๊กเกอร์', 'Sticker')}</span></button>
         <button type="button" class="mr-dbtn" id="coRun" aria-pressed="false"><i>🏃</i><span>${L('วิ่ง', 'Run')}</span></button>
@@ -155,10 +157,18 @@ export default async function companyView(view, serverParam) {
   const listEl = $('#coList', view), qEl = $('#coQ', view);
   const chatPanel = $('#coChatPanel', view), chatLog = $('#coChatLog', view), stPop = $('#coStPop', view);
   let roster = [], near = new Set();
+  // #0304: เสียงคุยสดในแมพ — ได้ยินคนใกล้ (ยิ่งไกลยิ่งเบา) · ปิดไมค์ก็ยังได้ยิน · สัญญาณผ่าน map_voice_* (migration 125)
+  const voice = createVoiceMesh({ myEmp, maxPeers: 8, hearDist: 14, startAfter: -1,
+    send: (to, payload) => rpc('map_voice_send', { p_to: to, p_payload: payload }),
+    poll: (after) => rpc('map_voice_poll', { p_after: after }) });
   const sync = createCompanySync(MAP_ID, server, {
-    getMe: () => eng.getMe(),
+    getMe: () => ({ ...eng.getMe(), mic: voice.isMicOn() }),
     onCount: (n, cap) => { for (const el of cntEls) el.textContent = String(n); cnt3.textContent = `${n}/${cap}`; },
-    onPeople: (list) => { near = new Set(list.map((p) => p.emp_id)); eng.setPeople(list); },
+    onPeople: (list) => {
+      near = new Set(list.map((p) => p.emp_id)); eng.setPeople(list);
+      const m = eng.getMe();
+      voice.setPeople(list.map((p) => ({ emp_id: p.emp_id, mic_on: !!p.mic_on, dist: Math.hypot(+p.x - m.x, +p.y - m.y) })));
+    },
     onRoster: (list) => { roster = list; paintRoster(); },
     onMessages: (msgs) => onMessages(msgs),
     onActions: (list) => onActions(list),
@@ -166,6 +176,9 @@ export default async function companyView(view, serverParam) {
     onFull: () => { toast(L('เซิร์ฟเวอร์นี้เต็มแล้ว (100 คน) — ลองอีกเซิร์ฟเวอร์นะ', 'Server full — try the other one'), 'bad', 3500); go('home'); openCompanyEntry(); },
     onError: () => { listEl.innerHTML = `<li class="co-ro-empty">${L('ยังเชื่อมต่อเซิร์ฟเวอร์ไม่ได้ (ผู้ดูแลรัน migration 122–124 แล้วหรือยัง?)', 'Cannot reach the server yet')}</li>`; },
   });
+
+  wireVoiceBar(view, 'co', voice, { L, toast, onMic: (st) => { eng.setMyMic(st); sync.kick(); } });
+  view.addEventListener('pointerdown', () => voice.unlock(), { once: true });
 
   // ── M6: รายชื่อ ──
   const placeOf = (p) => { const f = +(p.f || 1); return (f === 2 ? L('ชั้น 2 · ', 'F2 · ') : '') + (eng.nearestLabel(+p.x, +p.y, 9, f) || L('ทางเดิน', 'Walkway')); };
@@ -501,7 +514,7 @@ export default async function companyView(view, serverParam) {
   });
 
   return () => {
-    sync.stop(); eng.destroy(); clearInterval(miniTm); clearInterval(actTimer); clearInterval(actTick); ro.disconnect();
+    sync.stop(); voice.destroy(); eng.destroy(); clearInterval(miniTm); clearInterval(actTimer); clearInterval(actTick); ro.disconnect();
     window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', releaseAll);
     mqPortrait.removeEventListener?.('change', onOrient); document.removeEventListener('visibilitychange', onVis);
     try { screen.orientation?.unlock?.(); } catch { /* ไม่เป็นไร */ }

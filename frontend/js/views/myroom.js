@@ -10,6 +10,7 @@ import { ACT_TH } from '../core/room_models.js';
 import { createRoomBuilder } from './room_builder.js';
 import { openWardrobeStudio } from './room_avatar.js';
 import { createRoomVoice } from './room_voice.js';
+import { voiceBarHtml, wireVoiceBar } from '../core/voice_mesh.js';
 import { createRoomSync, joinHouseGame, renderStickerPickerHtml, openVisitFriendsModal } from './room_sync.js';
 import { openHouseShopModal } from './room_shop.js';
 import { stickerSvg } from '../core/stickers.js';
@@ -92,7 +93,7 @@ export default async function myroom(view, ownerParam) {
           <div class="mr-joy-knob" id="mrJoyKnob"></div>
         </div>
         <nav class="mr-dock"><!-- #0290: ถอดปุ่ม 🎮 เล่นเกม ออกจากบ้าน (ผู้ใช้สั่ง · เกมยังเล่นได้ตามปกติจากหน้าเกม) -->
-          <button type="button" class="mr-dbtn" id="mrMic" title="${L('เปิด/ปิดไมค์', 'Voice Mic')}"><i>🎤</i><span>${L('ไมค์', 'Mic')}</span></button>
+          ${voiceBarHtml(L, 'mr') /* #0304: 🎤 ไมค์ · 🔊 เปิด/ปิดเสียง · หลอดความดัง */}
           <button type="button" class="mr-dbtn" id="mrChat" title="${L('แชทในห้อง', 'Room Chat')}"><i>💬</i><span>${L('แชท', 'Chat')}</span></button>
           <button type="button" class="mr-dbtn" id="mrSticker" title="${L('ส่งสติ๊กเกอร์กระต่าย', 'Stickers')}"><i>🐰</i><span>${L('สติ๊กเกอร์', 'Sticker')}</span></button>
           ${d.is_owner ? `<button type="button" class="mr-dbtn accent" id="mrBuild" title="${L('ตกแต่งห้อง', 'Build Mode')}"><i>🔨</i><span>${L('ตกแต่ง', 'Build')}</span></button>` : ''}
@@ -217,11 +218,12 @@ export default async function myroom(view, ownerParam) {
   const stPop = $('#mrStPop', view);
   const liveGamesEl = $('#mrLiveGames', view);
   const popEl = $('#mrPop', view);
-  const micBtn = $('#mrMic', view);
 
   const GAME_IC = { uno: '🃏', golf: '⛳', labmystery: '🕵️', carrot: '🥕' };
   const GAME_NM = { uno: 'SB UNO 4D', golf: 'มินิกอล์ฟ SB', labmystery: 'Lab Mystery', carrot: 'ปาแครอท' };
 
+  wireVoiceBar(view, 'mr', voice, { L, toast, onMic: (st) => { eng.setMyMic(st); sync?.kick(); } });
+  view.addEventListener('pointerdown', () => voice.unlock(), { once: true });
   sync = createRoomSync(rm.owner_emp, d.me?.emp_id || '', eng, voice, {
     onPopChange: (n) => { if (popEl) popEl.textContent = String(n); },
     onActions: (list) => onActions(list),
@@ -423,16 +425,6 @@ export default async function myroom(view, ownerParam) {
           for (const g of granted || []) if (!(d.inventory || []).some((x) => x.item_code === g)) (d.inventory = d.inventory || []).push({ item_code: g, qty: 1 }); // #0283 ชุดเซ็ต
         },
       });
-    }
-    if (e.target.closest('#mrMic')) {
-      voice.toggleMic().then((state) => {
-        if (state === null) return toast(L('ไม่สามารถเข้าถึงไมโครโฟนได้ (ตรวจสิทธิ์เบราว์เซอร์)', 'Microphone permission denied'), 'bad');
-        eng.setMyMic(state);
-        micBtn?.classList.toggle('accent', state);
-        toast(state ? `🎤 ${L('เปิดไมค์คุยสดในบ้านแล้ว!', 'Mic ON in house!')}` : `🔇 ${L('ปิดไมค์แล้ว', 'Mic OFF')}`, 'info', 1800);
-        sync.kick();
-      });
-      return;
     }
     if (e.target.closest('#mrChat')) {
       chatPanel.hidden = !chatPanel.hidden;
