@@ -4450,3 +4450,11 @@
 ทำไม    : Migration 113 เพิ่มรางวัลธนบัตรกระต่าย/ไอเทมแต่งบ้านใน Season Pass และเปิดให้แอดมินเพิ่ม/แก้ไขรางวัลรายเลเวลได้อิสระ จำนวนแถวจึงมากกว่า 10
 กระทบ   : DB=ไม่ · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
 ย้อนกลับ : เปลี่ยน >= 10 กลับเป็น = 10 ใน v3_verify.sql
+
+=== #0264 | 2026-12-23 08:18 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612230814 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
