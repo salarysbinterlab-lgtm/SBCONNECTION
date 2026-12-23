@@ -4995,3 +4995,11 @@
           · ยังไม่ได้ทดสอบเสียงจริงระหว่าง 2 เครื่อง
 กระทบ   : DB=ใช่ (ผู้ใช้รัน 125 ก่อน PUSH · ถ้ายังไม่รัน แมพยังใช้ได้แต่ไม่มีเสียง) · ต้อง deploy=ใช่
 ย้อนกลับ : room_voice.js เวอร์ชันเดิม + ลบแถบเสียง · drop table sbc.map_voice_signals
+
+=== #0305 | 2026-12-23 21:57 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612232150 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
