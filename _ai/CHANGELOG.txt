@@ -4493,3 +4493,11 @@
 ทำไม    : เชื่อมระบบเยี่ยมบ้านเข้ากับหน้าโปรไฟล์พนักงานโดยตรง และยกระดับมิติ 3D ของโครงห้องและตัวละครให้เข้าชุดกับเฟอร์นิเจอร์ Kenney 3D
 กระทบ   : DB=ไม่ · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
 ย้อนกลับ : ถอดปุ่ม #/myroom ใน profile.js และคืน shading เดิมใน room_art.js / room_avatar.js
+
+=== #0267 | 2026-12-23 10:27 | deploy | preview ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612231022 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บ preview
+ย้อนกลับ : ROLLBACK.bat
