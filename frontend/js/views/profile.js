@@ -78,9 +78,10 @@ export default async function profile(view, id) {
           </div>
         </div>
         <div class="prof-act">
-          ${p.me ? `<a class="btn" href="#/settings/profile">${icon('edit', 16)} ${L('แก้โปรไฟล์', 'Edit profile')}</a><a class="btn primary" href="#/medals">${icon('trophy', 16)} ${L('เหรียญของฉัน', 'My medals')}</a>`
+          ${p.me ? `<a class="btn" href="#/settings/profile">${icon('edit', 16)} ${L('แก้โปรไฟล์', 'Edit profile')}</a><a class="btn" href="#/myroom"><img src="img/ui/menu-myroom.jpg" alt="" style="width:18px;height:18px;border-radius:5px;object-fit:cover"> ${L('บ้านของฉัน', 'My House')}</a><a class="btn primary" href="#/medals">${icon('trophy', 16)} ${L('เหรียญของฉัน', 'My medals')}</a>`
             : `<button class="btn primary" id="kd" ${p.kudos_sent_today ? 'disabled' : ''}>👏 ${p.kudos_sent_today ? L('ชื่นชมแล้ววันนี้', 'Kudos sent today') : L('ชื่นชม', 'Send kudos')}</button>
                <button class="btn" id="dm">${icon('chat', 16)} ${L('แชท', 'Chat')}</button>
+               <a class="btn" href="#/myroom/${encodeURIComponent(p.emp_id)}"><img src="img/ui/menu-myroom.jpg" alt="" style="width:18px;height:18px;border-radius:5px;object-fit:cover"> ${L('เยี่ยมบ้าน', 'Visit House')}</a>
                <button class="btn star-btn ${p.starred ? 'on' : ''}" id="star"
                  title="${L('ติดดาวแล้วคนนี้จะอยู่ในทีมของคุณและบนสุดของแชท ไม่ว่าอยู่แผนกไหน',
                             'Starred people join your team and sit at the top of chat, whatever their department')}">

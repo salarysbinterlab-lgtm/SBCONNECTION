@@ -29,7 +29,7 @@ export default async function myroom(view, ownerParam) {
       <!-- Top HUD Bar -->
       <header class="mr-top">
         <div class="mr-title-pill">
-          <span>🏡</span>
+          <img src="img/ui/menu-myroom.jpg" alt="" style="width:30px;height:30px;border-radius:9px;object-fit:cover">
           <div>
             <b id="mrNameLbl">${esc(rm.room_name)}</b>
             <small>${rm.width}×${rm.height} · 👥 <span id="mrPop">1</span>/15</small>
@@ -118,6 +118,7 @@ export default async function myroom(view, ownerParam) {
     onNearbyChange: (p) => {
       nearbyItem = p;
       if (!intBtn) return;
+      if (eng?.isSeated?.()) { intTxt.textContent = L('ลุกขึ้น', 'Stand Up'); intBtn.hidden = false; return; }
       if (!p) { intBtn.hidden = true; return; }
       const map = {
         wardrobe: L('เปิดตู้เสื้อผ้า (แต่งตัว)', 'Open Wardrobe'),
@@ -128,6 +129,15 @@ export default async function myroom(view, ownerParam) {
       };
       intTxt.textContent = map[p.cat.interact] || p.cat.name_th;
       intBtn.hidden = false;
+    },
+    onPoseChange: (pose) => {
+      if (!intBtn) return;
+      if (pose === 'sit' || pose === 'sleep') {
+        intTxt.textContent = L('ลุกขึ้น', 'Stand Up');
+        intBtn.hidden = false;
+      } else if (!nearbyItem) {
+        intBtn.hidden = true;
+      }
     },
     onBuildChange: () => builder?.refresh(),
     onBuildWarn: () => toast(L('วางตรงนี้ไม่ได้ (ติดขอบห้อง / ทับเฟอร์นิเจอร์ / ขวางประตู)', 'Cannot place here (blocked)'), 'bad', 1800),
@@ -217,7 +227,13 @@ export default async function myroom(view, ownerParam) {
     if (e.target.closest('#mrResetCam')) return eng.resetCam();
     if (e.target.closest('#mrBucks')) return openBucksWalletModal();
     if (e.target.closest('#mrExit')) return go('games');
-    if (e.target.closest('#mrInteract') && nearbyItem) {
+    if (e.target.closest('#mrInteract')) {
+      if (eng.isSeated()) {
+        eng.standUp();
+        sync.kick();
+        return;
+      }
+      if (!nearbyItem) return;
       const act = nearbyItem.cat.interact;
       if (act === 'lamp' || act === 'tv') {
         eng.togglePlacementLit(nearbyItem.id);

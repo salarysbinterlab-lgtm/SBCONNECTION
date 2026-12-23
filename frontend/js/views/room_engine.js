@@ -472,6 +472,23 @@ export function createRoomEngine(canvas, data, callbacks = {}) {
     callbacks.onCamChange?.({ zoom: 1.0, angle: 0, tilt5D: true });
   }
 
+  let standPos = null;
+  function standUp() {
+    if (me.pose !== 'sit' && me.pose !== 'sleep') return;
+    if (standPos && !blockedAt(standPos.x, standPos.y)) {
+      me.x = standPos.x; me.y = standPos.y;
+    } else {
+      // หาช่องว่างรอบๆ ตัวถ้าจุดเดิมถูกบัง
+      const dirs = [[0, TILE], [0, -TILE], [TILE, 0], [-TILE, 0], [TILE, TILE], [-TILE, TILE]];
+      for (const [dx, dy] of dirs) {
+        if (!blockedAt(me.x + dx, me.y + dy)) { me.x += dx; me.y += dy; break; }
+      }
+    }
+    standPos = null;
+    me.pose = 'idle';
+    callbacks.onPoseChange?.('idle');
+  }
+
   function step(dt) {
     // 1) Input vector (หน้าจอ → แปลงตามมุมกล้อง 360° ให้กดขึ้น = เดินขึ้นจอเสมอ!)
     let sx = joy.x, sy = joy.y;
@@ -501,6 +518,7 @@ export function createRoomEngine(canvas, data, callbacks = {}) {
     }
 
     if (vx || vy) {
+      if (me.pose === 'sit' || me.pose === 'sleep') standUp();
       const nx = me.x + vx * dt, ny = me.y + vy * dt;
       if (!blockedAt(nx, me.y)) me.x = nx;
       if (!blockedAt(me.x, ny)) me.y = ny;
@@ -537,13 +555,6 @@ export function createRoomEngine(canvas, data, callbacks = {}) {
       }
     }
     if (doorFlash > 0) doorFlash = Math.max(0, doorFlash - dt);
-
-    // ฝุ่นละอองวิบวับ 4D
-    for (const m of motes) {
-      m.y += m.vy * dt;
-      m.x += Math.sin(performance.now() / 1200 + m.phase) * 5 * dt;
-      if (m.y < 0) { m.y = worldH; m.x = Math.random() * worldW; }
-    }
 
     const near = findNearbyInteract();
     const nid = near?.id || null;
@@ -704,29 +715,12 @@ export function createRoomEngine(canvas, data, callbacks = {}) {
       }
     }
 
-    // 4D Sunbeams ทะลุหน้าต่าง + ฝุ่นละอองวิบวับ
-    if (!isNight) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'screen';
-      const beamCol = isSunset ? 'rgba(251, 146, 60, .18)' : 'rgba(254, 249, 195, .16)';
-      [4, 11, 18].forEach((wx) => {
-        const bx = wx * TILE;
-        const g = ctx.createLinearGradient(bx, 0, bx + 90, 220);
-        g.addColorStop(0, beamCol);
-        g.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.moveTo(bx, 0); ctx.lineTo(bx + 2.2 * TILE, 0);
-        ctx.lineTo(bx + 3.4 * TILE, 220); ctx.lineTo(bx + 0.8 * TILE, 220);
-        ctx.closePath(); ctx.fill();
-      });
-      ctx.fillStyle = 'rgba(254, 240, 138, .65)';
-      for (const m of motes) {
-        ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.restore();
-    } else {
-      ctx.fillStyle = 'rgba(15, 23, 42, .32)';
+    // โทนแสงห้องตามเวลา (เอาหิ่งห้อย/screen blend ออกเพื่อให้ลื่น 60fps ไม่แลค · #0264)
+    if (isNight) {
+      ctx.fillStyle = 'rgba(15, 23, 42, .28)';
+      ctx.fillRect(0, -WALL_H, worldW, worldH + WALL_H);
+    } else if (isSunset) {
+      ctx.fillStyle = 'rgba(251, 146, 60, .07)';
       ctx.fillRect(0, -WALL_H, worldW, worldH + WALL_H);
     }
 
@@ -750,13 +744,18 @@ export function createRoomEngine(canvas, data, callbacks = {}) {
     togglePlacementLit: (id) => { const p = placements.find((x) => x.id === id); if (p) { p.lit = !p.lit; playPlacePop(true); } },
     useFurniture: (p) => {
       if (!p) return;
+      if (me.pose === 'sit' || me.pose === 'sleep') { standUp(); playPlacePop(true); return; }
+      standPos = { x: me.x, y: me.y };
       const d = dimsOf(p.cat, p.rot);
       const cx = (p.gx + d.gw / 2) * TILE;
       const cy = (p.gy + d.gh / 2) * TILE + 4;
       me.x = cx; me.y = cy; me.tx = null; me.ty = null;
       me.pose = p.cat.interact === 'bed' ? 'sleep' : 'sit';
+      callbacks.onPoseChange?.(me.pose);
       playPlacePop(true);
     },
+    standUp,
+    isSeated: () => me.pose === 'sit' || me.pose === 'sleep',
     setMyAvatar: (av) => { me.avatar = { ...me.avatar, ...(av || {}) }; playPlacePop(true); },
     // ── Real-time 15-Player Sync APIs (Phase 6) ──
     getMePos: () => ({ x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, facing: me.facing, pose: me.pose }),

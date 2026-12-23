@@ -1,6 +1,70 @@
-// js/core/room_art.js — 🎨 Cozy Stardew 2.5D/4D Floor, Wall, Window & Furniture Renderer (Detail Pack #0262)
-//   วาดพื้น 10 ลาย · ผนัง 10 ลาย · หน้าต่าง 7 แบบ (เปลี่ยนท้องฟ้าตามเวลาจริง) · เฟอร์นิเจอร์/ต้นไม้/ไฟ/พรม/ของแต่ง 80+ ชนิด
-//   รองรับหมุน 4 ทิศ (rot 0..3), เงาตกกระทบ 4D, รัศมีแสงไฟโคม/เตาผิง/นีออน/ดิสโก้ และพรีวิวร้านค้า
+// js/core/room_art.js — 🎨 Cozy Stardew 2.5D/4D + Kenney 3D Isometric Sprite Renderer (#0265)
+//   วาดพื้น 10 ลาย · ผนัง 10 ลาย · หน้าต่าง 7 แบบ · เฟอร์นิเจอร์ Kenney 3D ครบ 4 ทิศ (SE/SW/NW/NE) + ชิ้นพิเศษ SB
+
+const KENNEY_DIRS = ['SE', 'SW', 'NW', 'NE'];
+const KENNEY_MAP = {
+  wardrobe: 'bookcaseClosedDoors',
+  bed: 'bedDouble',
+  bunk: 'bedBunk',
+  canopy: 'bedSingle',
+  nightstand: 'cabinetBedDrawerTable',
+  dresser: 'cabinetBedDrawer',
+  vanity: 'sideTableDrawers',
+  sofa: 'loungeSofa',
+  armchair: 'loungeChairRelax',
+  beanbag: 'loungeSofaOttoman',
+  chair: 'chairCushion',
+  office_chair: 'chairDesk',
+  gaming_chair: 'chairModernFrameCushion',
+  table: 'tableRound',
+  coffee_table: 'tableCoffeeGlass',
+  desk: 'desk',
+  pc_desk: 'deskCorner',
+  dining: 'tableCloth',
+  kitchen: 'kitchenSink',
+  island: 'kitchenBar',
+  stove: 'kitchenStove',
+  fridge: 'kitchenFridgeLarge',
+  coffee: 'kitchenCoffeeMachine',
+  bathtub: 'bathtub',
+  bath_sink: 'bathroomSink',
+  shower: 'shower',
+  tv: 'televisionVintage',
+  tv_4k: 'televisionModern',
+  bookshelf: 'bookcaseOpen',
+  bear: 'bear',
+  lamp: 'lampRoundFloor',
+  lantern: 'lampSquareTable',
+  candles: 'lampRoundTable',
+  plant: 'pottedPlant',
+  monstera: 'plantSmall1',
+  cactus: 'plantSmall2',
+  tulips: 'plantSmall3',
+  mirror: 'bathroomMirror',
+  rug: 'rugDoormat',
+  rug_woven: 'rugRectangle',
+  rug_bunny: 'rugRound',
+  rug_checker: 'rugSquare',
+  record: 'radio',
+  gifts: 'cardboardBoxClosed',
+  jukebox: 'speaker',
+  wall_shelf: 'kitchenCabinetUpper',
+};
+
+const K_IMG = new Map();
+function getKenneySprite(kind, rot = 0) {
+  const base = KENNEY_MAP[kind];
+  if (!base) return null;
+  const dir = KENNEY_DIRS[((rot % 4) + 4) % 4];
+  const src = `img/room/k/${base}_${dir}.png`;
+  let img = K_IMG.get(src);
+  if (!img) {
+    img = new Image();
+    img.src = src;
+    K_IMG.set(src, img);
+  }
+  return img.complete && img.naturalWidth > 0 ? img : null;
+}
 
 function rrect(c, x, y, w, h, r = 6) {
   const rr = Math.min(r, w / 2, h / 2);
@@ -110,11 +174,14 @@ export function drawFloor(c, meta = {}, x, y, cols, rows, tile) {
     }
   }
 
-  const gTop = c.createLinearGradient(0, y, 0, y + tile * 0.65);
-  gTop.addColorStop(0, 'rgba(0,0,0,.28)');
+  const gTop = c.createLinearGradient(0, y, 0, y + tile * 0.85);
+  gTop.addColorStop(0, 'rgba(0,0,0,.34)');
   gTop.addColorStop(1, 'rgba(0,0,0,0)');
   c.fillStyle = gTop;
-  c.fillRect(x, y, W, tile * 0.65);
+  c.fillRect(x, y, W, tile * 0.85);
+  // ขอบแสง 3D Bevel รอบพื้นสไตล์ Kenney
+  c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 2;
+  c.strokeRect(x + 1, y + 1, W - 2, H - 2);
   c.restore();
 }
 
@@ -178,10 +245,19 @@ export function drawWall(c, meta = {}, x, y, w, h) {
     }
     c.fillStyle = '#1e1b4b'; c.fillRect(x, y + h - 8, w, 8);
   }
+  // คานขอบผนังด้านบน 3D (Wall Top Cap สไตล์ Kenney) + เงาใต้คาน
+  c.fillStyle = '#e7d5bc';
+  c.fillRect(x, y, w, 9);
+  c.fillStyle = 'rgba(0,0,0,.22)';
+  c.fillRect(x, y + 9, w, 4);
+  const wShade = c.createLinearGradient(0, y, 0, y + h);
+  wShade.addColorStop(0, 'rgba(255,255,255,.12)');
+  wShade.addColorStop(1, 'rgba(0,0,0,.14)');
+  c.fillStyle = wShade;
+  c.fillRect(x, y + 9, w, h - 9);
   c.restore();
 }
-
-/** ── 3) วาดหน้าต่าง (7 แบบ · เปลี่ยนท้องฟ้าตามเวลาจริง) ── */
+/** ── 3) วาดหน้าต่าง (7 แบบ · กรอบ 3D ลึก + เปลี่ยนท้องฟ้าตามเวลาจริง) ── */
 export function drawWindow(c, meta = {}, x, y, w, h, hour = new Date().getHours()) {
   const st = meta.style || 'classic';
   const frame = meta.frame || '#8b5a2b';
@@ -189,6 +265,10 @@ export function drawWindow(c, meta = {}, x, y, w, h, hour = new Date().getHours(
   const isSunset = hour >= 16 && hour < 19;
 
   c.save();
+  // เงาตกกระทบผนังใต้หน้าต่าง 3D
+  c.fillStyle = 'rgba(0,0,0,.24)';
+  rrect(c, x - 3, y + 6, w + 6, h + 4, 8);
+  c.fill();
   const sky = c.createLinearGradient(0, y, 0, y + h);
   if (isNight) { sky.addColorStop(0, '#0f172a'); sky.addColorStop(1, '#1e3a8a'); }
   else if (isSunset) { sky.addColorStop(0, '#fb923c'); sky.addColorStop(1, '#fde047'); }
@@ -249,6 +329,35 @@ export function drawFurniture(c, item, x, y, w, h, rot = 0, opts = {}) {
   const lit = !!opts.lit;
 
   c.save();
+  const kImg = getKenneySprite(kind, rot);
+  if (kImg) {
+    // วาดภาพ 3D Kenney Isometric (ครบ 4 ทิศแท้ตาม rot 0..3)
+    const padX = w * 0.16;
+    const drawW = w + padX * 2;
+    const ratio = kImg.naturalHeight / kImg.naturalWidth;
+    const drawH = Math.max(h, drawW * ratio);
+    const drawX = x - padX;
+    const drawY = y + h - drawH + (item?.walkable ? 4 : 8);
+    if (!item?.walkable && !item?.wall_only) {
+      c.fillStyle = 'rgba(0,0,0,.18)';
+      c.beginPath(); c.ellipse(x + w / 2, y + h - 4, w * 0.44, Math.max(6, h * 0.18), 0, 0, Math.PI * 2); c.fill();
+    }
+    c.drawImage(kImg, drawX, drawY, drawW, drawH);
+    // ป้ายสัญลักษณ์แต่งตัวเหนือตู้เสื้อผ้าหลัก
+    if (kind === 'wardrobe') {
+      c.fillStyle = '#0f766e';
+      rrect(c, x + w / 2 - 14, drawY - 4, 28, 14, 7); c.fill();
+      c.fillStyle = '#fff'; c.font = 'bold 9px sans-serif'; c.textAlign = 'center';
+      c.fillText('👔', x + w / 2, drawY + 6);
+    }
+    // รัศมีแสงไฟอุ่นสำหรับโคมไฟตอนเปิด
+    if (lit && ['lamp', 'lantern', 'candles', 'nightstand', 'vanity'].includes(kind)) {
+      glow(c, x + w / 2, drawY + drawH * 0.35, 44, 'rgba(254,240,138,.42)');
+    }
+    c.restore();
+    return;
+  }
+
   if (!item?.walkable && !item?.wall_only) {
     c.fillStyle = 'rgba(0,0,0,.22)';
     rrect(c, x + 4, y + h - 10, w - 6, 13, 6);
@@ -507,6 +616,8 @@ export function drawFurniture(c, item, x, y, w, h, rot = 0, opts = {}) {
 
 /** ── 5) สร้าง Data URL พรีวิวไอเทม (ใช้ในร้านค้า & โหมดตกแต่ง) ── */
 export function renderItemPreview(item, size = 72) {
+  const kind = item?.asset_meta?.kind;
+  if (kind && KENNEY_MAP[kind]) return `img/room/k/${KENNEY_MAP[kind]}_SE.png`;
   const cv = document.createElement('canvas');
   cv.width = size; cv.height = size;
   const c = cv.getContext('2d');

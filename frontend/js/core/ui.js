@@ -102,6 +102,7 @@ const NAV_IMG = {
   rewards: 'img/menu/transfer.png', ranking: 'img/menu/ranking.png', history: 'img/menu/points.png',
   checkin: 'img/ui/ic-checkin.webp', calendar: 'img/ui/ic-calendar.webp', chat: 'img/ui/ic-chat.webp',
   it: 'img/ui/ic-itdesk.webp', medals: 'img/ui/ic-medals.webp', games: 'img/game/coin-128.png', bunny: 'img/ui/empty-bunny.webp',
+  myroom: 'img/ui/menu-myroom.jpg',
 };
 /** รูปเมนูของหน้า `to` ถ้ามี ไม่งั้นใช้ไอคอนเส้น `ic` */
 export const navIc = (to, ic, size = 20, imgSize = size) => NAV_IMG[to]

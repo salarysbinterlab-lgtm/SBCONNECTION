@@ -19,3 +19,6 @@ frontend/img/toon/
 frontend/css/base.css
 frontend/i18n/
 frontend/img/game/*-original.png
+
+# Raw asset pack (copied needed sprites to frontend/img/room/k/)
+kenney_furniture-kit/

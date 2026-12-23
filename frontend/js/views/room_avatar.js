@@ -732,8 +732,10 @@ function drawBunny(c, av, st) {
   c.fillStyle = '#fda4af';
   c.beginPath(); c.ellipse(-5, -0.5 + legOff, 2, 1.3, 0, 0, Math.PI * 2); c.fill();
   c.beginPath(); c.ellipse(5, -0.5 - legOff, 2, 1.3, 0, 0, Math.PI * 2); c.fill();
-  // ลำตัว + พุงสีอ่อน
-  c.fillStyle = fur; c.strokeStyle = furEdge; c.lineWidth = 1.3;
+  // ลำตัว + พุงสีอ่อน (Soft 3D Radial Shading สไตล์โมเดล Kenney)
+  const bGrad = c.createRadialGradient(-3, -18, 2, 0, -14, bw * 0.65);
+  bGrad.addColorStop(0, shade(fur, 22)); bGrad.addColorStop(0.65, fur); bGrad.addColorStop(1, shade(fur, -26));
+  c.fillStyle = bGrad; c.strokeStyle = furEdge; c.lineWidth = 1.2;
   c.beginPath(); c.ellipse(0, -14, bw / 2, 11, 0, 0, Math.PI * 2); c.fill(); c.stroke();
   c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(0, -11, bw / 3.4, 6.5, 0, 0, Math.PI * 2); c.fill();
   // แขนน้อย
@@ -753,10 +755,12 @@ function drawBunny(c, av, st) {
     c.fillStyle = '#fda4af'; c.beginPath(); c.ellipse(0, 0.6, 2.1, 6.6, 0, 0, Math.PI * 2); c.fill();
     c.restore();
   });
-  // หัว
-  c.fillStyle = fur; c.strokeStyle = furEdge;
+  // หัว (Soft 3D Sphere Shading + ไฮไลต์เงาวับ)
+  const hGrad = c.createRadialGradient(-4, -33, 2, 0, -28, 15);
+  hGrad.addColorStop(0, shade(fur, 25)); hGrad.addColorStop(0.7, fur); hGrad.addColorStop(1, shade(fur, -28));
+  c.fillStyle = hGrad; c.strokeStyle = furEdge;
   c.beginPath(); c.ellipse(0, -28, 13.8, 11.8, 0, 0, Math.PI * 2); c.fill(); c.stroke();
-  c.fillStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.ellipse(-4, -33, 5, 2.6, -0.3, 0, Math.PI * 2); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.ellipse(-4.5, -33.5, 5.2, 2.6, -0.3, 0, Math.PI * 2); c.fill();
   // หนวด
   c.strokeStyle = 'rgba(148,163,184,.75)'; c.lineWidth = 0.6;
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => { c.beginPath(); c.moveTo(sx * 4, -25.5); c.lineTo(sx * 11, -25.5 + sy * 1.4); c.stroke(); });
@@ -777,12 +781,15 @@ function drawHuman(c, av, st) {
   drawLower(c, av, skin, legOff, build);
   drawUpper(c, av, skin, bw, walk, pose);
   drawNeckAcc(c, av.acc, -25, bw, null);
-  // คอ + หู + หัว
+  // คอ + หู + หัว (Soft 3D Sphere Shading สไตล์โมเดล 3D)
   c.fillStyle = shade(skin, -14); c.fillRect(-2.4, -27.5, 4.8, 3);
   c.fillStyle = skin;
   c.beginPath(); c.ellipse(-11.6, -32.5, 2, 2.6, 0, 0, Math.PI * 2); c.fill();
   c.beginPath(); c.ellipse(11.6, -32.5, 2, 2.6, 0, 0, Math.PI * 2); c.fill();
-  c.strokeStyle = 'rgba(0,0,0,.14)'; c.lineWidth = 1.1;
+  const sGrad = c.createRadialGradient(-3.5, -37, 2, 0, -33, 13);
+  sGrad.addColorStop(0, shade(skin, 20)); sGrad.addColorStop(0.72, skin); sGrad.addColorStop(1, shade(skin, -24));
+  c.fillStyle = sGrad;
+  c.strokeStyle = 'rgba(0,0,0,.15)'; c.lineWidth = 1.1;
   c.beginPath(); c.arc(0, -33, 11.5, 0, Math.PI * 2); c.fill(); c.stroke();
   drawFace(c, av, -33, 4.2, 1.9, false, t, vibe);
   drawHairFront(c, av.hair || 'hair_short_neat', hairCol);

@@ -101,3 +101,13 @@
 | `2026-12-22 20:34` | Antigravity | Phase 7 | `100%` | เสร็จสมบูรณ์ Phase 7 (`#0260`, `113_season_pass_house_rewards.sql`, `room_shop.js`, `admin/myroom.js`, `admin/season.js` Reward Editor แจก 💵 & ไอเทมแต่งบ้าน/แต่งตัวใน Season Pass) |
 | `2026-12-22 20:40` | Antigravity | Phase 8 | `100%` | ปิดจ๊อบ 100% ทั้ง 8 Phases! (`#0261`, Interactive Sit/Sleep/Lamp/TV, Mobile Landscape HUD Polish, อัปเดต `AI_HANDOFF_V3_2026_12.md` & `README.md`, `check.mjs` ผ่าน 100%) |
 | `2026-12-22 21:08` | Antigravity | Detail Pack | `100%` | เจาะลึก Detail Pack (`#0262`, `114_my_room_detail_pack.sql`, 170+ รายการ, Avatar 20+ ส่วน + บุคลิกภาพ 12 แบบ, พื้น/ผนัง/หน้าต่าง/เฟอร์นิเจอร์ 80+ แบบ, ร้านค้า 2 โซน+หมวดย่อยละเอียด) |
+
+
+---
+
+## 🏗️ Upgrade Pack B — Kenney 3D House Structure + 3D-Shaded Avatar + Profile Visit (`100%` ✅)
+- [x] `B.1` ก๊อปปี้ Kenney 3D Structure Sprites (`floorFull`, `wall`, `wallCorner`, `wallWindow`, `wallWindowSlide`, `wallDoorway`, `paneling` × 4 ทิศ = 28 ไฟล์) ลง `frontend/img/room/k/`
+- [x] `B.2` เพิ่มปุ่ม **`🏡 เยี่ยมบ้าน / บ้านของฉัน`** (พร้อมไอคอน `img/ui/menu-myroom.jpg`) บนหน้าโปรไฟล์ (`frontend/js/views/profile.js`) กดแล้วพุ่งเข้า `#/myroom/<emp_id>`
+- [x] `B.3` อัปเกรด `frontend/js/core/room_art.js` เพิ่มมิติ 3D Bevel พื้น, Wall Top Cap 3D กำแพง, และเงาตกกระทบ 3D ใต้หน้าต่างสไตล์ Kenney
+- [x] `B.4` อัปเกรด `frontend/js/views/room_avatar.js` เพิ่ม Soft 3D Radial Shading & Glossy Highlights ทั้งร่างน้องกระต่ายและตัวละครคน (คงการแต่งตัว 20+ ส่วน + บุคลิกภาพ 12 แบบครบ)
+- [x] `B.5` อัปเดต `_ai/CHANGELOG.txt` (`#0266`) + รัน `node --check` ผ่าน 100%

@@ -4458,3 +4458,38 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0265 | 2026-12-23 08:22 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612230819 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+
+=== #0264 | 2026-12-23 09:18 | แก้ไข | games ===
+โดย     : Antigravity (อนุมัติโดยผู้ใช้)
+ไฟล์    : frontend/img/ui/menu-myroom.jpg, frontend/js/core/ui.js, frontend/js/views/room_engine.js, frontend/js/views/myroom.js
+อะไร    : ปรับปรุง My House 3 จุด: 1) นำเอฟเฟกต์ฝุ่น/หิ่งห้อยลอยและ screen blend ออกให้ลื่น 60fps ไม่แลค · 2) แก้บั๊กกดนั่งเก้าอี้/นอนเตียงแล้วติด collision ลุกออกไม่ได้ ด้วยการจำจุดยืนก่อนนั่ง (standPos) และ standUp() อัตโนมัติเมื่อกดเดินหรือกดปุ่ม "ลุกขึ้น" · 3) เจนโลโก้ My House กระต่ายมาสคอตด้วย Nano Banana (menu-myroom.jpg) และเชื่อมเป็นไอคอนเมนูหลักใน NAV_IMG + หัวห้อง My Room
+ทำไม    : แก้ปัญหาแลค ปัญหาติดเฟอร์นิเจอร์ตอนลุก และเพิ่มไอคอนเมนูกระต่ายมาสคอตให้เข้าธีมทั้งแอป
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : คืน room_engine.js / myroom.js และลบ myroom ออกจาก NAV_IMG ใน ui.js
+
+
+=== #0265 | 2026-12-23 10:12 | ปรับ | games ===
+โดย     : Antigravity (อนุมัติโดยผู้ใช้)
+ไฟล์    : frontend/img/room/k/*.png (184 sprites · 539KB), frontend/js/core/room_art.js, .gitignore
+อะไร    : นำโมเดลเฟอร์นิเจอร์ Kenney Furniture Kit Isometric 3D (CC0 1.0) จำนวน 46 ชนิด × 4 ทิศ (SE/SW/NW/NE = 184 ไฟล์ รวมเพียง 539KB) มาใช้จริงใน SB My House ทั้งในห้อง โหมดตกแต่ง (Build Mode หมุน 4 ทิศแท้) และพรีวิวในร้านค้า SB House Shop พร้อมคงชิ้นพิเศษเฉพาะของ SB ไว้ครบ และเพิ่ม kenney_furniture-kit/ ลง .gitignore
+ทำไม    : ยกระดับภาพเฟอร์นิเจอร์ใน My House ให้สวยคมเป็น 3D Isometric สไตล์ Cozy เหมือนเกมจริง โดยยังคงเบาและลื่น 60fps บนทุกอุปกรณ์
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ลบ KENNEY_MAP ใน frontend/js/core/room_art.js และโฟลเดอร์ frontend/img/room/k/
+
+
+=== #0266 | 2026-12-23 10:19 | ปรับ | games ===
+โดย     : Antigravity (อนุมัติโดยผู้ใช้)
+ไฟล์    : frontend/js/views/profile.js, frontend/js/core/room_art.js, frontend/js/views/room_avatar.js, frontend/img/room/k/*.png (+28 structure sprites), _ai/logHouse.md
+อะไร    : My Room Upgrade Pack B: 1) เพิ่มปุ่ม "🏡 เยี่ยมบ้าน" / "🏡 บ้านของฉัน" (พร้อมไอคอนกระต่าย menu-myroom.jpg) บนหน้าโปรไฟล์ (#/people/<emp_id>) กดเข้าเยี่ยมบ้านเพื่อนได้ทันที · 2) อัปเกรดโครงสร้างห้องใน room_art.js (พื้น 3D Bevel, คานบนกำแพง Wall Top Cap 3D, เงาตกกระทบ 3D ใต้หน้าต่าง) + ก๊อปปี้ Kenney 3D Structure Sprites 28 ไฟล์ · 3) อัปเกรดตัวละครใน room_avatar.js ด้วย Soft 3D Radial Shading & Glossy Highlights ทั้งร่างน้องกระต่ายและตัวละครคน
+ทำไม    : เชื่อมระบบเยี่ยมบ้านเข้ากับหน้าโปรไฟล์พนักงานโดยตรง และยกระดับมิติ 3D ของโครงห้องและตัวละครให้เข้าชุดกับเฟอร์นิเจอร์ Kenney 3D
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ถอดปุ่ม #/myroom ใน profile.js และคืน shading เดิมใน room_art.js / room_avatar.js
