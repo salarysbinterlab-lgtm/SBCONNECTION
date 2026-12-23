@@ -239,6 +239,7 @@ export function createRoomEngine(canvas, data, callbacks = {}) {
   const keys = new Set();
   const joy = { x: 0, y: 0 };
   let alive = true, raf = 0, lastT = performance.now();
+  let paused = false; // #0272: หยุดวาดระหว่างเปิดหน้าต่าง 3D
   let lastNearId = null;
 
   // ── สถานะโหมดตกแต่งห้อง (Build Mode · Phase 4) ──
@@ -731,14 +732,14 @@ export function createRoomEngine(canvas, data, callbacks = {}) {
     if (!alive) return;
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
-    step(dt);
-    render();
+    if (!paused) { step(dt); render(); }
     raf = requestAnimationFrame(loop);
   }
   raf = requestAnimationFrame(loop);
 
   return {
     setZoom, setAngle, toggleTilt5D, resetCam,
+    setPaused: (v) => { paused = !!v; keys.clear(); joy.x = 0; joy.y = 0; },
     getCam: () => ({ zoom: cam.targetZoom, angle: ((cam.targetAngle % 360) + 360) % 360, tilt5D: cam.tilt5D }),
     setJoy: (x, y) => { joy.x = x; joy.y = y; if (Math.hypot(x, y) > 0.1) { me.tx = null; me.ty = null; } },
     togglePlacementLit: (id) => { const p = placements.find((x) => x.id === id); if (p) { p.lit = !p.lit; playPlacePop(true); } },

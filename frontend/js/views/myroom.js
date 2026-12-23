@@ -1,4 +1,5 @@
 // js/views/myroom.js — 🏡 SB My Room (SB House 4D/5D) — Phase 3: Full-Screen 24×16 Room + 360° Camera + Zoom + Cross-Device HUD
+//   #0273: ส่งตัวละครของเราเข้าไปในบ้าน 3D ด้วย · #0272 (3D Phase 2): ปุ่ม 🧊 ดูแบบ 3D เปิดห้องเดียวกันในโมเดล 3D (โหลด three.js เฉพาะตอนกด · หยุดวาดห้อง 2.5D ระหว่างเปิด)
 import { rpc } from '../core/api.js';
 import { L, esc, num, report, toast, $ } from '../core/ui.js';
 import { go } from '../core/router.js';
@@ -60,6 +61,7 @@ export default async function myroom(view, ownerParam) {
           <button type="button" class="mr-cbtn wide on" id="mrTiltBtn" title="${L('สลับมุมมอง 5D เอียง / 2.5D', 'Toggle 5D Tilt')}">5D</button>
           <button type="button" class="mr-cbtn wide" id="mrResetCam" title="${L('รีเซ็ตมุมกล้อง', 'Reset Camera')}">⌖</button>
         </div>
+        <button type="button" class="mr-cbtn wide mr-3d-btn" id="mr3D" title="${L('ดูบ้านแบบ 3D (ทดลอง)', 'View house in 3D (preview)')}">🧊 ${L('ดูแบบ 3D', '3D View')}</button>
       </aside>
 
       <!-- วงเกมที่กำลังเปิดรอ / กำลังเล่นในบ้านนี้ -->
@@ -225,6 +227,18 @@ export default async function myroom(view, ownerParam) {
     if (e.target.closest('#mrRotR')) return eng.setAngle(eng.getCam().angle + 45);
     if (e.target.closest('#mrTiltBtn')) return eng.toggleTilt5D();
     if (e.target.closest('#mrResetCam')) return eng.resetCam();
+    if (e.target.closest('#mr3D')) {
+      const snap = eng.getLayoutSnapshot();
+      eng.setPaused?.(true);
+      import('./room3d_view.js')
+        .then(({ openRoom3DView }) => openRoom3DView(
+          { title: snap.room_name || rm.room_name, avatar: d.my_avatar || { mode: 'bunny' }, nick: d.me?.nick || d.me?.name || '', room: { ...rm, floor_code: snap.floor_code, wall_code: snap.wall_code, window_code: snap.window_code }, catalog: d.catalog || [], placements: snap.placements },
+          { onClose: () => eng.setPaused?.(false) },
+        ))
+        .then((v) => { if (!v) eng.setPaused?.(false); })
+        .catch(() => { eng.setPaused?.(false); toast(L('เปิดบ้าน 3D ไม่สำเร็จ', 'Could not open 3D view'), 'bad'); });
+      return;
+    }
     if (e.target.closest('#mrBucks')) return openBucksWalletModal();
     if (e.target.closest('#mrExit')) return go('games');
     if (e.target.closest('#mrInteract')) {
@@ -319,6 +333,7 @@ export default async function myroom(view, ownerParam) {
 
   document.body.classList.add('mr-full');
   return () => {
+    import('./room3d_view.js').then((m) => m.closeRoom3DView?.()).catch(() => {});
     sync.destroy();
     voice.destroy();
     builder?.destroy();

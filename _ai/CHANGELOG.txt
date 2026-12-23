@@ -4501,3 +4501,78 @@
 ทำไม    : -
 กระทบ   : เว็บ preview
 ย้อนกลับ : ROLLBACK.bat
+
+=== #0268 | 2026-12-23 10:31 | deploy | live ===
+โดย     : PUSH.bat
+ไฟล์    : -
+อะไร    : ดันเวอร์ชัน 3.0.0+202612231028 (supabase, apps_script, sheet, drive, github, cloudflare, backup)
+ทำไม    : -
+กระทบ   : เว็บจริง
+ย้อนกลับ : ROLLBACK.bat
+
+=== #0269 | 2026-12-23 11:20 | เพิ่ม | games ===
+โดย     : Claude (ผู้ใช้สั่ง "เริ่มที่ 3D-1")
+ไฟล์    : frontend/js/vendor/three.module.min.js, frontend/js/vendor/GLTFLoader.js, frontend/models/room/*.glb (+140), frontend/models/room/manifest.json, frontend/models/room/LICENSE-kenney.txt, _ai/logHouse.md
+อะไร    : My Room 3D Pack C — Phase 3D-1: 1) วาง three.js r188 (0.188.0) แบบ self-hosted เป็น ESM ไฟล์เดียว three.module.min.js (743 KB, รวม three.core แล้ว ไม่มี eval/new Function) + GLTFLoader.js (รวม BufferGeometryUtils/SkeletonUtils, import ชี้ ./three.module.min.js โดยตรง ไม่ต้องใช้ import map) · 2) คัดลอก Kenney Furniture Kit .glb ครบทั้ง 140 โมเดล (1.9 MB รวม, โหลดเฉพาะชิ้นที่วางจริง) → frontend/models/room/ + manifest.json (ขนาด/จุดหมุนของทุกโมเดลที่วัดจากการโหลดจริง) + ใบอนุญาต CC0 · ทดสอบใน Chrome ภายใต้ CSP จริงของ _headers: โหลดครบ 140/140 ไม่มี error
+ทำไม    : เตรียมฐานให้ Phase 3D-2 (room_engine_3d.js) — แผนเดิมระบุ 50+ โมเดล แต่คัดลอกครบทั้งชุดเพราะทั้งหมดแค่ 1.9 MB และไม่ถูกดาวน์โหลดจนกว่าจะวางในห้อง จะได้ไม่ต้องกลับมาก๊อปเพิ่มตอนจับคู่ร้านค้า
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่ (ไฟล์ static ใหม่ ยังไม่มีหน้าไหนเรียกใช้ ผู้ใช้ไม่เห็นความเปลี่ยนแปลง)
+ย้อนกลับ : ลบโฟลเดอร์ frontend/js/vendor/ และ frontend/models/room/
+
+=== #0270 | 2026-12-23 11:05 | ลบ | games ===
+โดย     : Claude (ผู้ใช้สั่ง "โมเดล Kenney เอาออกเลย ไม่ใช้แล้ว" · เลือกเอาออกทั้งหมด กลับมาใช้ 3D ของตัวเอง + ห้อง 3D สร้างด้วยโค้ด three.js)
+ไฟล์    : frontend/js/core/room_art.js, frontend/js/views/room_avatar.js, .gitignore, _ai/logHouse.md, _ai/MY_ROOM_3D_THREEJS_PLAN.md · ให้ผู้ใช้ลบเอง: frontend/models/room/ (#0269), frontend/img/room/k/ (#0265/#0266), kenney_furniture-kit/
+อะไร    : เลิกใช้ Kenney ทั้งหมด: 1) room_art.js ถอด KENNEY_MAP / getKenneySprite / ทางลัดวาดรูป img/room/k ออก → เฟอร์นิเจอร์ 80+ ชนิดและรูปพรีวิวร้านค้ากลับไปใช้ภาพวาดเองด้วย Canvas (มีแบบครบทุกชนิดอยู่แล้ว ทดสอบวาดครบ 80 ชนิด ไม่มี error) · 2) แก้คอมเมนต์ room_avatar.js · 3) ลบบรรทัด kenney_furniture-kit/ ใน .gitignore · 4) แผน 3D-2 เปลี่ยนเป็นสร้างโมเดล 3D ด้วยโค้ด three.js (room_mesh3d.js) ไม่ใช้ไฟล์โมเดล · vendor three.js ของ #0269 ยังใช้ต่อ
+ทำไม    : ผู้ใช้ไม่ต้องการใช้ asset Kenney อีก อยากได้ 3D สไตล์ของตัวเอง
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่ (หน้าตาเฟอร์นิเจอร์ในบ้าน 2.5D กลับเป็นภาพวาดเองแบบก่อน #0265)
+ย้อนกลับ : คืน room_art.js จาก #0266 + ก๊อปโฟลเดอร์ Kenney กลับ
+
+=== #0271 | 2026-12-23 11:45 | เพิ่ม | games ===
+โดย     : Claude (ผู้ใช้สั่ง "ใช้ 3D-1 เป็นหลัก · ไม่ต้องใส่เงาเพิ่มในวัตถุ · ลบอันที่ไม่ใช่ model 3D-1 · ของตกแต่งหลากหลายหลายสี" + ตอบ 1.ก 2.สร้างให้เข้ากับ 3D-1 3-4.ตามนี้ 5.กราฟิกต้องลื่น → "เริ่ม phase 1")
+ไฟล์    : frontend/js/core/room_models.js (ใหม่), frontend/js/core/room3d_assets.js (ใหม่), frontend/js/core/room3d_preview.js (ใหม่), backend/supabase/migrations/115_my_room_3d_catalog.sql (ใหม่), frontend/js/views/room_shop.js, frontend/js/admin/myroom.js, backend/supabase/verify/v3_verify.sql (เช็ก my_room_3d_catalog_115), .gitignore, _ai/logHouse.md, _ai/MY_ROOM_3D_THREEJS_PLAN.md
+อะไร    : My Room 3D Phase 1 — ยกเลิกการถอด Kenney ของ #0270 กลับมาใช้โมเดล .glb ของ 3D-1 (#0269) เป็นหลัก
+          1) room_models.js = ทะเบียนแบบโมเดล 82 แบบ (ชิ้นส่วน Kenney · สเกล · ชิดหลัง · จุดนั่ง/นอน/ยืน + ทิศ · act 15 แบบ · ช่องย้อมสี 12 ช่อง) + พื้น/ผนัง/หน้าต่าง + validateRegistry()
+          2) room3d_assets.js = โหลด .glb ครั้งเดียว clone แชร์ geometry · วัสดุ Lambert แชร์ตามสี · ย้อมสีตาม asset_meta.tint · ไม่มี castShadow
+          3) room3d_preview.js = รูปพรีวิว 3D (WebGL context เดียว · คิว · เรนเดอร์เฉพาะที่อยู่บนจอ · ปิดเองเมื่อว่าง · เครื่องที่เปิด 3D ไม่ได้ใช้รูป 2D เดิม)
+          4) ร้านค้าแสดงพรีวิว 3D ของแต่งบ้าน · แอดมินมีคอลัมน์รูป 3D + สถานะโมเดล + ตัวกรอง + เลือกโมเดล/ย้อมสี/พรีวิวสด
+          5) migration 115: ผูกสินค้าเดิม 53 + พื้น/ผนัง/หน้าต่าง · เพิ่ม 203 รายการ (135 เปิดขายทันที หลายสี · 68 ชนิดใหม่เฉพาะ 3D active=false launch='3d')
+             · ปลด 35 รายการที่ไม่มีโมเดลตรงชนิด (ปิดขาย ไม่ลบแถว) → คืนธนบัตรกระต่ายตามที่จ่ายจริงใน bunny_ledger (kind ใหม่ room_refund) · สำเนาของที่เอาออกจากคลัง/ห้องเก็บใน sbc.room_refund_archive · หน้าต่างที่ใช้อยู่เปลี่ยนเป็น win_classic
+             · adm_room_catalog_all ส่ง asset_meta · adm_room_item_save บันทึก m3d/tint/sub/launch ได้ (grid แก้ได้ตอนสร้างเท่านั้น)
+          6) .gitignore กัน kenney_furniture-kit/ อีกครั้ง
+ทำไม    : ผู้ใช้พอใจภาพ 3D-1 ต้องการทั้งบ้านเป็นโมเดลชุดเดียวกัน ของแต่งหลากหลายหลายสี · Phase 1 เป็นฐานให้ห้อง 3D (P2) และระบบใช้ของไม่บั๊ก (P4)
+ทดสอบ   : node --check ทุกไฟล์ · สแกนค่าลับ/ID/ตัวแปรทับแบบ check.mjs ผ่าน · validateRegistry = 0 ปัญหา · เรนเดอร์ 236 ชิ้นใต้ CSP จริงไม่มี error · migration 115 บน Postgres 16 จำลอง (ใช้ 109–114 จริง) รัน 2 รอบ: คืนเงินครั้งเดียว ยอด wallet/total_spent ถูก · archive ครบ
+กระทบ   : DB=ใช่ (ผู้ใช้ต้องรัน 115 ใน Supabase SQL Editor ทั้งไฟล์ · มี begin/commit) · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่ · ข้อมูลจริง: ของ 35 รายการถูกเอาออกจากคลัง/ห้องพนักงานพร้อมคืนเงิน
+ย้อนกลับ : ไฟล์ frontend → คืนจาก #0270 · DB → ของที่ปลดดูใน sbc.room_refund_archive (กู้คืนคลัง/ตำแหน่งได้ · หักเงินคืนตาม ledger room_refund) แล้ว update active=true · สินค้าใหม่ของ 115 ปิดขายหรือลบได้ (ดู created_at ของ room_catalog)
+ห้ามลบ  : frontend/models/room/ (ใช้งานจริงแล้ว) · kenney_furniture-kit/ (ต้นฉบับ เก็บไว้ในเครื่อง)
+
+=== #0272 | 2026-12-23 12:10 | เพิ่ม | games ===
+โดย     : Claude (ผู้ใช้สั่ง "เริ่ม phase 2")
+ไฟล์    : frontend/js/views/room_engine_3d.js (ใหม่), frontend/js/views/room3d_view.js (ใหม่), frontend/js/views/myroom.js, frontend/js/views/room_engine.js, frontend/css/app.css, _ai/logHouse.md, _ai/MY_ROOM_3D_THREEJS_PLAN.md
+อะไร    : My Room 3D Phase 2 — ห้อง 3D จากโมเดล Kenney
+          1) room_engine_3d.js: createRoom3D(container, data) · พื้น floorFull/floorHalf ลายสลับ c1/c2 ตาม style · ผนัง wall/wallHalf ทาสี c1 ขอบ c2 · หน้าต่าง wallWindow/wallWindowSlide (หลัง 3 บาน ข้างละ 1) · ประตู wallDoorway กลางผนังหน้า · เฟอร์นิเจอร์ทุกชิ้นวางตาม gx/gy/rot
+             · รวม mesh ตามวัสดุ (ทั้งห้อง ~60 draw call) · ไม่มี shadow map · เรนเดอร์เฉพาะตอนภาพเปลี่ยน · ซ่อนผนังด้านกล้อง · กล้องหมุน 360°/ก้มเงย/ซูม (ลาก · ล้อ · 2 นิ้วบีบ/บิด · Q E + −) ระยะพอดีจอทุกมุม · จอแนวตั้งเริ่มมุมข้าง
+             · กราฟิก 3 ระดับ ⚡ ลื่นสุด / ⚖️ สมดุล / ✨ สวยสุด (pixelRatio · antialias · blob เงาใต้ของ · แสงตามเวลาจริง) · ครั้งแรกวัดความลื่นแล้วลดเป็น ⚡ เองถ้าเครื่องช้า · จำค่าที่เลือก · dispose ครบตอนปิด
+          2) room3d_view.js: หน้าต่างเต็มจอ + ปุ่มกราฟิก/หมุน/ซูม/รีเซ็ต + ตัวนับ fps · Esc ปิด · ไม่รองรับ WebGL แจ้งแล้วใช้ 2.5D ต่อ
+          3) myroom.js: ปุ่ม "🧊 ดูแบบ 3D" ในแผงกล้อง (โหลด three.js เฉพาะตอนกด · ใช้ผังล่าสุดรวมที่ยังไม่บันทึก) · ปิดหน้าต่าง 3D อัตโนมัติเมื่อออกจากหน้า
+          4) room_engine.js: setPaused() หยุดวาด/เดินห้อง 2.5D ระหว่างเปิด 3D (ประหยัดเครื่อง)
+          5) app.css: สไตล์ .r3d-* + .mr-3d-btn (รองรับมือถือ)
+ทำไม    : แผน 3D Phase 2 — ฐานห้อง 3D ที่ลื่นและปรับกราฟิกได้ ก่อนเพิ่มตัวละคร (P3) ระบบใช้ของ (P4) และโหมดตกแต่ง (P5)
+ทดสอบ   : node --check + สแกนแบบ check.mjs ผ่าน · ทดสอบใน Chrome ใต้ CSP จริง เดสก์ท็อป 1280×800 และมือถือ 390×780 DPR2 · พื้น 4 ลาย ผนัง 4 ลาย หน้าต่าง 3 แบบ 4 มุมกล้อง · ห้องตัวอย่าง 26 ชิ้น: 60–67 draw call · 11k tris · สร้างเสร็จ ~0.15 วิ · ไม่มี error
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่ (ห้อง 2.5D เดิมใช้ได้เหมือนเดิม 3D เป็นปุ่มเปิดดูเพิ่ม)
+ย้อนกลับ : ลบ room_engine_3d.js + room3d_view.js · คืน myroom.js/room_engine.js/app.css จาก #0271
+
+=== #0273 | 2026-12-23 12:45 | เพิ่ม | games ===
+โดย     : Claude (ผู้ใช้สั่ง "เริ่ม phase 3")
+ไฟล์    : frontend/js/core/room_char3d.js (ใหม่), frontend/js/core/room3d_assets.js, frontend/js/core/room3d_preview.js, frontend/js/views/room_engine_3d.js, frontend/js/views/room3d_view.js, frontend/js/views/room_avatar.js, frontend/js/views/myroom.js, _ai/logHouse.md, _ai/MY_ROOM_3D_THREEJS_PLAN.md
+อะไร    : My Room 3D Phase 3 — ตัวละคร 3D
+          1) room_char3d.js: ตัวละครสร้างด้วยโค้ดสไตล์ low-poly สีเรียบเข้ากับโมเดล Kenney · กระต่าย SB / คน · รูปร่าง 3 · สูง/เตี้ย · ผิว/ขน · ตา 11 คิ้ว 5 ปาก 7 แก้มแดง
+             · ของแต่งตัวครบทุกชิ้นในร้าน 72 ชิ้น (ผม 14 เสื้อ 14 ล่าง 7 รองเท้า 7 หมวก 14 แว่น 6 คอ 7 หลัง 6) → ไม่ต้องปลดหรือคืนเงินของแต่งตัว
+             · บุคลิกภาพ 12 แบบ (ท่า idle · ออร่า · หมอก · อีโมจิลอย) · ท่า ยืน/เดิน/นั่ง/นอน · ป้ายชื่อ · วงไมค์ · Zzz · รวม mesh ต่อข้อต่อ (~25 draw call/ตัว)
+             · createAvatarPreview3D (พรีวิวหมุนได้) · buildProcItem('bunnyPlush') ตุ๊กตากระต่ายในบ้าน 3D/ร้าน
+          2) room3d_assets.js: mergeByMaterial เป็นของกลาง + buildItem3D รองรับชิ้น proc · room3d_preview.js พรีวิวชิ้น proc ได้
+          3) room_engine_3d.js: addCharacter/removeCharacter/getCharacter/setCharacterPos/setFocus · เรนเดอร์ทุกเฟรมเมื่อมีตัวละคร · ซูมได้ถึง 4.5×
+          4) room3d_view.js: ตัวละครของเรายืนในบ้าน 3D + ปุ่มลองท่า 🧍🚶🪑🛏️🔄 (กล้องเลื่อนไปหาตัวละคร) · myroom.js ส่งลุค+ชื่อเล่นเข้าไป
+          5) room_avatar.js: ตู้เสื้อผ้าแสดงพรีวิว 3D หมุน/ลากได้ (ปุ่มสลับ 2D) · เครื่องไม่รองรับ WebGL ใช้ 2D เดิม
+ทำไม    : แผน 3D Phase 3 — ตัวละครชุดเดียวกับห้อง 3D ก่อนทำการเดิน/ใช้ของ (P4)
+ทดสอบ   : node --check + สแกนแบบ check.mjs ผ่าน · ใต้ CSP จริง: แกลเลอรี 28 ตัวครบทุกชิ้นแต่งตัว/ใบหน้า/บุคลิก ไม่มี error · ท่า 4 แบบในบ้าน 3D · ตู้เสื้อผ้า 3D เปลี่ยนชิ้นแล้วอัปเดตทันที · พรีวิวตุ๊กตากระต่ายในร้าน
+กระทบ   : DB=ไม่ · Apps Script=ไม่ · Sheet=ไม่ · ต้อง deploy=ใช่
+ย้อนกลับ : ลบ room_char3d.js · คืนไฟล์ที่แก้จาก #0272/#0271 (room_avatar.js จาก #0270)

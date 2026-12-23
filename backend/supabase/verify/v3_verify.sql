@@ -711,6 +711,14 @@ with checks(name, ok) as (values
       and exists (select 1 from information_schema.columns where table_schema='sbc' and table_name='room_avatars' and column_name='vibe')
       and exists (select 1 from information_schema.columns where table_schema='sbc' and table_name='room_avatars' and column_name='glasses')
       and exists (select 1 from information_schema.columns where table_schema='sbc' and table_name='room_avatars' and column_name='back')
-      and to_regprocedure('sbc.room_owns(text,text)') is not null)
+      and to_regprocedure('sbc.room_owns(text,text)') is not null),
+  -- #0271 · 115_my_room_3d_catalog: My Room 3D Phase 1 (สินค้าผูกโมเดล 3D + หลายสี + ปลด/คืนเงิน)
+  ('my_room_3d_catalog_115',
+      to_regclass('sbc.room_refund_archive') is not null
+      and to_regprocedure('sbc.room_retire_items(text[],text)') is not null
+      and (select count(*) from sbc.room_catalog where active and asset_meta ? 'm3d') >= 200
+      and not exists (select 1 from sbc.room_catalog where active and category in ('furniture','rug','decor','light','plant','wall_decor') and not (asset_meta ? 'm3d'))
+      and not exists (select 1 from sbc.my_rooms r join sbc.room_catalog c on c.code = r.window_code where not c.active)
+      and exists (select 1 from pg_constraint where conname = 'bunny_ledger_kind_check' and pg_get_constraintdef(oid) like '%room_refund%'))
 )
 select name, case when ok then 'ok' else '_FAIL' end as result from checks order by ok, name;

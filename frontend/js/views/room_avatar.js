@@ -5,6 +5,7 @@
 //   · ผม 14 ทรง + 12 สี · เสื้อ 14 แบบ + 14 สี · กางเกง/กระโปรง 7 + สี · รองเท้า 7 + สี
 //   · หมวก 14 · แว่น 6 · เครื่องประดับคอ 7 · ของสะพายหลัง 6 (ปีกขยับได้)
 //   · บุคลิกภาพ 12 แบบ: ท่าทาง idle ต่างกัน + ออร่าใต้เท้า + เอฟเฟกต์ลอยรอบตัว
+//   · #0273: ตู้เสื้อผ้าแสดงพรีวิว 3D หมุนได้ (core/room_char3d.js) สลับกลับ 2D ได้
 import { rpc } from '../core/api.js';
 import { L, esc, modal, report } from '../core/ui.js';
 
@@ -732,7 +733,7 @@ function drawBunny(c, av, st) {
   c.fillStyle = '#fda4af';
   c.beginPath(); c.ellipse(-5, -0.5 + legOff, 2, 1.3, 0, 0, Math.PI * 2); c.fill();
   c.beginPath(); c.ellipse(5, -0.5 - legOff, 2, 1.3, 0, 0, Math.PI * 2); c.fill();
-  // ลำตัว + พุงสีอ่อน (Soft 3D Radial Shading สไตล์โมเดล Kenney)
+  // ลำตัว + พุงสีอ่อน (Soft 3D Radial Shading)
   const bGrad = c.createRadialGradient(-3, -18, 2, 0, -14, bw * 0.65);
   bGrad.addColorStop(0, shade(fur, 22)); bGrad.addColorStop(0.65, fur); bGrad.addColorStop(1, shade(fur, -26));
   c.fillStyle = bGrad; c.strokeStyle = furEdge; c.lineWidth = 1.2;
@@ -873,6 +874,12 @@ export function openWardrobeStudio(data, currentAv, onSaved) {
   if (!av.eyes) av.eyes = ({ wink: 'wink', cool: 'cool', cozy: 'happy' }[av.face] || 'round');
   let tab = 'body';
   let raf = 0, alive = true, previewFacing = 1, previewWalk = true;
+  // #0273: พรีวิว 3D (ตัวละครชุดเดียวกับในบ้าน 3D) · เครื่องที่เปิด WebGL ไม่ได้ใช้ภาพ 2D เดิม
+  let use3d = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } })();
+  let prev3d = null, prev3dLoading = false;
+  const prev3dBox = document.createElement('div');
+  prev3dBox.className = 'wd-prev3d-box';
+  prev3dBox.style.cssText = 'width:220px;height:250px;border-radius:14px;overflow:hidden;background:linear-gradient(#1e293b,#0f766e);margin:0 auto';
 
   const sw = (field, list) => `<div class="wd-sw">${list.map((col) =>
     `<button type="button" class="wd-dot ${String(av[field]).toLowerCase() === col.toLowerCase() ? 'on' : ''}" data-wd-set="${field}:${col}" style="background:${col}" aria-label="${col}"></button>`).join('')}</div>`;
@@ -939,6 +946,7 @@ export function openWardrobeStudio(data, currentAv, onSaved) {
           <button type="button" class="btn sm" data-wd-act="turn">⟲ ${L('หันข้าง', 'Turn')}</button>
           <button type="button" class="btn sm" data-wd-act="walk">${previewWalk ? '🚶 ' + L('เดินอยู่', 'Walking') : '🧍 ' + L('ยืนนิ่ง', 'Idle')}</button>
           <button type="button" class="btn sm primary" data-wd-act="random">🎲 ${L('สุ่มลุค', 'Random')}</button>
+          <button type="button" class="btn sm" data-wd-act="view3d" title="${L('สลับภาพ 3D / 2D', 'Toggle 3D / 2D')}">${use3d ? '🖼️ 2D' : '🧊 3D'}</button>
         </div>
       </div>
       <div class="wd-right">
@@ -994,6 +1002,19 @@ export function openWardrobeStudio(data, currentAv, onSaved) {
         cancelAnimationFrame(raf);
         const cv = root.querySelector('#wdPrevCv');
         if (!cv) return;
+        if (use3d) {
+          cv.replaceWith(prev3dBox);
+          if (prev3d) { prev3d.setAvatar({ ...av }); prev3d.setWalk(previewWalk); return; }
+          if (prev3dLoading) return;
+          prev3dLoading = true;
+          import('../core/room_char3d.js').then((m) => {
+            prev3dLoading = false;
+            if (!alive) return;
+            prev3d = m.createAvatarPreview3D(prev3dBox, { ...av }, { nick: data.me?.nick || data.me?.name || '', walk: previewWalk });
+            if (!prev3d) { use3d = false; repaint(); }
+          }).catch(() => { prev3dLoading = false; use3d = false; if (alive) repaint(); });
+          return;
+        }
         const c = cv.getContext('2d');
         const nick = data.me?.nick || data.me?.name || '';
         const t0 = performance.now();
@@ -1020,7 +1041,8 @@ export function openWardrobeStudio(data, currentAv, onSaved) {
         if (tb) { tab = tb.dataset.wdTab; repaint(); return; }
         const act = e.target.closest('[data-wd-act]');
         if (act) {
-          if (act.dataset.wdAct === 'turn') previewFacing *= -1;
+          if (act.dataset.wdAct === 'turn') { previewFacing *= -1; prev3d?.turn(); }
+          else if (act.dataset.wdAct === 'view3d') { use3d = !use3d; if (!use3d) { prev3d?.dispose(); prev3d = null; } }
           else if (act.dataset.wdAct === 'walk') previewWalk = !previewWalk;
           else randomize();
           repaint(); return;
@@ -1038,5 +1060,5 @@ export function openWardrobeStudio(data, currentAv, onSaved) {
       });
       startLoop();
     },
-  }).finally(() => { alive = false; cancelAnimationFrame(raf); });
+  }).finally(() => { alive = false; cancelAnimationFrame(raf); prev3d?.dispose(); prev3d = null; });
 }

@@ -1,9 +1,11 @@
 // js/views/room_shop.js — 🛒 My Room Detail Pack: ร้านค้า SB House Shop แยก 2 โซนชัดเจน (ของแต่งบ้าน · ของแต่งตัว & บุคลิกภาพ)
+//   #0271 (3D Phase 1): ของแต่งบ้านแสดงรูปพรีวิวจากโมเดล 3D จริง (โหลดตามหลัง · ถ้าเครื่องเปิด 3D ไม่ได้จะใช้รูป 2D เดิม)
 import { rpc } from '../core/api.js';
 import { L, esc, num, modal, report } from '../core/ui.js';
 import { BILL_IMG } from '../core/bucks.js';
 import { renderItemPreview } from '../core/room_art.js';
 import { miniAvatarPreview } from './room_avatar.js';
+import { has3DPreview, hydrate3DPreviews } from '../core/room3d_preview.js';
 
 const HOUSE_TABS = () => [
   ['furniture',  '🛋️ ' + L('เฟอร์นิเจอร์', 'Furniture')],
@@ -61,6 +63,7 @@ export function openHouseShopModal({ onBought } = {}) {
   let q = '';
   let balance = 0;
   let allItems = [];
+  let byCode = new Map();
 
   modal({
     title: '🛒 ' + L('ร้านค้า SB House Shop — ของแต่งบ้าน & แฟชั่น (ใช้ธนบัตรกระต่าย 💵)', 'SB House Shop — Decor & Fashion (Bunny Bucks)'),
@@ -105,7 +108,7 @@ export function openHouseShopModal({ onBought } = {}) {
             const cantAfford = balance < it.price;
             const desc = it.category === 'vibe' ? (it.asset_meta?.desc || '') : '';
             return `<div class="rs-card ${it.owned ? 'owned' : ''}">
-              <img src="${prevOf(it)}" alt="">
+              <img src="${prevOf(it)}" alt=""${!FASHION_CATS.has(it.category) && has3DPreview(it) ? ` data-p3d="${esc(it.code)}"` : ''}>
               <b class="ellipsis" title="${esc(L(it.name_th, it.name_en))}">${esc(L(it.name_th, it.name_en))}</b>
               ${desc ? `<small class="muted" style="font-size:10.5px;line-height:1.25">${esc(desc)}</small>` : ''}
               <small class="muted">${it.owned ? (multi ? L(`มีแล้ว ×${it.qty}`, `Owned ×${it.qty}`) : '✅ ' + L('มีในคลังแล้ว', 'Owned')) : L('สินค้าใหม่', 'New')}</small>
@@ -116,6 +119,7 @@ export function openHouseShopModal({ onBought } = {}) {
                   </button>`}
             </div>`;
           }).join('') : `<p class="muted small t-center" style="grid-column:1/-1;padding:24px 0">${L('ไม่พบสินค้าในหมวดนี้', 'No items found')}</p>`}</div>`;
+        hydrate3DPreviews(root, byCode, 96);
       };
 
       const load = async () => {
@@ -124,6 +128,7 @@ export function openHouseShopModal({ onBought } = {}) {
         if (!report(r)) return;
         balance = Number(r.data.balance || 0);
         allItems = r.data.items || [];
+        byCode = new Map(allItems.map((it) => [it.code, it]));
         paint();
       };
 

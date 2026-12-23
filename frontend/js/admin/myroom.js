@@ -1,50 +1,129 @@
-// js/admin/myroom.js — 🏡 Admin SB House Shop Console (My Room Phase 7 · #0260)
+// js/admin/myroom.js — 🏡 Admin SB House Shop Console (My Room Phase 7 · #0260 · 3D Phase 1 · #0271)
 //   จัดการสินค้าในร้านค้า My House (เพิ่ม / แก้ราคาธนบัตรกระต่าย / เปิด-ปิดสินค้า)
+//   #0271: เลือกโมเดล 3D + ย้อมสีแต่ละส่วนของของแต่งบ้าน พร้อมรูปพรีวิว 3D สด · แสดงสถานะโมเดลของทุกสินค้า
 import { rpc } from '../core/api.js';
 import { L, esc, icon, num, report, modal, $ } from '../core/ui.js';
 import { head, table } from './common.js';
+import { M3D, TINT_SLOTS, SLOT_TH, PALETTE, ACT_TH, LEGACY_KIND, modelDefOf, legacyInteract } from '../core/room_models.js';
+import { has3DPreview, hydrate3DPreviews, preview3D } from '../core/room3d_preview.js';
 
 const CATS = ['furniture', 'floor', 'wall', 'window', 'rug', 'decor', 'plant', 'light', 'wall_decor', 'hair', 'top', 'bottom', 'shoes', 'hat', 'glasses', 'acc', 'back', 'vibe'];
+const HOUSE = new Set(['furniture', 'rug', 'decor', 'plant', 'light', 'wall_decor']);
+const SUBS = ['', 'bedroom', 'living', 'kitchen', 'office', 'bath', 'fun'];
+const DEFAULT_SLOT_HEX = { fabric: '#f8a29d', fabric2: '#cb9390', sheet: '#fcffff', wood: '#f3caa7', wood2: '#d6b293', metal: '#dee9ec', dark: '#95a6a6', paint: '#ffffff', plant: '#76e9c6', glass: '#d9eae2', shade: '#fff5c8', fur: '#d1b393' };
+
+function modelTag(it) {
+  const meta = it.asset_meta || {};
+  if (meta.retired) return `<span class="tag" title="${esc(L('ปลดออกตอนย้ายเป็น 3D (คืนเงินแล้ว)', 'Retired for 3D (refunded)'))}">🗄️ ${L('ปลดแล้ว', 'Retired')}</span>`;
+  if (!HOUSE.has(it.category) && !['floor', 'wall', 'window'].includes(it.category)) return '<span class="muted small">—</span>';
+  const def = modelDefOf(it);
+  if (!def) return `<span class="tag warn">⚠️ ${L('ไม่มีโมเดล 3D', 'No 3D model')}</span>`;
+  const launch = meta.launch === '3d' ? ` <span class="tag">${L('รอห้อง 3D', '3D launch')}</span>` : '';
+  return `<code>${esc(meta.m3d || it.category)}</code>${launch}`;
+}
 
 export default async function myroomAdmin(view) {
   view.innerHTML = head('home', L('ร้านค้า My House (SB House Shop)', 'My House Shop Catalog'),
     `<button class="btn primary" id="mrAddItem">${icon('plus', 16)} ${L('เพิ่มสินค้าใหม่', 'Add Item')}</button>`)
-    + `<p class="muted small">${L('จัดการราคาธนบัตรกระต่าย (💵) และเปิด/ปิดสินค้าแต่งบ้านและแฟชั่นแต่งตัวทั้งหมดใน My Room', 'Manage Bunny Bucks prices and toggle availability for all My Room furniture & fashion items')}</p>
+    + `<p class="muted small">${L('จัดการราคาธนบัตรกระต่าย (💵) เปิด/ปิดสินค้า และเลือกโมเดล 3D + สีของของแต่งบ้าน', 'Manage Bunny Bucks prices, availability, and the 3D model + colours of home items')}</p>
       <div class="row wrap" style="gap:8px;margin-bottom:10px">
         <input class="input sm" id="mrFiltQ" placeholder="🔍 ${L('ค้นหารหัส / ชื่อสินค้า…', 'Search code / name…')}" style="max-width:260px">
         <select class="input sm" id="mrFiltCat" style="width:auto"><option value="">${L('ทุกหมวดหมู่', 'All categories')}</option>${CATS.map((c) => `<option value="${c}">${c}</option>`).join('')}</select>
+        <select class="input sm" id="mrFiltSt" style="width:auto">
+          <option value="">${L('ทุกสถานะ', 'All status')}</option>
+          <option value="on">${L('เปิดขาย', 'Active')}</option>
+          <option value="off">${L('ปิดขาย', 'Hidden')}</option>
+          <option value="3d">${L('รอห้อง 3D', 'Waiting 3D launch')}</option>
+          <option value="retired">${L('ปลดแล้ว', 'Retired')}</option>
+        </select>
       </div>
       <div class="card pad" id="mrCatTbl"><div class="skel" style="height:220px"></div></div>`;
 
   let items = [];
+  let byCode = new Map();
   const paint = () => {
     const q = ($('#mrFiltQ', view)?.value || '').trim().toLowerCase();
     const cat = $('#mrFiltCat', view)?.value || '';
-    const rows = items.filter((it) => (!cat || it.category === cat) && (!q || it.code.includes(q) || (it.name_th || '').toLowerCase().includes(q)));
+    const st = $('#mrFiltSt', view)?.value || '';
+    const rows = items.filter((it) => {
+      const m = it.asset_meta || {};
+      if (cat && it.category !== cat) return false;
+      if (q && !(it.code.includes(q) || (it.name_th || '').toLowerCase().includes(q))) return false;
+      if (st === 'on' && !it.active) return false;
+      if (st === 'off' && it.active) return false;
+      if (st === '3d' && m.launch !== '3d') return false;
+      if (st === 'retired' && !m.retired) return false;
+      return true;
+    });
     $('#mrCatTbl', view).innerHTML = table(
-      [L('รหัส', 'Code'), L('หมวด', 'Category'), L('ชื่อสินค้า', 'Name'), L('ราคา (💵)', 'Price'), L('สถานะ', 'Status'), ''],
+      ['', L('รหัส', 'Code'), L('หมวด', 'Category'), L('ชื่อสินค้า', 'Name'), L('โมเดล 3D', '3D Model'), L('ราคา (💵)', 'Price'), L('สถานะ', 'Status'), ''],
       rows.map((it) => [
+        has3DPreview(it) ? `<img data-p3d="${esc(it.code)}" alt="" width="44" height="44" style="display:block;border-radius:8px;background:var(--surface-2,#f4f1ea)" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">` : '',
         `<code>${esc(it.code)}</code>${it.protected ? ' <span class="tag">🔒</span>' : ''}`,
         `<span class="tag">${esc(it.category)}</span>`,
         `<b>${esc(it.name_th)}</b><br><small class="muted">${esc(it.name_en || '')}</small>`,
+        modelTag(it),
         `<b>💵 ${num(it.price)}</b>`,
         `<span class="tag ${it.active ? 'ok' : ''}">${it.active ? L('เปิดขาย', 'Active') : L('ปิดขาย', 'Hidden')}</span>`,
         `<button class="btn sm" data-mred="${esc(it.code)}">${icon('edit', 13)}</button>`,
       ]),
       L('ไม่พบสินค้า', 'No items found')
     );
+    hydrate3DPreviews($('#mrCatTbl', view), byCode, 88);
   };
 
   const load = async () => {
     const r = await rpc('adm_room_catalog_all');
     if (!report(r) || !view.isConnected) return;
     items = r.data.items || [];
+    byCode = new Map(items.map((it) => [it.code, it]));
     paint();
   };
 
+  const modelOptions = (it, cur) => {
+    const lockGrid = it.code ? [it.grid_w, it.grid_h] : null;
+    return Object.entries(M3D)
+      .filter(([, d]) => !d.proc && (!lockGrid || (d.grid[0] === lockGrid[0] && d.grid[1] === lockGrid[1])))
+      .map(([id, d]) => `<option value="${id}" ${id === cur ? 'selected' : ''}>${id} · ${d.grid.join('×')}${d.act.length ? ' · ' + d.act.map((a) => ACT_TH[a] || a).join('/') : ''}</option>`)
+      .join('');
+  };
+
   const openEdit = (it = {}) => {
+    const meta = it.asset_meta || {};
+    const state = { m3d: meta.m3d || '', tint: { ...(meta.tint || {}) } };
+    let previewTimer = 0;
+
+    const tintFields = () => {
+      const def = M3D[state.m3d];
+      if (!def) return `<p class="muted small">${L('เลือกโมเดลก่อน แล้วจะย้อมสีได้', 'Pick a model to edit colours')}</p>`;
+      return `<div class="row wrap" style="gap:8px">${def.tint.map((sl) => `
+        <label class="f" style="width:118px"><span>${esc(L(SLOT_TH[sl] || sl, sl))}</span>
+          <input class="input" type="color" data-tint="${sl}" value="${esc(state.tint[sl] || DEFAULT_SLOT_HEX[sl] || '#ffffff')}" style="height:36px;padding:2px">
+        </label>`).join('')}</div>
+        <div class="row wrap" style="gap:4px;margin-top:6px">${Object.entries(PALETTE).map(([k, hex]) =>
+          `<button type="button" class="chip sm" data-pal="${hex}" title="${k}" style="background:${hex};width:22px;height:22px;padding:0;border:1px solid #0002"></button>`).join('')}</div>
+        <small class="muted">${L('กดจุดสีเพื่อใส่ในช่องสีที่เลือกล่าสุด', 'Click a swatch to fill the last focused colour slot')}</small>`;
+    };
+
+    const houseBlock = HOUSE.has(it.category || 'furniture') ? `
+      <fieldset class="card pad" style="gap:10px;display:grid" id="mr3d">
+        <legend><b>🧱 ${L('โมเดล 3D และสี', '3D model & colours')}</b></legend>
+        <div class="row" style="gap:12px;align-items:flex-start">
+          <img id="mrPrev" alt="" width="120" height="120" style="border-radius:12px;background:#f4f1ea;flex:none" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+          <div class="grow stack" style="gap:8px">
+            <label class="f"><span>${L('โมเดล', 'Model')}${it.code ? ` <small class="muted">(${L('ขนาดต้องเท่าเดิม', 'same size only')} ${it.grid_w}×${it.grid_h})</small>` : ''}</span>
+              <select class="input" name="m3d"><option value="">—</option>${modelOptions(it, state.m3d)}</select></label>
+            <label class="f"><span>${L('หมวดย่อย', 'Sub-category')}</span>
+              <select class="input" name="sub">${SUBS.map((s) => `<option value="${s}" ${(meta.sub || '') === s ? 'selected' : ''}>${s || '—'}</option>`).join('')}</select></label>
+          </div>
+        </div>
+        <div id="mrTints">${tintFields()}</div>
+        <small class="muted" id="mrInfo"></small>
+      </fieldset>` : '';
+
     modal({
       title: it.code ? L(`แก้ไขสินค้า: ${it.code}`, `Edit Item: ${it.code}`) : L('เพิ่มสินค้า My House ใหม่', 'New My House Item'),
+      wide: true,
       body: `<form id="mrif" class="stack" style="gap:10px">
         <div class="row wrap" style="gap:10px">
           <label class="f grow"><span>${L('รหัสสินค้า (a-z, 0-9, _) *', 'Code *')}</span><input class="input" name="code" value="${esc(it.code || '')}" ${it.code ? 'readonly' : ''} required></label>
@@ -56,19 +135,98 @@ export default async function myroomAdmin(view) {
           <label class="f grow"><span>💵 ${L('ราคาธนบัตรกระต่าย', 'Price (Bunny Bucks)')}</span><input class="input" type="number" name="price" min="0" max="100000" value="${it.price ?? 200}"></label>
           <label class="f" style="width:110px"><span>${L('ลำดับเรียง', 'Sort')}</span><input class="input" type="number" name="sort_order" value="${it.sort_order ?? 100}"></label>
         </div>
+        ${houseBlock}
         <label class="check f"><input type="checkbox" name="active" ${it.active !== false ? 'checked' : ''}> ${L('เปิดขายในร้านค้า', 'Active in Shop')}</label>
       </form>`,
+      onOpen: (m) => {
+        const box = m.querySelector('#mr3d');
+        if (!box) return;
+        let lastSlot = null;
+        m.querySelector('select[name="category"]')?.addEventListener('change', (e) => { box.hidden = !HOUSE.has(e.target.value); });
+        const refresh = () => {
+          clearTimeout(previewTimer);
+          previewTimer = setTimeout(async () => {
+            const def = M3D[state.m3d];
+            const info = m.querySelector('#mrInfo');
+            if (info) {
+              info.textContent = def
+                ? `${L('ขนาด', 'Size')} ${def.grid.join('×')} · ${def.act.length ? def.act.map((a) => ACT_TH[a] || a).join(' / ') : L('ของตกแต่ง', 'decor')}`
+                  + (LEGACY_KIND[state.m3d] ? '' : ' · ' + L('ชนิดนี้มีเฉพาะในห้อง 3D — จะเปิดขายได้เมื่อห้อง 3D เปิดใช้', '3D-only: sells after the 3D room launches'))
+                : '';
+            }
+            const img = m.querySelector('#mrPrev');
+            if (!def || !img) return;
+            const fake = { code: '__prev_' + state.m3d, category: it.category || 'furniture', grid_w: def.grid[0], grid_h: def.grid[1], asset_meta: { m3d: state.m3d, tint: { ...state.tint } } };
+            const url = await preview3D(fake, 120, true);
+            if (url && img.isConnected) img.src = url;
+          }, 120);
+        };
+        box.addEventListener('change', (e) => {
+          if (e.target.name === 'm3d') {
+            state.m3d = e.target.value;
+            const def = M3D[state.m3d];
+            if (def) for (const k of Object.keys(state.tint)) if (!def.tint.includes(k)) delete state.tint[k];
+            m.querySelector('#mrTints').innerHTML = tintFields();
+            refresh();
+          }
+        });
+        box.addEventListener('focusin', (e) => { if (e.target.dataset.tint) lastSlot = e.target.dataset.tint; });
+        box.addEventListener('input', (e) => {
+          const sl = e.target.dataset.tint;
+          if (sl) { state.tint[sl] = e.target.value; lastSlot = sl; refresh(); }
+        });
+        box.addEventListener('click', (e) => {
+          const pal = e.target.closest('[data-pal]');
+          if (!pal) return;
+          const def = M3D[state.m3d];
+          const sl = lastSlot && def?.tint.includes(lastSlot) ? lastSlot : def?.tint[0];
+          if (!sl) return;
+          state.tint[sl] = pal.dataset.pal;
+          const inp = box.querySelector(`[data-tint="${sl}"]`);
+          if (inp) inp.value = pal.dataset.pal;
+          refresh();
+        });
+        refresh();
+      },
       actions: [{ label: L('ยกเลิก', 'Cancel'), kind: 'ghost' }, { label: L('บันทึก', 'Save'), kind: 'primary', run: async (m) => {
         const f = m.querySelector('#mrif');
+        const category = it.category || f.category.value;
         const payload = {
           code: f.code.value.trim(),
-          category: it.category || f.category.value,
+          category,
           name_th: f.name_th.value.trim(),
           name_en: f.name_en.value.trim(),
           price: Number(f.price.value || 0),
           sort_order: Number(f.sort_order.value || 100),
           active: f.active.checked,
         };
+        if (HOUSE.has(category)) {
+          const def = M3D[state.m3d];
+          if (!def && !it.code) { report({ ok: false, error: 'E_INVALID' }); return false; }
+          if (def) {
+            const tint = {};
+            for (const sl of def.tint) if (state.tint[sl] && TINT_SLOTS[sl]) tint[sl] = state.tint[sl].toLowerCase();
+            payload.asset_meta = { m3d: state.m3d, tint };
+            const sub = f.sub?.value || '';
+            if (sub) payload.asset_meta.sub = sub;
+            if (!it.code) {
+              payload.grid_w = def.grid[0];
+              payload.grid_h = def.grid[1];
+              payload.walkable = !!def.flat;
+              payload.wall_only = !!def.wall;
+              payload.interact = legacyInteract(def);
+              const kind = LEGACY_KIND[state.m3d];
+              if (kind) {
+                payload.asset_meta.kind = kind;
+                payload.asset_meta.c1 = tint[def.tint[0]] || DEFAULT_SLOT_HEX[def.tint[0]];
+                payload.asset_meta.c2 = tint[def.tint[1]] || payload.asset_meta.c1;
+              } else {
+                payload.asset_meta.launch = '3d';
+                payload.active = false;
+              }
+            }
+          }
+        }
         const r = await rpc('adm_room_item_save', { p_item: payload });
         if (!report(r, L('บันทึกสินค้าแล้ว!', 'Item saved!'))) return false;
         load(); return true;
@@ -77,7 +235,7 @@ export default async function myroomAdmin(view) {
   };
 
   view.addEventListener('input', (e) => { if (e.target.id === 'mrFiltQ') paint(); });
-  view.addEventListener('change', (e) => { if (e.target.id === 'mrFiltCat') paint(); });
+  view.addEventListener('change', (e) => { if (e.target.id === 'mrFiltCat' || e.target.id === 'mrFiltSt') paint(); });
   view.addEventListener('click', (e) => {
     if (e.target.closest('#mrAddItem')) return openEdit({});
     const ed = e.target.closest('[data-mred]');

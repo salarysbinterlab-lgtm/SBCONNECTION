@@ -20,5 +20,5 @@ frontend/css/base.css
 frontend/i18n/
 frontend/img/game/*-original.png
 
-# Raw asset pack (copied needed sprites to frontend/img/room/k/)
+# ชุดโมเดล Kenney ต้นฉบับ (ใช้เฉพาะ .glb ที่ก๊อปไว้ใน frontend/models/room/ แล้ว)
 kenney_furniture-kit/

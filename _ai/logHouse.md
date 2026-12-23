@@ -2,7 +2,7 @@
 
 > **เอกสารติดตามสถานะงานแบบเรียลไทม์สำหรับทุก AI Agent**
 > **พิมพ์เขียวฉบับเต็ม:** `_ai/MY_ROOM_BLUEPRINT.md` · **คู่มือระบบหลัก:** `_ai/AI_HANDOFF_V3_2026_12.md`
-> **อัปเดตล่าสุด:** `2026-12-22 21:08` · **โดย:** `Antigravity`
+> **อัปเดตล่าสุด:** `2026-12-23 12:45` · **โดย:** `Claude`
 
 ---
 
@@ -18,10 +18,10 @@
 
 - **ความคืบหน้ารวมทั้งโปรเจกต์:** **`100%`** (`8 / 8 Phases เสร็จสมบูรณ์ 🎉`)
 - **Phase ปัจจุบัน:** **`ALL PHASES COMPLETED (100% ✅)`** — พร้อมรัน `PUSH.bat` ขึ้นใช้งานจริง!
-- **Migration ล่าสุดของโปรเจกต์:** `114_my_room_detail_pack.sql` (`109`–`114` ครบทุกเฟส + Detail Pack · `110` verify checks)
-- **CHANGELOG ล่าสุด:** `#0262` *(รายการถัดไปคือ `#0263`)*
+- **Migration ล่าสุดของโปรเจกต์:** `115_my_room_3d_catalog.sql` (3D Phase 1 · ผู้ใช้ต้องรันเองใน Supabase SQL Editor)
+- **CHANGELOG ล่าสุด:** `#0273` *(รายการถัดไปคือ `#0274`)*
 - **Next Exact Action:**
-  > รัน `PUSH.bat` เพื่อ Deploy Migration `109`–`113` + Frontend/Admin ทั้งหมดขึ้นระบบจริง!
+  > 1) ผู้ใช้รัน `115_my_room_3d_catalog.sql` (ถ้ายังไม่รัน) + PUSH → ลองปุ่ม **🧊 ดูแบบ 3D** (มีตัวละคร + ปุ่มลองท่า) และตู้เสื้อผ้า (พรีวิว 3D) · **ห้ามลบ** `frontend/models/room/` · 2) รอผู้ใช้สั่ง **3D Phase 4 — เดินและใช้ของไม่บั๊ก**
 
 | Phase | ชื่อเฟส | สถานะ | ความคืบหน้า | Migration |
 |---|---|---|---:|---|
@@ -101,13 +101,57 @@
 | `2026-12-22 20:34` | Antigravity | Phase 7 | `100%` | เสร็จสมบูรณ์ Phase 7 (`#0260`, `113_season_pass_house_rewards.sql`, `room_shop.js`, `admin/myroom.js`, `admin/season.js` Reward Editor แจก 💵 & ไอเทมแต่งบ้าน/แต่งตัวใน Season Pass) |
 | `2026-12-22 20:40` | Antigravity | Phase 8 | `100%` | ปิดจ๊อบ 100% ทั้ง 8 Phases! (`#0261`, Interactive Sit/Sleep/Lamp/TV, Mobile Landscape HUD Polish, อัปเดต `AI_HANDOFF_V3_2026_12.md` & `README.md`, `check.mjs` ผ่าน 100%) |
 | `2026-12-22 21:08` | Antigravity | Detail Pack | `100%` | เจาะลึก Detail Pack (`#0262`, `114_my_room_detail_pack.sql`, 170+ รายการ, Avatar 20+ ส่วน + บุคลิกภาพ 12 แบบ, พื้น/ผนัง/หน้าต่าง/เฟอร์นิเจอร์ 80+ แบบ, ร้านค้า 2 โซน+หมวดย่อยละเอียด) |
-
+| `2026-12-23 10:45` | Claude | 3D-1 | `20%` | วาง three.js r188 self-hosted (`frontend/js/vendor/three.module.min.js` + `GLTFLoader.js`) + `.glb` 140 โมเดล + `manifest.json` + ใบอนุญาต CC0 → `frontend/models/room/` · ทดสอบใต้ CSP จริงโหลดครบ 140/140 (`#0269`) |
+| `2026-12-23 11:05` | Claude | เปลี่ยนแผน | `20%` | ผู้ใช้สั่งเลิกใช้ Kenney ทั้งหมด: ถอด Kenney sprite layer ออกจาก `room_art.js` (ห้อง 2.5D ใช้ภาพวาดเอง 80+ ชนิดครบ ทดสอบวาดทุกชนิดไม่มี error) + แก้คอมเมนต์ `room_avatar.js` + ลบบรรทัด kenney ใน `.gitignore` · ไฟล์/โฟลเดอร์ Kenney ให้ผู้ใช้ลบเอง · 3D-2 เปลี่ยนเป็นโมเดลวาดเองด้วยโค้ด three.js (`#0270`) |
+| `2026-12-23 11:45` | Claude | 3D Phase 1 | `100%` | กลับมาใช้โมเดล Kenney 3D (3D-1) เป็นหลักตามผู้ใช้สั่ง · ทะเบียนโมเดล `core/room_models.js` (82 แบบ + จุดนั่ง/นอน/ใช้งาน + ช่องย้อมสี) · `core/room3d_assets.js` (โหลด/ประกอบ/ย้อมสี Lambert ไม่เพิ่มเงา) · `core/room3d_preview.js` (รูปพรีวิว 3D) · ร้านค้า + แอดมินเลือกโมเดล/สีพร้อมพรีวิวสด · `115_my_room_3d_catalog.sql` ผูกสินค้าเดิม 53 + เพิ่มใหม่ 203 (เปิดขายทันที 135 · รอห้อง 3D 68) + ปลด 35 ชิ้นที่ไม่มีโมเดลพร้อมคืนเงินตามจ่ายจริง (`#0271`) |
+| `2026-12-23 12:10` | Claude | 3D Phase 2 | `100%` | ห้อง 3D `views/room_engine_3d.js` (พื้น floorFull ลายตาม style · ผนัง wall/wallHalf + หน้าต่าง 3 บานหลัง/1 บานข้าง + ประตูหน้า · ซ่อนผนังด้านกล้อง · รวม mesh ตามวัสดุ ~60 draw call ทั้งห้อง · เรนเดอร์เมื่อภาพเปลี่ยน · หมุน/ซูม/2 นิ้ว · กล้องพอดีจอทุกมุม · จอแนวตั้งหมุนให้อัตโนมัติ · กราฟิก ⚡/⚖️/✨ + เลือกอัตโนมัติ · blob เงาใต้ของ · dispose ครบ) + หน้าต่างดู `views/room3d_view.js` + ปุ่ม 🧊 ใน `myroom.js` (หยุดวาด 2.5D ระหว่างเปิด · `room_engine.setPaused`) + CSS (`#0272`) |
+| `2026-12-23 12:45` | Claude | 3D Phase 3 | `100%` | ตัวละคร 3D `core/room_char3d.js` (สร้างด้วยโค้ด low-poly เข้ากับ Kenney · กระต่าย/คน · รูปร่าง 3 · สูง/เตี้ย · ตา 11 คิ้ว 5 ปาก 7 แก้ม · ผม 14 เสื้อ 14 ล่าง 7 รองเท้า 7 หมวก 14 แว่น 6 คอ 7 หลัง 6 = ครบ 72 ชิ้นในร้าน ไม่ต้องปลด · บุคลิกภาพ 12: ท่า idle + ออร่า + อีโมจิลอย · ท่า ยืน/เดิน/นั่ง/นอน · ป้ายชื่อ · วงไมค์ · รวม mesh ต่อข้อต่อ) + ตุ๊กตากระต่าย (proc) + ตู้เสื้อผ้าพรีวิว 3D หมุนได้ + ตัวเราในบ้าน 3D + ปุ่มลองท่า + กล้องตามตัวละคร (`#0273`) |
 
 ---
 
 ## 🏗️ Upgrade Pack B — Kenney 3D House Structure + 3D-Shaded Avatar + Profile Visit (`100%` ✅)
-- [x] `B.1` ก๊อปปี้ Kenney 3D Structure Sprites (`floorFull`, `wall`, `wallCorner`, `wallWindow`, `wallWindowSlide`, `wallDoorway`, `paneling` × 4 ทิศ = 28 ไฟล์) ลง `frontend/img/room/k/`
+- [x] ~~`B.1` ก๊อปปี้ Kenney 3D Structure Sprites~~ *(ถอดออกแล้ว #0270)* (`floorFull`, `wall`, `wallCorner`, `wallWindow`, `wallWindowSlide`, `wallDoorway`, `paneling` × 4 ทิศ = 28 ไฟล์) ลง `frontend/img/room/k/`
 - [x] `B.2` เพิ่มปุ่ม **`🏡 เยี่ยมบ้าน / บ้านของฉัน`** (พร้อมไอคอน `img/ui/menu-myroom.jpg`) บนหน้าโปรไฟล์ (`frontend/js/views/profile.js`) กดแล้วพุ่งเข้า `#/myroom/<emp_id>`
 - [x] `B.3` อัปเกรด `frontend/js/core/room_art.js` เพิ่มมิติ 3D Bevel พื้น, Wall Top Cap 3D กำแพง, และเงาตกกระทบ 3D ใต้หน้าต่างสไตล์ Kenney
 - [x] `B.4` อัปเกรด `frontend/js/views/room_avatar.js` เพิ่ม Soft 3D Radial Shading & Glossy Highlights ทั้งร่างน้องกระต่ายและตัวละครคน (คงการแต่งตัว 20+ ส่วน + บุคลิกภาพ 12 แบบครบ)
 - [x] `B.5` อัปเดต `_ai/CHANGELOG.txt` (`#0266`) + รัน `node --check` ผ่าน 100%
+
+
+---
+
+## 🧊 Upgrade Pack C — My Room 3D แท้ (Three.js + โมเดล Kenney 3D-1 ทั้งบ้าน · 7 Phase · `50%`)
+> **พิมพ์เขียวฉบับเต็ม:** `_ai/MY_ROOM_3D_THREEJS_PLAN.md` (v3 · 2026-12-23 11:45)
+> **วิธีรับช่วงต่อ:** อ่าน `_ai/MY_ROOM_3D_THREEJS_PLAN.md` + ไฟล์นี้ แล้วทำ Phase ถัดไปที่ยังไม่ `[x]` **เมื่อผู้ใช้สั่งเท่านั้น**
+> **ตัดสินใจล่าสุด (ผู้ใช้ 11:10):** ใช้โมเดล Kenney แบบภาพ 3D-1 เป็นหลัก ไม่เพิ่มเงาบนตัวของ · ของที่ไม่มีโมเดลตรงชนิด = ปิดขาย+คืนเงิน · ตัวละครสร้างด้วยโค้ดให้เข้าสไตล์ 3D-1 · ของแต่งตัวที่ทำ 3D ยาก = ปิดขาย+คืนเงิน · ลบห้อง 2.5D ทิ้งหลัง Phase 6 · กราฟิกปรับได้ ต้องลื่น fps สูง
+
+- [x] `3D-1` three.js r188 self-hosted + `.glb` 140 โมเดล + `manifest.json` (`#0269`) — **ใช้ต่อ** (การถอดใน `#0270` ถูกยกเลิก)
+- [x] `P1` **ทะเบียนโมเดล + สินค้าหลายสี** (`#0271` · `100%`)
+  - [x] `P1.1` `frontend/js/core/room_models.js` — `M3D` 82 แบบ (ชิ้นส่วน · สเกล · ชิดหลัง · จุดนั่ง/นอน/ยืน + ทิศ · act 15 แบบ · ช่องย้อมสี 12 ช่อง) + `SURFACE`/`FLOOR_PATTERN`/`WALL_PATTERN` + `validateRegistry()` (ตรวจขนาดเทียบ footprint) — ไม่ import three
+  - [x] `P1.2` `frontend/js/core/room3d_assets.js` — โหลด .glb ครั้งเดียว · clone แชร์ geometry · วัสดุ Lambert แชร์ตาม (ชื่อวัสดุ,สี) · `buildItem3D()` · `buildSurfacePreview()` · ไม่มี castShadow
+  - [x] `P1.3` `frontend/js/core/room3d_preview.js` — WebGL context เดียว · คิวมีงานด่วน · เรนเดอร์เฉพาะรูปที่อยู่บนจอ (IntersectionObserver) · ปิด context เองเมื่อว่าง 45 วิ · fallback รูป 2D
+  - [x] `P1.4` `115_my_room_3d_catalog.sql` — ผูก 53 สินค้าเดิม + พื้น/ผนัง/หน้าต่างทั้งหมด · เพิ่ม 203 (135 เปิดทันที · 68 `launch='3d'`) · ปลด 35 ชิ้น + คืนเงินตาม shop_buy จริง + เก็บสำเนาใน `sbc.room_refund_archive` · ledger kind `room_refund` · แอดมินบันทึก m3d/tint ได้ (ทดสอบบน Postgres 16 จำลอง: รัน 2 รอบ คืนเงินครั้งเดียว ยอดถูก)
+  - [x] `P1.5` ร้านค้า (`views/room_shop.js`) แสดงพรีวิว 3D · แอดมิน (`admin/myroom.js`) คอลัมน์รูป 3D + สถานะโมเดล + ตัวกรอง + เลือกโมเดล/ย้อมสี/พรีวิวสด
+- [x] `P2` **ห้อง 3D** (`#0272` · `100%`)
+  - [x] `P2.1` `frontend/js/views/room_engine_3d.js` — `createRoom3D(container, data)` สร้าง canvas เอง · พื้น/ผนัง/หน้าต่าง/ประตูจากโมเดล + ย้อมสีตามแคตตาล็อก · เฟอร์นิเจอร์จาก `buildItem3D` วางตาม gx/gy/rot · รวม mesh ตามวัสดุ (ห้องตัวอย่าง 26 ชิ้น = ~60 draw call · 11k tris · สร้างเสร็จ ~0.15 วิ)
+  - [x] `P2.2` กล้อง: หมุน 360° (ลาก/2 นิ้วบิด/Q E) · ก้ม-เงย · ซูม 0.55–2.4× (ล้อ/2 นิ้ว/+ −) · ระยะพอดีจอคำนวณจากมุมห้อง 8 จุด · จอแนวตั้งเริ่มที่มุมข้าง · ผนังที่หันเข้ากล้องซ่อนเอง
+  - [x] `P2.3` กราฟิก 3 ระดับ (pixelRatio · antialias สร้าง renderer ใหม่ · blob เงา · แสงตามเวลาจริงเฉพาะ ✨) · ครั้งแรกวัด 90 เฟรมถ้าช้ากว่า ~38 fps ลดเป็น ⚡ เอง · จำค่าที่ผู้ใช้เลือก (`localStorage sbc.room3d.gfx`) · เรนเดอร์เฉพาะตอนภาพเปลี่ยน
+  - [x] `P2.4` `frontend/js/views/room3d_view.js` หน้าต่างเต็มจอ + ปุ่ม 🧊 ดูแบบ 3D ใน `myroom.js` (dynamic import → three.js โหลดเฉพาะตอนกด) · ไม่รองรับ WebGL → แจ้งแล้วใช้ 2.5D ต่อ · context lost → แจ้ง · ปิดแล้ว dispose ทุกอย่าง
+  - [x] `P2.5` ทดสอบใต้ CSP จริง: เดสก์ท็อป 1280×800 + มือถือ 390×780 (DPR 2) · พื้น 4 ลาย ผนัง 4 ลาย หน้าต่าง 3 แบบ · 4 มุมกล้อง · ไม่มี error
+- [x] `P3` **ตัวละคร 3D** (`#0273` · `100%`)
+  - [x] `P3.1` `frontend/js/core/room_char3d.js` — `createCharacter3D(av,{nick,isMe,fx})` → `object3d · setAvatar · setPose(idle/walk/sit/lie) · setMoving · setFacing · setMic · setFx · update(dt) · height · dispose` · โครง root→body→hips/legs · torso→arms/head/ears · แต่ละข้อต่อรวม mesh ตามวัสดุ (~25 draw call/ตัวรวมป้ายชื่อ)
+  - [x] `P3.2` ของแต่งตัวครบทุกชิ้นในร้าน (ผม 14 · เสื้อ 14 · ล่าง 7 · รองเท้า 7 · หมวก 14 · แว่น 6 · คอ 7 · หลัง 6) + ใบหน้า (ตา 11 · คิ้ว 5 · ปาก 7 · แก้ม · จมูก/หนวดกระต่าย) → **ไม่ต้องปลดของแต่งตัว ไม่มีคืนเงิน**
+  - [x] `P3.3` บุคลิกภาพ 12 แบบ: ท่า idle (bounce/hyper/sway/nod/breathe/float/shy) · ออร่าวงแหวน (สีรุ้งหมุนสำหรับ star) · หมอกม่วง spooky · อีโมจิลอย (ปิดในโหมด ⚡) · Zzz ตอนนอน
+  - [x] `P3.4` `CHAR_SCALE = 1.25` (คนสูง ~0.75 · สะโพก ~0.24 = เบาะเก้าอี้ Kenney) · ท่านั่ง: วาง group ที่ความสูงเบาะ ตัวละครลดสะโพกลงเอง · ท่านอน: นอนหงาย หัวไป −z
+  - [x] `P3.5` ตุ๊กตากระต่าย `decor_bunny_plush` (proc `bunnyPlush` ผ่าน `buildItem3D`) · ตู้เสื้อผ้า `room_avatar.js` พรีวิว 3D หมุน/ลากได้ (`createAvatarPreview3D`) สลับ 2D ได้ · เอนจิน `addCharacter/removeCharacter/getCharacter/setCharacterPos/setFocus` + เรนเดอร์ทุกเฟรมเมื่อมีตัวละคร · หน้าต่าง 3D แสดงตัวเรา + ปุ่มลองท่า
+- [ ] `P4` **เดินและใช้ของไม่บั๊ก** — state machine (idle/walk/approach/using/leaving) · A* อ้อมของ (footprint ตาม rot) · เดินถึงจุดยืนหน้าของก่อนใช้ ลุกแล้วกลับจุดเดิม · จองที่นั่ง sync ทุกคน · act ครบ 15 แบบ · หน้าทดสอบอัตโนมัติทุกชิ้น × 4 ทิศ
+- [ ] `P5` **โหมดตกแต่ง 3D** — Raycaster เลือก/ย้าย/หมุน/เก็บ · กล่องเขียว/แดง · ของติดผนัง (`wall: true`) · สลับพื้น/ผนัง/หน้าต่างสด · API เดิม
+- [ ] `P6` **เชื่อมระบบเดิม + ปลด 2.5D** — HUD/ร้าน/15 คน/ไมค์/สติ๊กเกอร์/เคาะประตู/เกมในบ้าน/เยี่ยมบ้าน · เปิดขาย `launch='3d'` · ลบ `room_engine.js` `room_art.js` ส่วน 2.5D และ `img/room/k/`
+- [ ] `P7` **ความลื่น + ตรวจรับ** — วัด FPS มือถือ/คอม · เข้า-ออก 20 รอบไม่รั่ว · 15 คนพร้อมกัน · check.mjs · CHANGELOG/HANDOFF
+
+### 📌 บันทึกส่งต่อสำหรับ P3+ (จาก P1/P2)
+- **พิกัด:** 1 หน่วย = 1 แผ่นพื้น Kenney · 1 ช่องในเกม = `CELL` = 0.5 · ห้อง 24×16 ช่อง = 12×8 หน่วย · `buildItem3D(item)` คืน group ในพิกัด footprint (x 0..W, z 0..D, ด้านหน้า +z) → เอนจินวางที่ `(gx*CELL, 0, gy*CELL)` แล้วหมุนรอบจุดกลาง footprint ตาม `rot`
+- **วัสดุ:** ใช้ของกลางจาก `room3d_assets.js` ห้าม dispose วัสดุ/geometry ทีละชิ้น ใช้ `purgeAssets()` ตอนออกจากบ้าน
+- **เงา:** ไม่ใช้ shadow map บนวัตถุ (ผู้ใช้ไม่ต้องการ) · ใช้ blob เงาจาง ๆ ใต้ของเฉพาะระดับ ⚖️/✨
+- **ของ `launch='3d'`:** active=false ในฐานข้อมูล · เปิดขายใน P6 ด้วย migration ใหม่
+- **P3 → P4:** ตำแหน่งตัวละคร = หน่วยห้อง (`gx*0.5`) · นั่ง: `setCharacterPos(id,x,z,facing,seatY)` + `setPose('sit')` · นอน: `setPose('lie')` (ตัวยาวไป −z จากจุดวาง) · กล้องตาม: `setFocus(x,z)` · ค่าจุดนั่งในทะเบียนต้องปรับเทียบ CHAR_SCALE 1.25
+- **P2 → P3 (เดิม):** engine คืน `scene`, `camera`, `requestRender()` · ตัวละครต้องเรียก `requestRender()` ทุกเฟรมที่ขยับ (หรือเพิ่มโหมดเรนเดอร์ต่อเนื่อง) · ผนัง `walls.back/front/left/right` · การหมุนเฟอร์นิเจอร์ `rotation.y = -rot·90°` รอบกลาง footprint (ต้องเทียบกับ 2.5D ใน P5) · ตัวละครควรสูงราว 0.55–0.65 หน่วย (เก้าอี้ Kenney สูง 0.47)
