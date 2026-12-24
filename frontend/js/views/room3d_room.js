@@ -278,7 +278,7 @@ export async function createRoomEngine3D(container, data, callbacks = {}) {
     /** ใช้ค่าจากเมนูตั้งค่า (room3d_settings.js) */
     applySettings: (st, gfx) => {
       if (gfx && gfx !== eng.getGfx()) eng.setGfx(gfx);
-      eng.setOptions({ names: st.names, fx: st.fx, blobs: st.blobs, autoGfx: st.autoGfx, sky: st.sky || 'auto', outdoor: st.outdoor !== false });
+      eng.setOptions({ names: st.names, fx: st.fx, blobs: st.blobs, autoGfx: st.autoGfx, sky: st.sky || 'auto', outdoor: st.outdoor !== false, fpsCap: Number.isFinite(+st.fpsCap) ? +st.fpsCap : 60 });
       eng.setFollow(st.follow ? 'me' : null);
       bubblesOn = st.bubbles !== false;
       SFX_ON = st.sfx !== false;

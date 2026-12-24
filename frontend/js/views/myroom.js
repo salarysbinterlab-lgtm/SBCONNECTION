@@ -93,6 +93,7 @@ export default async function myroom(view, ownerParam) {
           <div class="mr-joy-knob" id="mrJoyKnob"></div>
         </div>
         <nav class="mr-dock"><!-- #0290: ถอดปุ่ม 🎮 เล่นเกม ออกจากบ้าน (ผู้ใช้สั่ง · เกมยังเล่นได้ตามปกติจากหน้าเกม) -->
+          <button type="button" class="mr-dbtn mr-dock-set" id="mrSettings2" title="${L('ตั้งค่า', 'Settings')}"><i>⚙️</i><span>${L('ตั้งค่า', 'Settings')}</span></button>
           ${voiceBarHtml(L, 'mr') /* #0304: 🎤 ไมค์ · 🔊 เปิด/ปิดเสียง · หลอดความดัง */}
           <button type="button" class="mr-dbtn" id="mrChat" title="${L('แชทในห้อง', 'Room Chat')}"><i>💬</i><span>${L('แชท', 'Chat')}</span></button>
           <button type="button" class="mr-dbtn" id="mrSticker" title="${L('ส่งสติ๊กเกอร์กระต่าย', 'Stickers')}"><i>🐰</i><span>${L('สติ๊กเกอร์', 'Sticker')}</span></button>
@@ -376,7 +377,7 @@ export default async function myroom(view, ownerParam) {
     if (e.target.closest('#mrRotR')) return eng.setAngle(eng.getCam().angle + 45);
     if (e.target.closest('#mrTiltBtn')) return eng.toggleTilt5D();
     if (e.target.closest('#mrResetCam')) return eng.resetCam();
-    if (e.target.closest('#mrSettings')) {
+    if (e.target.closest('#mrSettings, #mrSettings2')) {
       return openRoomSettings({ getGfx: () => eng.getGfx(), apply: (st, g) => { eng.applySettings(st, g); applyUi(st); gfxMark(eng.getGfx()); } });
     }
     const gb = e.target.closest('[data-mrgfx]');

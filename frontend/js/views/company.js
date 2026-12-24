@@ -106,6 +106,7 @@ export default async function companyView(view, serverParam) {
       <div class="mr-joy" id="coJoy" aria-label="${L('จอยสติ๊กเดิน', 'Move joystick')}"><div class="mr-joy-knob" id="coJoyKnob"></div></div>
       <nav class="mr-dock">
         ${voiceBarHtml(L, 'co') /* #0304: 🎤 ไมค์ · 🔊 เปิด/ปิดเสียง · หลอดความดัง (ได้ยินคนใกล้ ~14 ม.) */}
+        <button type="button" class="mr-dbtn mr-dock-set" id="coSettings2" title="${L('ตั้งค่า', 'Settings')}"><i>⚙️</i><span>${L('ตั้งค่า', 'Settings')}</span></button>
         <button type="button" class="mr-dbtn" id="coChat"><i>💬</i><span>${L('แชท', 'Chat')}</span></button>
         <button type="button" class="mr-dbtn" id="coSticker"><i>🐰</i><span>${L('สติ๊กเกอร์', 'Sticker')}</span></button>
         <button type="button" class="mr-dbtn" id="coRun" aria-pressed="false"><i>🏃</i><span>${L('วิ่ง', 'Run')}</span></button>
@@ -148,8 +149,8 @@ export default async function companyView(view, serverParam) {
   let lowN = 0;
   function autoGfx(fps) {
     if (!st.autoGfx || document.hidden) { lowN = 0; return; }
-    lowN = fps < 28 ? lowN + 1 : 0;
-    if (lowN >= 4) { lowN = 0; const t = eng.getGfx(); const nx = t === 'pretty' ? 'balanced' : t === 'balanced' ? 'fast' : null; if (nx) { eng.setGfx(nx); toast(L('⚡ ลดกราฟิกให้ลื่นขึ้นอัตโนมัติ', '⚡ Graphics lowered for smoothness'), 'info', 1800); } }
+    lowN = fps < Math.min(28, (+st.fpsCap || 60) * 0.85) ? lowN + 1 : 0;
+    if (lowN >= 4) { lowN = 0; const t = eng.getGfx(); const nx = t === 'pretty' ? 'balanced' : t === 'balanced' ? 'fast' : null; if (nx) { eng.setGfx(nx, { auto: true }); toast(L('⚡ ลดกราฟิกให้ลื่นขึ้นอัตโนมัติ', '⚡ Graphics lowered for smoothness'), 'info', 1800); } }
   }
 
   // ── ซิงก์เซิร์ฟเวอร์ ──
@@ -455,8 +456,8 @@ export default async function companyView(view, serverParam) {
       return;
     }
     if (e.target.closest('#coExit')) { go('home'); return; }
-    if (e.target.closest('#coSettings')) {
-      openRoomSettings({ getGfx: () => eng.getGfx(), apply: (s, gfx) => { st = s; eng.setOptions(s); if (gfx) eng.setGfx(gfx); applyUi(s); } });
+    if (e.target.closest('#coSettings, #coSettings2')) {
+      openRoomSettings({ title: `⚙️ ${L('ตั้งค่า บริษัท SB 3D', 'SB Company 3D Settings')}`, getGfx: () => eng.getGfx(), apply: (s, gfx) => { st = s; eng.setOptions(s); if (gfx) eng.setGfx(gfx); applyUi(s); } });
       return;
     }
     if (e.target.closest('#coChat')) { chatPanel.hidden = !chatPanel.hidden; if (!chatPanel.hidden) $('#coChatIn', view).focus(); return; }
@@ -509,7 +510,8 @@ export default async function companyView(view, serverParam) {
   const onVis = () => { eng.setPaused(mqPortrait.matches || document.hidden); if (document.hidden) releaseAll(); };
   mqPortrait.addEventListener?.('change', onOrient); document.addEventListener('visibilitychange', onVis); onOrient();
   $('#coLandBtn', view).addEventListener('click', async () => {
-    try { if (!document.fullscreenElement && stage.requestFullscreen) await stage.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape'); }
+    // #0307: เต็มจอทั้งหน้า (ไม่ใช่เฉพาะเวที) — หน้าต่างตั้งค่า/ข้อความแจ้งเตือนจึงยังขึ้นตอนแนวนอน
+    try { const fe = document.documentElement; if (!document.fullscreenElement && fe.requestFullscreen) await fe.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape'); }
     catch { toast(L('เครื่องนี้ล็อกแนวนอนเองไม่ได้ — หมุนเครื่องได้เลย', 'Rotate your device'), 'info', 2400); }
   });
 

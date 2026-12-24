@@ -152,6 +152,7 @@ export const presenceText = (p) => ({ online: L('ออนไลน์', 'Online
 export function toast(msg, kind = 'ok', ms = 3200) {
   let box = $('#toasts');
   if (!box) { box = el('<div id="toasts" aria-live="polite"></div>'); document.body.append(box); }
+  const fsEl = document.fullscreenElement; if (fsEl && fsEl !== document.documentElement && !fsEl.contains(box)) fsEl.append(box); else if (!fsEl && box.parentNode !== document.body) document.body.append(box); // #0307: เต็มจอแล้วยังเห็น
   const t = el(`<div class="toast ${kind}"><span class="t-ic">${icon(kind === 'bad' ? 'x' : kind === 'info' ? 'info' : 'check', 18)}</span><span>${esc(msg)}</span></div>`);
   box.append(t);
   setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, ms);
@@ -189,7 +190,8 @@ export function modal({ title = '', body = '', actions = [], wide = false, onOpe
       close(a.value ?? true);
     });
     document.addEventListener('keydown', onKey);
-    document.body.append(m);
+    const fsEl = document.fullscreenElement; // #0307: เต็มจอเฉพาะบางส่วน → ใส่หน้าต่างไว้ในส่วนนั้นให้ยังมองเห็น
+    (fsEl && fsEl !== document.documentElement ? fsEl : document.body).append(m);
     onOpen?.(m, close);
     setTimeout(() => (m.querySelector('[autofocus]') || m.querySelector('input,textarea,select'))?.focus(), 50);
   });

@@ -61,9 +61,9 @@ export async function createRoom3D(container, data, callbacks = {}) {
   const RW = cols * CELL, RD = rows * CELL;
   const catMap = new Map((data.catalog || []).map((x) => [x.code, x]));
   let placements = (data.placements || []).map((p) => ({ ...p }));
-  let tier = savedGfx() || 'balanced';
+  let tier = savedGfx() || 'pretty'; // #0307: เข้าครั้งแรกเป็น ✨ สวยสุด (เครื่องหน่วงจะลดเองถ้าเปิด "ลดกราฟิกอัตโนมัติ")
   // ตัวเลือกจากเมนูตั้งค่า (#0281)
-  const opt = { names: 'all', fx: true, blobs: true, autoGfx: true, sky: 'auto', outdoor: true }; // #0288: sky = auto|dawn|day|dusk|night
+  const opt = { names: 'all', fx: true, blobs: true, autoGfx: true, sky: 'auto', outdoor: true, fpsCap: 60 }; // #0307: fpsCap 0 = ไม่จำกัด // #0288: sky = auto|dawn|day|dusk|night
   const autoTier = !savedGfx();
 
   // ── ฉาก + แสง ──
@@ -846,10 +846,13 @@ export async function createRoom3D(container, data, callbacks = {}) {
   const measure = { on: false, n: 0, sum: 0 };
   let paused = false, lodT = 0;
   const adapt = { sum: 0, n: 0, last: performance.now() };
+  let capLast = 0;
   function loop(now) {
     if (!alive) return;
     raf = requestAnimationFrame(loop);
     if (paused) { last = now; adapt.sum = 0; adapt.n = 0; return; }
+    // #0307: จำกัดเฟรมเรตตามที่ตั้ง (ประหยัดแบต/GPU) — ข้ามรอบนี้ถ้ายังไม่ถึงเวลาเฟรมถัดไป
+    if (opt.fpsCap > 0) { const min = 1000 / opt.fpsCap; if (now - capLast < min - 1.5) return; capLast = now; }
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const k = 1 - Math.pow(0.0008, dt);
     let moving = false;
@@ -874,7 +877,7 @@ export async function createRoom3D(container, data, callbacks = {}) {
       if (adapt.sum >= 4) {
         const fps = adapt.n / adapt.sum;
         adapt.sum = 0; adapt.n = 0;
-        if (opt.autoGfx && fps < 32 && tier !== 'fast' && now - adapt.last > 20000 && !document.hidden) {
+        if (opt.autoGfx && fps < Math.min(32, (opt.fpsCap || 60) * 0.85) && tier !== 'fast' && now - adapt.last > 20000 && !document.hidden) {
           adapt.last = now;
           setGfx(tier === 'pretty' ? 'balanced' : 'fast', { auto: true });
           callbacks.onAutoTier?.(tier, Math.round(fps));
@@ -897,7 +900,7 @@ export async function createRoom3D(container, data, callbacks = {}) {
       if (measure.n >= 90) {
         measure.on = false;
         const avg = measure.sum / measure.n;
-        if (avg > 0.026 && tier !== 'fast') setGfx('fast', { auto: true });
+        if (avg > Math.max(0.026, 1.15 / (opt.fpsCap || 60)) && tier !== 'fast') setGfx(tier === 'pretty' ? 'balanced' : 'fast', { auto: true }); // #0307: ลดทีละขั้น
         callbacks.onAutoTier?.(tier, Math.round(1 / avg));
       }
     }

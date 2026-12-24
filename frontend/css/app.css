@@ -5407,3 +5407,18 @@ body.mr-full .layout, body.mr-full #view { padding: 0 !important; margin: 0 !imp
   .vb-spk { width: 28px; height: 28px; font-size: 14px; }
   .vb-vol { padding: 2px 8px 2px 4px; }
 }
+
+/* ── #0307 มือถือแนวนอน: ปุ่ม ⚙️ ตั้งค่าในแถบล่าง (มุมบนจอแนวนอนมักโดนแถบเบราว์เซอร์/รอยบากกินการแตะ) + หน้าต่างตั้งค่าแบบกะทัดรัด ── */
+.mr-dock-set { display: none; }
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .mr-dock-set { display: flex; }
+  .mr-top { top: max(6px, env(safe-area-inset-top)); }
+}
+@media (max-height: 500px) {
+  .modal-bg { padding: 6px max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left)); }
+  .modal { max-height: calc(100dvh - 12px); }
+  .modal.wide { width: min(760px, 100%); }
+  .modal-head { padding-top: 8px; padding-bottom: 6px; }
+  .modal-foot { padding-top: 6px; padding-bottom: 8px; }
+  .r3s-row { padding-top: 6px; padding-bottom: 6px; }
+}

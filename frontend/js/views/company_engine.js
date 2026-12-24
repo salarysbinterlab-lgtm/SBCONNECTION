@@ -129,9 +129,9 @@ function floorTexture(kind) {
 
 export function createCompanyEngine(container, map, decor, { meAvatar, meNick = '', settings = {} } = {}, cb = {}) {
   const W = map.w, H = map.h, RW = W * CELL, RD = H * CELL;
-  const opt = { names: 'all', fx: true, sky: 'auto', outdoor: true, ...settings };
+  const opt = { names: 'all', fx: true, sky: 'auto', outdoor: true, fpsCap: 60, ...settings };
   let saved = null; try { saved = localStorage.getItem('sbc.room3d.gfx'); } catch { /* ไม่เป็นไร */ }
-  let tier = TIER[saved] ? saved : (matchMedia('(pointer: coarse)').matches ? 'fast' : 'balanced');
+  let tier = TIER[saved] ? saved : 'pretty'; // #0307: เข้าครั้งแรกเป็น ✨ สวยสุด
   const stairs = decor.stairs;
   const L2def = decor.levels[1];
   const ELEV2 = L2def.elev;
@@ -691,9 +691,13 @@ export function createCompanyEngine(container, map, decor, { meAvatar, meNick = 
     }
     return best;
   }
+  let capLast = 0;
   function frame(now) {
     raf = requestAnimationFrame(frame);
     if (paused) { last = now; return; }
+    // #0307: จำกัดเฟรมเรตตามที่ตั้ง (0 = ไม่จำกัด)
+    const cap = +opt.fpsCap || 0;
+    if (cap > 0) { if (now - capLast < 1000 / cap - 1.5) return; capLast = now; }
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     tickMe(dt);
     for (const a of actors.values()) if (a.remote) tickRemote(a, dt);
@@ -798,7 +802,7 @@ export function createCompanyEngine(container, map, decor, { meAvatar, meNick = 
       for (const a of actors.values()) { a.ch.setNameVisible(nameOn(!a.remote)); a.ch.setFx?.(opt.fx); }
       if ('sky' in (o || {}) || 'outdoor' in (o || {})) applySky();
     },
-    setGfx: (t) => { if (!TIER[t] || t === tier) return; tier = t; try { localStorage.setItem('sbc.room3d.gfx', t); } catch { /* ไม่เป็นไร */ } makeRenderer(); applySky(); visT = 0; },
+    setGfx: (t, { auto = false } = {}) => { if (!TIER[t] || t === tier) return; tier = t; if (!auto) { try { localStorage.setItem('sbc.room3d.gfx', t); } catch { /* ไม่เป็นไร */ } } makeRenderer(); applySky(); visT = 0; },
     getGfx: () => tier,
     setMeAvatar: (av) => me.ch.setAvatar(av || {}),
     setMyMic: (v) => me.ch.setMic(!!v),

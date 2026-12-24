@@ -744,9 +744,15 @@ with checks(name, ok) as (values
       and to_regprocedure('api.room_action_request(text,text,text,text)') is not null
       and to_regprocedure('api.room_action_respond(text,bigint,boolean)') is not null),
   -- #0295 · 121_my_room_chat_ephemeral: แชทในบ้านไม่เก็บประวัติ (≤ 2 นาที · บ้านว่าง = ลบ)
+  -- #0308: ตรวจโครงสร้างแทนข้อมูล (เดิมล้มเมื่อมีข้อความค้างตอนไม่มีใครอยู่บ้าน) · การกวาดทิ้งอยู่ใน 126
   ('my_room_chat_ephemeral_121',
       to_regprocedure('sbc.room_chat_gc()') is not null
-      and not exists (select 1 from sbc.room_chat where created_at < now() - interval '10 minutes')),
+      and to_regclass('sbc.ix_room_chat_created') is not null),
+  -- #0308 · 126_my_room_chat_gc_on_leave: ออกจากบ้าน/ส่งแชทใหม่ → กวาดแชทที่หมดอายุทันที
+  ('my_room_chat_gc_on_leave_126',
+      exists (select 1 from pg_trigger where tgname = 'trg_room_presence_chat_gc' and tgrelid = 'sbc.room_presence'::regclass)
+      and exists (select 1 from pg_trigger where tgname = 'trg_room_chat_insert_gc' and tgrelid = 'sbc.room_chat'::regclass)
+      and exists (select 1 from sbc.migrations where name = '126_my_room_chat_gc_on_leave')),
   -- #0297 · 122_company_map_servers: บริษัท SB 2 เซิร์ฟเวอร์ × 100 คน
   ('company_map_servers_122',
       to_regclass('sbc.map_presence') is not null and to_regclass('sbc.map_chat') is not null and to_regclass('sbc.map_actions') is not null
